@@ -1,6 +1,6 @@
 # Avisos de terceros
 
-TimeCuber incluye código y binarios de terceros. Este documento recoge su procedencia,
+CuvoTimer incluye código y binarios de terceros. Este documento recoge su procedencia,
 licencia y obligaciones.
 
 ---
@@ -37,7 +37,7 @@ generador de scrambles (por ejemplo, cubing.js, que es MPL-2.0).
 
 - **Qué es:** la librería que dibuja los diagramas 2D (`TwistyPlayer`) y distribuye el
   generador de FTO de Chen Shuang.
-- **Qué se incluye:** `TimeCuber/ScrambleEngine/viewer.js` y `fto.js`, generados desde
+- **Qué se incluye:** `CuvoTimer/ScrambleEngine/viewer.js` y `fto.js`, generados desde
   `ScrambleEngineBuild/` con cubing `0.66.1`.
 - **Origen:** [`cubing/cubing.js`](https://github.com/cubing/cubing.js).
 - **Licencia:** Mozilla Public License 2.0

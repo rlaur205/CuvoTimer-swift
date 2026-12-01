@@ -4,8 +4,8 @@ Proyecto npm que empaqueta **cubing.js** para los diagramas 2D y para generar sc
 de FTO. Los demás puzzles usan [TNoodle](https://github.com/thewca/tnoodle) a través
 del framework nativo `TNoodleLibNative.xcframework`.
 
-Los ficheros resultantes se guardan en `TimeCuber/ScrambleEngine/` y se copian al
-bundle de la app (`TimerV3.app/ScrambleEngine/`).
+Los ficheros resultantes se guardan en `CuvoTimer/ScrambleEngine/` y se copian al
+bundle de la app (`CuvoTimer.app/ScrambleEngine/`).
 
 ## Compilar
 
@@ -19,11 +19,11 @@ Salida:
 
 |Fichero|Qué es|
 |---|---|
-|`../TimeCuber/ScrambleEngine/viewer.js`|Bundle del diagrama 2D; registra y configura el `TwistyPlayer`|
-|`../TimeCuber/ScrambleEngine/fto.js`|Solver para generar scrambles de FTO desde JavaScriptCore|
+|`../CuvoTimer/ScrambleEngine/viewer.js`|Bundle del diagrama 2D; registra y configura el `TwistyPlayer`|
+|`../CuvoTimer/ScrambleEngine/fto.js`|Solver para generar scrambles de FTO desde JavaScriptCore|
 
 `viewer.html` **no** lo genera este script: se edita a mano en
-`TimeCuber/ScrambleEngine/`.
+`CuvoTimer/ScrambleEngine/`.
 
 ## Cómo encaja
 

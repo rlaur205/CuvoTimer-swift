@@ -1,4 +1,4 @@
-<h1 align="center">TimeCuber</h1>
+<h1 align="center">CuvoTimer</h1>
 
 <p align="center"><strong>Cronómetro de speedcubing para iPhone</strong></p>
 
@@ -101,9 +101,9 @@ Usa Xcode con Swift 6 y el SDK de iOS 26 o posterior. El destino mínimo del pro
 ```bash
 git clone https://github.com/rlaur205/rubik-timer-swift.git
 cd rubik-timer-swift
-open TimerV3.xcodeproj
+open CuvoTimer.xcodeproj
 ```
 
-Selecciona **TimerV3**, elige un iPhone y ejecuta con **⌘R**. Para un dispositivo físico, configura la firma del target en Xcode.
+Selecciona **CuvoTimer**, elige un iPhone y ejecuta con **⌘R**. Para un dispositivo físico, configura la firma del target en Xcode.
 
-El [informe de TimeCuber](informe.md) documenta el uso, los cálculos, la persistencia y el mantenimiento. Las dependencias del motor y del visor figuran en los [avisos de terceros](THIRD-PARTY-NOTICES.md).
+El [informe de CuvoTimer](informe.md) documenta el uso, los cálculos, la persistencia y el mantenimiento. Las dependencias del motor y del visor figuran en los [avisos de terceros](THIRD-PARTY-NOTICES.md).

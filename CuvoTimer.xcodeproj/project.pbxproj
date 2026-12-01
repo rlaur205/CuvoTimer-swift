@@ -12,7 +12,7 @@
 		8CAA10022F50000100ABCDEF /* ScrambleEngine in Resources */ = {isa = PBXBuildFile; fileRef = 8CAA10012F50000100ABCDEF /* ScrambleEngine */; };
 		8CF000022F51000000ABCDEF /* TNoodleLibNative.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8CF000012F51000000ABCDEF /* TNoodleLibNative.xcframework */; };
 		8CF000032F51000000ABCDEF /* TNoodleLibNative.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 8CF000012F51000000ABCDEF /* TNoodleLibNative.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		B61584FA2B92C6B200C20F12 /* TimeCuber.swift in Sources */ = {isa = PBXBuildFile; fileRef = B61584F92B92C6B200C20F12 /* TimeCuber.swift */; };
+		B61584FA2B92C6B200C20F12 /* CuvoTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B61584F92B92C6B200C20F12 /* CuvoTimer.swift */; };
 		B61584FC2B92C6B200C20F12 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B61584FB2B92C6B200C20F12 /* ContentView.swift */; };
 		B61584FE2B92C6B400C20F12 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B61584FD2B92C6B400C20F12 /* Assets.xcassets */; };
 		B61585012B92C6B400C20F12 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B61585002B92C6B400C20F12 /* Preview Assets.xcassets */; };
@@ -37,8 +37,8 @@
 		8C7739832F3DD55F00B7F833 /* RubikAppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RubikAppViewModel.swift; sourceTree = "<group>"; };
 		8CAA10012F50000100ABCDEF /* ScrambleEngine */ = {isa = PBXFileReference; lastKnownFileType = folder; path = ScrambleEngine; sourceTree = "<group>"; };
 		8CF000012F51000000ABCDEF /* TNoodleLibNative.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = TNoodleLibNative.xcframework; sourceTree = "<group>"; };
-		B61584F62B92C6B200C20F12 /* TimerV3.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TimerV3.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		B61584F92B92C6B200C20F12 /* TimeCuber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeCuber.swift; sourceTree = "<group>"; };
+		B61584F62B92C6B200C20F12 /* CuvoTimer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CuvoTimer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B61584F92B92C6B200C20F12 /* CuvoTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuvoTimer.swift; sourceTree = "<group>"; };
 		B61584FB2B92C6B200C20F12 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B61584FD2B92C6B400C20F12 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B61585002B92C6B400C20F12 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
@@ -84,7 +84,7 @@
 				8C9F11E52F3B640100BC5C97 /* Estadisticas */,
 				8CA1F7E32F5A100100ABCDEF /* Ajustes */,
 				8CA1F7E32F5A100100ABCDE0 /* Retro */,
-				B61584F82B92C6B200C20F12 /* TimeCuber */,
+				B61584F82B92C6B200C20F12 /* CuvoTimer */,
 				8CF000052F51000000ABCDEF /* Frameworks */,
 				B61584F72B92C6B200C20F12 /* Products */,
 			);
@@ -93,23 +93,23 @@
 		B61584F72B92C6B200C20F12 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				B61584F62B92C6B200C20F12 /* TimerV3.app */,
+				B61584F62B92C6B200C20F12 /* CuvoTimer.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		B61584F82B92C6B200C20F12 /* TimeCuber */ = {
+		B61584F82B92C6B200C20F12 /* CuvoTimer */ = {
 			isa = PBXGroup;
 			children = (
 				8C7739832F3DD55F00B7F833 /* RubikAppViewModel.swift */,
 				8C7738F22F3D03A700B7F833 /* ModeloTiempos.swift */,
-				B61584F92B92C6B200C20F12 /* TimeCuber.swift */,
+				B61584F92B92C6B200C20F12 /* CuvoTimer.swift */,
 				B61584FB2B92C6B200C20F12 /* ContentView.swift */,
 				8CAA10012F50000100ABCDEF /* ScrambleEngine */,
 				B61584FD2B92C6B400C20F12 /* Assets.xcassets */,
 				B61584FF2B92C6B400C20F12 /* Preview Content */,
 			);
-			path = TimeCuber;
+			path = CuvoTimer;
 			sourceTree = "<group>";
 		};
 		B61584FF2B92C6B400C20F12 /* Preview Content */ = {
@@ -123,9 +123,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		B61584F52B92C6B200C20F12 /* TimerV3 */ = {
+		B61584F52B92C6B200C20F12 /* CuvoTimer */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = B61585042B92C6B400C20F12 /* Build configuration list for PBXNativeTarget "TimerV3" */;
+			buildConfigurationList = B61585042B92C6B400C20F12 /* Build configuration list for PBXNativeTarget "CuvoTimer" */;
 			buildPhases = (
 				B61584F22B92C6B200C20F12 /* Sources */,
 				B61584F32B92C6B200C20F12 /* Frameworks */,
@@ -145,9 +145,9 @@
 				8CA1F7E32F5A100100ABCDE0 /* Retro */,
 				8CA1F7E32F5A100100ABCDEF /* Ajustes */,
 			);
-			name = TimerV3;
+			name = CuvoTimer;
 			productName = pruebas;
-			productReference = B61584F62B92C6B200C20F12 /* TimerV3.app */;
+			productReference = B61584F62B92C6B200C20F12 /* CuvoTimer.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -165,7 +165,7 @@
 					};
 				};
 			};
-			buildConfigurationList = B61584F12B92C6B200C20F12 /* Build configuration list for PBXProject "TimerV3" */;
+			buildConfigurationList = B61584F12B92C6B200C20F12 /* Build configuration list for PBXProject "CuvoTimer" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -178,7 +178,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				B61584F52B92C6B200C20F12 /* TimerV3 */,
+				B61584F52B92C6B200C20F12 /* CuvoTimer */,
 			);
 		};
 /* End PBXProject section */
@@ -203,7 +203,7 @@
 			files = (
 				B61584FC2B92C6B200C20F12 /* ContentView.swift in Sources */,
 				8C7739842F3DD55F00B7F833 /* RubikAppViewModel.swift in Sources */,
-				B61584FA2B92C6B200C20F12 /* TimeCuber.swift in Sources */,
+				B61584FA2B92C6B200C20F12 /* CuvoTimer.swift in Sources */,
 				8C7738F32F3D03A700B7F833 /* ModeloTiempos.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -343,9 +343,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_ASSET_PATHS = "\"TimeCuber/Preview Content\"";
+				DEVELOPMENT_ASSET_PATHS = "\"CuvoTimer/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = CuvoTimer;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -376,9 +377,10 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_ASSET_PATHS = "\"TimeCuber/Preview Content\"";
+				DEVELOPMENT_ASSET_PATHS = "\"CuvoTimer/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = CuvoTimer;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -405,7 +407,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		B61584F12B92C6B200C20F12 /* Build configuration list for PBXProject "TimerV3" */ = {
+		B61584F12B92C6B200C20F12 /* Build configuration list for PBXProject "CuvoTimer" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B61585022B92C6B400C20F12 /* Debug */,
@@ -414,7 +416,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B61585042B92C6B400C20F12 /* Build configuration list for PBXNativeTarget "TimerV3" */ = {
+		B61585042B92C6B400C20F12 /* Build configuration list for PBXNativeTarget "CuvoTimer" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B61585052B92C6B400C20F12 /* Debug */,

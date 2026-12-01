@@ -1,6 +1,6 @@
 import SwiftUI
 
-private extension PestanaTimeCuber {
+private extension PestanaCuvoTimer {
     var titulo: String {
         switch self {
         case .cronometro: "Cronómetro"
@@ -24,7 +24,7 @@ private extension PestanaTimeCuber {
 
 struct RetroContenedor: View {
     @ObservedObject var vm: RubikViewModel
-    @Binding var pestana: PestanaTimeCuber
+    @Binding var pestana: PestanaCuvoTimer
     @State private var estadoAjustes = AjustesEstado()
     @Environment(\.colorScheme) private var esquema
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
@@ -74,7 +74,7 @@ struct RetroContenedor: View {
 
     private var barra: some View {
         HStack(spacing: separacionPestanas) {
-            ForEach(PestanaTimeCuber.allCases, id: \.self) { opcion in
+            ForEach(PestanaCuvoTimer.allCases, id: \.self) { opcion in
                 let elegida = pestana == opcion
                 Button {
                     withAnimation(reducirMovimiento ? nil : .spring(response: 0.40, dampingFraction: 0.78)) {
@@ -98,7 +98,7 @@ struct RetroContenedor: View {
         }
         .background {
             GeometryReader { espacio in
-                let pestanas = PestanaTimeCuber.allCases
+                let pestanas = PestanaCuvoTimer.allCases
                 let ancho = (espacio.size.width - separacionPestanas * CGFloat(pestanas.count - 1)) / CGFloat(pestanas.count)
                 let indice = CGFloat(pestanas.firstIndex(of: pestana) ?? 0)
                 Capsule()

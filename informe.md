@@ -1,6 +1,6 @@
-# TimeCuber · Informe de uso y arquitectura
+# CuvoTimer · Informe de uso y arquitectura
 
-TimeCuber es un cronómetro de speedcubing para iPhone. Cada sesión reúne las resoluciones de una categoría, sus scrambles y sus estadísticas. La app genera los scrambles, dibuja los diagramas y guarda el historial en el dispositivo.
+CuvoTimer es un cronómetro de speedcubing para iPhone. Cada sesión reúne las resoluciones de una categoría, sus scrambles y sus estadísticas. La app genera los scrambles, dibuja los diagramas y guarda el historial en el dispositivo.
 
 Las capturas se tomaron en un iPhone 15 simulado con datos de demostración. Muestran **Clásico** con el tema Noche y **Retro** en sus variantes clara y oscura.
 
@@ -188,9 +188,9 @@ flowchart LR
     D --> I["Visor local del scramble"]
 ```
 
-1. [TimeCuber.swift](TimeCuber/TimeCuber.swift) abre [ContentView.swift](TimeCuber/ContentView.swift) en un `WindowGroup`. La raíz crea una instancia de `RubikViewModel` con `@StateObject`, elige entre la barra de pestañas nativa de Clásico y `RetroContenedor`. Mantiene el mismo modelo y la pestaña seleccionada al cambiar de diseño.
+1. [CuvoTimer.swift](CuvoTimer/CuvoTimer.swift) abre [ContentView.swift](CuvoTimer/ContentView.swift) en un `WindowGroup`. La raíz crea una instancia de `RubikViewModel` con `@StateObject`, elige entre la barra de pestañas nativa de Clásico y `RetroContenedor`. Mantiene el mismo modelo y la pestaña seleccionada al cambiar de diseño.
 2. [SuperficieCronometro](Cronometro/TimerAreaView.swift%20.swift) comparte los gestos entre ambos diseños. Lleva el estado visual de listo con `@GestureState` y bloquea el inicio mientras el scramble no está disponible. El modelo controla las fases de reposo, inspección y resolución. Usa un reloj continuo y una tarea cancelable para la inspección. Durante la medición, `TimelineView` actualiza los dígitos con la diferencia entre la hora actual y la hora de inicio. La vista desactiva el apagado automático de la pantalla mientras está presente.
-3. Al detener, [RubikViewModel](TimeCuber/RubikAppViewModel.swift) mide la duración definitiva, descarta intentos inferiores a 0.01 s y requiere un scramble listo antes de registrar su tiempo y categoría. Agrega la resolución a la sesión, guarda el historial, actualiza las listas y solicita el siguiente scramble.
+3. Al detener, [RubikViewModel](CuvoTimer/RubikAppViewModel.swift) mide la duración definitiva, descarta intentos inferiores a 0.01 s y requiere un scramble listo antes de registrar su tiempo y categoría. Agrega la resolución a la sesión, guarda el historial, actualiza las listas y solicita el siguiente scramble.
 4. Al modificar una penalización, el modelo localiza la resolución por UUID dentro de la sesión activa y guarda el cambio. Las vistas observan el mismo `ObservableObject` de `@MainActor` y vuelven a obtener sus métricas a partir de los datos publicados.
 5. Los controles funcionales de Ajustes se enlazan con `@AppStorage`. Los controles provisionales viven en un `AjustesEstado` observable, con enlazado local mediante `@Bindable`.
 
@@ -198,7 +198,7 @@ flowchart LR
 
 | Ruta | Responsabilidad |
 | --- | --- |
-| [TimeCuber/](TimeCuber/) | Entrada de la app, navegación, estado compartido, modelos, assets y recursos del visor. |
+| [CuvoTimer/](CuvoTimer/) | Entrada de la app, navegación, estado compartido, modelos, assets y recursos del visor. |
 | [Retro/](Retro/) | Interfaz Retro, navegación animada y componentes visuales de sus cinco pestañas. |
 | [Cronometro/](Cronometro/) | Medición, gestos, panel de scramble, resultados recientes y promedios rápidos. |
 | [ListaTiempos/](ListaTiempos/) | Ordenamiento y presentación del historial, detalle, penalización y eliminación. |
@@ -211,7 +211,7 @@ flowchart LR
 
 ## Modelo de datos y persistencia
 
-[ModeloTiempos.swift](TimeCuber/ModeloTiempos.swift) define `Sesion` como clase codificable con UUID, nombre, categoría y un arreglo de resoluciones. `Tiempo` es una estructura codificable con UUID, segundos originales, fecha, scramble y categoría opcional. La penalización se serializa de forma opcional con la clave `penalizacion`. Se escribe `masDos` o `dnf` cuando corresponde. Un registro antiguo sin dicha clave se interpreta como sin penalización y el diagrama usa la categoría de su sesión si falta en la resolución.
+[ModeloTiempos.swift](CuvoTimer/ModeloTiempos.swift) define `Sesion` como clase codificable con UUID, nombre, categoría y un arreglo de resoluciones. `Tiempo` es una estructura codificable con UUID, segundos originales, fecha, scramble y categoría opcional. La penalización se serializa de forma opcional con la clave `penalizacion`. Se escribe `masDos` o `dnf` cuando corresponde. Un registro antiguo sin dicha clave se interpreta como sin penalización y el diagrama usa la categoría de su sesión si falta en la resolución.
 
 | Claves de `UserDefaults` | Datos |
 | --- | --- |
@@ -253,7 +253,7 @@ Las sesiones iniciales son `Standard` (3×3), `Standard2` (2×2), `Standard4` (4
 
 ### Visor y recuperación de diagramas
 
-[ImagenScrambleView](Funciones/Scramble/ImagenScrambleView.swift) usa un `WKWebView` sin desplazamiento. [ScrambleEngine](Funciones/Scramble/ScrambleEngine.swift) arranca y reutiliza un servidor HTTP que sirve el paquete de recursos en una dirección local `127.0.0.1` y un puerto dinámico. Así WebKit puede cargar los módulos JavaScript empaquetados mediante HTTP local. [viewer.html](TimeCuber/ScrambleEngine/viewer.html) recibe el identificador del puzzle y la secuencia desde Swift y configura el `TwistyPlayer` 2D de cubing.js.
+[ImagenScrambleView](Funciones/Scramble/ImagenScrambleView.swift) usa un `WKWebView` sin desplazamiento. [ScrambleEngine](Funciones/Scramble/ScrambleEngine.swift) arranca y reutiliza un servidor HTTP que sirve el paquete de recursos en una dirección local `127.0.0.1` y un puerto dinámico. Así WebKit puede cargar los módulos JavaScript empaquetados mediante HTTP local. [viewer.html](CuvoTimer/ScrambleEngine/viewer.html) recibe el identificador del puzzle y la secuencia desde Swift y configura el `TwistyPlayer` 2D de cubing.js.
 
 El estado pasa de carga a listo cuando JavaScript valida la secuencia y obtiene el patrón y los recursos 2D. Si la navegación falla, WebKit termina su proceso o se supera el límite de carga, aparece **Reintentar** y se crea una vista nueva. Un fallo de navegación también invalida el puerto local que falló. El detalle de un tiempo reconstruye el diagrama a partir de la categoría y el texto del scramble almacenados con la resolución. El historial conserva la información necesaria para volver a dibujarlo sin almacenar imágenes por separado ni solicitar recursos a un servidor externo.
 
@@ -261,10 +261,10 @@ El estado pasa de carga a listo cuando JavaScript valida la secuencia y obtiene 
 
 ### Ejecutar la app
 
-Abre [TimerV3.xcodeproj](TimerV3.xcodeproj) con Xcode compatible con Swift 6 y el SDK de iOS 26 o posterior. Selecciona el esquema **TimerV3** y un iPhone con iOS 17.4 o posterior. El framework incluido tiene variantes ARM64 para dispositivo y simulador. En Mac con Apple Silicon puedes compilar para el simulador desde la terminal.
+Abre [CuvoTimer.xcodeproj](CuvoTimer.xcodeproj) con Xcode compatible con Swift 6 y el SDK de iOS 26 o posterior. Selecciona el esquema **CuvoTimer** y un iPhone con iOS 17.4 o posterior. El framework incluido tiene variantes ARM64 para dispositivo y simulador. En Mac con Apple Silicon puedes compilar para el simulador desde la terminal.
 
 ```bash
-xcodebuild -project TimerV3.xcodeproj -scheme TimerV3 \
+xcodebuild -project CuvoTimer.xcodeproj -scheme CuvoTimer \
   -configuration Debug -destination 'generic/platform=iOS Simulator' \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
 ```
@@ -281,7 +281,7 @@ npm install
 ./build.sh
 ```
 
-La fuente del visor está en [ScrambleEngineBuild/src/viewer.js](ScrambleEngineBuild/src/viewer.js) y la página contenedora está en [TimeCuber/ScrambleEngine/viewer.html](TimeCuber/ScrambleEngine/viewer.html). El manifiesto fija cubing.js en 0.66.1 y usa esbuild para empacar los módulos. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) documenta TNoodle, cubing.js y la herramienta usada para preparar la variante de simulador.
+La fuente del visor está en [ScrambleEngineBuild/src/viewer.js](ScrambleEngineBuild/src/viewer.js) y la página contenedora está en [CuvoTimer/ScrambleEngine/viewer.html](CuvoTimer/ScrambleEngine/viewer.html). El manifiesto fija cubing.js en 0.66.1 y usa esbuild para empacar los módulos. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) documenta TNoodle, cubing.js y la herramienta usada para preparar la variante de simulador.
 
 ### Comprobación de funcionamiento
 

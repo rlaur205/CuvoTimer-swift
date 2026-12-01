@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum PestanaTimeCuber: CaseIterable {
+enum PestanaCuvoTimer: CaseIterable {
     case cronometro, tiempos, estadisticas, sesiones, ajustes
 }
 
@@ -10,7 +10,7 @@ struct ContentView: View {
     @AppStorage("temaDelSistema") private var temaDelSistema = true
     @AppStorage(AparienciaRetro.claveActivada) private var retroActivo = false
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
-    @State private var pestana: PestanaTimeCuber = .cronometro
+    @State private var pestana: PestanaCuvoTimer = .cronometro
     @Environment(\.colorScheme) private var colorScheme
 
     private var temaEfectivo: TemaApp {
@@ -38,22 +38,23 @@ struct ContentView: View {
             CronometroView(vm: vm)
                 .onAppear { vm.actualizarVista() }
                 .tabItem { Image(systemName: "stopwatch.fill") }
-                .tag(PestanaTimeCuber.cronometro)
+                .tag(PestanaCuvoTimer.cronometro)
 
             ListaTiemposView(vm: vm)
                 .onAppear { vm.actualizarVista() }
                 .tabItem { Image(systemName: "tray") }
-                .tag(PestanaTimeCuber.tiempos)
+                .tag(PestanaCuvoTimer.tiempos)
 
             EstadisticasView(vm: vm)
                 .onAppear { vm.actualizarVista() }
                 .tabItem { Image(systemName: "chart.bar") }
-                .tag(PestanaTimeCuber.estadisticas)
+                .tag(PestanaCuvoTimer.estadisticas)
 
             CategoriasView(vm: vm)
                 .onAppear { vm.actualizarVista() }
                 .tabItem { Image(systemName: "archivebox") }
-                .tag(PestanaTimeCuber.sesiones)
+                .tag(PestanaCuvoTimer.sesiones)
+            
 
             AjustesView(vm: vm)
                 .tabItem {
@@ -61,7 +62,7 @@ struct ContentView: View {
                         .accessibilityLabel("Ajustes")
                         .accessibilityIdentifier("tab-ajustes")
                 }
-                .tag(PestanaTimeCuber.ajustes)
+                .tag(PestanaCuvoTimer.ajustes)
         }
         .tint(temaEfectivo.acento)
         .background(temaEfectivo.fondo.ignoresSafeArea())

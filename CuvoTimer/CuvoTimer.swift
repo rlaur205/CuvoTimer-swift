@@ -3,7 +3,7 @@ import SwiftUI
 import SwiftData
 
 @main
-struct TimeCuber: App {
+struct CuvoTimer: App {
     var body: some Scene {
         WindowGroup {
             ContentView()

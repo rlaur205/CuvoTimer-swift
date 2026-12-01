@@ -4,7 +4,7 @@
 #
 #   cd ScrambleEngineBuild && npm install && ./build.sh
 #
-# Salidas: TimeCuber/ScrambleEngine/viewer.js y fto.js
+# Salidas: CuvoTimer/ScrambleEngine/viewer.js y fto.js
 # (`viewer.html` se edita a mano y no lo toca este script.)
 #
 # El visor usa cubing.js para dibujar los diagramas. FTO usa el solver de cubing.js
@@ -14,7 +14,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-OUT_DIR="../TimeCuber/ScrambleEngine"
+OUT_DIR="../CuvoTimer/ScrambleEngine"
 mkdir -p "$OUT_DIR"
 
 echo "→ viewer.js"
