@@ -3,8 +3,8 @@ import SwiftUI
 // MARK: - Filas
 
 struct AjustesToggleFila: View {
-    let titulo: String
-    var subtitulo: String?
+    let titulo: LocalizedStringKey
+    var subtitulo: LocalizedStringKey? = nil
     @Binding var estaActivo: Bool
 
     @Environment(\.temaApp) private var temaApp
@@ -26,8 +26,8 @@ struct AjustesToggleFila: View {
 }
 
 struct AjustesFilaValor: View {
-    let titulo: String
-    let valor: String
+    let titulo: LocalizedStringKey
+    let valor: LocalizedStringKey
     var bloqueada = false
     var muestraIndicador = false
 
@@ -55,7 +55,7 @@ struct AjustesFilaValor: View {
         }
         .opacity(bloqueada ? 0.5 : 1)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(bloqueada ? "\(valor). Bloqueado por Tema del sistema" : valor)
+        .accessibilityValue(bloqueada ? Text("\(Text(valor)). Bloqueado por Tema del sistema") : Text(valor))
     }
 }
 
@@ -86,7 +86,7 @@ struct AjustesCirculoColor: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Color \(opcion.nombre)")
+        .accessibilityLabel("Color \(Text(LocalizedStringKey(opcion.nombre)))")
         .accessibilityValue(seleccionado ? "Seleccionado" : "No seleccionado")
         .accessibilityHint("Selecciona este color para cuando el temporizador esté listo")
         .accessibilityAddTraits(seleccionado ? .isSelected : AccessibilityTraits())
@@ -96,18 +96,19 @@ struct AjustesCirculoColor: View {
 // MARK: - Tarjeta de tema
 
 struct AjustesTarjetaTema: View {
-    let tema: TemaApp
+    let tema: TemaApp?
     let seleccionado: Bool
     let accion: () -> Void
 
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
+        let nombre = tema.map { LocalizedStringKey($0.nombre) } ?? "Sistema"
         Button(action: accion) {
             VStack(spacing: 8) {
                 superficieMiniatura
                     .padding(.horizontal, 4)
-                Text(tema.nombre)
+                Text(nombre)
                     .font(seleccionado ? .footnote.bold() : .caption2)
                     .foregroundStyle(seleccionado ? (temaApp.colorScheme == .dark ? Color.white : Color.black) : temaApp.texto.opacity(0.65))
                     .multilineTextAlignment(.center)
@@ -119,22 +120,49 @@ struct AjustesTarjetaTema: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Tema \(tema.nombre)")
+        .accessibilityLabel("Tema \(Text(nombre))")
         .accessibilityValue(seleccionado ? "Seleccionado" : "No seleccionado")
         .accessibilityHint("Selecciona este tema para la app")
         .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(seleccionado ? .isSelected : AccessibilityTraits())
-        .accessibilityIdentifier("tema-" + tema.rawValue)
+        .accessibilityIdentifier("tema-" + (tema?.rawValue ?? "sistema"))
     }
 
     private var superficieMiniatura: some View {
-        RoundedRectangle(cornerRadius: 9, style: .continuous)
-            .fill(tema.fondo)
+        Group {
+            if let tema {
+                miniatura(tema)
+            } else {
+                miniatura(.claro)
+                    .overlay {
+                        miniatura(.oscuro)
+                            .mask { MitadDiagonalTema() }
+                    }
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if seleccionado {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(temaApp.colorScheme == .dark ? Color.black : Color.white)
+                    .frame(width: 16, height: 16)
+                    .background(temaApp.estilo(.resumen).acento, in: Circle())
+                    .padding(4)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func miniatura(_ tema: TemaApp) -> some View {
+        let colores = tema.coloresMiniatura
+        return RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(colores.fondo)
             .frame(height: 66)
             .overlay {
                 VStack(alignment: .leading, spacing: 4) {
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(tema.superficie)
+                        .fill(colores.superficie)
                         .frame(height: 42)
                         .overlay(alignment: .topLeading) {
                             VStack(alignment: .leading, spacing: 3) {
@@ -150,18 +178,18 @@ struct AjustesTarjetaTema: View {
                 }
                 .padding(.horizontal, 7)
             }
-            .overlay(alignment: .bottomTrailing) {
-                if seleccionado {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(temaApp.colorScheme == .dark ? Color.black : Color.white)
-                        .frame(width: 16, height: 16)
-                        .background(temaApp.estilo(.resumen).acento, in: Circle())
-                        .padding(4)
-                        .accessibilityHidden(true)
-                }
-            }
-            .accessibilityHidden(true)
+    }
+}
+
+private struct MitadDiagonalTema: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX + rect.width * 0.57, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX + rect.width * 0.43, y: rect.maxY))
+            path.closeSubpath()
+        }
     }
 }
 

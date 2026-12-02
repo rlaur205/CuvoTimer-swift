@@ -89,7 +89,7 @@ struct BotonRetro: ButtonStyle {
 }
 
 struct IconoBotonRetro: View {
-    let titulo: String
+    let titulo: LocalizedStringKey
     let icono: String
     var relleno: Color? = nil
     var rol: ButtonRole? = nil
@@ -106,13 +106,13 @@ struct IconoBotonRetro: View {
 
 struct SelloRetro: View {
     @Environment(\.retro) private var paleta
-    let texto: String
+    let texto: Text
     var color: Color? = nil
     var destacado = false
     var relieve = false
 
     var body: some View {
-        Text(texto)
+        texto
             .font(.system(destacado ? .caption : .caption2, design: .monospaced, weight: .heavy))
             .tracking(1)
             .padding(.horizontal, 7)
@@ -124,7 +124,7 @@ struct SelloRetro: View {
 
 struct EncabezadoRetro<Acciones: View>: View {
     @Environment(\.retro) private var paleta
-    let titulo: String
+    let titulo: LocalizedStringKey
     var contador: Int? = nil
     @ViewBuilder var acciones: () -> Acciones
 
@@ -157,8 +157,8 @@ struct EncabezadoRetro<Acciones: View>: View {
     }
 
     private func sello(_ cantidad: Int) -> some View {
-        SelloRetro(texto: cantidad.formatted(), color: paleta.amarillo, destacado: true, relieve: true)
-            .accessibilityLabel("Total de \(titulo.lowercased()), \(cantidad.formatted())")
+        SelloRetro(texto: Text(cantidad, format: .number), color: paleta.amarillo, destacado: true, relieve: true)
+            .accessibilityLabel("Total: \(cantidad)")
     }
 }
 
@@ -190,7 +190,7 @@ struct PantallaRetro<Contenido: View>: View {
 
 struct PanelRetro<Accesorios: View, Contenido: View>: View {
     @Environment(\.retro) private var paleta
-    let titulo: String?
+    let titulo: LocalizedStringKey?
     var alturaContenido: Binding<CGFloat>? = nil
     @ViewBuilder var accesorios: () -> Accesorios
     @ViewBuilder var contenido: () -> Contenido
@@ -216,20 +216,20 @@ struct PanelRetro<Accesorios: View, Contenido: View>: View {
 }
 
 extension PanelRetro where Accesorios == EmptyView {
-    init(titulo: String?, alturaContenido: Binding<CGFloat>? = nil, @ViewBuilder contenido: @escaping () -> Contenido) {
+    init(titulo: LocalizedStringKey?, alturaContenido: Binding<CGFloat>? = nil, @ViewBuilder contenido: @escaping () -> Contenido) {
         self.init(titulo: titulo, alturaContenido: alturaContenido, accesorios: { EmptyView() }, contenido: contenido)
     }
 }
 
 struct SeccionRetro<Contenido: View>: View {
-    let titulo: String
+    let titulo: LocalizedStringKey
     let color: Color
     var tituloDestacado = false
     @ViewBuilder var contenido: () -> Contenido
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
-            SelloRetro(texto: titulo, color: color, destacado: tituloDestacado).accessibilityAddTraits(.isHeader)
+            SelloRetro(texto: Text(titulo), color: color, destacado: tituloDestacado).accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 13, content: contenido)
                 .padding(13)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -240,8 +240,8 @@ struct SeccionRetro<Contenido: View>: View {
 
 struct VacioRetro: View {
     let icono: String
-    let titulo: String
-    let mensaje: String
+    let titulo: LocalizedStringKey
+    let mensaje: LocalizedStringKey
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -258,9 +258,9 @@ struct VacioRetro: View {
 struct ConfirmacionRetro: View {
     @Environment(\.retro) private var paleta
     @Environment(\.dismiss) private var cerrar
-    let titulo: String
-    let mensaje: String
-    let accionTitulo: String
+    let titulo: LocalizedStringKey
+    let mensaje: LocalizedStringKey
+    let accionTitulo: LocalizedStringKey
     let accion: () -> Void
 
     var body: some View {

@@ -180,7 +180,7 @@ struct CrearCategoriaView: View {
                     popoverPuzzleIdx = nil
                 } label: {
                     HStack(spacing: 8) {
-                        Text(ev.nombre)
+                        Text(LocalizedStringKey(ev.nombre))
                             .font(.subheadline)
                             .foregroundStyle(temaApp.texto)
 

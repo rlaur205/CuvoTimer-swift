@@ -31,18 +31,6 @@ func formatoTiempo(_ segundosTotales: Double) -> String {
 
 
 
-func formatoFecha(_ fecha: Date) -> String {
-        let formateadorFecha = DateFormatter()
-        formateadorFecha.dateFormat = "dd/MM/yy HH:mm"
-        formateadorFecha.locale = Locale(identifier: "es_ES") // Establecer el locale para formato de 24 horas
-        return formateadorFecha.string(from: fecha)
-    }
-
-
-
-
-
-
 func ft(_ segundosTotales: Double) -> String {
     let minutos = Int(segundosTotales) / 60
     let segundos = Int(segundosTotales) % 60
@@ -79,13 +67,23 @@ func convertirAHoras(_ horaTexto: String) -> Double {
 }
 
 
-func ordenarTiempos(_ tiempos: [Tiempo], por orden: Orden) -> [Tiempo] {
-    switch orden {
+func ordenarTiempos(_ tiempos: [Tiempo], por orden: OrdenLista<OrdenTiempos>) -> [Tiempo] {
+    switch orden.criterio {
     case .fecha:
-        return tiempos.reversed()
-    case .ascendente:
-        return tiempos.sorted { ($0.segundosValidos ?? .infinity) < ($1.segundosValidos ?? .infinity) }
-    case .descendente:
-        return ordenarTiempos(tiempos, por: .ascendente).reversed()
+        orden.ordenar(tiempos) { $0.fecha < $1.fecha }
+    case .tiempo:
+        orden.ordenar(tiempos) { ($0.segundosValidos ?? .infinity) < ($1.segundosValidos ?? .infinity) }
+    }
+}
+
+func ordenarSesiones(_ sesiones: [Sesion], por orden: OrdenLista<OrdenSesiones>) -> [Sesion] {
+    switch orden.criterio {
+    case .fecha:
+        // Las sesiones más antiguas no guardaban su fecha. Se conserva su orden de alta.
+        orden.ordenar(sesiones) { ($0.fechaCreacion ?? .distantPast) < ($1.fechaCreacion ?? .distantPast) }
+    case .categoria:
+        orden.ordenar(sesiones) { $0.categoria.localizedStandardCompare($1.categoria) == .orderedAscending }
+    case .cantidad:
+        orden.ordenar(sesiones) { $0.tiempos.count < $1.tiempos.count }
     }
 }

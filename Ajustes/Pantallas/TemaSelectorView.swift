@@ -1,31 +1,57 @@
 import SwiftUI
 
 struct TemaSelectorView: View {
+    var estiloRetro = false
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
+    @AppStorage("temaDelSistema") private var temaDelSistema = true
+    @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
+    @Environment(\.temaApp) private var temaApp
+    @Environment(\.retro) private var paleta
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var tamanoTexto
+
+    private var temaSeleccionado: TemaApp? {
+        guard !temaDelSistema else { return nil }
+        return estiloRetro ? (retroOscuro ? .oscuro : .claro) : temaElegido
+    }
+
+    private var temaVisible: TemaApp {
+        temaSeleccionado ?? (estiloRetro ? (paleta.oscura ? .oscuro : .claro) : temaApp)
+    }
+
+    private var fondoSelector: Color {
+        estiloRetro ? PaletaRetro(oscura: temaVisible == .oscuro).papel : temaVisible.superficie
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 LazyVGrid(columns: columnas, spacing: 10) {
-                    ForEach(TemaApp.allCases) { tema in
+                    AjustesTarjetaTema(tema: nil, seleccionado: temaDelSistema) {
+                        temaDelSistema = true
+                    }
+                    ForEach(estiloRetro ? [.claro, .oscuro] : TemaApp.allCases) { tema in
                         AjustesTarjetaTema(
                             tema: tema,
-                            seleccionado: temaElegido == tema
+                            seleccionado: temaSeleccionado == tema
                         ) {
-                            temaElegido = tema
+                            if estiloRetro {
+                                retroOscuro = tema == .oscuro
+                            } else {
+                                temaElegido = tema
+                            }
+                            temaDelSistema = false
                         }
                     }
                 }
                 .padding()
             }
-            .background(temaElegido.superficie)
+            .background(fondoSelector)
             .navigationTitle("Tema de la app")
             .navigationBarTitleDisplayMode(.inline)
-            .tint(temaElegido.acento)
-            .toolbarBackground(temaElegido.superficie, for: .navigationBar)
-            .toolbarColorScheme(temaElegido.colorScheme, for: .navigationBar)
+            .tint(temaVisible.acento)
+            .toolbarBackground(fondoSelector, for: .navigationBar)
+            .toolbarColorScheme(temaVisible.colorScheme, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Listo") {
@@ -35,23 +61,23 @@ struct TemaSelectorView: View {
                 }
             }
         }
-        .environment(\.temaApp, temaElegido)
-        .environment(\.colorScheme, temaElegido.colorScheme)
-        .preferredColorScheme(temaElegido.colorScheme)
+        .environment(\.temaApp, temaVisible)
+        .environment(\.colorScheme, temaVisible.colorScheme)
+        .preferredColorScheme(temaSeleccionado?.colorScheme)
         .presentationDetents(detentes)
         .presentationDragIndicator(.visible)
-        .presentationBackground(temaElegido.superficie)
+        .presentationBackground(fondoSelector)
     }
 
     private var columnas: [GridItem] {
         Array(
             repeating: GridItem(.flexible(), spacing: 8),
-            count: tamanoTexto.isAccessibilitySize ? 2 : 4
+            count: tamanoTexto.isAccessibilitySize ? 2 : (estiloRetro ? 3 : 4)
         )
     }
 
     private var detentes: Set<PresentationDetent> {
-        tamanoTexto.isAccessibilitySize ? [.large] : [.height(505), .large]
+        tamanoTexto.isAccessibilitySize ? [.large] : [.height(estiloRetro ? 200 : 585), .large]
     }
 }
 

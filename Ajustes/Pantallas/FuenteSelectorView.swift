@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct FuenteSelectorFila<Fuente: FuenteAjuste>: View {
-    let titulo: String
+    let titulo: LocalizedStringKey
     let ejemplo: String
     let pesoPredeterminado: Font.Weight
     let identificador: String
@@ -10,7 +10,7 @@ struct FuenteSelectorFila<Fuente: FuenteAjuste>: View {
 
     var body: some View {
         Button { mostrarSelector = true } label: {
-            AjustesFilaValor(titulo: titulo, valor: seleccion.nombre, muestraIndicador: true)
+            AjustesFilaValor(titulo: titulo, valor: LocalizedStringKey(seleccion.nombre), muestraIndicador: true)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -42,7 +42,7 @@ private struct FuenteSelectorView<Fuente: FuenteAjuste>: View {
                     cerrar()
                 } label: {
                     HStack(spacing: 12) {
-                        Text(opcion.nombre)
+                        Text(LocalizedStringKey(opcion.nombre))
                             .font(opcion.fontLista(tamano: 17, pesoPredeterminado: pesoPredeterminado))
                             .foregroundStyle(temaApp.texto)
 
@@ -66,7 +66,7 @@ private struct FuenteSelectorView<Fuente: FuenteAjuste>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(opcion.nombre)
+                .accessibilityLabel(LocalizedStringKey(opcion.nombre))
                 .accessibilityValue(seleccion == opcion ? "Seleccionado" : "")
                 .accessibilityAddTraits(seleccion == opcion ? .isSelected : [])
                 .accessibilityIdentifier("\(identificadorLista)-\(opcion.id)")

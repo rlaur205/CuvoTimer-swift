@@ -11,7 +11,7 @@ struct AcercaDeSeccion: View {
         Section {
             AjustesFilaValor(
                 titulo: "Versión",
-                valor: version
+                valor: LocalizedStringKey(version)
             )
             .filaTema(temaApp)
 

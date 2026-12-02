@@ -12,7 +12,7 @@ struct RetroEstadisticas: View {
     var body: some View {
         PantallaRetro {
             EncabezadoRetro(titulo: "Estadísticas") {
-                SelloRetro(texto: vm.sesionActual.categoria, color: paleta.lavanda)
+                SelloRetro(texto: Text(vm.sesionActual.categoria), color: paleta.lavanda)
             }
             if tiempos.isEmpty {
                 VacioRetro(icono: "chart.xyaxis.line", titulo: "Aún no hay estadísticas", mensaje: "Registra tu primera resolución para ver tu progreso.")
@@ -126,7 +126,7 @@ struct RetroEstadisticas: View {
 
         return VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 3) {
-                Text(titulo).font(.subheadline.weight(.bold))
+                Text(LocalizedStringKey(titulo)).font(.subheadline.weight(.bold))
                     .foregroundStyle(paleta.tinta)
                 Spacer(minLength: 0)
                 if detalle {
@@ -163,7 +163,7 @@ private struct RetroListaPromedio: View {
     @State private var seleccionado: Tiempo?
 
     var body: some View {
-        PanelRetro(titulo: titulo) {
+        PanelRetro(titulo: LocalizedStringKey(titulo)) {
             if esAo {
                 extremos
             }
@@ -192,7 +192,7 @@ private struct RetroListaPromedio: View {
     }
 
     private func sello(_ titulo: String, tiempo: Tiempo?, color: Color) -> some View {
-        SelloRetro(texto: tiempo?.texto(largo: false) ?? "—", color: color, destacado: true)
-            .accessibilityLabel("\(titulo), \(tiempo?.texto(largo: true) ?? "sin tiempo válido")")
+        SelloRetro(texto: Text(tiempo?.texto(largo: false) ?? "—"), color: color, destacado: true)
+            .accessibilityLabel("\(Text(LocalizedStringKey(titulo))), \(tiempo.map { Text($0.texto(largo: true)) } ?? Text("sin tiempo válido"))")
     }
 }

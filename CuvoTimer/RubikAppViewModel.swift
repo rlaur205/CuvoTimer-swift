@@ -10,8 +10,13 @@ class RubikViewModel: ObservableObject {
     @Published private(set) var sesionActual: Sesion
     @Published private(set) var tiemposRecorrer: [Tiempo] = []
     @Published private(set) var estadoScramble = EstadoScramble.preparando
-    @Published private(set) var ordenActual = Orden.fecha
+    @Published private(set) var ordenTiempos = OrdenLista(criterio: OrdenTiempos.fecha, direccion: .descendente)
+    @Published private(set) var ordenSesiones = OrdenLista(criterio: OrdenSesiones.fecha, direccion: .ascendente)
     @Published private var idTiempoMostrado: UUID?
+
+    var sesionesOrdenadas: [Sesion] {
+        ordenarSesiones(tiemposPrincipal, por: ordenSesiones)
+    }
 
     var scrambleActual: String {
         if case .listo(let scramble) = estadoScramble { return scramble }
@@ -122,7 +127,7 @@ class RubikViewModel: ObservableObject {
     }
 
     private func actualizarTiempos() {
-        tiemposRecorrer = ordenarTiempos(sesionActual.tiempos, por: ordenActual)
+        tiemposRecorrer = ordenarTiempos(sesionActual.tiempos, por: ordenTiempos)
     }
 
     private func guardarCambiosSesionActual() {
@@ -162,9 +167,13 @@ class RubikViewModel: ObservableObject {
         guardarCambiosSesionActual()
     }
 
-    func cambiarOrden(_ orden: Orden) {
-        ordenActual = orden
+    func cambiarOrdenTiempos(_ criterio: OrdenTiempos) {
+        ordenTiempos.seleccionar(criterio)
         actualizarTiempos()
+    }
+
+    func cambiarOrdenSesiones(_ criterio: OrdenSesiones) {
+        ordenSesiones.seleccionar(criterio)
     }
 
     func iniciarInspeccion() {

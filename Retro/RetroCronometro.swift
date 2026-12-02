@@ -146,13 +146,14 @@ struct RetroCronometro: View {
         SuperficieCronometro(
             vm: vm,
             mantenerParaIniciar: mantener,
-            tiempoEspera: AjustesInicioCronometro.esperaValida(espera)
-        ) { valor, listo in
+            tiempoEspera: AjustesInicioCronometro.esperaValida(espera),
+            colorListo: colorListo.color
+        ) { valor, color in
             Text(valor)
                 .font(fuenteTimer == .predeterminado
                       ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
                       : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .black))
-                .foregroundStyle(listo ? colorListo.color : paleta.texto)
+                .foregroundStyle(color ?? paleta.texto)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.42)
@@ -212,7 +213,7 @@ struct RetroCronometro: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: tipoDinamico.isAccessibilitySize ? 2 : 4), spacing: 7) {
                 ForEach(expandido ? metricas + promedios : metricas, id: \.0) { dato in
                     VStack(spacing: 2) {
-                        Text(dato.0).font(.caption2.weight(.semibold))
+                        Text(LocalizedStringKey(dato.0)).font(.caption2.weight(.semibold))
                         Text(dato.1).font(.system(.headline, design: .monospaced, weight: .black))
                             .lineLimit(1).minimumScaleFactor(0.6)
                     }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 private extension PestanaCuvoTimer {
-    var titulo: String {
+    var titulo: LocalizedStringKey {
         switch self {
         case .cronometro: "Cronómetro"
         case .tiempos: "Tiempos"
@@ -25,7 +25,6 @@ private extension PestanaCuvoTimer {
 struct RetroContenedor: View {
     @ObservedObject var vm: RubikViewModel
     @Binding var pestana: PestanaCuvoTimer
-    @State private var estadoAjustes = AjustesEstado()
     @Environment(\.colorScheme) private var esquema
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
@@ -68,7 +67,7 @@ struct RetroContenedor: View {
         case .tiempos: RetroTiempos(vm: vm)
         case .estadisticas: RetroEstadisticas(vm: vm)
         case .sesiones: RetroSesiones(vm: vm)
-        case .ajustes: RetroAjustes(estado: estadoAjustes, vm: vm)
+        case .ajustes: RetroAjustes(vm: vm)
         }
     }
 

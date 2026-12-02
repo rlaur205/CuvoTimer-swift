@@ -2,11 +2,14 @@ import SwiftUI
 
 struct AjustesView: View {
     let vm: RubikViewModel
-    @State private var estado = AjustesEstado()
+    @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     @State private var mostrarSelectorTema = false
+    @State private var mostrarExportador = false
     @State private var mostrarImportador = false
     @AppStorage(AjustesInicioCronometro.claveInspeccion)
     private var inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
+    @AppStorage(AjustesInicioCronometro.claveAvisosInspeccion)
+    private var avisosInspeccion = AjustesInicioCronometro.avisosInspeccionPredeterminados
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo)
     private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar)
@@ -44,7 +47,7 @@ struct AjustesView: View {
     var body: some View {
         NavigationStack {
             List {
-                AparienciaSeccion(estado: estado) {
+                AparienciaSeccion {
                     mostrarSelectorTema = true
                 }
                 TextoSeccion(
@@ -54,6 +57,7 @@ struct AjustesView: View {
                 )
                 TemporizadorSeccion(
                     inspeccionActivada: $inspeccionActivada,
+                    avisosInspeccion: $avisosInspeccion,
                     ocultarTiempo: $ocultarTiempo,
                     tamanoTimer: tamanoTimerConfigurado,
                     fuenteTimer: $fuenteTimer,
@@ -61,11 +65,15 @@ struct AjustesView: View {
                     tiempoEspera: esperaConfigurada,
                     colorListo: $colorListo
                 )
-                DatosSeccion { mostrarImportador = true }
+                DatosSeccion(
+                    abrirExportador: { mostrarExportador = true },
+                    abrirImportador: { mostrarImportador = true }
+                )
                 AcercaDeSeccion(version: AjustesInformacionApp.version) {
                     withAnimation(.easeInOut(duration: 0.2)) {
-                        estado.restablecer()
+                        idiomaElegido = .sistema
                         inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
+                        avisosInspeccion = AjustesInicioCronometro.avisosInspeccionPredeterminados
                         ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
                         mantenerParaIniciar = AjustesInicioCronometro.mantenerPredeterminado
                         tiempoEspera = AjustesInicioCronometro.esperaPredeterminada
@@ -92,6 +100,9 @@ struct AjustesView: View {
         }
         .sheet(isPresented: $mostrarSelectorTema) {
             TemaSelectorView()
+        }
+        .sheet(isPresented: $mostrarExportador) {
+            ExportarTiemposView(vm: vm)
         }
         .sheet(isPresented: $mostrarImportador) {
             ImportarTiemposView(vm: vm)

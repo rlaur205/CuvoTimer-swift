@@ -1,23 +1,18 @@
 import SwiftUI
 
 struct DatosSeccion: View {
+    let abrirExportador: () -> Void
     let abrirImportador: () -> Void
     @Environment(\.temaApp) private var temaApp
-    @State private var aviso: AjustesAviso?
 
     var body: some View {
         Section {
-            Button {
-                aviso = AjustesAviso(
-                    titulo: "Función disponible próximamente",
-                    mensaje: "Exportar tiempos estará disponible en una próxima versión. Por ahora no se genera ningún archivo ni se modifican tus datos."
-                )
-            } label: {
+            Button(action: abrirExportador) {
                 HStack(spacing: 12) {
                     Text("Exportar tiempos")
                         .foregroundStyle(temaApp.texto)
                     Spacer(minLength: 8)
-                    Text("JSON")
+                    Text("JSON, CSV")
                         .foregroundStyle(temaApp.texto.opacity(0.65))
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
@@ -27,7 +22,6 @@ struct DatosSeccion: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Muestra un aviso de función disponible próximamente")
             .filaTema(temaApp)
 
             Button(action: abrirImportador) {
@@ -47,14 +41,13 @@ struct DatosSeccion: View {
         } header: {
             Text("DATOS")
         }
-        .mostrarAviso($aviso)
     }
 }
 
 #Preview {
     NavigationStack {
         List {
-            DatosSeccion(abrirImportador: {})
+            DatosSeccion(abrirExportador: {}, abrirImportador: {})
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Ajustes")

@@ -5,7 +5,9 @@ enum ImportadorCSTimer {
         case formato
         case sesion(Int)
 
-        var errorDescription: String? {
+        var errorDescription: String? { String(localized: mensaje) }
+
+        var mensaje: LocalizedStringResource {
             switch self {
             case .formato: "El archivo no tiene el formato de un respaldo de csTimer."
             case .sesion(let numero): "Hay datos de tiempo no válidos en la sesión \(numero) de csTimer."
@@ -50,13 +52,17 @@ enum ImportadorCSTimer {
                 throw ErrorLectura.sesion(fuente.numero)
             }
             let metadato = metadatos[String(fuente.numero)]
-            guard let categoria = categoria(para: metadato?.opt?.scrType ?? metadato?.scr ?? "333") else {
+            guard let categoria = categoria(para: metadato?.opt?.scrType ?? metadato?.scrType ?? metadato?.scr ?? "333") else {
                 sesionesOmitidas += 1
                 tiemposOmitidos += filas.count
                 continue
             }
             let nombre = metadato?.name?.valor ?? String(fuente.numero)
-            let tiempos = try filas.map { try registro($0, sesion: fuente.numero) }
+            var tiempos = try filas.map { try registro($0, sesion: fuente.numero) }
+            // CubeTime exporta sus intentos desde una colección sin orden cronológico.
+            if metadato?.scrType != nil {
+                tiempos.sort { $0.fecha < $1.fecha }
+            }
             sesiones.append(try .init(
                 fuente: .csTimer, indice: fuente.numero, nombre: nombre, categoria: categoria, tiempos: tiempos
             ))
@@ -94,7 +100,7 @@ enum ImportadorCSTimer {
         case "222so", "222o": "2x2"
         case "333": "3x3"
         case "333oh": "3x3 OH"
-        case "333ni": "3x3 BLD"
+        case "333ni", "333bld": "3x3 BLD"
         case "444wca", "444", "444m": "4x4"
         case "444bld": "4x4 BLD"
         case "555wca", "555": "5x5"
@@ -116,6 +122,7 @@ enum ImportadorCSTimer {
         let name: Nombre?
         let rank: Int?
         let opt: Opciones?
+        let scrType: String?
         let scr: String?
     }
 

@@ -19,7 +19,7 @@ enum EstiloVisual {
 }
 
 struct MetricaView: View {
-    let titulo: String
+    let titulo: LocalizedStringKey
     let valor: String
     var color: Color?
 

@@ -22,7 +22,7 @@ struct TiempoDetalleView: View {
                     Text(tiempo.texto(largo: true))
                         .font(.system(.largeTitle, design: .rounded, weight: .bold))
                         .monospacedDigit()
-                    Text(formatoFecha(tiempo.fecha))
+                    Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
                         .font(.subheadline)
                         .foregroundStyle(temaApp.texto.opacity(0.65))
                 }
@@ -84,7 +84,7 @@ struct TiempoDetalleView: View {
             Text(PenalizacionTiempo.dnf.titulo).tag(PenalizacionTiempo.dnf)
             Text(PenalizacionTiempo.masDos.titulo).tag(PenalizacionTiempo.masDos)
             Image(systemName: "checkmark")
-                .accessibilityLabel(PenalizacionTiempo.ninguna.titulo)
+                .accessibilityLabel(LocalizedStringKey(PenalizacionTiempo.ninguna.titulo))
                 .tag(PenalizacionTiempo.ninguna)
         }
         .pickerStyle(.segmented)

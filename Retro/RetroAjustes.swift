@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct RetroAjustes: View {
-    @Bindable var estado: AjustesEstado
+    @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     let vm: RubikViewModel
     @Environment(\.retro) private var paleta
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
@@ -9,6 +9,7 @@ struct RetroAjustes: View {
     @AppStorage(AparienciaRetro.claveActivada) private var retroActivo = false
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
     @AppStorage(AjustesInicioCronometro.claveInspeccion) private var inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
+    @AppStorage(AjustesInicioCronometro.claveAvisosInspeccion) private var avisosInspeccion = AjustesInicioCronometro.avisosInspeccionPredeterminados
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo) private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
@@ -34,7 +35,7 @@ struct RetroAjustes: View {
         .sheet(isPresented: $restablecer) {
             ConfirmacionRetro(
                 titulo: "Restablecer ajustes",
-                mensaje: "Se restaurarán las preferencias de texto y temporizador. Tus tiempos y sesiones se conservan.",
+                mensaje: "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.",
                 accionTitulo: "Restablecer",
                 accion: restaurarValores
             )
@@ -43,9 +44,7 @@ struct RetroAjustes: View {
 
     private var apariencia: some View {
         SeccionRetro(titulo: "APARIENCIA", color: paleta.lima) {
-            botonFila("Idioma", detalle: estado.idioma.nombre) { panel = .idioma }
-            Toggle("Tema del sistema", isOn: $temaDelSistema)
-                .accessibilityIdentifier("tema-del-sistema")
+            botonFila("Idioma", detalle: idiomaElegido.nombre) { panel = .idioma }
             SelectorDiseno(
                 retroActivo: $retroActivo,
                 esquemaClasico: temaDelSistema ? (paleta.oscura ? .dark : .light) : temaElegido.colorScheme,
@@ -54,26 +53,11 @@ struct RetroAjustes: View {
                 linea: paleta.linea,
                 seleccion: paleta.oscura ? paleta.lima : paleta.tinta
             )
-            Button {} label: {
-                HStack {
-                    Text("Tema de la app").font(.subheadline.weight(.semibold))
-                    Spacer()
-                    Image(systemName: "lock").accessibilityHidden(true)
-                }
-                .frame(minHeight: 44)
-                .foregroundStyle(paleta.secundario)
-            }
-            .buttonStyle(.plain)
-            .disabled(true)
-            .opacity(0.75)
-            .accessibilityValue("Desactivado con Retro")
+            botonFila(
+                "Tema de la app",
+                detalle: LocalizedStringKey(temaDelSistema ? "Sistema" : (retroOscuro ? "Oscuro" : "Claro"))
+            ) { panel = .tema }
             .accessibilityIdentifier("abrir-selector-tema")
-
-            if !temaDelSistema {
-                opciones("Apariencia Retro", valores: [false, true], seleccion: $retroOscuro) {
-                    $0 ? "Oscuro" : "Claro"
-                }
-            }
         }
         .toggleStyle(InterruptorRetro())
     }
@@ -82,7 +66,7 @@ struct RetroAjustes: View {
         SeccionRetro(titulo: "TEXTO", color: paleta.lavanda) {
             Toggle("Mostrar scramble", isOn: $mostrarScramble)
                 .toggleStyle(InterruptorRetro())
-            botonFila("Fuente del scramble", detalle: fuenteScramble.nombre) { panel = .fuenteScramble }
+            botonFila("Fuente del scramble", detalle: LocalizedStringKey(fuenteScramble.nombre)) { panel = .fuenteScramble }
             opciones("Tamaño del scramble", valores: TamanoScramble.allCases, seleccion: $tamanoScramble) { $0.nombre }
             Text("R U2 F’ D L2 B R’ U")
                 .font(fuenteScramble.font(tamano: tamanoScramble.tamanoFuente, pesoPredeterminado: .bold))
@@ -99,7 +83,7 @@ struct RetroAjustes: View {
                 get: { AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) },
                 set: { tamanoTimer = $0 }
             ), rango: AjustesInicioCronometro.rangoTamanoTimer, paso: 1, texto: "\(Int(tamanoTimer)) pt")
-            botonFila("Fuente del timer", detalle: fuenteTimer.nombre) { panel = .fuenteTimer }
+            botonFila("Fuente del timer", detalle: LocalizedStringKey(fuenteTimer.nombre)) { panel = .fuenteTimer }
             Text(AjustesInicioCronometro.ejemploTemporizador)
                 .font(fuenteTimer == .predeterminado
                       ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
@@ -111,6 +95,9 @@ struct RetroAjustes: View {
                 .cajaRetro(relieve: false)
                 .accessibilityLabel("Vista previa del temporizador")
             Toggle("Inspección de 15 s", isOn: $inspeccionActivada)
+            if inspeccionActivada {
+                Toggle("Avisos visuales a los 8 y 12 s", isOn: $avisosInspeccion)
+            }
             Toggle("Ocultar tiempo en curso", isOn: $ocultarTiempo)
             Toggle("Mantener para iniciar", isOn: $mantener)
             controlNumerico("Tiempo de espera", valor: Binding(
@@ -146,7 +133,7 @@ struct RetroAjustes: View {
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(BotonRetro(relleno: colorListo == opcion ? paleta.lima : nil))
-                    .accessibilityLabel(opcion.nombre)
+                    .accessibilityLabel(LocalizedStringKey(opcion.nombre))
                     .accessibilityAddTraits(colorListo == opcion ? .isSelected : [])
                 }
             }
@@ -155,7 +142,7 @@ struct RetroAjustes: View {
 
     private var datos: some View {
         SeccionRetro(titulo: "DATOS", color: paleta.menta) {
-            botonFila("Exportar tiempos", detalle: "JSON") { panel = .exportar }
+            botonFila("Exportar tiempos", detalle: "JSON, CSV") { panel = .exportar }
             botonFila("Importar tiempos") { panel = .importar }
         }
     }
@@ -176,15 +163,18 @@ struct RetroAjustes: View {
     @ViewBuilder
     private func contenidoPanel(_ panel: Panel) -> some View {
         switch panel {
+        case .tema:
+            TemaSelectorView(estiloRetro: true)
         case .idioma:
             PanelRetro(titulo: "Idioma") {
                 ForEach(IdiomaAjuste.allCases) { idioma in
-                    botonFila(idioma.nombre, detalle: estado.idioma == idioma ? "✓" : nil) {
-                        estado.idioma = idioma
+                    botonFila(idioma.nombre, detalle: idiomaElegido == idioma ? "✓" : nil) {
+                        idiomaElegido = idioma
                         self.panel = nil
                     }
+                    .accessibilityAddTraits(idiomaElegido == idioma ? .isSelected : [])
                 }
-                Text("Esta preferencia se aplica a la vista de ajustes.")
+                Text("Sigue los idiomas preferidos del iPhone al elegir Sistema.")
                     .font(.footnote)
             }
         case .fuenteTimer:
@@ -199,14 +189,11 @@ struct RetroAjustes: View {
         case .importar:
             ImportarTiemposView(vm: vm, estiloRetro: true)
         case .exportar:
-            PanelRetro(titulo: panel.titulo) {
-                Text("Función disponible próximamente.")
-            }
-            .presentationDetents([.medium, .large])
+            ExportarTiemposView(vm: vm, estiloRetro: true)
         }
     }
 
-    private func selectorFuente<Fuente: FuenteAjuste>(_ titulo: String, ejemplo: String, seleccion: Binding<Fuente>) -> some View {
+    private func selectorFuente<Fuente: FuenteAjuste>(_ titulo: LocalizedStringKey, ejemplo: String, seleccion: Binding<Fuente>) -> some View {
         PanelRetro(titulo: titulo) {
             ForEach(Fuente.allCases) { opcion in
                 Button {
@@ -214,7 +201,7 @@ struct RetroAjustes: View {
                     panel = nil
                 } label: {
                     HStack(spacing: 8) {
-                        Text(opcion.nombre).font(opcion.fontLista(tamano: 16))
+                        Text(LocalizedStringKey(opcion.nombre)).font(opcion.fontLista(tamano: 16))
                         Spacer(minLength: 4)
                         Text(ejemplo).font(opcion.fontLista(tamano: 15)).lineLimit(1)
                     }
@@ -225,7 +212,7 @@ struct RetroAjustes: View {
         }
     }
 
-    private func opciones<Valor: Hashable>(_ titulo: String, valores: [Valor], seleccion: Binding<Valor>, etiqueta: @escaping (Valor) -> String) -> some View {
+    private func opciones<Valor: Hashable>(_ titulo: LocalizedStringKey, valores: [Valor], seleccion: Binding<Valor>, etiqueta: @escaping (Valor) -> String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(titulo).font(.subheadline.weight(.semibold))
             HStack(spacing: 6) {
@@ -233,7 +220,7 @@ struct RetroAjustes: View {
                     Button {
                         seleccion.wrappedValue = valor
                     } label: {
-                        Text(etiqueta(valor))
+                        Text(LocalizedStringKey(etiqueta(valor)))
                             .font(.system(.caption, design: .monospaced, weight: .bold))
                             .minimumScaleFactor(0.65)
                             .frame(maxWidth: .infinity)
@@ -245,7 +232,7 @@ struct RetroAjustes: View {
         }
     }
 
-    private func controlNumerico(_ titulo: String, valor: Binding<Double>, rango: ClosedRange<Double>, paso: Double, texto: String) -> some View {
+    private func controlNumerico(_ titulo: LocalizedStringKey, valor: Binding<Double>, rango: ClosedRange<Double>, paso: Double, texto: String) -> some View {
         VStack(spacing: 3) {
             HStack {
                 Text(titulo).font(.subheadline.weight(.semibold))
@@ -258,7 +245,7 @@ struct RetroAjustes: View {
         }
     }
 
-    private func botonFila(_ titulo: String, detalle: String? = nil, accion: @escaping () -> Void) -> some View {
+    private func botonFila(_ titulo: LocalizedStringKey, detalle: LocalizedStringKey? = nil, accion: @escaping () -> Void) -> some View {
         Button(action: accion) {
             HStack {
                 Text(titulo)
@@ -271,8 +258,9 @@ struct RetroAjustes: View {
     }
 
     private func restaurarValores() {
-        estado.restablecer()
+        idiomaElegido = .sistema
         inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
+        avisosInspeccion = AjustesInicioCronometro.avisosInspeccionPredeterminados
         ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
         mantener = AjustesInicioCronometro.mantenerPredeterminado
         espera = AjustesInicioCronometro.esperaPredeterminada
@@ -285,16 +273,9 @@ struct RetroAjustes: View {
     }
 
     private enum Panel: String, Identifiable {
-        case idioma, fuenteTimer, fuenteScramble, exportar, importar, licencias
+        case idioma, tema, fuenteTimer, fuenteScramble, exportar, importar, licencias
 
         var id: Self { self }
-
-        var titulo: String {
-            switch self {
-            case .exportar: "Exportar tiempos"
-            default: rawValue
-            }
-        }
     }
 }
 

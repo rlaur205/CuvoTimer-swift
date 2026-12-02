@@ -31,7 +31,7 @@ struct SelectorDiseno: View {
         .foregroundStyle(texto)
     }
 
-    private func tarjeta(_ titulo: String, retro: Bool, esquema: ColorScheme) -> some View {
+    private func tarjeta(_ titulo: LocalizedStringKey, retro: Bool, esquema: ColorScheme) -> some View {
         let activa = retroActivo == retro
         let forma = RoundedRectangle(cornerRadius: retroActivo ? 7 : 11)
 

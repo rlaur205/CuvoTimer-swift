@@ -7,7 +7,7 @@ enum VistaHistorialTiempo {
         muestraCuadricula ? "list.bullet" : "square.grid.3x3"
     }
 
-    static func accion(muestraCuadricula: Bool) -> String {
+    static func accion(muestraCuadricula: Bool) -> LocalizedStringKey {
         muestraCuadricula ? "Mostrar lista" : "Mostrar cuadrícula"
     }
 }
@@ -38,7 +38,7 @@ struct CuadriculaTiempos: View {
                     tarjeta(tiempo)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(tiempo.texto(largo: true)), \(formatoFecha(tiempo.fecha))")
+                .accessibilityLabel("\(tiempo.texto(largo: true)), \(Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute()))")
             }
         }
     }
@@ -53,7 +53,7 @@ struct CuadriculaTiempos: View {
         let fecha = estiloRetro ? (rellenoRetro == nil ? paleta.secundario : paleta.tinta) : tema.texto.opacity(0.75)
 
         return VStack(alignment: .leading, spacing: 4) {
-            Text(tiempo.fecha.formatted(.dateTime.day(.twoDigits).month(.twoDigits).locale(Locale(identifier: "es_ES"))))
+            Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits))
                 .font(.system(.caption2, design: estiloRetro ? .monospaced : .default, weight: .medium))
                 .foregroundStyle(fecha)
             Text(tiempo.texto(largo: false))

@@ -3,6 +3,7 @@ import Foundation
 
 enum FuenteImportacion: String, Sendable {
     case csTimer
+    case cubeTime = "CubeTime"
     case twistyTimer = "Twisty Timer"
 
     func leer(_ url: URL) throws -> ImportacionTiempos {
@@ -10,7 +11,7 @@ enum FuenteImportacion: String, Sendable {
         defer { if acceso { url.stopAccessingSecurityScopedResource() } }
         let datos = try Data(contentsOf: url)
         switch self {
-        case .csTimer:
+        case .csTimer, .cubeTime:
             return try ImportadorCSTimer.interpretar(datos)
         case .twistyTimer:
             return try ImportadorTwistyTimer.interpretar(datos, nombreArchivo: url.deletingPathExtension().lastPathComponent)

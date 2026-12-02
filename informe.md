@@ -22,10 +22,10 @@ Elige el diseño en **Ajustes → Apariencia → Diseño de la app**. Cada tarje
 
 | Diseño | Apariencia y navegación |
 | --- | --- |
-| **Clásico** | Barra de pestañas nativa de iOS, superficies suaves y 16 temas personalizables. |
+| **Clásico** | Barra de pestañas nativa de iOS, superficies suaves y 19 temas personalizables. |
 | **Retro** | Tarjetas con bordes marcados, esquinas redondeadas y sombras sólidas. La barra inferior usa un indicador deslizante y la transición de pantalla respeta **Reducir movimiento**. La variante oscura usa negro puro de fondo y gris oscuro en las superficies. |
 
-**Tema del sistema** sigue la apariencia del iPhone en ambos diseños. Con ese ajuste apagado, Clásico usa **Tema de la app** y Retro ofrece su propio selector **Claro / Oscuro**. La app conserva ambas preferencias al alternar entre diseños.
+Elige **Sistema** en **Tema de la app** para seguir la apariencia del iPhone en ambos diseños. Clásico también ofrece 19 paletas manuales y Retro permite elegir **Claro** u **Oscuro**. La app conserva la selección manual de cada diseño al alternar entre ellos.
 
 <p align="center">
   <img src="Capturas/Documentacion/ajustes.png" width="195" alt="Selector de diseño en Ajustes de Clásico">
@@ -146,11 +146,9 @@ Para un récord personal (PB), la app recorre todas las ventanas consecutivas de
 
 | Sección | Control | Comportamiento |
 | --- | --- | --- |
-| **Apariencia** | Tema del sistema | Sigue la preferencia clara u oscura del iPhone. Viene activado. |
 | **Apariencia** | Diseño de la app | Cambia entre Clásico y Retro con dos tarjetas ilustradas. |
-| **Apariencia** | Tema de la app | En Clásico, permite elegir uno de 16 temas cuando el modo del sistema está apagado. |
-| **Apariencia** | Apariencia Retro | Permite elegir Claro u Oscuro cuando Retro está activo y el modo del sistema está apagado. |
-| **Texto** | Mostrar scramble | Viene activado. Al desactivarlo, mueve los tiempos recientes arriba y lleva la secuencia al panel del diagrama. |
+| **Apariencia** | Tema de la app | **Sistema** sigue la apariencia del iPhone y viene seleccionado. También puedes elegir una de 19 paletas en Clásico o **Claro** u **Oscuro** en Retro. |
+| **Texto** | Mostrar scramble | Viene desactivado. Los tiempos recientes aparecen arriba y la secuencia se puede consultar desde el botón del cubo. |
 | **Texto** | Fuente del scramble | Selector con 15 opciones y vista previa. Predeterminado usa los caracteres monoespaciados del sistema. |
 | **Texto** | Tamaño del scramble | Pequeño, Mediano o Grande. Sus bases son 15, 19 y 24 pt, y se reducen para puzzles con scrambles largos. Predeterminado es Mediano. |
 | **Temporizador** | Fuente del timer | Selector independiente con 15 opciones y vista previa. Predeterminado usa la fuente redondeada del sistema en Clásico y monoespaciada en Retro. |
@@ -162,7 +160,7 @@ Para un récord personal (PB), la app recorre todas las ventanas consecutivas de
 | **Temporizador** | Color al estar listo | Verde, azul, amarillo, naranja o morado. Predeterminado es amarillo, con un tono distinto según el modo claro u oscuro. |
 | **Acerca de** | Restablecer ajustes | Restaura las preferencias de texto y temporizador y los controles de vista previa. Conserva las sesiones y el tema. |
 
-Los temas de Clásico son **Claro**, **Oscuro**, **Noche**, **Bosque**, **Atardecer**, **Cósmico**, **Océano**, **Arena**, **Glaciar**, **Lavanda**, **Aurora**, **Eclipse**, **Sakura**, **Menta**, **Grafito** y **Volcán**. Cada paleta define fondos, texto, acento y colores de contraste para controles como **Crear sesión**. Las fuentes con nombre usan variantes disponibles en iOS y recurren a una fuente del sistema si la variante solicitada falta. El catálogo y sus valores están en [TemaApp.swift](Ajustes/TemaApp.swift) y [AjustesModelo.swift](Ajustes/AjustesModelo.swift).
+En Clásico, la cuadrícula empieza con **Sistema** y las paletas claras **Claro**, **Titanio**, **Arena**, **Glaciar**, **Lavanda**, **Sakura** y **Menta**. Debajo aparecen las oscuras **Oscuro**, **Carbón**, **Noche**, **Océano**, **Bosque**, **Neón**, **Cósmico**, **Aurora**, **Cereza**, **Eclipse**, **Atardecer** y **Volcán**. Cada paleta define fondos, texto, acento y colores de contraste para controles como **Crear sesión**. Las fuentes con nombre usan variantes disponibles en iOS y recurren a una fuente del sistema si la variante solicitada falta. El catálogo y sus valores están en [TemaApp.swift](Ajustes/TemaApp.swift) y [AjustesModelo.swift](Ajustes/AjustesModelo.swift).
 
 <details>
 <summary>Fuentes disponibles en cada selector</summary>

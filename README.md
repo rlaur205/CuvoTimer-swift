@@ -84,7 +84,7 @@
 | **Historial y penalizaciones** | Ordena por fecha o duración y aplica **+2** o **DNF**. Cada resolución conserva el valor original, la fecha y el scramble. |
 | **Estadísticas** | Consulta Mo3, Ao5 a Ao1000, récords, desviación y progreso. Abre un promedio para ver sus resoluciones. |
 | **Sesiones** | Separa tus prácticas e historiales por sesión. Puedes crear sesiones con el mismo nombre y puzzle. |
-| **Diseños y tipografías** | Elige Clásico con 16 temas o Retro con variantes clara y oscura. Ajusta el tamaño por separado y elige entre 15 fuentes para cada uno. |
+| **Diseños y tipografías** | Elige entre 19 temas en Clásico o las variantes clara y oscura de Retro. Ambos diseños permiten seguir la apariencia del sistema. Ajusta el tamaño por separado y elige entre 15 fuentes para cada uno. |
 
 ## Primeros pasos
 

@@ -43,7 +43,7 @@ struct EstadisticasCronometroView: View {
 
     private func resumen(_ titulo: String, valor: String) -> some View {
         VStack(spacing: 5) {
-            Text(titulo)
+            Text(LocalizedStringKey(titulo))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(temaApp.texto.opacity(0.65))
                 .fixedSize(horizontal: false, vertical: true)

@@ -17,7 +17,7 @@ struct SesionTimeView: View {
                     .frame(width: 38)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(sesion.nombre).font(.system(.title3, weight: .semibold)).foregroundStyle(temaApp.texto)
-                    Text("\(sesion.categoria) · \(sesion.tiempos.count.formatted()) solves")
+                    Text("\(sesion.categoria) · \(sesion.tiempos.count) resoluciones")
                         .font(.body)
                         .foregroundStyle(temaApp.texto.opacity(0.75))
                 }

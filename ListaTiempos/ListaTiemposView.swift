@@ -11,7 +11,7 @@ struct ListaTiemposView: View {
     @ObservedObject var vm: RubikViewModel
     @Environment(\.temaApp) private var temaApp
     @AppStorage(VistaHistorialTiempo.claveCuadricula) private var mostrarCuadricula = false
-    @State var manejo = false
+    @State private var mostrarOrden = false
     @State var seguridad = false
     @State private var detalleSeleccionado: DetalleSeleccionado?
 
@@ -40,17 +40,14 @@ struct ListaTiemposView: View {
                     .labelStyle(.iconOnly)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Ordenar", systemImage: "arrow.up.arrow.down") { manejo = true }
+                    Button("Ordenar", systemImage: "arrow.up.arrow.down") { mostrarOrden = true }
+                        .popover(isPresented: $mostrarOrden, arrowEdge: .top) {
+                            PanelOrden(vm: vm, lista: .tiempos)
+                        }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Eliminar tiempos", systemImage: "trash", role: .destructive) { seguridad = true }
                 }
-            }
-            .confirmationDialog("Ordenar tiempos", isPresented: $manejo, titleVisibility: .visible) {
-                botonOrdenamiento(orden: .fecha)
-                botonOrdenamiento(orden: .ascendente)
-                botonOrdenamiento(orden: .descendente)
-                Button("Cancelar", role: .cancel) {}
             }
             .alert("Eliminar tiempos", isPresented: $seguridad) {
                 Button("Eliminar", role: .destructive) { vm.eliminarTodosTiempos() }
@@ -102,9 +99,6 @@ struct ListaTiemposView: View {
         detalleSeleccionado = DetalleSeleccionado(tiempo: tiempo, categoria: tiempo.categoria ?? vm.sesionActual.categoria)
     }
 
-    func botonOrdenamiento(orden: Orden) -> some View {
-        Button(orden.rawValue) { vm.cambiarOrden(orden) }
-    }
 }
 
 #Preview { ContentView() }

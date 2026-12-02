@@ -18,6 +18,9 @@ struct RetroTiempos: View {
                         relleno: paleta.amarillo
                     ) { mostrarCuadricula.toggle() }
                     IconoBotonRetro(titulo: "Ordenar tiempos", icono: "arrow.up.arrow.down", relleno: paleta.lavanda) { mostrarOrden = true }
+                        .popover(isPresented: $mostrarOrden, arrowEdge: .top) {
+                            PanelOrden(vm: vm, lista: .tiempos, estiloRetro: true)
+                        }
                     IconoBotonRetro(titulo: "Eliminar tiempos", icono: "trash", relleno: paleta.coral) { confirmarBorrado = true }
                         .disabled(vm.tiemposRecorrer.isEmpty)
                 }
@@ -35,25 +38,6 @@ struct RetroTiempos: View {
         }
         .sheet(item: $seleccionado) { tiempo in
             RetroDetalleTiempo(vm: vm, original: tiempo)
-        }
-        .sheet(isPresented: $mostrarOrden) {
-            PanelRetro(titulo: "Ordenar tiempos") {
-                ForEach(Orden.allCases, id: \.self) { orden in
-                    Button {
-                        vm.cambiarOrden(orden)
-                        mostrarOrden = false
-                    } label: {
-                        HStack {
-                            Text(orden.rawValue)
-                            Spacer()
-                            if orden == vm.ordenActual { Image(systemName: "checkmark") }
-                        }
-                    }
-                    .buttonStyle(BotonRetro(relleno: orden == vm.ordenActual ? paleta.lima : nil))
-                    .accessibilityAddTraits(orden == vm.ordenActual ? .isSelected : [])
-                }
-            }
-            .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $confirmarBorrado) {
             ConfirmacionRetro(
@@ -97,7 +81,7 @@ struct RetroFilaTiempo: View {
                     .cajaRetro(colorTiempo, relieve: false, radio: 8)
                     .layoutPriority(1)
                 Spacer(minLength: 0)
-                Text(formatoFecha(tiempo.fecha))
+                Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
                     .font(.system(.caption, design: .monospaced, weight: .medium))
                     .foregroundStyle(paleta.secundario)
                     .multilineTextAlignment(.trailing)
@@ -157,7 +141,7 @@ struct RetroDetalleTiempo: View {
         let separacion: CGFloat = 10
 
         return VStack(alignment: .leading, spacing: 11) {
-            SelloRetro(texto: "PENALIZACIÓN", color: paleta.menta)
+            SelloRetro(texto: Text("PENALIZACIÓN"), color: paleta.menta)
                 .accessibilityAddTraits(.isHeader)
             PenalizacionesRetro(seleccion: tiempo.penalizacion) {
                 vm.establecerPenalizacion($0, tiempoID: original.id)
@@ -187,7 +171,7 @@ struct RetroDetalleTiempo: View {
             Text(tiempo.texto(largo: true))
                 .font(.system(.largeTitle, design: .monospaced, weight: .black))
                 .lineLimit(1).minimumScaleFactor(0.55)
-            Text(formatoFecha(tiempo.fecha)).font(.system(.caption, design: .monospaced))
+            Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute()).font(.system(.caption, design: .monospaced))
         }
         .foregroundStyle(paleta.tinta)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -211,13 +195,13 @@ struct PenalizacionesRetro: View {
                         if opcion == .ninguna {
                             Image(systemName: "checkmark")
                         } else {
-                            Text(opcion.titulo)
+                            Text(LocalizedStringKey(opcion.titulo))
                         }
                     }
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(BotonRetro(relleno: seleccion == opcion ? paleta.lima : nil))
-                .accessibilityLabel(opcion.titulo)
+                .accessibilityLabel(LocalizedStringKey(opcion.titulo))
                 .accessibilityAddTraits(seleccion == opcion ? .isSelected : [])
             }
         }

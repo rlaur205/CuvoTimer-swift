@@ -1,10 +1,10 @@
 import SwiftUI
 
 struct MetricaConDetalle: View {
-    let titulo: String
+    let titulo: LocalizedStringKey
     let tiempo: String
     let disponible: Bool
-    var hintDisponible: String = "Muestra los tiempos de esta métrica"
+    var hintDisponible: LocalizedStringKey = "Muestra los tiempos de esta métrica"
     let accion: () -> Void
     @Environment(\.temaApp) private var temaApp
 
@@ -112,6 +112,6 @@ struct DetalleTiemposSheet: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
             .background(color.opacity(0.14), in: Capsule())
-            .accessibilityLabel("\(titulo), \(tiempo?.texto(largo: true) ?? "sin tiempo válido")")
+            .accessibilityLabel("\(Text(LocalizedStringKey(titulo))), \(tiempo.map { Text($0.texto(largo: true)) } ?? Text("sin tiempo válido"))")
     }
 }

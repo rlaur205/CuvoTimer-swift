@@ -10,6 +10,7 @@ struct ContentView: View {
     @AppStorage("temaDelSistema") private var temaDelSistema = true
     @AppStorage(AparienciaRetro.claveActivada) private var retroActivo = false
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
+    @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     @State private var pestana: PestanaCuvoTimer = .cronometro
     @Environment(\.colorScheme) private var colorScheme
 
@@ -20,7 +21,7 @@ struct ContentView: View {
 
     private var esquemaManual: ColorScheme {
         retroActivo ? (retroOscuro ? .dark : .light) : temaElegido.colorScheme
-    }
+    }p
 
     var body: some View {
         Group {
@@ -30,6 +31,7 @@ struct ContentView: View {
                 interfazOriginal
             }
         }
+        .environment(\.locale, idiomaElegido.locale)
         .preferredColorScheme(temaDelSistema ? nil : esquemaManual)
     }
 
@@ -37,22 +39,30 @@ struct ContentView: View {
         TabView(selection: $pestana) {
             CronometroView(vm: vm)
                 .onAppear { vm.actualizarVista() }
-                .tabItem { Image(systemName: "stopwatch.fill") }
+                .tabItem {
+                    Image(systemName: "stopwatch.fill").accessibilityLabel("Cronómetro")
+                }
                 .tag(PestanaCuvoTimer.cronometro)
 
             ListaTiemposView(vm: vm)
                 .onAppear { vm.actualizarVista() }
-                .tabItem { Image(systemName: "tray") }
+                .tabItem {
+                    Image(systemName: "tray").accessibilityLabel("Tiempos")
+                }
                 .tag(PestanaCuvoTimer.tiempos)
 
             EstadisticasView(vm: vm)
                 .onAppear { vm.actualizarVista() }
-                .tabItem { Image(systemName: "chart.bar") }
+                .tabItem {
+                    Image(systemName: "chart.bar").accessibilityLabel("Estadísticas")
+                }
                 .tag(PestanaCuvoTimer.estadisticas)
 
             CategoriasView(vm: vm)
                 .onAppear { vm.actualizarVista() }
-                .tabItem { Image(systemName: "archivebox") }
+                .tabItem {
+                    Image(systemName: "archivebox").accessibilityLabel("Sesiones")
+                }
                 .tag(PestanaCuvoTimer.sesiones)
             
 

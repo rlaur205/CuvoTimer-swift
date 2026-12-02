@@ -14,15 +14,16 @@ struct TimerAreaView: View {
         SuperficieCronometro(
             vm: vm,
             mantenerParaIniciar: mantenerParaIniciar,
-            tiempoEspera: tiempoEspera
-        ) { texto, listo in
+            tiempoEspera: tiempoEspera,
+            colorListo: colorListo
+        ) { texto, color in
             Text(texto)
                 .font(fuenteTimer.font(tamano: CGFloat(tamanoTimer), pesoPredeterminado: .bold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.45)
                 .padding(.horizontal, 24)
-                .foregroundStyle(listo ? colorListo : temaApp.texto)
+                .foregroundStyle(color ?? temaApp.texto)
                 .accessibilityIdentifier("timer-digitos")
         }
     }
@@ -30,6 +31,7 @@ struct TimerAreaView: View {
 
 struct SuperficieCronometro<Contenido: View>: View {
     @ObservedObject var vm: RubikViewModel
+    @Environment(\.colorScheme) private var colorScheme
     @GestureState private var estaPreparado = false
     @GestureState private var contactoActivo = false
     @State private var inicioContacto: ContinuousClock.Instant?
@@ -38,12 +40,15 @@ struct SuperficieCronometro<Contenido: View>: View {
     @State private var tareaPreparacion: Task<Void, Never>?
     @AppStorage(AjustesInicioCronometro.claveInspeccion)
     private var inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
+    @AppStorage(AjustesInicioCronometro.claveAvisosInspeccion)
+    private var avisosInspeccion = AjustesInicioCronometro.avisosInspeccionPredeterminados
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo)
     private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
 
     let mantenerParaIniciar: Bool
     let tiempoEspera: TimeInterval
-    @ViewBuilder var contenido: (String, Bool) -> Contenido
+    let colorListo: Color
+    @ViewBuilder var contenido: (String, Color?) -> Contenido
 
     var body: some View {
         Group {
@@ -71,22 +76,38 @@ struct SuperficieCronometro<Contenido: View>: View {
         ZStack {
             Rectangle().fill(Color.clear).frame(maxHeight: .infinity)
             TimelineView(.animation) { _ in
-                contenido(textoCronometro, (estaPreparado || contactoPreparado) && !vm.timerState.estaCorriendo)
+                let lectura = lecturaCronometro
+                let listo = (estaPreparado || contactoPreparado) && !vm.timerState.estaCorriendo
+                contenido(lectura.texto, lectura.aviso ?? (listo ? colorListo : nil))
             }
         }
         .contentShape(Rectangle())
     }
 
-    private var textoCronometro: String {
+    private var lecturaCronometro: (texto: String, aviso: Color?) {
         switch vm.timerState.fase {
         case .reposo:
-            return vm.resultadoCronometro?.texto(largo: false) ?? textoTiempo(vm.timerState.tiempoTranscurrido)
+            return (vm.resultadoCronometro?.texto(largo: false) ?? textoTiempo(vm.timerState.tiempoTranscurrido), nil)
         case .inspeccion(let inicio):
             let transcurrido = inicio.duration(to: ContinuousClock().now)
-            if transcurrido >= TimerState.inspeccionSinPenalizacion { return "15 +2" }
-            return String(transcurrido.components.seconds)
+            if transcurrido >= TimerState.inspeccionSinPenalizacion { return ("15 +2", nil) }
+            let segundos = transcurrido.components.seconds
+            return (String(segundos), colorAvisoInspeccion(en: segundos))
         case .resolucion(let inicio, _):
-            return ocultarTiempo ? "..." : textoTiempo(Date().timeIntervalSince(inicio))
+            return (ocultarTiempo ? "..." : textoTiempo(Date().timeIntervalSince(inicio)), nil)
+        }
+    }
+
+    private func colorAvisoInspeccion(en segundo: Int64) -> Color? {
+        guard inspeccionActivada, avisosInspeccion else { return nil }
+        switch segundo {
+        case 8:
+            return colorScheme == .dark ? Color(red: 1, green: 0.65, blue: 0.32)
+                : Color(red: 0.65, green: 0.30, blue: 0.03)
+        case 12:
+            return Color("DestructiveColor")
+        default:
+            return nil
         }
     }
 

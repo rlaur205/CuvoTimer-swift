@@ -1,33 +1,6 @@
 import Foundation
-import Observation
 import SwiftUI
 import UIKit
-
-// MARK: - Idiomas
-
-/// Preferencia local de la pantalla de Ajustes. No cambia el idioma real de la app.
-enum IdiomaAjuste: String, CaseIterable, Identifiable, Hashable {
-    case sistema
-    case espanol
-    case english
-
-    var id: String { rawValue }
-
-    var nombre: String {
-        switch self {
-        case .sistema: "Sistema"
-        case .espanol: "Español"
-        case .english: "English"
-        }
-    }
-
-    var detalle: String? {
-        switch self {
-        case .sistema: "Usa el idioma del iPhone"
-        case .espanol, .english: nil
-        }
-    }
-}
 
 // MARK: - Texto
 
@@ -334,8 +307,10 @@ enum ColorListoAjuste: String, CaseIterable, Identifiable, Hashable {
 enum AjustesInicioCronometro {
     static let ejemploTemporizador = "12.34"
     static let claveInspeccion = "inspeccion15s"
+    static let claveAvisosInspeccion = "avisosVisualesInspeccion"
     static let claveOcultarTiempo = "ocultarTiempoEnCurso"
     static let inspeccionPredeterminada = false
+    static let avisosInspeccionPredeterminados = false
     static let ocultarTiempoPredeterminado = false
     static let claveMantenerParaIniciar = "mantenerParaIniciar"
     static let claveTiempoEspera = "tiempoEspera"
@@ -349,7 +324,7 @@ enum AjustesInicioCronometro {
     static let esperaPredeterminada = 0.5
     static let colorPredeterminado: ColorListoAjuste = .amarillo
     static let tamanoScramblePredeterminado: TamanoScramble = .mediano
-    static let mostrarScramblePredeterminado = true
+    static let mostrarScramblePredeterminado = false
     static let tamanoTimerPredeterminado = 70.0
     static let fuenteTimerPredeterminada: FuenteTimerAjuste = .predeterminado
     static let fuenteScramblePredeterminada: FuenteScrambleAjuste = .predeterminado
@@ -362,21 +337,6 @@ enum AjustesInicioCronometro {
 
     static func tamanoTimerValido(_ tamano: Double) -> Double {
         min(max(tamano.rounded(), rangoTamanoTimer.lowerBound), rangoTamanoTimer.upperBound)
-    }
-}
-
-// MARK: - Estado local
-
-/// Estado exclusivamente local y en memoria de la pantalla de Ajustes.
-@Observable
-final class AjustesEstado {
-
-    // Apariencia
-    var idioma: IdiomaAjuste = .sistema
-
-    /// Restablece únicamente el estado de esta pantalla.
-    func restablecer() {
-        idioma = .sistema
     }
 }
 
@@ -404,6 +364,6 @@ enum AjustesInformacionApp {
 
 struct AjustesAviso: Identifiable {
     let id = UUID()
-    let titulo: String
-    let mensaje: String
+    let titulo: LocalizedStringKey
+    let mensaje: LocalizedStringKey
 }

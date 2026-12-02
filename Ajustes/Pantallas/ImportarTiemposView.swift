@@ -13,7 +13,7 @@ struct ImportarTiemposView: View {
     @State private var archivo: URL?
     @State private var importacion: ImportacionTiempos?
     @State private var leyendo = false
-    @State private var error: String?
+    @State private var error: LocalizedStringResource?
     @State private var sesionesCreadas: Int?
 
     private var alturaPanel: PresentationDetent {
@@ -43,7 +43,7 @@ struct ImportarTiemposView: View {
                 } else {
                     Section("Importar desde") {
                         botonFuente(.csTimer)
-                        fuentePendiente("CubeTime")
+                        botonFuente(.cubeTime)
                         botonFuente(.twistyTimer)
                     }
                 }
@@ -67,7 +67,7 @@ struct ImportarTiemposView: View {
         .presentationDragIndicator(.visible)
         .fileImporter(
             isPresented: $mostrarArchivos,
-            allowedContentTypes: fuente == .csTimer ? [.plainText, .json] : [.plainText, .commaSeparatedText]
+            allowedContentTypes: fuente == .twistyTimer ? [.plainText, .commaSeparatedText] : [.plainText, .json]
         ) { resultado in
             switch resultado {
             case .success(let url):
@@ -76,7 +76,7 @@ struct ImportarTiemposView: View {
                 leyendo = true
                 archivo = url
             case .failure(let fallo):
-                error = fallo.localizedDescription
+                error = "No se pudo abrir el archivo. \(fallo.localizedDescription)"
             }
         }
         .task(id: archivo) {
@@ -93,19 +93,14 @@ struct ImportarTiemposView: View {
             HStack {
                 Text(opcion.rawValue)
                 Spacer()
+                if opcion == .cubeTime {
+                    Text(verbatim: "JSON (csTimer)")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 Image(systemName: "folder").accessibilityHidden(true)
             }
         }
-    }
-
-    private func fuentePendiente(_ nombre: String) -> some View {
-        HStack {
-            Text(nombre)
-            Spacer()
-            Text("Próximamente").font(.footnote)
-        }
-        .foregroundStyle(.secondary)
-        .accessibilityElement(children: .combine)
     }
 
     private func vistaPrevia(_ importacion: ImportacionTiempos) -> some View {
@@ -147,7 +142,7 @@ struct ImportarTiemposView: View {
                         LabeledContent {
                             Text(sesion.tiempos.count.formatted())
                                 .monospacedDigit()
-                                .accessibilityLabel("\(sesion.tiempos.count.formatted()) tiempos")
+                                .accessibilityLabel("\(sesion.tiempos.count) tiempos")
                         } label: {
                             VStack(alignment: .leading) {
                                 Text(sesion.nombre)
@@ -174,8 +169,12 @@ struct ImportarTiemposView: View {
             importacion = resultado
         } catch is CancellationError {
             return
+        } catch let fallo as ImportadorCSTimer.ErrorLectura {
+            error = fallo.mensaje
+        } catch let fallo as ImportadorTwistyTimer.ErrorLectura {
+            error = fallo.mensaje
         } catch {
-            self.error = error.localizedDescription
+            self.error = "No se pudo abrir el archivo. \(error.localizedDescription)"
         }
         leyendo = false
         archivo = nil

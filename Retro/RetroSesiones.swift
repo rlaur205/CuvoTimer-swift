@@ -4,16 +4,25 @@ struct RetroSesiones: View {
     @ObservedObject var vm: RubikViewModel
     @Environment(\.retro) private var paleta
     @State private var mostrarFormulario = false
+    @State private var mostrarOrden = false
     @State private var porEliminar: Sesion?
 
     var body: some View {
         PantallaRetro {
             EncabezadoRetro(titulo: "Sesiones", contador: vm.tiemposPrincipal.count) {
-                IconoBotonRetro(titulo: "Nueva sesión", icono: "plus", relleno: paleta.lima) {
-                    mostrarFormulario = true
+                HStack(spacing: 6) {
+                    IconoBotonRetro(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", relleno: paleta.lavanda) {
+                        mostrarOrden = true
+                    }
+                    .popover(isPresented: $mostrarOrden, arrowEdge: .top) {
+                        PanelOrden(vm: vm, lista: .sesiones, estiloRetro: true)
+                    }
+                    IconoBotonRetro(titulo: "Nueva sesión", icono: "plus", relleno: paleta.lima) {
+                        mostrarFormulario = true
+                    }
                 }
             }
-            ForEach(vm.tiemposPrincipal) { sesion in
+            ForEach(vm.sesionesOrdenadas) { sesion in
                 fila(sesion)
             }
         }
@@ -49,14 +58,14 @@ struct RetroSesiones: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(sesion.nombre).font(.title3.weight(.black))
-                    Text("\(sesion.categoria) · \(sesion.tiempos.count.formatted()) solves")
+                    Text("\(sesion.categoria) · \(sesion.tiempos.count) resoluciones")
                         .font(.system(.subheadline, design: .monospaced, weight: .semibold))
                         .foregroundStyle(paleta.texto)
                         .accessibilityLabel("\(sesion.categoria), \(sesion.tiempos.count) tiempos")
                 }
                 Spacer(minLength: 3)
                 if activa {
-                    SelloRetro(texto: "ACTIVA", color: paleta.coral)
+                    SelloRetro(texto: Text("ACTIVA"), color: paleta.coral)
                 }
             }
             .padding(11)
@@ -112,7 +121,7 @@ private struct RetroNuevaSesion: View {
                                 evento = opcionEvento.id
                             } label: {
                                 HStack {
-                                    Text(opcionEvento.nombre)
+                                    Text(LocalizedStringKey(opcionEvento.nombre))
                                     Spacer()
                                     if !opcionEvento.badge.isEmpty { Text(opcionEvento.badge) }
                                     if evento == opcionEvento.id { Image(systemName: "checkmark") }

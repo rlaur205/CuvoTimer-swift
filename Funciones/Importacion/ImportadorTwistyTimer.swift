@@ -6,7 +6,9 @@ enum ImportadorTwistyTimer {
         case formato
         case fila(Int)
 
-        var errorDescription: String? {
+        var errorDescription: String? { String(localized: mensaje) }
+
+        var mensaje: LocalizedStringResource {
             switch self {
             case .nombreArchivo:
                 "Conserva el nombre original del archivo Solves de Twisty Timer. Ahí vienen el puzzle y la sesión."

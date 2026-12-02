@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct AparienciaSeccion: View {
-    @Bindable var estado: AjustesEstado
+    @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     let abrirSelectorTema: () -> Void
     @Environment(\.temaApp) private var temaApp
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
@@ -13,24 +13,17 @@ struct AparienciaSeccion: View {
     var body: some View {
         Section {
             NavigationLink {
-                IdiomaSelectorView(estado: estado)
+                IdiomaSelectorView()
             } label: {
                 HStack(spacing: 12) {
                     Text("Idioma")
                     Spacer(minLength: 8)
-                    Text(estado.idioma.nombre)
+                    Text(idiomaElegido.nombre)
                         .foregroundStyle(temaApp.texto.opacity(0.65))
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityValue(estado.idioma.nombre)
+                .accessibilityValue(idiomaElegido.nombre)
             }
-            .filaTema(temaApp)
-
-            AjustesToggleFila(
-                titulo: "Tema del sistema",
-                estaActivo: $temaDelSistema
-            )
-            .accessibilityIdentifier("tema-del-sistema")
             .filaTema(temaApp)
 
             SelectorDiseno(
@@ -46,14 +39,12 @@ struct AparienciaSeccion: View {
             Button(action: abrirSelectorTema) {
                 AjustesFilaValor(
                     titulo: "Tema de la app",
-                    valor: temaDelSistema ? "Sistema" : temaElegido.nombre,
-                    bloqueada: temaDelSistema || retroActivo,
-                    muestraIndicador: !temaDelSistema && !retroActivo
+                    valor: temaDelSistema ? "Sistema" : LocalizedStringKey(temaElegido.nombre),
+                    muestraIndicador: true
                 )
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(temaDelSistema || retroActivo)
             .accessibilityIdentifier("abrir-selector-tema")
             .filaTema(temaApp)
         } header: {
@@ -66,7 +57,7 @@ struct AparienciaSeccion: View {
 #Preview {
     NavigationStack {
         List {
-            AparienciaSeccion(estado: AjustesEstado(), abrirSelectorTema: {})
+            AparienciaSeccion(abrirSelectorTema: {})
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Ajustes")

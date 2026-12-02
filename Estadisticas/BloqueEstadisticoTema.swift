@@ -53,7 +53,7 @@ struct FondoBloqueEstadistico: View {
 // MARK: - Encabezado del bloque
 
 struct EncabezadoBloqueEstadistico: View {
-    let titulo: String
+    let titulo: LocalizedStringKey
     let sistema: String
     let estilo: EstiloBloqueTema
 

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		8C011A000000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8C011A000000000000000002 /* Localizable.xcstrings */; };
 		8C7738F32F3D03A700B7F833 /* ModeloTiempos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C7738F22F3D03A700B7F833 /* ModeloTiempos.swift */; };
 		8C7739842F3DD55F00B7F833 /* RubikAppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C7739832F3DD55F00B7F833 /* RubikAppViewModel.swift */; };
 		8CAA10022F50000100ABCDEF /* ScrambleEngine in Resources */ = {isa = PBXBuildFile; fileRef = 8CAA10012F50000100ABCDEF /* ScrambleEngine */; };
@@ -33,6 +34,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		8C011A000000000000000002 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		8C7738F22F3D03A700B7F833 /* ModeloTiempos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeloTiempos.swift; sourceTree = "<group>"; };
 		8C7739832F3DD55F00B7F833 /* RubikAppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RubikAppViewModel.swift; sourceTree = "<group>"; };
 		8CAA10012F50000100ABCDEF /* ScrambleEngine */ = {isa = PBXFileReference; lastKnownFileType = folder; path = ScrambleEngine; sourceTree = "<group>"; };
@@ -101,6 +103,7 @@
 		B61584F82B92C6B200C20F12 /* CuvoTimer */ = {
 			isa = PBXGroup;
 			children = (
+				8C011A000000000000000002 /* Localizable.xcstrings */,
 				8C7739832F3DD55F00B7F833 /* RubikAppViewModel.swift */,
 				8C7738F22F3D03A700B7F833 /* ModeloTiempos.swift */,
 				B61584F92B92C6B200C20F12 /* CuvoTimer.swift */,
@@ -171,6 +174,11 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				es,
+				fr,
+				"pt-BR",
+				"zh-Hans",
+				"zh-Hant",
 				Base,
 			);
 			mainGroup = B61584ED2B92C6B200C20F12;
@@ -190,6 +198,7 @@
 			files = (
 				8CAA10022F50000100ABCDEF /* ScrambleEngine in Resources */,
 				B61585012B92C6B400C20F12 /* Preview Assets.xcassets in Resources */,
+				8C011A000000000000000001 /* Localizable.xcstrings in Resources */,
 				B61584FE2B92C6B400C20F12 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -43,7 +43,7 @@ struct TiempoRowView: View {
     }
 
     private var fecha: some View {
-        Text(formatoFecha(tiempo.fecha))
+        Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
             .font(.subheadline)
             .monospacedDigit()
             .foregroundStyle(temaApp.texto.opacity(0.8))

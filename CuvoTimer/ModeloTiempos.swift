@@ -5,12 +5,14 @@ class Sesion: Codable, Identifiable, Equatable {
     var tiempos: [Tiempo]
     var nombre: String
     var categoria: String
+    let fechaCreacion: Date?
     
-    init(id: UUID = UUID(), tiempos: [Tiempo], nombre: String, categoria: String) {
+    init(id: UUID = UUID(), tiempos: [Tiempo], nombre: String, categoria: String, fechaCreacion: Date = Date()) {
         self.id = id
         self.tiempos = tiempos
         self.nombre = nombre
         self.categoria = categoria
+        self.fechaCreacion = fechaCreacion
     }
     
     // Implementación de Equatable
@@ -18,6 +20,7 @@ class Sesion: Codable, Identifiable, Equatable {
         return lhs.id == rhs.id &&
                lhs.nombre == rhs.nombre &&
                lhs.categoria == rhs.categoria &&
+               lhs.fechaCreacion == rhs.fechaCreacion &&
                lhs.tiempos == rhs.tiempos
     }
 }
@@ -92,10 +95,39 @@ struct Tiempo: Codable, Identifiable, Equatable {
     }
 }
 
-enum Orden: String, CaseIterable {
+enum OrdenTiempos: String, CaseIterable {
     case fecha = "Fecha"
-    case ascendente = "Ascendente"
-    case descendente = "Descendente"
+    case tiempo = "Tiempo"
+}
+
+enum OrdenSesiones: String, CaseIterable {
+    case fecha = "Fecha"
+    case categoria = "Categoría"
+    case cantidad = "Cantidad"
+}
+
+enum DireccionOrden {
+    case ascendente
+    case descendente
+}
+
+struct OrdenLista<Criterio: Equatable> {
+    private(set) var criterio: Criterio
+    private(set) var direccion: DireccionOrden
+
+    mutating func seleccionar(_ nuevoCriterio: Criterio) {
+        if criterio == nuevoCriterio {
+            direccion = direccion == .ascendente ? .descendente : .ascendente
+        } else {
+            criterio = nuevoCriterio
+            direccion = .ascendente
+        }
+    }
+
+    func ordenar<Elemento>(_ elementos: [Elemento], por precede: (Elemento, Elemento) -> Bool) -> [Elemento] {
+        let ascendentes = elementos.sorted(by: precede)
+        return direccion == .ascendente ? ascendentes : Array(ascendentes.reversed())
+    }
 }
 
 struct TimerState {

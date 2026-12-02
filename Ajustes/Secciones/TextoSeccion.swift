@@ -26,11 +26,11 @@ struct TextoSeccion: View {
                 Slider(value: indiceTamano, in: 0...2, step: 1)
                     .tint(temaApp.acento)
                     .accessibilityLabel("Tamaño del scramble")
-                    .accessibilityValue(tamanoScramble.nombre)
+                    .accessibilityValue(LocalizedStringKey(tamanoScramble.nombre))
 
                 HStack {
                     ForEach(TamanoScramble.allCases) { tamano in
-                        Text(tamano.nombre)
+                        Text(LocalizedStringKey(tamano.nombre))
                             .font(.caption)
                             .fontWeight(tamano == tamanoScramble ? .semibold : .regular)
                             .foregroundStyle(tamano == tamanoScramble ? temaApp.acento : temaApp.texto.opacity(0.65))

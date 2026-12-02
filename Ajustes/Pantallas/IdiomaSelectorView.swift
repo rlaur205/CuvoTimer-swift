@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct IdiomaSelectorView: View {
-    @Bindable var estado: AjustesEstado
+    @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
@@ -9,20 +9,20 @@ struct IdiomaSelectorView: View {
             Section {
                 ForEach(IdiomaAjuste.allCases) { idioma in
                     Button {
-                        estado.idioma = idioma
+                        idiomaElegido = idioma
                     } label: {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(idioma.nombre)
                                     .foregroundStyle(temaApp.texto)
-                                if let detalle = idioma.detalle {
-                                    Text(detalle)
+                                if idioma == .sistema {
+                                    Text("Sigue los idiomas preferidos del iPhone")
                                         .font(.footnote)
                                         .foregroundStyle(temaApp.texto.opacity(0.65))
                                 }
                             }
                             Spacer(minLength: 8)
-                            if estado.idioma == idioma {
+                            if idiomaElegido == idioma {
                                 Image(systemName: "checkmark")
                                     .font(.body.weight(.semibold))
                                     .foregroundStyle(temaApp.acento)
@@ -31,12 +31,12 @@ struct IdiomaSelectorView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityAddTraits(estado.idioma == idioma ? .isSelected : AccessibilityTraits())
+                    .accessibilityAddTraits(idiomaElegido == idioma ? .isSelected : AccessibilityTraits())
                     .listRowBackground(temaApp.superficie)
                     .listRowSeparatorTint(temaApp.linea)
                 }
             } footer: {
-                Text("La selección es una preferencia local de esta pantalla y no cambia el idioma de la app.")
+                Text("El idioma se aplica a toda la app.")
                     .foregroundStyle(temaApp.texto.opacity(0.65))
             }
         }
@@ -54,6 +54,6 @@ struct IdiomaSelectorView: View {
 
 #Preview {
     NavigationStack {
-        IdiomaSelectorView(estado: AjustesEstado())
+        IdiomaSelectorView()
     }
 }

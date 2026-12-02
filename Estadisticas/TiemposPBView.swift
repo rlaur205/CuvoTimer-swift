@@ -20,7 +20,7 @@ struct TiemposPBView: View {
             ForEach([5, 12, 25, 50, 100, 200, 500, 1000], id: \.self) { cantidad in
                 let pb = PBavg(tiempos: actual, cantidad: cantidad)
                 MetricaConDetalle(
-                    titulo: "Ao\(cantidad)",
+                    titulo: LocalizedStringKey("Ao\(cantidad)"),
                     tiempo: EstiloVisual.promedio(pb.resultado),
                     disponible: !pb.tiempos.isEmpty,
                     hintDisponible: "Muestra los tiempos de este récord"

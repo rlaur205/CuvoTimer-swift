@@ -6,6 +6,7 @@ struct CategoriasView: View {
     @Environment(\.temaApp) private var temaApp
     
     @State private var mostrarFormulario = false
+    @State private var mostrarOrden = false
     @State private var mostrarAlertaNombreInvalido = false
     
     @State private var mostrarAlertaEliminar = false // Estado para manejar la alerta de eliminación
@@ -14,7 +15,7 @@ struct CategoriasView: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(vm.tiemposPrincipal, id: \.id) { sesion in
+                ForEach(vm.sesionesOrdenadas) { sesion in
                     SesionTimeView(
                         vm:vm,
                         sesion: sesion,
@@ -33,6 +34,13 @@ struct CategoriasView: View {
             .foregroundStyle(temaApp.texto)
             .navigationTitle("Sesiones")
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Ordenar sesiones", systemImage: "arrow.up.arrow.down") { mostrarOrden = true }
+                        .labelStyle(.iconOnly)
+                        .popover(isPresented: $mostrarOrden, arrowEdge: .top) {
+                            PanelOrden(vm: vm, lista: .sesiones)
+                        }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         mostrarFormulario = true
