@@ -24,6 +24,7 @@ private extension PestanaCuvoTimer {
 
 struct RetroContenedor: View {
     @ObservedObject var vm: RubikViewModel
+    let simulador: SimuladorCompetencia
     @Binding var pestana: PestanaCuvoTimer
     @Environment(\.colorScheme) private var esquema
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
@@ -63,7 +64,7 @@ struct RetroContenedor: View {
 
     @ViewBuilder private var pantalla: some View {
         switch pestana {
-        case .cronometro: RetroCronometro(vm: vm)
+        case .cronometro: RetroCronometro(vm: vm, simulador: simulador)
         case .tiempos: RetroTiempos(vm: vm)
         case .estadisticas: RetroEstadisticas(vm: vm)
         case .sesiones: RetroSesiones(vm: vm)

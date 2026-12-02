@@ -29,8 +29,20 @@ struct TimerAreaView: View {
     }
 }
 
-struct SuperficieCronometro<Contenido: View>: View {
-    @ObservedObject var vm: RubikViewModel
+@MainActor
+protocol FuenteSuperficieCronometro: ObservableObject {
+    var timerState: TimerState { get }
+    var resultadoCronometro: Tiempo? { get }
+    var scrambleListo: Bool { get }
+    func iniciarInspeccion()
+    func iniciarResolucion(desdeInspeccion: Bool)
+    func detenerResolucion()
+}
+
+extension RubikViewModel: FuenteSuperficieCronometro {}
+
+struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>: View {
+    @ObservedObject var vm: Fuente
     @Environment(\.colorScheme) private var colorScheme
     @GestureState private var estaPreparado = false
     @GestureState private var contactoActivo = false
@@ -39,16 +51,21 @@ struct SuperficieCronometro<Contenido: View>: View {
     @State private var contactoPreparado = false
     @State private var tareaPreparacion: Task<Void, Never>?
     @AppStorage(AjustesInicioCronometro.claveInspeccion)
-    private var inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
+    private var preferenciaInspeccion = AjustesInicioCronometro.inspeccionPredeterminada
     @AppStorage(AjustesInicioCronometro.claveAvisosInspeccion)
-    private var avisosInspeccion = AjustesInicioCronometro.avisosInspeccionPredeterminados
+    private var preferenciaAvisos = AjustesInicioCronometro.avisosInspeccionPredeterminados
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo)
     private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
 
     let mantenerParaIniciar: Bool
     let tiempoEspera: TimeInterval
     let colorListo: Color
+    var inspeccionForzada: Bool? = nil
+    var avisosForzados: Bool? = nil
     @ViewBuilder var contenido: (String, Color?) -> Contenido
+
+    private var inspeccionActivada: Bool { inspeccionForzada ?? preferenciaInspeccion }
+    private var avisosInspeccion: Bool { avisosForzados ?? preferenciaAvisos }
 
     var body: some View {
         Group {
@@ -94,7 +111,7 @@ struct SuperficieCronometro<Contenido: View>: View {
             let segundos = transcurrido.components.seconds
             return (String(segundos), colorAvisoInspeccion(en: segundos))
         case .resolucion(let inicio, _):
-            return (ocultarTiempo ? "..." : textoTiempo(Date().timeIntervalSince(inicio)), nil)
+            return (ocultarTiempo ? "..." : textoTiempo(TimerState.segundos(desde: inicio)), nil)
         }
     }
 

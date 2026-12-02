@@ -54,6 +54,7 @@
 		8C9F12162F3B6B1500BC5C97 /* Cronometro */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Cronometro; sourceTree = "<group>"; };
 		8CA1F7E32F5A100100ABCDE0 /* Retro */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Retro; sourceTree = "<group>"; };
 		8CA1F7E32F5A100100ABCDEF /* Ajustes */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Ajustes; sourceTree = "<group>"; };
+		AD84236F30E73BF1000638F2 /* Competencias */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Competencias; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -82,6 +83,7 @@
 				8C5871A82F403C010045EBCD /* Categorias */,
 				8C7739792F3DAB2800B7F833 /* ListaTiempos */,
 				8C9F12162F3B6B1500BC5C97 /* Cronometro */,
+				AD84236F30E73BF1000638F2 /* Competencias */,
 				8C9F11FD2F3B6A0800BC5C97 /* Funciones */,
 				8C9F11E52F3B640100BC5C97 /* Estadisticas */,
 				8CA1F7E32F5A100100ABCDEF /* Ajustes */,
@@ -145,6 +147,7 @@
 				8C9F11E52F3B640100BC5C97 /* Estadisticas */,
 				8C9F11FD2F3B6A0800BC5C97 /* Funciones */,
 				8C9F12162F3B6B1500BC5C97 /* Cronometro */,
+				AD84236F30E73BF1000638F2 /* Competencias */,
 				8CA1F7E32F5A100100ABCDE0 /* Retro */,
 				8CA1F7E32F5A100100ABCDEF /* Ajustes */,
 			);

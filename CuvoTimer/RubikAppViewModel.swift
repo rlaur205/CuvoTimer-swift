@@ -200,23 +200,21 @@ class RubikViewModel: ObservableObject {
         var penalizacion = PenalizacionTiempo.ninguna
         if case .inspeccion(let inicio) = timerState.fase {
             let transcurrido = inicio.duration(to: ContinuousClock().now)
-            if transcurrido >= TimerState.finInspeccion {
+            guard let resultado = TimerState.penalizacionInspeccion(transcurrido: transcurrido) else {
                 vencerInspeccion(inicio: inicio)
                 return
             }
-            if transcurrido >= TimerState.inspeccionSinPenalizacion {
-                penalizacion = .masDos
-            }
+            penalizacion = resultado
             cancelarVencimientoInspeccion()
         }
 
         idTiempoMostrado = nil
-        timerState = TimerState(fase: .resolucion(Date(), penalizacion))
+        timerState = TimerState(fase: .resolucion(ContinuousClock().now, penalizacion))
     }
 
     func detenerResolucion() {
         guard case .resolucion(let inicio, let penalizacion) = timerState.fase else { return }
-        let duracion = Date().timeIntervalSince(inicio)
+        let duracion = TimerState.segundos(desde: inicio)
         timerState = TimerState(tiempoTranscurrido: duracion)
         guard duracion >= 0.01 else { return }
 

@@ -6,6 +6,7 @@ enum PestanaCuvoTimer: CaseIterable {
 
 struct ContentView: View {
     @StateObject var vm = RubikViewModel()
+    @StateObject private var simulador = SimuladorCompetencia()
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
     @AppStorage("temaDelSistema") private var temaDelSistema = true
     @AppStorage(AparienciaRetro.claveActivada) private var retroActivo = false
@@ -21,12 +22,12 @@ struct ContentView: View {
 
     private var esquemaManual: ColorScheme {
         retroActivo ? (retroOscuro ? .dark : .light) : temaElegido.colorScheme
-    }p
+    }
 
     var body: some View {
         Group {
             if retroActivo {
-                RetroContenedor(vm: vm, pestana: $pestana)
+                RetroContenedor(vm: vm, simulador: simulador, pestana: $pestana)
             } else {
                 interfazOriginal
             }
@@ -37,7 +38,7 @@ struct ContentView: View {
 
     private var interfazOriginal: some View {
         TabView(selection: $pestana) {
-            CronometroView(vm: vm)
+            CronometroView(vm: vm, simulador: simulador)
                 .onAppear { vm.actualizarVista() }
                 .tabItem {
                     Image(systemName: "stopwatch.fill").accessibilityLabel("Cronómetro")

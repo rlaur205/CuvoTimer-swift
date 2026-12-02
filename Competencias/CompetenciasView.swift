@@ -1,0 +1,125 @@
+import SwiftUI
+
+struct CompetenciasView: View {
+    @ObservedObject var simulador: SimuladorCompetencia
+    let estiloRetro: Bool
+    @State private var resumen: CompetenciaSimulada?
+    @State private var mostrarHistorial = false
+    @Environment(\.dismiss) private var cerrar
+    @Environment(\.temaApp) private var tema
+    @Environment(\.retro) private var paleta
+
+    private var rondaPendiente: RondaCompetencia? {
+        guard simulador.activa?.rondaListaParaConfirmar == true else { return nil }
+        return simulador.activa?.rondaActual
+    }
+
+    private var mostrarTarjeta: Bool { rondaPendiente != nil || resumen != nil }
+    private var fondo: Color { estiloRetro ? paleta.fondo : tema.fondo }
+
+    var body: some View {
+        NavigationStack {
+            GeometryReader { geometria in
+                ZStack {
+                    pantalla
+                        .allowsHitTesting(!mostrarTarjeta)
+                        .accessibilityHidden(mostrarTarjeta)
+
+                    if mostrarTarjeta {
+                        Color.black.opacity(0.46).ignoresSafeArea()
+                        ViewThatFits(in: .vertical) {
+                            tarjeta.fixedSize(horizontal: false, vertical: true)
+                            ScrollView { tarjeta }
+                                .scrollBounceBehavior(.basedOnSize)
+                        }
+                            .frame(maxWidth: 390)
+                            .frame(maxHeight: max(0, geometria.size.height - 32))
+                            .padding(.horizontal, 18)
+                    }
+                }
+            }
+            .background(fondo.ignoresSafeArea())
+            .foregroundStyle(estiloRetro ? paleta.texto : tema.texto)
+            .tint(estiloRetro ? (paleta.oscura ? paleta.lima : paleta.tinta) : tema.acento)
+            .navigationDestination(isPresented: $mostrarHistorial) {
+                HistorialCompetenciasView(
+                    historial: simulador.historial,
+                    estiloRetro: estiloRetro,
+                    repetir: iniciar,
+                    eliminar: simulador.eliminarDelHistorial
+                )
+                .background(fondo.ignoresSafeArea())
+                .toolbar(.visible, for: .navigationBar)
+            }
+        }
+        .onDisappear { simulador.cancelarIntentoEnCurso() }
+        .alert("Competencias", isPresented: Binding(
+            get: { simulador.aviso != nil },
+            set: { if !$0 { simulador.aviso = nil } }
+        )) {
+            if simulador.intentoPendiente != nil {
+                Button("Reintentar") {
+                    simulador.aviso = nil
+                    simulador.reintentarGuardado()
+                }
+            }
+            Button("Aceptar", role: .cancel) { simulador.aviso = nil }
+        } message: {
+            if let aviso = simulador.aviso { Text(LocalizedStringKey(aviso.rawValue)) }
+        }
+    }
+
+    @ViewBuilder
+    private var pantalla: some View {
+        if let torneo = simulador.activa, let ronda = torneo.rondaActual {
+            CronometroCompetenciaView(
+                simulador: simulador, competencia: torneo, ronda: ronda, estiloRetro: estiloRetro,
+                cerrar: { cerrar() }, mostrarHistorial: { mostrarHistorial = true }
+            )
+            .toolbar(.hidden, for: .navigationBar)
+        } else {
+            ConfiguracionCompetenciaView(estiloRetro: estiloRetro, iniciar: iniciar)
+                .navigationTitle("Competencia")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(mostrarTarjeta ? .hidden : .visible, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { cerrar() } }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Historial", systemImage: "clock.arrow.circlepath") { mostrarHistorial = true }
+                    }
+                }
+        }
+    }
+
+    private func iniciar(_ configuracion: ConfiguracionCompetencia) -> Bool {
+        guard simulador.iniciar(configuracion) else { return false }
+        resumen = nil
+        mostrarHistorial = false
+        return true
+    }
+
+    @ViewBuilder
+    private var tarjeta: some View {
+        if let resumen {
+            TarjetaResumenCompetencia(
+                competencia: resumen, estiloRetro: estiloRetro,
+                cerrar: { self.resumen = nil },
+                repetir: { _ = iniciar(resumen.configuracion) }
+            )
+        } else if let activa = simulador.activa, let ronda = rondaPendiente {
+            let esFinal = ronda.indice == activa.configuracion.cortes.count - 1
+            VStack(spacing: 6) {
+                TarjetaRondaCompetencia(
+                    competencia: activa, ronda: ronda, estiloRetro: estiloRetro,
+                    cambiarPenalizacion: simulador.cambiarPenalizacion,
+                    tituloAccion: esFinal || !activa.clasifica(ronda: ronda) ? "Ver resumen" : "Continuar",
+                    accion: { resumen = simulador.confirmarRonda() }
+                )
+                Button("Pausar competencia") { cerrar() }
+                    .buttonStyle(.bordered)
+                    .tint(.white)
+                    .accessibilityIdentifier("pausar-competencia-ronda")
+            }
+        }
+    }
+}

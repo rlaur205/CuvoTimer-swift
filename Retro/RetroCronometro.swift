@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RetroCronometro: View {
     @ObservedObject var vm: RubikViewModel
+    let simulador: SimuladorCompetencia
     @Environment(\.retro) private var paleta
     @Environment(\.dynamicTypeSize) private var tipoDinamico
     @ScaledMetric(relativeTo: .subheadline) private var alturaTiempoReciente = 18.0
@@ -68,7 +69,8 @@ struct RetroCronometro: View {
     }
 
     private var encabezado: some View {
-        HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
+            accionesEncabezado
             Text("\(vm.sesionActual.categoria) · \(vm.sesionActual.nombre)".uppercased())
                 .font(.system(.subheadline, design: .monospaced, weight: .heavy))
                 .lineLimit(2)
@@ -79,7 +81,12 @@ struct RetroCronometro: View {
                 .cajaRetro(paleta.naranja, radio: 12)
                 .rotationEffect(.degrees(-2))
                 .accessibilityAddTraits(.isHeader)
+        }
+    }
 
+    private var accionesEncabezado: some View {
+        HStack(spacing: 10) {
+            BotonCompetencia(simulador: simulador, estiloRetro: true)
             Spacer(minLength: 0)
 
             HStack(spacing: 6) {

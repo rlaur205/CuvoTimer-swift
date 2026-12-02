@@ -134,11 +134,21 @@ struct TimerState {
     enum Fase {
         case reposo
         case inspeccion(ContinuousClock.Instant)
-        case resolucion(Date, PenalizacionTiempo)
+        case resolucion(ContinuousClock.Instant, PenalizacionTiempo)
     }
 
     static let inspeccionSinPenalizacion = Duration.seconds(15)
     static let finInspeccion = Duration.seconds(17)
+
+    static func penalizacionInspeccion(transcurrido: Duration) -> PenalizacionTiempo? {
+        guard transcurrido < finInspeccion else { return nil }
+        return transcurrido >= inspeccionSinPenalizacion ? .masDos : .ninguna
+    }
+
+    static func segundos(desde inicio: ContinuousClock.Instant) -> TimeInterval {
+        let partes = inicio.duration(to: ContinuousClock().now).components
+        return Double(partes.seconds) + Double(partes.attoseconds) / 1e18
+    }
 
     var fase: Fase = .reposo
     var tiempoTranscurrido: TimeInterval = 0
