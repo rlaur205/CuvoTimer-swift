@@ -102,8 +102,8 @@
 Usa Xcode con Swift 6 y el SDK de iOS 26 o posterior. El destino mínimo del proyecto es **iOS 17.4**. El framework incluido requiere un simulador ARM64 en Mac con Apple Silicon o un iPhone físico.
 
 ```bash
-git clone https://github.com/rlaur205/rubik-timer-swift.git
-cd rubik-timer-swift
+git clone https://github.com/rlaur205/CuvoTimer-swift.git
+cd CuvoTimer-swift
 open CuvoTimer.xcodeproj
 ```
 
