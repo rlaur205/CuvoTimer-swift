@@ -12,11 +12,11 @@
 </p>
 
 <p align="center">
-  <img src="Capturas/Documentacion/cronometro.png" width="210" alt="Cronómetro Clásico con el tema Noche, un scramble de 3×3 y cinco tiempos recientes">
+  <img src="Capturas/Documentacion/cronometro.png" width="210" alt="Cronómetro Clásico claro con cinco tiempos recientes">
   <img src="Capturas/Documentacion/retro-cronometro.png" width="210" alt="Cronómetro Retro claro con tarjetas redondeadas, scramble y resumen de la sesión">
-  <img src="Capturas/Documentacion/retro-oculto.png" width="210" alt="Cronómetro Retro con fondo negro y los cinco tiempos recientes en la parte superior">
+  <img src="Capturas/Documentacion/retro-oculto.png" width="210" alt="Cronómetro Retro oscuro con scramble y tiempos recientes">
 </p>
-<p align="center"><sub>Clásico · Retro claro · Retro oscuro con el scramble oculto</sub></p>
+<p align="center"><sub>Clásico · Retro claro · Retro oscuro</sub></p>
 
 ## Galería
 
@@ -29,9 +29,19 @@
 </p>
 
 <p align="center">
-  <img src="Capturas/Documentacion/retro-tiempos.png" width="192" alt="Historial Retro con etiquetas naranjas, amarillas para +2 y coral para DNF">
+  <img src="Capturas/Documentacion/retro-tiempos.png" width="192" alt="Historial Retro con tiempos y una resolución DNF">
   <img src="Capturas/Documentacion/retro-estadisticas.png" width="192" alt="Estadísticas Retro con tarjetas para el resumen y los promedios">
   <img src="Capturas/Documentacion/retro-sesiones.png" width="192" alt="Sesiones Retro con iconos de puzzle y número de resoluciones">
+</p>
+
+### Competencias simuladas
+
+<p align="center">
+  <img src="Capturas/Documentacion/competencia-configuracion.png" width="185" alt="Configuración de categoría y rondas de una competencia simulada">
+  <img src="Capturas/Documentacion/competencia-cronometro.png" width="185" alt="Cronómetro de una final simulada con su meta">
+  <img src="Capturas/Documentacion/competencia-ronda.png" width="185" alt="Resultado y penalizaciones de una ronda simulada">
+  <img src="Capturas/Documentacion/competencia-resultado.png" width="185" alt="Resumen final de una competencia simulada">
+  <img src="Capturas/Documentacion/competencia-historial.png" width="185" alt="Historial de competencias simuladas">
 </p>
 
 ### Ajustes y diagramas
@@ -39,38 +49,31 @@
 <p align="center">
   <img src="Capturas/Documentacion/ajustes.png" width="192" alt="Tarjetas ilustradas para elegir entre Clásico y Retro desde Ajustes">
   <img src="Capturas/Documentacion/retro-ajustes.png" width="192" alt="Ajustes Retro claro con el selector de diseño y la configuración del scramble">
-  <img src="Capturas/Documentacion/retro-scramble-diagrama.png" width="192" alt="Ventana de Retro oscuro con el scramble completo del 7×7 y su diagrama 2D">
 </p>
 
 <details>
 <summary>Ver diagramas y detalles de tiempos</summary>
 
 <p align="center">
-  <img src="Capturas/Documentacion/diagrama.png" width="188" alt="Panel del diagrama 2D en el cronómetro Clásico">
-  <img src="Capturas/Documentacion/retro-diagrama.png" width="188" alt="Panel del diagrama 2D en el cronómetro Retro">
-  <img src="Capturas/Documentacion/detalle.png" width="188" alt="Detalle Clásico de un tiempo con +2, scramble y diagrama">
-  <img src="Capturas/Documentacion/retro-detalle.png" width="188" alt="Detalle Retro del tiempo con diagrama y selector de penalización">
+  <img src="Capturas/Documentacion/retro-detalle.png" width="188" alt="Detalle Retro de un tiempo con diagrama y selector de penalización">
 </p>
 
 </details>
 
 <details>
-<summary>Ver récords, desglose de Mo3, creación de sesiones y fuentes</summary>
+<summary>Ver desglose de Mo3 y creación de sesiones</summary>
 
 <p align="center">
-  <img src="Capturas/Documentacion/records.png" width="185" alt="Récords personales y comienzo de la gráfica de progreso en Clásico">
   <img src="Capturas/Documentacion/retro-promedio.png" width="185" alt="Desglose en Retro de las tres resoluciones que componen Mo3">
-  <img src="Capturas/Documentacion/fuentes.png" width="185" alt="Selector de fuentes del scramble con muestras en la interfaz Clásica">
 </p>
 
 <p align="center">
-  <img src="Capturas/Documentacion/nueva-sesion.png" width="185" alt="Formulario Clásico para crear una sesión y elegir el puzzle">
   <img src="Capturas/Documentacion/retro-nueva-sesion.png" width="185" alt="Formulario Retro de creación de sesiones con el selector de eventos">
 </p>
 
 </details>
 
-<sub>Capturas tomadas en un iPhone 15 simulado con datos de demostración.</sub>
+<sub>Capturas de una compilación local de desarrollo en un iPhone 15 simulado con datos ficticios.</sub>
 
 ## Funciones
 
