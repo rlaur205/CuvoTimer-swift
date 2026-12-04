@@ -2,7 +2,7 @@
 
 CuvoTimer es un cronómetro de speedcubing para iPhone. Cada sesión reúne las resoluciones de una categoría, sus scrambles y sus estadísticas. La app genera los scrambles, dibuja los diagramas y guarda el historial en el dispositivo.
 
-Las capturas se tomaron en un iPhone 15 simulado con datos de demostración. Muestran **Clásico** con el tema Noche y **Retro** en sus variantes clara y oscura.
+Las capturas corresponden a una compilación local de desarrollo en un iPhone 15 simulado con datos ficticios. Muestran **Clásico** claro y **Retro** en sus variantes clara y oscura.
 
 ## Contenido
 
@@ -31,7 +31,7 @@ Elige **Sistema** en **Tema de la app** para seguir la apariencia del iPhone en 
 <p align="center">
   <img src="Capturas/Documentacion/ajustes.png" width="195" alt="Selector de diseño en Ajustes de Clásico">
   <img src="Capturas/Documentacion/retro-ajustes.png" width="195" alt="Selector de diseño en Ajustes de Retro">
-  <img src="Capturas/Documentacion/retro-oculto.png" width="195" alt="Retro oscuro con fondo negro y cinco tiempos recientes en la parte superior">
+  <img src="Capturas/Documentacion/retro-oculto.png" width="195" alt="Retro oscuro con scramble y tiempos recientes">
 </p>
 
 ## Guía de uso
@@ -39,9 +39,8 @@ Elige **Sistema** en **Tema de la app** para seguir la apariencia del iPhone en 
 ### Cronómetro
 
 <p align="center">
-  <img src="Capturas/Documentacion/cronometro.png" width="195" alt="Cronómetro Clásico con un scramble de 3×3 y el resumen de la sesión">
+  <img src="Capturas/Documentacion/cronometro.png" width="195" alt="Cronómetro Clásico con tiempos recientes y resumen de la sesión">
   <img src="Capturas/Documentacion/retro-cronometro.png" width="195" alt="Cronómetro Retro con panel táctil, scramble y resumen">
-  <img src="Capturas/Documentacion/retro-scramble-diagrama.png" width="195" alt="Panel oscuro con el texto completo y el diagrama 2D del 7×7">
 </p>
 
 1. Selecciona una sesión. Su nombre aparece en la barra superior y su categoría determina el scramble.
@@ -72,9 +71,9 @@ Los **avisos visuales a los 8 y 12 s** son opcionales en la práctica y vienen d
 ### Tiempos
 
 <p align="center">
-  <img src="Capturas/Documentacion/tiempos.png" width="195" alt="Historial Clásico con penalizaciones +2 y DNF">
+  <img src="Capturas/Documentacion/tiempos.png" width="195" alt="Historial Clásico con tiempos y scrambles">
   <img src="Capturas/Documentacion/retro-tiempos.png" width="195" alt="Historial Retro con colores por penalización">
-  <img src="Capturas/Documentacion/retro-detalle.png" width="195" alt="Detalle Retro de un tiempo de 16.25 con +2 y diagrama 2D">
+  <img src="Capturas/Documentacion/retro-detalle.png" width="195" alt="Detalle Retro de un tiempo de 16.25 con diagrama 2D">
 </p>
 
 La lista muestra el resultado, la fecha y hora (`dd/MM/aa HH:mm`) y hasta dos líneas del scramble de cada resolución de la sesión activa. Empieza por los registros más recientes. El botón de orden permite elegir fecha o tiempo. Vuelve a tocar el criterio activo para invertir la dirección. El orden por tiempo usa el valor con **+2** aplicado y trata el **DNF** como peor que cualquier tiempo válido. La lista conserva el orden al registrar, borrar o penalizar y al volver a la pestaña.
@@ -111,6 +110,14 @@ Toca una fila para activarla. La marca de verificación en Clásico y la etiquet
 Mantén pulsada una fila para acceder a la opción de eliminar. La app mantiene al menos una sesión y elige una disponible si eliminas la activa.
 
 ## Competencias simuladas
+
+<p align="center">
+  <img src="Capturas/Documentacion/competencia-configuracion.png" width="185" alt="Configuración de categoría y rondas de una competencia simulada">
+  <img src="Capturas/Documentacion/competencia-cronometro.png" width="185" alt="Cronómetro de una final simulada con su meta">
+  <img src="Capturas/Documentacion/competencia-ronda.png" width="185" alt="Resultado y penalizaciones de una ronda simulada">
+  <img src="Capturas/Documentacion/competencia-resultado.png" width="185" alt="Resumen final de una competencia simulada">
+  <img src="Capturas/Documentacion/competencia-historial.png" width="185" alt="Historial de competencias simuladas">
+</p>
 
 Toca el trofeo en Cronómetro para configurar una competencia o reanudar la que quedó en curso. Elige una categoría sin variante a ciegas, de una a cuatro rondas y una meta positiva para cada ronda, con hasta dos decimales. Se aceptan segundos o minutos y segundos. Para avanzar, el promedio debe ser **estrictamente menor** que la meta. Igualarla no basta. En la final, cumplirla da el resultado de campeón. De lo contrario, el resultado es finalista. Una ronda anterior sin clasificación termina en eliminación.
 
@@ -152,10 +159,6 @@ Por ejemplo, en una ventana de cinco con `12.00`, `13.00`, `14.00`, `DNF` y `18.
 Para un récord personal (PB), la app recorre todas las ventanas consecutivas del tamaño solicitado. Escoge el menor resultado numérico y, si hay empate, conserva la primera ventana cronológica. Si todas las ventanas son DNF, conserva la primera como detalle de ese DNF. Un AoN cuesta O(N) y buscar su PB para M resoluciones cuesta O((M − N + 1) × N). Los cálculos están en [funcionesEstadisticas.swift](Funciones/funcionesEstadisticas.swift).
 
 ## Ajustes
-
-<p align="center">
-  <img src="Capturas/Documentacion/fuentes.png" width="250" alt="Selector emergente de fuentes del scramble con muestras en cada fila">
-</p>
 
 | Sección | Control | Comportamiento |
 | --- | --- | --- |
@@ -298,7 +301,7 @@ La fuente del visor está en [ScrambleEngineBuild/src/viewer.js](ScrambleEngineB
 
 ### Comprobación de funcionamiento
 
-El proyecto contiene el target de la app. Las capturas del informe se obtuvieron mediante una prueba de interfaz temporal en un iPhone 15 simulado. Para comprobar el flujo completo después de cambiar el código, verifica que una pulsación corta quede en reposo, que un solve nuevo abra otro scramble, que sus detalles reproduzcan el anterior, que alternar +2 y DNF actualice las métricas y que reabrir la app conserve la sesión y sus tiempos.
+El proyecto contiene el target de la app. Las capturas del informe se obtuvieron en un iPhone 15 simulado con datos ficticios. Para comprobar el flujo completo después de cambiar el código, verifica que una pulsación corta quede en reposo, que un solve nuevo abra otro scramble, que sus detalles reproduzcan el anterior, que alternar +2 y DNF actualice las métricas y que reabrir la app conserve la sesión y sus tiempos.
 
 ## Alcance y limitaciones actuales
 
