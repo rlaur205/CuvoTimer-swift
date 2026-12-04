@@ -13,6 +13,7 @@ struct ContentView: View {
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     @State private var pestana: PestanaCuvoTimer = .cronometro
+    @State private var mostrarCompetencia = false
     @Environment(\.colorScheme) private var colorScheme
 
     private var temaEfectivo: TemaApp {
@@ -27,18 +28,30 @@ struct ContentView: View {
     var body: some View {
         Group {
             if retroActivo {
-                RetroContenedor(vm: vm, simulador: simulador, pestana: $pestana)
+                RetroContenedor(vm: vm, simulador: simulador, abrirCompetencia: abrirCompetencia, pestana: $pestana)
             } else {
                 interfazOriginal
             }
         }
         .environment(\.locale, idiomaElegido.locale)
         .preferredColorScheme(temaDelSistema ? nil : esquemaManual)
+        .fullScreenCover(isPresented: $mostrarCompetencia) {
+            let esquema = retroActivo ? (temaDelSistema ? colorScheme : esquemaManual) : temaEfectivo.colorScheme
+            CompetenciasView(simulador: simulador, estiloRetro: retroActivo)
+                .environment(\.locale, idiomaElegido.locale)
+                .environment(\.temaApp, temaEfectivo)
+                .environment(\.colorScheme, esquema)
+                .environment(\.retro, PaletaRetro(oscura: esquema == .dark))
+        }
+    }
+
+    private func abrirCompetencia() {
+        mostrarCompetencia = true
     }
 
     private var interfazOriginal: some View {
         TabView(selection: $pestana) {
-            CronometroView(vm: vm, simulador: simulador)
+            CronometroView(vm: vm, simulador: simulador, abrirCompetencia: abrirCompetencia)
                 .onAppear { vm.actualizarVista() }
                 .tabItem {
                     Image(systemName: "stopwatch.fill").accessibilityLabel("Cronómetro")

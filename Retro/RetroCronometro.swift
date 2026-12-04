@@ -3,6 +3,7 @@ import SwiftUI
 struct RetroCronometro: View {
     @ObservedObject var vm: RubikViewModel
     let simulador: SimuladorCompetencia
+    let abrirCompetencia: () -> Void
     @Environment(\.retro) private var paleta
     @Environment(\.dynamicTypeSize) private var tipoDinamico
     @ScaledMetric(relativeTo: .subheadline) private var alturaTiempoReciente = 18.0
@@ -17,6 +18,7 @@ struct RetroCronometro: View {
     @State private var mostrarDiagrama = false
     @State private var tiempoPorEliminar: Tiempo?
     @State private var expandido = false
+    @State private var anchoAccionesEncabezado: CGFloat = 0
 
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
     private var intentoActivo: Bool { vm.timerState.intentoActivo }
@@ -69,25 +71,26 @@ struct RetroCronometro: View {
     }
 
     private var encabezado: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            accionesEncabezado
-            Text("\(vm.sesionActual.categoria) · \(vm.sesionActual.nombre)".uppercased())
-                .font(.system(.subheadline, design: .monospaced, weight: .heavy))
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .foregroundStyle(paleta.tinta)
-                .cajaRetro(paleta.naranja, radio: 12)
-                .rotationEffect(.degrees(-2))
-                .accessibilityAddTraits(.isHeader)
-        }
-    }
-
-    private var accionesEncabezado: some View {
-        HStack(spacing: 10) {
-            BotonCompetencia(simulador: simulador, estiloRetro: true)
-            Spacer(minLength: 0)
+        HStack(spacing: 6) {
+            BotonCompetencia(simulador: simulador, estiloRetro: true, abrir: abrirCompetencia)
+                .frame(minWidth: anchoAccionesEncabezado, alignment: .leading)
+            VStack(spacing: 2) {
+                Text(vm.sesionActual.categoria.uppercased())
+                    .font(.system(.headline, design: .monospaced, weight: .heavy))
+                    .foregroundStyle(paleta.texto)
+                if vm.sesionActual.nombre.localizedCaseInsensitiveCompare(vm.sesionActual.categoria) != .orderedSame {
+                    Text(vm.sesionActual.nombre.uppercased())
+                        .font(.system(.caption, design: .monospaced, weight: .semibold))
+                        .foregroundStyle(paleta.secundario)
+                }
+            }
+            .multilineTextAlignment(.center)
+            .lineLimit(tipoDinamico.isAccessibilitySize ? nil : 2)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("retro-encabezado-sesion")
+            .frame(maxWidth: .infinity)
 
             HStack(spacing: 6) {
                 if let ultimo = tiempos.last {
@@ -111,6 +114,8 @@ struct RetroCronometro: View {
                     .presentationCompactAdaptation(.popover)
                 }
             }
+            .fixedSize()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { anchoAccionesEncabezado = $0 }
         }
     }
 

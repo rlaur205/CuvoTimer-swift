@@ -3,9 +3,9 @@ import SwiftUI
 struct BotonCompetencia: View {
     @ObservedObject var simulador: SimuladorCompetencia
     var estiloRetro = false
+    let abrir: () -> Void
     @Environment(\.retro) private var paleta
     @State private var confirmar = false
-    @State private var mostrar = false
 
     private var pregunta: LocalizedStringKey {
         simulador.activa == nil ? "¿Quieres iniciar una competencia simulada?" : "¿Qué hacemos con la competencia en curso?"
@@ -30,17 +30,14 @@ struct BotonCompetencia: View {
         }
         .accessibilityIdentifier("abrir-competencia")
         .alert(pregunta, isPresented: $confirmar) {
-            Button(accion) { mostrar = true }
+            Button(accion) { abrir() }
             if let activa = simulador.activa {
                 Button("Empezar de cero", role: .destructive) {
                     simulador.descartarActiva(activa.id)
-                    mostrar = true
+                    abrir()
                 }
             }
             Button("Cancelar", role: .cancel) {}
-        }
-        .fullScreenCover(isPresented: $mostrar) {
-            CompetenciasView(simulador: simulador, estiloRetro: estiloRetro)
         }
     }
 }

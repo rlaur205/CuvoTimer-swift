@@ -3,6 +3,7 @@ import SwiftUI
 struct CronometroView: View {
     @ObservedObject var vm: RubikViewModel
     let simulador: SimuladorCompetencia
+    let abrirCompetencia: () -> Void
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar)
     private var mantenerParaIniciar = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera)
@@ -44,7 +45,7 @@ struct CronometroView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    BotonCompetencia(simulador: simulador)
+                    BotonCompetencia(simulador: simulador, abrir: abrirCompetencia)
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button("Eliminar último tiempo", systemImage: "trash", role: .destructive) {
