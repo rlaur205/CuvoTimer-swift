@@ -73,7 +73,7 @@
 
 </details>
 
-<sub>Capturas de una compilación local de desarrollo en un iPhone 15 simulado con datos ficticios.</sub>
+<sub>Capturas tomadas en un iPhone 15 simulado con datos ficticios.</sub>
 
 ## Funciones
 

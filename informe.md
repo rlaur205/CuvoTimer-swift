@@ -2,7 +2,9 @@
 
 CuvoTimer es un cronómetro de speedcubing para iPhone. Cada sesión reúne las resoluciones de una categoría, sus scrambles y sus estadísticas. La app genera los scrambles, dibuja los diagramas y guarda el historial en el dispositivo.
 
-Las capturas corresponden a una compilación local de desarrollo en un iPhone 15 simulado con datos ficticios. Muestran **Clásico** claro y **Retro** en sus variantes clara y oscura.
+Las capturas se tomaron en un iPhone 15 simulado con datos ficticios.
+
+Muestran **Clásico** claro y **Retro** en sus variantes clara y oscura.
 
 ## Contenido
 
