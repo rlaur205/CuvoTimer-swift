@@ -18,7 +18,6 @@ struct RetroCronometro: View {
     @State private var mostrarDiagrama = false
     @State private var tiempoPorEliminar: Tiempo?
     @State private var expandido = false
-    @State private var anchoAccionesEncabezado: CGFloat = 0
 
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
     private var intentoActivo: Bool { vm.timerState.intentoActivo }
@@ -73,8 +72,7 @@ struct RetroCronometro: View {
     private var encabezado: some View {
         HStack(spacing: 6) {
             BotonCompetencia(simulador: simulador, estiloRetro: true, abrir: abrirCompetencia)
-                .frame(minWidth: anchoAccionesEncabezado, alignment: .leading)
-            VStack(spacing: 2) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(vm.sesionActual.categoria.uppercased())
                     .font(.system(.headline, design: .monospaced, weight: .heavy))
                     .foregroundStyle(paleta.texto)
@@ -84,13 +82,14 @@ struct RetroCronometro: View {
                         .foregroundStyle(paleta.secundario)
                 }
             }
-            .multilineTextAlignment(.center)
+            .padding(.leading, 4)
+            .multilineTextAlignment(.leading)
             .lineLimit(tipoDinamico.isAccessibilitySize ? nil : 2)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("retro-encabezado-sesion")
-            .frame(maxWidth: .infinity)
+            Spacer(minLength: 0)
 
             HStack(spacing: 6) {
                 if let ultimo = tiempos.last {
@@ -115,7 +114,6 @@ struct RetroCronometro: View {
                 }
             }
             .fixedSize()
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { anchoAccionesEncabezado = $0 }
         }
     }
 

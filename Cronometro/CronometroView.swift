@@ -41,11 +41,21 @@ struct CronometroView: View {
             }
             .background(temaApp.fondo)
             .foregroundStyle(temaApp.texto)
-            .navigationTitle(vm.sesionActual.nombre)
+            .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     BotonCompetencia(simulador: simulador, abrir: abrirCompetencia)
+                }
+                if #available(iOS 26.0, *) {
+                    ToolbarItem(placement: .topBarLeading) {
+                        tituloSesion
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                } else {
+                    ToolbarItem(placement: .topBarLeading) {
+                        tituloSesion
+                    }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button("Eliminar último tiempo", systemImage: "trash", role: .destructive) {
@@ -86,6 +96,21 @@ struct CronometroView: View {
                 Text("Se eliminará el tiempo \(tiempo.texto(largo: true)) de esta sesión.")
             }
         }
+    }
+
+    private var tituloSesion: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(vm.sesionActual.nombre)
+                .font(.title3.weight(.semibold))
+            Text(vm.sesionActual.categoria)
+                .font(.caption)
+                .foregroundStyle(temaApp.texto.opacity(0.65))
+        }
+        .lineLimit(1)
+        .frame(maxWidth: 140, alignment: .leading)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private var mezclaLarga: Bool {
