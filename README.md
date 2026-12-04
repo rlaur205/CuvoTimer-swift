@@ -77,13 +77,15 @@
 | Función | Qué puedes hacer |
 | --- | --- |
 | **Cronómetro** | Inicia por toque o con una pulsación configurable de 0.3 a 1.5 s. Los dígitos cambian de color cuando puedes soltar para empezar. |
-| **Inspección** | Inicia una cuenta ascendente con un toque y mantén pulsado para empezar la resolución. La app aplica **+2** a partir de 15 s y registra **DNF** al llegar a 17 s. |
+| **Inspección** | Inicia una cuenta ascendente con un toque y mantén pulsado para empezar la resolución. La app aplica **+2** a partir de 15 s y registra **DNF** al llegar a 17 s. Puedes activar avisos visuales a los 8 y 12 s. |
 | **Tiempo oculto** | Muestra `...` durante la resolución. La cuenta de inspección y el resultado final siguen visibles. |
 | **Scrambles y diagramas** | Genera scrambles en el dispositivo para 14 categorías. Consulta su diagrama 2D desde el cronómetro o el detalle de una resolución. |
 | **Scramble oculto** | Lleva los cinco tiempos recientes arriba y abre el texto del scramble junto al diagrama desde el botón del cubo. |
 | **Historial y penalizaciones** | Ordena por fecha o duración y aplica **+2** o **DNF**. Cada resolución conserva el valor original, la fecha y el scramble. |
 | **Estadísticas** | Consulta Mo3, Ao5 a Ao1000, récords, desviación y progreso. Abre un promedio para ver sus resoluciones. |
-| **Sesiones** | Separa tus prácticas e historiales por sesión. Puedes crear sesiones con el mismo nombre y puzzle. |
+| **Sesiones** | Separa tus prácticas e historiales por sesión. Puedes crear sesiones con el mismo nombre y puzzle y ordenarlas por fecha, categoría o cantidad. |
+| **Competencias** | Simula de una a cuatro rondas con una meta por ronda, inspección, penalizaciones y un historial separado de las sesiones. |
+| **Importación y exportación** | Importa respaldos de csTimer, archivos CubeTime en formato JSON de csTimer y sesiones de Twisty Timer. Exporta el historial como csTimer, CSV o respaldo de Twisty Timer. |
 | **Diseños y tipografías** | Elige entre 19 temas en Clásico o las variantes clara y oscura de Retro. Ambos diseños permiten seguir la apariencia del sistema. Ajusta el tamaño por separado y elige entre 15 fuentes para cada uno. |
 
 ## Primeros pasos
@@ -92,7 +94,8 @@
 2. Lee el scramble en **Cronómetro**. El botón del cubo abre el diagrama.
 3. Mantén pulsado hasta que cambie el color, suelta para empezar y toca para detener. También puedes configurar el inicio por toque. Si activas la inspección, el primer toque inicia la cuenta y el siguiente toque o pulsación inicia la resolución, según el ajuste elegido.
 4. En **Tiempos**, toca una fila para abrir sus detalles y cambiar la penalización.
-5. En **Ajustes → Apariencia → Diseño de la app**, toca la tarjeta **Clásico** o **Retro**. Ambos diseños usan tus mismas sesiones y tiempos.
+5. Toca el trofeo del cronómetro para configurar o reanudar una competencia simulada.
+6. En **Ajustes → Apariencia → Diseño de la app**, toca la tarjeta **Clásico** o **Retro**. Ambos diseños usan tus mismas sesiones y tiempos.
 
 ## Compilar en Xcode
 
