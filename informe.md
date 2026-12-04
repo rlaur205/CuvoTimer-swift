@@ -8,6 +8,7 @@ Las capturas se tomaron en un iPhone 15 simulado con datos de demostración. Mue
 
 - [Diseños Clásico y Retro](#diseños-clásico-y-retro)
 - [Guía de uso](#guía-de-uso)
+- [Competencias simuladas](#competencias-simuladas)
 - [Penalizaciones y cálculos](#penalizaciones-y-cálculos)
 - [Ajustes](#ajustes)
 - [Arquitectura y recorrido de una resolución](#arquitectura-y-recorrido-de-una-resolución)
@@ -64,6 +65,8 @@ Activa **Inspección de 15 s** en Ajustes. Con el scramble listo, toca el cronó
 | Desde 15 s y antes de 17 s | La pantalla de inspección indica `15 +2` y suma dos segundos al tiempo final. |
 | Al llegar a 17 s sin iniciar | Termina la inspección, registra **DNF** con el scramble actual y prepara el siguiente. El registro lleva `0.00` como duración original porque la resolución no empezó. Puedes eliminar el registro desde Tiempos. |
 
+Los **avisos visuales a los 8 y 12 s** son opcionales en la práctica y vienen desactivados.
+
 **Ocultar tiempo en curso** muestra `...` durante la resolución. Al detenerla ves el resultado final. La inspección siempre muestra su cuenta. Ambas opciones se guardan de forma independiente y vienen desactivadas.
 
 ### Tiempos
@@ -74,7 +77,7 @@ Activa **Inspección de 15 s** en Ajustes. Con el scramble listo, toca el cronó
   <img src="Capturas/Documentacion/retro-detalle.png" width="195" alt="Detalle Retro de un tiempo de 16.25 con +2 y diagrama 2D">
 </p>
 
-La lista muestra el resultado, la fecha y hora (`dd/MM/aa HH:mm`) y hasta dos líneas del scramble de cada resolución de la sesión activa. Empieza por los registros más recientes. El botón de orden permite alternar entre fecha, menor tiempo y mayor tiempo. El orden por tiempo usa el valor con **+2** aplicado y trata el **DNF** como peor que cualquier tiempo válido. La lista conserva el orden al registrar, borrar o penalizar y al volver a la pestaña.
+La lista muestra el resultado, la fecha y hora (`dd/MM/aa HH:mm`) y hasta dos líneas del scramble de cada resolución de la sesión activa. Empieza por los registros más recientes. El botón de orden permite elegir fecha o tiempo. Vuelve a tocar el criterio activo para invertir la dirección. El orden por tiempo usa el valor con **+2** aplicado y trata el **DNF** como peor que cualquier tiempo válido. La lista conserva el orden al registrar, borrar o penalizar y al volver a la pestaña.
 
 Toca una fila para ver el tiempo, la fecha, el scramble completo y el diagrama. En el selector inferior, **DNF** invalida la resolución, **+2** suma dos segundos y el icono de verificación quita la penalización. Puedes borrar la resolución desde el mismo panel. Si era el resultado que mostraba el cronómetro, este vuelve a `0.00`. La papelera de la barra superior pide confirmación para vaciar el historial de la sesión activa.
 
@@ -103,9 +106,19 @@ Los detalles de los promedios presentan todas las resoluciones de la ventana de 
   <img src="Capturas/Documentacion/retro-nueva-sesion.png" width="195" alt="Formulario Retro para crear una sesión y elegir el evento">
 </p>
 
-Toca una fila para activarla. La marca de verificación en Clásico y la etiqueta **ACTIVA** en Retro identifican la sesión elegida. Para agregar una, toca **+**, escribe un nombre de hasta diez caracteres y elige el puzzle. En los puzzles con variantes puedes elegir el evento correspondiente. Los espacios en los extremos del nombre se quitan al guardar. Cada fila usa el icono de su puzzle. Las sesiones tienen un identificador propio, así que el historial permanece separado aunque coincidan el nombre y la categoría.
+Toca una fila para activarla. La marca de verificación en Clásico y la etiqueta **ACTIVA** en Retro identifican la sesión elegida. Para agregar una, toca **+**, escribe un nombre de hasta diez caracteres y elige el puzzle. En los puzzles con variantes puedes elegir el evento correspondiente. Los espacios en los extremos del nombre se quitan al guardar. Cada fila usa el icono de su puzzle. El botón de orden permite elegir fecha, categoría o cantidad de resoluciones e invertir la dirección. Las sesiones tienen un identificador propio, así que el historial permanece separado aunque coincidan el nombre y la categoría.
 
 Mantén pulsada una fila para acceder a la opción de eliminar. La app mantiene al menos una sesión y elige una disponible si eliminas la activa.
+
+## Competencias simuladas
+
+Toca el trofeo en Cronómetro para configurar una competencia o reanudar la que quedó en curso. Elige una categoría sin variante a ciegas, de una a cuatro rondas y una meta positiva para cada ronda, con hasta dos decimales. Se aceptan segundos o minutos y segundos. Para avanzar, el promedio debe ser **estrictamente menor** que la meta. Igualarla no basta. En la final, cumplirla da el resultado de campeón. De lo contrario, el resultado es finalista. Una ronda anterior sin clasificación termina en eliminación.
+
+Cada ronda usa **Ao5**, salvo 6×6 y 7×7, que usan **Mo3**. En Ao5 se descartan el mejor y el peor intento. En Mo3 cuentan los tres. Los promedios se calculan en centésimas y se redondean a la centésima más cercana. Un DNF invalida Mo3. En Ao5 se descarta como peor y dos DNF invalidan el promedio. Antes del último intento se indica el tiempo necesario, si la meta ya está asegurada o si es inalcanzable.
+
+La inspección y los avisos visuales a los 8 y 12 s están activos en este modo. A los 15 s se aplica +2 y a los 17 s se registra DNF. Tras completar los intentos, puedes revisar sus penalizaciones antes de confirmar la ronda. El resumen reúne el resultado y las marcas. El historial permite consultar, repetir o eliminar competencias. Puedes pausar y reanudar una competencia o empezar de cero.
+
+La competencia activa y el historial se guardan localmente en `Application Support/CuvoTimer/competencias.json`, separados de las sesiones de práctica. Los intentos de competencia no se añaden al historial de sesiones ni a su exportación. Al salir se cancela cualquier intento en curso. El progreso guardado se puede reanudar.
 
 ## Penalizaciones y cálculos
 
@@ -154,6 +167,7 @@ Para un récord personal (PB), la app recorre todas las ventanas consecutivas de
 | **Temporizador** | Fuente del timer | Selector independiente con 15 opciones y vista previa. Predeterminado usa la fuente redondeada del sistema en Clásico y monoespaciada en Retro. |
 | **Temporizador** | Tamaño del timer | De 40 a 100 pt, en pasos de 1 pt. Predeterminado es 70 pt. |
 | **Temporizador** | Inspección de 15 s | Activa la cuenta ascendente, el +2 y el DNF automáticos. |
+| **Temporizador** | Avisos visuales a los 8 y 12 s | Cambia el color de la cuenta en esos segundos de inspección. Viene desactivado. |
 | **Temporizador** | Ocultar tiempo en curso | Sustituye el tiempo de la resolución por `...` hasta detenerla. |
 | **Temporizador** | Mantener para iniciar | Activa la pulsación prolongada para iniciar, con inspección o sin ella. Al desactivarlo, la resolución comienza con un toque. |
 | **Temporizador** | Tiempo de espera | De 0.3 a 1.5 s, en pasos de 0.1 s. Predeterminado es 0.5 s. |
@@ -170,7 +184,7 @@ En Clásico, la cuadrícula empieza con **Sistema** y las paletas claras **Claro
 
 </details>
 
-**Idioma** conserva su selección durante la ejecución. **Importar tiempos** admite respaldos de csTimer y archivos de una sesión de Twisty Timer. Twisty Timer guarda el puzzle y la sesión en el nombre del archivo y exporta los +2 incluidos en el tiempo final. **Exportar tiempos** muestra un aviso de disponibilidad futura. La pantalla de licencias en Ajustes es provisional y el inventario está en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+**Idioma** conserva su selección durante la ejecución. **Importar tiempos** admite respaldos de csTimer, archivos CubeTime en formato JSON de csTimer y archivos de una sesión de Twisty Timer. Twisty Timer guarda el puzzle y la sesión en el nombre del archivo y exporta los +2 incluidos en el tiempo final. **Exportar tiempos** guarda el historial de sesiones en formato csTimer JSON, CSV para hoja de cálculo o respaldo de Twisty Timer. El formato Twisty Timer omite puzzles incompatibles y muestra cuántos tiempos se omiten. La pantalla de licencias en Ajustes es provisional y el inventario está en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Arquitectura y recorrido de una resolución
 
@@ -187,7 +201,7 @@ flowchart LR
 ```
 
 1. [CuvoTimer.swift](CuvoTimer/CuvoTimer.swift) abre [ContentView.swift](CuvoTimer/ContentView.swift) en un `WindowGroup`. La raíz crea una instancia de `RubikViewModel` con `@StateObject`, elige entre la barra de pestañas nativa de Clásico y `RetroContenedor`. Mantiene el mismo modelo y la pestaña seleccionada al cambiar de diseño.
-2. [SuperficieCronometro](Cronometro/TimerAreaView.swift%20.swift) comparte los gestos entre ambos diseños. Lleva el estado visual de listo con `@GestureState` y bloquea el inicio mientras el scramble no está disponible. El modelo controla las fases de reposo, inspección y resolución. Usa un reloj continuo y una tarea cancelable para la inspección. Durante la medición, `TimelineView` actualiza los dígitos con la diferencia entre la hora actual y la hora de inicio. La vista desactiva el apagado automático de la pantalla mientras está presente.
+2. [SuperficieCronometro](Cronometro/TimerAreaView.swift%20.swift) comparte los gestos entre ambos diseños. Lleva el estado visual de listo con `@GestureState` y bloquea el inicio mientras el scramble no está disponible. El modelo controla las fases de reposo, inspección y resolución. Usa un reloj continuo para inspección y resolución y una tarea cancelable para el vencimiento de la inspección. Durante la medición, `TimelineView` actualiza los dígitos con el tiempo transcurrido. La vista desactiva el apagado automático de la pantalla mientras está presente.
 3. Al detener, [RubikViewModel](CuvoTimer/RubikAppViewModel.swift) mide la duración definitiva, descarta intentos inferiores a 0.01 s y requiere un scramble listo antes de registrar su tiempo y categoría. Agrega la resolución a la sesión, guarda el historial, actualiza las listas y solicita el siguiente scramble.
 4. Al modificar una penalización, el modelo localiza la resolución por UUID dentro de la sesión activa y guarda el cambio. Las vistas observan el mismo `ObservableObject` de `@MainActor` y vuelven a obtener sus métricas a partir de los datos publicados.
 5. Los controles funcionales de Ajustes se enlazan con `@AppStorage`. Los controles provisionales viven en un `AjustesEstado` observable, con enlazado local mediante `@Bindable`.
@@ -197,6 +211,7 @@ flowchart LR
 | Ruta | Responsabilidad |
 | --- | --- |
 | [CuvoTimer/](CuvoTimer/) | Entrada de la app, navegación, estado compartido, modelos, assets y recursos del visor. |
+| [Competencias/](Competencias/) | Configuración, rondas, cronómetro e historial de competencias simuladas. |
 | [Retro/](Retro/) | Interfaz Retro, navegación animada y componentes visuales de sus cinco pestañas. |
 | [Cronometro/](Cronometro/) | Medición, gestos, panel de scramble, resultados recientes y promedios rápidos. |
 | [ListaTiempos/](ListaTiempos/) | Ordenamiento y presentación del historial, detalle, penalización y eliminación. |
@@ -217,12 +232,12 @@ flowchart LR
 | `sesionSeleccionadaID` | UUID de la sesión activa. Si falta, se intenta migrar la selección anterior desde `categoriaSeleccionada` y `nombreSeleccionada`. |
 | `temaApp`, `temaDelSistema` | Tema personalizado de Clásico y preferencia de seguir la apariencia del sistema. |
 | `modoRetro`, `modoRetroOscuro` | Diseño activo y variante manual de Retro. |
-| `inspeccion15s`, `ocultarTiempoEnCurso` | Inspección previa y visibilidad del tiempo durante la resolución. |
+| `inspeccion15s`, `avisosVisualesInspeccion`, `ocultarTiempoEnCurso` | Inspección previa y visibilidad del tiempo durante la resolución. |
 | `mantenerParaIniciar`, `tiempoEspera`, `colorListo` | Modo de inicio, duración de la pulsación y señal visual. |
 | `mostrarScramble`, `tamanoScramble`, `fuenteScramble` | Visibilidad, tamaño y tipografía del scramble. |
 | `tamanoTimer`, `fuenteTimer` | Tamaño y tipografía de los dígitos del cronómetro. |
 
-Los cambios de historial operan sobre la sesión activa por UUID. La lista de Tiempos aplica un criterio de orden común al registrar, borrar, penalizar o actualizar su vista.
+Los cambios de historial operan sobre la sesión activa por UUID. Las listas de Tiempos y Sesiones mantienen su criterio y dirección de orden durante la ejecución.
 
 Las sesiones iniciales son `Standard` (3×3), `Standard2` (2×2), `Standard4` (4×4), `Standard3` (5×5) y `Standard6` (5×5). Se usan cuando falta el historial guardado o falla su decodificación. El almacenamiento es local al contenedor de la app. Los cambios de penalización, el registro y la eliminación de resoluciones actualizan el historial persistido.
 
@@ -287,8 +302,7 @@ El proyecto contiene el target de la app. Las capturas del informe se obtuvieron
 
 ## Alcance y limitaciones actuales
 
-- La app conserva los tiempos y ajustes en el dispositivo. La exportación JSON y el cambio de idioma en toda la app están pendientes de integración.
+- La app conserva los tiempos y ajustes en el dispositivo. El cambio de idioma en toda la app está pendiente de integración.
 - La protección del historial ante un fallo de decodificación está pendiente. Si ocurre, el modelo carga sesiones iniciales y una escritura posterior puede reemplazar los datos ilegibles.
-- El cronómetro mide la duración con la hora del sistema. Cambiar esa hora durante una resolución puede alterar el resultado.
-- El criterio de orden de Tiempos se conserva durante la ejecución. Al volver a abrir la app, se inicia por fecha.
+- El criterio de orden de Tiempos y Sesiones se conserva durante la ejecución. Al volver a abrir la app, se inicia por fecha.
 - El recorte de AoN elimina una resolución por extremo también en ventanas grandes como Ao100 y Ao1000. El mismo criterio se aplica a sus récords personales.
