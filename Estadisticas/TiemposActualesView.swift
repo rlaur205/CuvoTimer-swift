@@ -35,7 +35,8 @@ struct TiemposActualesView: View {
             DetalleTiemposSheet(
                 promedio: promedio,
                 categoria: categoria,
-                tiempos: detallePromedio(promedio)
+                tiempos: detallePromedio(promedio),
+                esRecord: false
             )
         }
     }

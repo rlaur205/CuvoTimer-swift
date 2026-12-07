@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct RetroAjustes: View {
+    @EnvironmentObject private var cuenta: CuentaViewModel
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     let vm: RubikViewModel
     @Environment(\.retro) private var paleta
@@ -25,6 +26,7 @@ struct RetroAjustes: View {
     var body: some View {
         PantallaRetro {
             EncabezadoRetro(titulo: "Ajustes") { EmptyView() }
+            cuentaSeccion
             apariencia
             texto
             temporizador
@@ -39,6 +41,28 @@ struct RetroAjustes: View {
                 accionTitulo: "Restablecer",
                 accion: restaurarValores
             )
+        }
+    }
+
+    private var cuentaSeccion: some View {
+        SeccionRetro(titulo: "CUENTA", color: paleta.lavanda) {
+            Button { panel = .cuenta } label: {
+                HStack {
+                    if let usuario = cuenta.usuario {
+                        if let nombre = usuario.username {
+                            Text(nombre)
+                        } else {
+                            Text("Completar perfil")
+                        }
+                    } else {
+                        Text("Iniciar sesión")
+                    }
+                    Spacer()
+                    Image(systemName: "arrow.up.right").font(.caption.weight(.heavy))
+                }
+            }
+            .buttonStyle(BotonRetro())
+            .accessibilityIdentifier("abrir-cuenta")
         }
     }
 
@@ -163,6 +187,8 @@ struct RetroAjustes: View {
     @ViewBuilder
     private func contenidoPanel(_ panel: Panel) -> some View {
         switch panel {
+        case .cuenta:
+            CuentaView(estiloRetro: true)
         case .tema:
             TemaSelectorView(estiloRetro: true)
         case .idioma:
@@ -273,7 +299,7 @@ struct RetroAjustes: View {
     }
 
     private enum Panel: String, Identifiable {
-        case idioma, tema, fuenteTimer, fuenteScramble, exportar, importar, licencias
+        case cuenta, idioma, tema, fuenteTimer, fuenteScramble, exportar, importar, licencias
 
         var id: Self { self }
     }

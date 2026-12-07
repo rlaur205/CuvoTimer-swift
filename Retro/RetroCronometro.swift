@@ -2,7 +2,6 @@ import SwiftUI
 
 struct RetroCronometro: View {
     @ObservedObject var vm: RubikViewModel
-    let simulador: SimuladorCompetencia
     let abrirCompetencia: () -> Void
     @Environment(\.retro) private var paleta
     @Environment(\.dynamicTypeSize) private var tipoDinamico
@@ -71,7 +70,7 @@ struct RetroCronometro: View {
 
     private var encabezado: some View {
         HStack(spacing: 6) {
-            BotonCompetencia(simulador: simulador, estiloRetro: true, abrir: abrirCompetencia)
+            BotonCompetencia(estiloRetro: true, abrir: abrirCompetencia)
             VStack(alignment: .leading, spacing: 2) {
                 Text(vm.sesionActual.categoria.uppercased())
                     .font(.system(.headline, design: .monospaced, weight: .heavy))

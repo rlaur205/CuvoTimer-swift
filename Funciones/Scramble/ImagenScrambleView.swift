@@ -1,13 +1,165 @@
 import SwiftUI
 import WebKit
 
+@MainActor
+final class CapturadorDiagrama: ObservableObject {
+    enum Estado {
+        case cargando
+        case listo
+        case error
+    }
+
+    private weak var webView: WKWebView?
+    private var estado: Estado = .cargando
+    private var imagenCache: UIImage?
+    private var esperas: [UUID: CheckedContinuation<Void, Never>] = [:]
+
+    func reiniciar() {
+        imagenCache = nil
+        estado = .cargando
+    }
+
+    func registrar(webView: WKWebView) {
+        self.webView = webView
+    }
+
+    func actualizarEstado(_ nuevo: Estado) {
+        estado = nuevo
+        guard nuevo != .cargando else { return }
+        let pendientes = esperas
+        esperas.removeAll()
+        for continuacion in pendientes.values {
+            continuacion.resume()
+        }
+    }
+
+    func capturarImagen(esperaMaxima: Duration = .seconds(3)) async -> UIImage? {
+        if let imagenCache { return imagenCache }
+
+        if estado == .cargando {
+            let clave = UUID()
+            await withCheckedContinuation { continuacion in
+                esperas[clave] = continuacion
+                Task { [weak self] in
+                    try? await Task.sleep(for: esperaMaxima)
+                    guard let self, let pendiente = self.esperas.removeValue(forKey: clave) else { return }
+                    pendiente.resume()
+                }
+            }
+        }
+
+        guard estado == .listo,
+              let webView,
+              webView.bounds.width > 1,
+              webView.bounds.height > 1 else {
+            return nil
+        }
+
+        try? await Task.sleep(for: .milliseconds(80))
+
+        let config = WKSnapshotConfiguration()
+        config.afterScreenUpdates = true
+        config.rect = webView.bounds
+        config.snapshotWidth = NSNumber(value: Double(max(webView.bounds.width * 2.0, 720.0)))
+
+        guard let cruda = try? await webView.takeSnapshot(configuration: config) else {
+            return nil
+        }
+
+        let recortada = cruda.recortandoTransparencia(margen: 4)
+        imagenCache = recortada
+        return recortada
+    }
+}
+
+private extension UIImage {
+    func recortandoTransparencia(margen: Int = 4) -> UIImage {
+        guard let cgImage else { return self }
+        let ancho = cgImage.width
+        let alto = cgImage.height
+        guard ancho > 0, alto > 0 else { return self }
+
+        let bytesPorPixel = 4
+        let bytesPorFila = ancho * bytesPorPixel
+        var buffer = [UInt8](repeating: 0, count: alto * bytesPorFila)
+
+        guard let contexto = CGContext(
+            data: &buffer,
+            width: ancho,
+            height: alto,
+            bitsPerComponent: 8,
+            bytesPerRow: bytesPorFila,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return self
+        }
+
+        contexto.draw(cgImage, in: CGRect(x: 0, y: 0, width: ancho, height: alto))
+
+        var minY = alto
+        bucleArriba: for y in 0..<alto {
+            let inicioFila = y * bytesPorFila
+            for x in 0..<ancho where buffer[inicioFila + x * bytesPorPixel + 3] > 4 {
+                minY = y
+                break bucleArriba
+            }
+        }
+        guard minY < alto else { return self }
+
+        var maxY = minY
+        bucleAbajo: for y in stride(from: alto - 1, through: minY, by: -1) {
+            let inicioFila = y * bytesPorFila
+            for x in 0..<ancho where buffer[inicioFila + x * bytesPorPixel + 3] > 4 {
+                maxY = y
+                break bucleAbajo
+            }
+        }
+
+        var minX = ancho
+        bucleIzquierda: for x in 0..<ancho {
+            let desplazamientoX = x * bytesPorPixel + 3
+            for y in minY...maxY where buffer[y * bytesPorFila + desplazamientoX] > 4 {
+                minX = x
+                break bucleIzquierda
+            }
+        }
+
+        var maxX = minX
+        bucleDerecha: for x in stride(from: ancho - 1, through: minX, by: -1) {
+            let desplazamientoX = x * bytesPorPixel + 3
+            for y in minY...maxY where buffer[y * bytesPorFila + desplazamientoX] > 4 {
+                maxX = x
+                break bucleDerecha
+            }
+        }
+
+        guard maxX >= minX, maxY >= minY else { return self }
+
+        let margenEfectivo = max(margen, ancho / 220)
+        let x0 = max(0, minX - margenEfectivo)
+        let y0 = max(0, minY - margenEfectivo)
+        let x1 = min(ancho - 1, maxX + margenEfectivo)
+        let y1 = min(alto - 1, maxY + margenEfectivo)
+        let rectRecorte = CGRect(x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1)
+
+        guard !rectRecorte.isEmpty,
+              let cgRecortada = cgImage.cropping(to: rectRecorte) else {
+            return self
+        }
+
+        return UIImage(cgImage: cgRecortada, scale: scale, orientation: imageOrientation)
+    }
+}
+
 struct ImagenScrambleView: View {
     let scramble: String
     let categoria: String
+    var capturador: CapturadorDiagrama? = nil
 
     var body: some View {
         let solicitud = SolicitudDiagrama(scramble: scramble, categoria: categoria)
-        VisorDiagrama(solicitud: solicitud)
+        VisorDiagrama(solicitud: solicitud, capturador: capturador)
             .id(solicitud)
     }
 }
@@ -25,12 +177,13 @@ private enum EstadoDiagrama {
 
 private struct VisorDiagrama: View {
     let solicitud: SolicitudDiagrama
+    var capturador: CapturadorDiagrama?
     @State private var estado: EstadoDiagrama = .cargando
     @State private var intento = 0
 
     var body: some View {
         ZStack {
-            DiagramaWeb(solicitud: solicitud, cambiarEstado: { estado = $0 })
+            DiagramaWeb(solicitud: solicitud, capturador: capturador, cambiarEstado: { estado = $0 })
                 .id(intento)
                 .opacity(estado == .listo ? 1 : 0)
                 .accessibilityHidden(estado != .listo)
@@ -48,6 +201,7 @@ private struct VisorDiagrama: View {
                         .font(.subheadline)
                         .multilineTextAlignment(.center)
                     Button("Reintentar") {
+                        capturador?.reiniciar()
                         estado = .cargando
                         intento += 1
                     }
@@ -57,15 +211,19 @@ private struct VisorDiagrama: View {
                 .padding(8)
             }
         }
+        .onAppear {
+            capturador?.reiniciar()
+        }
     }
 }
 
 private struct DiagramaWeb: UIViewRepresentable {
     let solicitud: SolicitudDiagrama
+    var capturador: CapturadorDiagrama?
     let cambiarEstado: (EstadoDiagrama) -> Void
 
     func makeCoordinator() -> Coordinador {
-        Coordinador(solicitud: solicitud, cambiarEstado: cambiarEstado)
+        Coordinador(solicitud: solicitud, capturador: capturador, cambiarEstado: cambiarEstado)
     }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -81,6 +239,7 @@ private struct DiagramaWeb: UIViewRepresentable {
         vista.scrollView.backgroundColor = .clear
         vista.scrollView.contentInsetAdjustmentBehavior = .never
         vista.navigationDelegate = context.coordinator
+        context.coordinator.registrar(vista)
         context.coordinator.cargar(en: vista)
         return vista
     }
@@ -96,15 +255,21 @@ private struct DiagramaWeb: UIViewRepresentable {
     @MainActor
     final class Coordinador: NSObject, WKNavigationDelegate {
         private let solicitud: SolicitudDiagrama
+        private weak var capturador: CapturadorDiagrama?
         private let cambiarEstado: (EstadoDiagrama) -> Void
         private var tarea: Task<Void, Never>?
         private var limite: Task<Void, Never>?
         private var navegacion: WKNavigation?
         private var url: URL?
 
-        init(solicitud: SolicitudDiagrama, cambiarEstado: @escaping (EstadoDiagrama) -> Void) {
+        init(solicitud: SolicitudDiagrama, capturador: CapturadorDiagrama?, cambiarEstado: @escaping (EstadoDiagrama) -> Void) {
             self.solicitud = solicitud
+            self.capturador = capturador
             self.cambiarEstado = cambiarEstado
+        }
+
+        func registrar(_ vista: WKWebView) {
+            capturador?.registrar(webView: vista)
         }
 
         func cargar(en vista: WKWebView) {
@@ -177,6 +342,7 @@ private struct DiagramaWeb: UIViewRepresentable {
         private func finalizar(_ estado: EstadoDiagrama) {
             cancelar()
             cambiarEstado(estado)
+            capturador?.actualizarEstado(estado == .listo ? .listo : .error)
         }
 
         func cancelar() {

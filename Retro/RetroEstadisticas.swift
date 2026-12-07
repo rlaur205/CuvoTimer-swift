@@ -24,7 +24,12 @@ struct RetroEstadisticas: View {
             }
         }
         .sheet(item: $seleccionado) { ventana in
-            RetroListaPromedio(vm: vm, titulo: ventana.titulo, tiempos: ventana.tiempos, esAo: ventana.esAo)
+            RetroListaPromedio(
+                vm: vm,
+                promedio: ventana.promedio,
+                tiempos: ventana.tiempos,
+                esRecord: ventana.esRecord
+            )
         }
     }
 
@@ -46,7 +51,7 @@ struct RetroEstadisticas: View {
                 ForEach(cantidades, id: \.self) { cantidad in
                     let resultado = cantidad == 3 ? mo3(tiempos: tiempos) : avg(tiempos: tiempos, cantidad: cantidad)
                     let ventana = tiempos.count >= cantidad ? Array(tiempos.suffix(cantidad)) : []
-                    promedio(cantidad, resultado: resultado, resoluciones: ventana)
+                    promedio(cantidad, resultado: resultado, resoluciones: ventana, esRecord: false)
                 }
             }
         }
@@ -57,7 +62,7 @@ struct RetroEstadisticas: View {
             cuadricula {
                 ForEach(cantidades, id: \.self) { cantidad in
                     let pb = cantidad == 3 ? PBmo3(tiempos: tiempos) : PBavg(tiempos: tiempos, cantidad: cantidad)
-                    promedio(cantidad, resultado: pb.resultado, resoluciones: pb.tiempos)
+                    promedio(cantidad, resultado: pb.resultado, resoluciones: pb.tiempos, esRecord: true)
                 }
                 metrica("Desviación", valor: desviacion(tiempos: tiempos))
             }
@@ -91,8 +96,9 @@ struct RetroEstadisticas: View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8, content: contenido)
     }
 
-    private func promedio(_ cantidad: Int, resultado: ResultadoPromedio, resoluciones: [Tiempo]) -> some View {
-        let titulo = cantidad == 3 ? "Mo3" : "Ao\(cantidad)"
+    private func promedio(_ cantidad: Int, resultado: ResultadoPromedio, resoluciones: [Tiempo], esRecord: Bool) -> some View {
+        let tipo: TipoPromedioEstadistico = cantidad == 3 ? .mo3 : .ao(cantidad)
+        let titulo = tipo.titulo
         let valor = EstiloVisual.promedio(resultado)
 
         return Group {
@@ -100,7 +106,7 @@ struct RetroEstadisticas: View {
                 metrica(titulo, valor: valor)
             } else {
                 Button {
-                    seleccionado = VentanaRetro(titulo: titulo, tiempos: resoluciones, esAo: cantidad != 3)
+                    seleccionado = VentanaRetro(promedio: tipo, tiempos: resoluciones, esRecord: esRecord)
                 } label: {
                     metrica(titulo, valor: valor, detalle: true)
                 }
@@ -146,26 +152,43 @@ struct RetroEstadisticas: View {
     }
 
     private struct VentanaRetro: Identifiable {
-        var id: String { titulo }
-        let titulo: String
+        var id: String { "\(esRecord ? "pb" : "act")-\(promedio.id)" }
+        let promedio: TipoPromedioEstadistico
         let tiempos: [Tiempo]
-        let esAo: Bool
+        let esRecord: Bool
     }
 }
 
 
 private struct RetroListaPromedio: View {
     let vm: RubikViewModel
-    let titulo: String
+    let promedio: TipoPromedioEstadistico
     let tiempos: [Tiempo]
-    let esAo: Bool
+    let esRecord: Bool
     @Environment(\.retro) private var paleta
+    @Environment(\.locale) private var locale
     @State private var seleccionado: Tiempo?
 
+    private var esAo: Bool {
+        if case .ao = promedio { return true }
+        return false
+    }
+
     var body: some View {
-        PanelRetro(titulo: LocalizedStringKey(titulo)) {
-            if esAo {
-                extremos
+        PanelRetro(titulo: LocalizedStringKey(promedio.titulo)) {
+            HStack(spacing: 6) {
+                if esAo {
+                    extremos
+                }
+                if promedio.modoCompartir != nil {
+                    IconoBotonRetro(
+                        titulo: "Compartir promedio",
+                        icono: "square.and.arrow.up",
+                        relleno: paleta.menta,
+                        accion: compartir
+                    )
+                    .accessibilityIdentifier("compartir-promedio")
+                }
             }
         } contenido: {
             ForEach(tiempos.reversed()) { tiempo in
@@ -174,6 +197,33 @@ private struct RetroListaPromedio: View {
         }
         .sheet(item: $seleccionado) { tiempo in
             RetroDetalleTiempo(vm: vm, original: tiempo, soloLectura: true)
+        }
+    }
+
+    private func compartir() {
+        guard let modo = promedio.modoCompartir else { return }
+        switch modo {
+        case .imagen:
+            guard let imagen = GeneradorImagenPromedio.renderizar(
+                promedio: promedio,
+                tiempos: tiempos,
+                categoria: vm.sesionActual.categoria,
+                esRecord: esRecord,
+                estilo: .retro(paleta),
+                locale: locale
+            ) else { return }
+            let valor = EstiloVisual.promedio(promedio.calcularResultado(tiempos: tiempos))
+            let titulo = "\(promedio.titulo) \(valor) · \(vm.sesionActual.categoria) · CuvoTimer"
+            PresentadorCompartir.compartir(imagen: imagen, titulo: titulo)
+
+        case .texto:
+            guard case .ao(let cantidad) = promedio else { return }
+            let texto = ExportadorTextoPromedio.generar(
+                cantidad: cantidad,
+                tiempos: tiempos,
+                resultado: promedio.calcularResultado(tiempos: tiempos)
+            )
+            PresentadorCompartir.compartir(texto: texto)
         }
     }
 

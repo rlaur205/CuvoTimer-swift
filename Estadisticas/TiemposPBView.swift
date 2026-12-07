@@ -35,7 +35,8 @@ struct TiemposPBView: View {
             DetalleTiemposSheet(
                 promedio: record,
                 categoria: categoria,
-                tiempos: detalleRecord(record)
+                tiempos: detalleRecord(record),
+                esRecord: true
             )
         }
     }

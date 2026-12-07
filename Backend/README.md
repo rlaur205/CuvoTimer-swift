@@ -1,0 +1,41 @@
+# Salas locales
+
+Requiere Node.js 22 o posterior. Ejecuta `npm ci` y después `npm test` para verificar el servidor local. Para iniciarlo manualmente usa `npm run dev`.
+
+`POST /v1/rooms` crea una sala y devuelve `version`, `code` y `hostToken`. Los códigos tienen seis caracteres del alfabeto `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`. `GET /v1/rooms/{codigo}` permite verificar que una sala exista y devuelve su código normalizado. Conecta a `GET /v1/rooms/{codigo}/connect?name={nombre}` mediante WebSocket. El anfitrión añade el encabezado `X-Cuvo-Host-Token` con su credencial; sin encabezado se conecta como invitado. Cada cliente recibe eventos JSON `room_state` con versión y participantes conectados, cuyos roles son `host` o `guest`. El nombre admite hasta 30 caracteres. Una sala desconocida devuelve `room_not_found` con HTTP 404. Los códigos se aceptan indistintamente en mayúsculas y minúsculas y se siguen reconociendo los UUID de salas existentes.
+
+Las salas persisten en el almacenamiento local de Wrangler. Los participantes representan conexiones activas y cambian al desconectarse.
+
+El anfitrión inicia una ronda 3×3 enviando `POST /v1/rooms/{codigo}/round` con `X-Cuvo-Host-Token` y el cuerpo `{ "scramble": "R U R'" }`. La respuesta contiene `version` y `round` con `id` y `scramble`. Las actualizaciones `room_state` incluyen `round`, con valor `null` antes de empezar. La primera ronda queda guardada en la sala; los reintentos devuelven la misma ronda y los jugadores que se reconectan reciben el mismo scramble.
+
+## Inicio de sesión local
+
+Ejecuta `npm run migrate:local` una vez y después `npm run dev`. El modo local devuelve el código de verificación como `debugCode` en la respuesta, sin enviar correos. No uses `AUTH_MODE=local` ni la clave de desarrollo para un despliegue.
+
+Abre CuvoTimer en un simulador con la configuración Debug y entra a **Ajustes → Cuenta**. La app usa `http://localhost:8787` y muestra el código de prueba en la pantalla de verificación. Para usar un servidor remoto, configura su URL HTTPS con la clave `CuvoAuthBaseURL` en el Info.plist de la app.
+
+El cliente envía JSON a estos endpoints:
+
+- `POST /v1/auth/code` con `{ "email": "persona@ejemplo.com" }` devuelve `challengeId` y, en local, `debugCode`. Los códigos caducan a los diez minutos.
+- `POST /v1/auth/verify` con `challengeId` y `code` devuelve `token` y `user` con `id`, `email` y `username`. Un usuario nuevo tiene `username: null`.
+- `GET /v1/auth/me` devuelve `user` y `PATCH /v1/auth/profile` con `{ "username": "Rico" }` actualiza el nombre visible. Ambos reciben `Authorization: Bearer <token>`.
+- `POST /v1/auth/logout` con el mismo encabezado revoca la sesión. Las sesiones caducan después de 30 días.
+- `POST /v1/auth/email/code` con sesión y `{ "email": "nuevo@ejemplo.com" }` envía un código al correo nuevo. `POST /v1/auth/email/verify` con la misma sesión y `{ "challengeId": "...", "code": "..." }` confirma el cambio y devuelve `user`. El ID y las sesiones de la cuenta se conservan. Si el correo pertenece a otra cuenta, la confirmación devuelve `email_in_use`.
+
+Los errores JSON incluyen `error`. Los valores son `invalid_email`, `invalid_code`, `invalid_username`, `unauthorized`, `rate_limited`, `delivery_failed`, `auth_unavailable` y `not_found`. El servidor acepta cinco intentos por código y limita solicitudes por correo y dirección IP.
+
+Para producción se necesita crear una base D1 propia, sustituir el `database_id` de ejemplo y aplicar su migración. Configura `AUTH_PEPPER` como secreto aleatorio de al menos 32 caracteres, `RESEND_API_KEY` como secreto y `AUTH_FROM` con una dirección de remitente verificada de Resend. La clave debe permanecer estable para validar sesiones y códigos existentes. La entrega real y el despliegue requieren configurar esos servicios. No hay recuperación de cuenta, pagos ni límite de dispositivos en esta etapa.
+
+## Entorno de prueba para iPhone físico
+
+`wrangler.staging.jsonc` configura el Worker `cuvotimer-auth-staging` y una base D1 independiente con el mismo nombre. El identificador de la base es de ejemplo y debe reemplazarse por el de la base creada para pruebas. Este Worker solo expone autenticación y acepta solicitudes de código para el correo configurado en el secreto `AUTH_TEST_EMAIL`. Resend limita el remitente de prueba `onboarding@resend.dev` al correo de la cuenta de Resend.
+
+El entorno requiere configurar también los secretos `RESEND_API_KEY` y `AUTH_PEPPER`. Usa un secreto estable y distinto al de otros entornos. Una vez creados los recursos de prueba, aplica `migrations/0001_auth.sql` a la base de pruebas y publica usando `--config wrangler.staging.jsonc`. La URL HTTPS resultante se configura en la app para probar desde el teléfono. La configuración no crea recursos ni publica cambios por sí sola.
+
+La migración `0002_email_change.sql` prepara el cambio de correo. Las rutas de cambio están desactivadas en este entorno de prueba, que solo admite un destinatario de Resend. Para probar el flujo completo localmente usa `npm run migrate:local` y `npm run dev`.
+
+## Recuperación de cuenta
+
+Requiere aplicar la migración `0003_recovery.sql`. Una sesión autenticada solicita `POST /v1/auth/recovery/generate` y recibe un código de 128 bits una sola vez. Generar otro invalida el anterior. El servidor guarda únicamente su HMAC.
+
+Sin sesión, `POST /v1/auth/recovery/code` recibe `{ "recoveryCode": "...", "email": "nuevo@ejemplo.com" }` y envía un código de verificación al correo nuevo. `POST /v1/auth/recovery/verify` recibe `challengeId` y `code`, conserva la cuenta, actualiza el correo, invalida el código de recuperación y las sesiones anteriores, y devuelve `token` y `user`. Un código erróneo o un correo ocupado no consumen el código de recuperación. Las rutas de recuperación están bloqueadas en staging.

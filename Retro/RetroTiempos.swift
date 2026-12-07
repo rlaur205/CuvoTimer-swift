@@ -103,6 +103,9 @@ struct RetroDetalleTiempo: View {
     @ObservedObject var vm: RubikViewModel
     @Environment(\.retro) private var paleta
     @Environment(\.dismiss) private var cerrar
+    @Environment(\.locale) private var locale
+    @StateObject private var capturador = CapturadorDiagrama()
+    @State private var generandoCompartir = false
     @State private var alturaContenido: CGFloat = 0
     @ScaledMetric(relativeTo: .footnote) private var tamanoScramble = 15.6
     let original: Tiempo
@@ -110,6 +113,10 @@ struct RetroDetalleTiempo: View {
 
     private var tiempo: Tiempo {
         vm.sesionActual.tiempos.first { $0.id == original.id } ?? original
+    }
+
+    private var categoriaActual: String {
+        tiempo.categoria ?? vm.sesionActual.categoria
     }
 
     var body: some View {
@@ -122,7 +129,7 @@ struct RetroDetalleTiempo: View {
                         .font(.system(size: tamanoScramble, design: .monospaced))
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
-                    ImagenScrambleView(scramble: tiempo.scramble, categoria: tiempo.categoria ?? vm.sesionActual.categoria)
+                    ImagenScrambleView(scramble: tiempo.scramble, categoria: categoriaActual, capturador: capturador)
                         .frame(height: 185)
                 }
             }
@@ -167,16 +174,55 @@ struct RetroDetalleTiempo: View {
     }
 
     private var encabezado: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(tiempo.texto(largo: true))
-                .font(.system(.largeTitle, design: .monospaced, weight: .black))
-                .lineLimit(1).minimumScaleFactor(0.55)
-            Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute()).font(.system(.caption, design: .monospaced))
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(tiempo.texto(largo: true))
+                    .font(.system(.largeTitle, design: .monospaced, weight: .black))
+                    .lineLimit(1).minimumScaleFactor(0.55)
+                Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
+                    .font(.system(.caption, design: .monospaced))
+            }
+            .foregroundStyle(paleta.tinta)
+
+            Spacer(minLength: 0)
+
+            Button(action: compartir) {
+                Group {
+                    if generandoCompartir {
+                        ProgressView()
+                            .tint(paleta.tinta)
+                    } else {
+                        Image(systemName: "square.and.arrow.up")
+                            .frame(minWidth: 19)
+                    }
+                }
+            }
+            .buttonStyle(BotonRetro(relleno: paleta.menta))
+            .disabled(generandoCompartir)
+            .accessibilityLabel("Compartir tiempo")
+            .accessibilityIdentifier("compartir-tiempo")
         }
-        .foregroundStyle(paleta.tinta)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .cajaRetro(paleta.amarillo)
+    }
+
+    private func compartir() {
+        guard !generandoCompartir else { return }
+        generandoCompartir = true
+        Task {
+            defer { generandoCompartir = false }
+            let diagrama = tiempo.scramble.isEmpty ? nil : await capturador.capturarImagen()
+            guard let imagen = GeneradorImagenTiempo.renderizar(
+                tiempo: tiempo,
+                categoria: categoriaActual,
+                diagrama: diagrama,
+                estilo: .retro(paleta),
+                locale: locale
+            ) else { return }
+            let titulo = "\(tiempo.texto(largo: false)) · \(categoriaActual) · CuvoTimer"
+            PresentadorCompartir.compartir(imagen: imagen, titulo: titulo)
+        }
     }
 }
 

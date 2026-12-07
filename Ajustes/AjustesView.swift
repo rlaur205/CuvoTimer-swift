@@ -2,6 +2,8 @@ import SwiftUI
 
 struct AjustesView: View {
     let vm: RubikViewModel
+    @EnvironmentObject private var cuenta: CuentaViewModel
+    @State private var mostrarCuenta = false
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     @State private var mostrarSelectorTema = false
     @State private var mostrarExportador = false
@@ -47,6 +49,33 @@ struct AjustesView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section("CUENTA") {
+                    Button { mostrarCuenta = true } label: {
+                        HStack {
+                            if let usuario = cuenta.usuario {
+                                Label {
+                                    if let nombre = usuario.username {
+                                        Text(nombre)
+                                    } else {
+                                        Text("Completar perfil")
+                                    }
+                                } icon: {
+                                    Image(systemName: "person.crop.circle")
+                                }
+                            } else {
+                                Label("Iniciar sesión", systemImage: "person.crop.circle")
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(temaApp.texto.opacity(0.4))
+                                .accessibilityHidden(true)
+                        }
+                        .foregroundStyle(temaApp.texto)
+                    }
+                    .accessibilityIdentifier("abrir-cuenta")
+                    .filaTema(temaApp)
+                }
                 AparienciaSeccion {
                     mostrarSelectorTema = true
                 }
@@ -101,6 +130,9 @@ struct AjustesView: View {
         .sheet(isPresented: $mostrarSelectorTema) {
             TemaSelectorView()
         }
+        .sheet(isPresented: $mostrarCuenta) {
+            CuentaView()
+        }
         .sheet(isPresented: $mostrarExportador) {
             ExportarTiemposView(vm: vm)
         }
@@ -112,4 +144,5 @@ struct AjustesView: View {
 
 #Preview("Ajustes") {
     AjustesView(vm: RubikViewModel())
+        .environmentObject(CuentaViewModel())
 }

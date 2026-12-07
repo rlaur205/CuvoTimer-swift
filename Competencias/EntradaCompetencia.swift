@@ -1,11 +1,32 @@
 import SwiftUI
 
 struct BotonCompetencia: View {
-    @ObservedObject var simulador: SimuladorCompetencia
     var estiloRetro = false
     let abrir: () -> Void
     @Environment(\.retro) private var paleta
-    @State private var confirmar = false
+
+    var body: some View {
+        Group {
+            if estiloRetro {
+                IconoBotonRetro(titulo: "Competir", icono: "trophy", relleno: paleta.coral, accion: abrir)
+            } else {
+                Button("Competir", systemImage: "trophy", action: abrir)
+                    .labelStyle(.iconOnly)
+            }
+        }
+        .accessibilityIdentifier("abrir-competencia")
+    }
+}
+
+struct MenuCompetirView: View {
+    @ObservedObject var simulador: SimuladorCompetencia
+    let estiloRetro: Bool
+    let abrirSimulador: () -> Void
+    @Environment(\.dismiss) private var cerrar
+    @Environment(\.temaApp) private var tema
+    @Environment(\.retro) private var paleta
+    @State private var mostrarSalas = false
+    @State private var confirmarSimulador = false
 
     private var pregunta: LocalizedStringKey {
         simulador.activa == nil ? "¿Quieres iniciar una competencia simulada?" : "¿Qué hacemos con la competencia en curso?"
@@ -16,28 +37,76 @@ struct BotonCompetencia: View {
     }
 
     var body: some View {
-        Group {
-            if estiloRetro {
-                IconoBotonRetro(titulo: "Competencia", icono: "trophy", relleno: paleta.coral) {
-                    confirmar = true
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 14) {
+                    opcion("Jugar con amigos", detalle: "Crear o unirse a una sala", icono: "person.2.fill", color: paleta.naranja) {
+                        mostrarSalas = true
+                    }
+                    .accessibilityIdentifier("competir-salas")
+                    opcion("Simular torneo", detalle: "Competencia individual", icono: "trophy.fill", color: paleta.lavanda) {
+                        confirmarSimulador = true
+                    }
+                    .accessibilityIdentifier("competir-simulador")
                 }
-            } else {
-                Button("Competencia", systemImage: "trophy") {
-                    confirmar = true
+                .padding(20)
+                .frame(maxWidth: 580)
+                .frame(maxWidth: .infinity)
+            }
+            .background((estiloRetro ? paleta.fondo : tema.fondo).ignoresSafeArea())
+            .foregroundStyle(estiloRetro ? paleta.texto : tema.texto)
+            .tint(estiloRetro ? paleta.texto : tema.acento)
+            .navigationTitle("Competir")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cerrar") { cerrar() }
                 }
-                .labelStyle(.iconOnly)
+            }
+            .navigationDestination(isPresented: $mostrarSalas) {
+                SalasOnlineView(estiloRetro: estiloRetro)
+            }
+            .alert(pregunta, isPresented: $confirmarSimulador) {
+                Button(accion) { abrirSimulador() }
+                if let activa = simulador.activa {
+                    Button("Empezar de cero", role: .destructive) {
+                        simulador.descartarActiva(activa.id)
+                        abrirSimulador()
+                    }
+                }
+                Button("Cancelar", role: .cancel) {}
             }
         }
-        .accessibilityIdentifier("abrir-competencia")
-        .alert(pregunta, isPresented: $confirmar) {
-            Button(accion) { abrir() }
-            if let activa = simulador.activa {
-                Button("Empezar de cero", role: .destructive) {
-                    simulador.descartarActiva(activa.id)
-                    abrir()
+        .presentationBackground(estiloRetro ? paleta.fondo : tema.fondo)
+    }
+
+    private func opcion(_ titulo: LocalizedStringKey, detalle: LocalizedStringKey, icono: String, color: Color, accion: @escaping () -> Void) -> some View {
+        Button(action: accion) {
+            HStack(spacing: 14) {
+                Image(systemName: icono)
+                    .font(.title3.weight(.semibold))
+                    .frame(width: 46, height: 46)
+                    .foregroundStyle(estiloRetro ? paleta.tinta : tema.acento)
+                    .background(estiloRetro ? color : tema.acento.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(titulo).font(.headline)
+                    Text(detalle).font(.subheadline).foregroundStyle(estiloRetro ? paleta.secundario : tema.texto.opacity(0.72))
                 }
+                Spacer(minLength: 4)
+                Image(systemName: estiloRetro ? "arrow.up.right" : "chevron.right")
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityHidden(true)
             }
-            Button("Cancelar", role: .cancel) {}
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(estiloRetro ? paleta.texto : tema.texto)
+            .background(estiloRetro ? paleta.papel : tema.superficie, in: RoundedRectangle(cornerRadius: estiloRetro ? 12 : 18))
+            .overlay {
+                RoundedRectangle(cornerRadius: estiloRetro ? 12 : 18)
+                    .strokeBorder(estiloRetro ? paleta.linea : tema.texto.opacity(0.08), lineWidth: estiloRetro ? 1.6 : 1)
+            }
         }
+        .buttonStyle(.plain)
     }
 }

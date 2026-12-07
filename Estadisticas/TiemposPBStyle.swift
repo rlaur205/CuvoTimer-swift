@@ -39,15 +39,37 @@ enum TipoPromedioEstadistico: Identifiable, Equatable {
         case .ao(let cantidad): "Ao\(cantidad)"
         }
     }
+
+    var modoCompartir: ModoCompartirPromedio? {
+        switch self {
+        case .mo3, .ao(5): .imagen
+        case .ao(12), .ao(25), .ao(50), .ao(100): .texto
+        case .ao: nil
+        }
+    }
+
+    func calcularResultado(tiempos: [Tiempo]) -> ResultadoPromedio {
+        switch self {
+        case .mo3: calcularMo3Estadistico(tiempos)
+        case .ao(let cantidad): avg(tiempos: tiempos, cantidad: cantidad)
+        }
+    }
+}
+
+private func calcularMo3Estadistico(_ tiempos: [Tiempo]) -> ResultadoPromedio {
+    mo3(tiempos: tiempos)
 }
 
 struct DetalleTiemposSheet: View {
     let promedio: TipoPromedioEstadistico
     let categoria: String
     let tiempos: [Tiempo]
+    var esRecord: Bool = false
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.temaApp) private var temaApp
+    @Environment(\.locale) private var locale
+    @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuenteTimer: FuenteTimerAjuste = AjustesInicioCronometro.fuenteTimerPredeterminada
     @State private var seleccionado: Tiempo?
 
     var body: some View {
@@ -72,6 +94,15 @@ struct DetalleTiemposSheet: View {
             .toolbarBackground(temaApp.fondo, for: .navigationBar)
             .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
             .toolbar {
+                if promedio.modoCompartir != nil {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(action: compartir) {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                        .accessibilityLabel("Compartir promedio")
+                        .accessibilityIdentifier("compartir-promedio")
+                    }
+                }
                 if case .ao = promedio {
                     ToolbarItem(placement: .principal) {
                         encabezadoAo
@@ -113,5 +144,33 @@ struct DetalleTiemposSheet: View {
             .padding(.vertical, 4)
             .background(color.opacity(0.14), in: Capsule())
             .accessibilityLabel("\(Text(LocalizedStringKey(titulo))), \(tiempo.map { Text($0.texto(largo: true)) } ?? Text("sin tiempo válido"))")
+    }
+
+    private func compartir() {
+        guard let modo = promedio.modoCompartir else { return }
+        switch modo {
+        case .imagen:
+            guard let imagen = GeneradorImagenPromedio.renderizar(
+                promedio: promedio,
+                tiempos: tiempos,
+                categoria: categoria,
+                esRecord: esRecord,
+                estilo: .clasico(temaApp),
+                fuenteTimer: fuenteTimer,
+                locale: locale
+            ) else { return }
+            let valor = EstiloVisual.promedio(promedio.calcularResultado(tiempos: tiempos))
+            let titulo = "\(promedio.titulo) \(valor) · \(categoria) · CuvoTimer"
+            PresentadorCompartir.compartir(imagen: imagen, titulo: titulo)
+
+        case .texto:
+            guard case .ao(let cantidad) = promedio else { return }
+            let texto = ExportadorTextoPromedio.generar(
+                cantidad: cantidad,
+                tiempos: tiempos,
+                resultado: promedio.calcularResultado(tiempos: tiempos)
+            )
+            PresentadorCompartir.compartir(texto: texto)
+        }
     }
 }

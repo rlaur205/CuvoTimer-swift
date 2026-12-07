@@ -7,6 +7,7 @@ enum PestanaCuvoTimer: CaseIterable {
 struct ContentView: View {
     @StateObject var vm = RubikViewModel()
     @StateObject private var simulador = SimuladorCompetencia()
+    @StateObject private var cuenta = CuentaViewModel()
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
     @AppStorage("temaDelSistema") private var temaDelSistema = true
     @AppStorage(AparienciaRetro.claveActivada) private var retroActivo = false
@@ -14,8 +15,9 @@ struct ContentView: View {
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     @State private var pestana: PestanaCuvoTimer = .cronometro
     @State private var mostrarCompetencia = false
+    @State private var mostrarMenuCompetir = false
+    @State private var abrirSimuladorAlCerrar = false
     @Environment(\.colorScheme) private var colorScheme
-
     private var temaEfectivo: TemaApp {
         guard temaDelSistema else { return temaElegido }
         return colorScheme == .dark ? .oscuro : .claro
@@ -28,13 +30,32 @@ struct ContentView: View {
     var body: some View {
         Group {
             if retroActivo {
-                RetroContenedor(vm: vm, simulador: simulador, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+                RetroContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
             } else {
                 interfazOriginal
             }
         }
+        .environmentObject(cuenta)
+        .task { await cuenta.restaurarSesion() }
         .environment(\.locale, idiomaElegido.locale)
         .preferredColorScheme(temaDelSistema ? nil : esquemaManual)
+        .sheet(isPresented: $mostrarMenuCompetir, onDismiss: {
+            if abrirSimuladorAlCerrar {
+                abrirSimuladorAlCerrar = false
+                mostrarCompetencia = true
+            }
+        }) {
+            let esquema = retroActivo ? (temaDelSistema ? colorScheme : esquemaManual) : temaEfectivo.colorScheme
+            MenuCompetirView(simulador: simulador, estiloRetro: retroActivo) {
+                abrirSimuladorAlCerrar = true
+                mostrarMenuCompetir = false
+            }
+            .environmentObject(cuenta)
+            .environment(\.locale, idiomaElegido.locale)
+            .environment(\.temaApp, temaEfectivo)
+            .environment(\.colorScheme, esquema)
+            .environment(\.retro, PaletaRetro(oscura: esquema == .dark))
+        }
         .fullScreenCover(isPresented: $mostrarCompetencia) {
             let esquema = retroActivo ? (temaDelSistema ? colorScheme : esquemaManual) : temaEfectivo.colorScheme
             CompetenciasView(simulador: simulador, estiloRetro: retroActivo)
@@ -46,12 +67,12 @@ struct ContentView: View {
     }
 
     private func abrirCompetencia() {
-        mostrarCompetencia = true
+        mostrarMenuCompetir = true
     }
 
     private var interfazOriginal: some View {
         TabView(selection: $pestana) {
-            CronometroView(vm: vm, simulador: simulador, abrirCompetencia: abrirCompetencia)
+            CronometroView(vm: vm, abrirCompetencia: abrirCompetencia)
                 .onAppear { vm.actualizarVista() }
                 .tabItem {
                     Image(systemName: "stopwatch.fill").accessibilityLabel("Cronómetro")

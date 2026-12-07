@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cuvotimer-auth-staging",
+  "main": "src/staging.ts",
+  "compatibility_date": "2026-12-04",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cuvotimer-auth-staging",
+      "database_id": "18143190-3a01-454a-aa8f-7a87c94508aa",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "AUTH_FROM": "CuvoTimer <onboarding@resend.dev>"
+  }
+}

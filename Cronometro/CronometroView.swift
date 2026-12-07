@@ -2,7 +2,6 @@ import SwiftUI
 
 struct CronometroView: View {
     @ObservedObject var vm: RubikViewModel
-    let simulador: SimuladorCompetencia
     let abrirCompetencia: () -> Void
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar)
     private var mantenerParaIniciar = AjustesInicioCronometro.mantenerPredeterminado
@@ -45,7 +44,7 @@ struct CronometroView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    BotonCompetencia(simulador: simulador, abrir: abrirCompetencia)
+                    BotonCompetencia(abrir: abrirCompetencia)
                 }
                 if #available(iOS 26.0, *) {
                     ToolbarItem(placement: .topBarLeading) {

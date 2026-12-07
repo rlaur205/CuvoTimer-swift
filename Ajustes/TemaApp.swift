@@ -11,6 +11,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
     case lavanda
     case sakura
     case menta
+    case limon
+    case melocoton
+    case salvia
+    case jacinto
 
     case oscuro
     // Mantiene la selección de quienes usaban Grafito.
@@ -25,6 +29,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
     case eclipse
     case atardecer
     case volcan
+    case cobalto
+    case pizarra
+    case oliva
+    case terracota
 
     var id: String { rawValue }
 
@@ -37,6 +45,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
         case .lavanda: "Lavanda"
         case .sakura: "Sakura"
         case .menta: "Menta"
+        case .limon: "Limón"
+        case .melocoton: "Melocotón"
+        case .salvia: "Salvia"
+        case .jacinto: "Jacinto"
         case .oscuro: "Oscuro"
         case .carbon: "Carbón"
         case .azulNoche: "Noche"
@@ -49,6 +61,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
         case .eclipse: "Eclipse"
         case .atardecer: "Atardecer"
         case .volcan: "Volcán"
+        case .cobalto: "Cobalto"
+        case .pizarra: "Pizarra"
+        case .oliva: "Oliva"
+        case .terracota: "Terracota"
         }
     }
 
@@ -61,6 +77,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
         case .lavanda: Color(hex: 0xEAE0F5)
         case .sakura: Color(hex: 0xFBF0F3)
         case .menta: Color(hex: 0xEEF7F3)
+        case .limon: Color(hex: 0xF8EFC1)
+        case .melocoton: Color(hex: 0xF7DBCA)
+        case .salvia: Color(hex: 0xDBE3CE)
+        case .jacinto: Color(hex: 0xDCE1FC)
         case .oscuro: Color(hex: 0x000000)
         case .carbon: Color(hex: 0x2B2F35)
         case .azulNoche: Color(hex: 0x02050E)
@@ -73,6 +93,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
         case .eclipse: Color(hex: 0x221819)
         case .atardecer: Color(hex: 0x493518)
         case .volcan: Color(hex: 0x1A0B0B)
+        case .cobalto: Color(hex: 0x14275C)
+        case .pizarra: Color(hex: 0x243537)
+        case .oliva: Color(hex: 0x2E2D17)
+        case .terracota: Color(hex: 0x39221A)
         }
     }
 
@@ -85,6 +109,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
         case .lavanda: Color(hex: 0xF8F1FE)
         case .sakura: Color(hex: 0xFFFFFF)
         case .menta: Color(hex: 0xFFFFFF)
+        case .limon: Color(hex: 0xFFF9DE)
+        case .melocoton: Color(hex: 0xFFF0E5)
+        case .salvia: Color(hex: 0xF1F4E8)
+        case .jacinto: Color(hex: 0xF0F2FF)
         case .oscuro: Color(hex: 0x1C1C1E)
         case .carbon: Color(hex: 0x383D45)
         case .azulNoche: Color(hex: 0x080F20)
@@ -97,6 +125,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
         case .eclipse: Color(hex: 0x352728)
         case .atardecer: Color(hex: 0x594321)
         case .volcan: Color(hex: 0x2E1414)
+        case .cobalto: Color(hex: 0x203978)
+        case .pizarra: Color(hex: 0x314649)
+        case .oliva: Color(hex: 0x403D21)
+        case .terracota: Color(hex: 0x503027)
         }
     }
 
@@ -116,6 +148,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
         case .lavanda: Color(hex: 0xCDB7DF)
         case .sakura: Color(hex: 0xF0CCD7)
         case .menta: Color(hex: 0xC8E3D6)
+        case .limon: Color(hex: 0xC8B361)
+        case .melocoton: Color(hex: 0xD1A08B)
+        case .salvia: Color(hex: 0xA5B195)
+        case .jacinto: Color(hex: 0xA1ACDE)
         case .oscuro: Color(hex: 0x3A3A3C)
         case .carbon: Color(hex: 0x4C525B)
         case .azulNoche: Color(hex: 0x20365B)
@@ -128,6 +164,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
         case .eclipse: Color(hex: 0x684741)
         case .atardecer: Color(hex: 0x8A6A32)
         case .volcan: Color(hex: 0x7A2A1E)
+        case .cobalto: Color(hex: 0x506BB1)
+        case .pizarra: Color(hex: 0x617D80)
+        case .oliva: Color(hex: 0x77734C)
+        case .terracota: Color(hex: 0x946859)
         }
     }
 
@@ -140,6 +180,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
         case .lavanda: Color(hex: 0x77488F)
         case .sakura: Color(hex: 0xD6457A)
         case .menta: Color(hex: 0x1FA37A)
+        case .limon: Color(hex: 0x755500)
+        case .melocoton: Color(hex: 0x983F25)
+        case .salvia: Color(hex: 0x425D32)
+        case .jacinto: Color(hex: 0x3548A0)
         case .carbon: Color(hex: 0xF3C16F)
         case .azulNoche: Color(hex: 0x5AA9FF)
         case .oceano: Color(hex: 0x2DD4BF)
@@ -151,6 +195,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
         case .eclipse: Color(hex: 0xEAAE83)
         case .atardecer: Color(hex: 0xF5C66C)
         case .volcan: Color(hex: 0xFF5A36)
+        case .cobalto: Color(hex: 0xFFC38A)
+        case .pizarra: Color(hex: 0xF6ACC8)
+        case .oliva: Color(hex: 0xB9D9F5)
+        case .terracota: Color(hex: 0x9DE2D2)
         }
     }
 
@@ -163,6 +211,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
         case .lavanda: Color(hex: 0x33243F)
         case .sakura: Color(hex: 0x331620)
         case .menta: Color(hex: 0x12261E)
+        case .limon: Color(hex: 0x28200A)
+        case .melocoton: Color(hex: 0x2A1811)
+        case .salvia: Color(hex: 0x171F14)
+        case .jacinto: Color(hex: 0x151C34)
         case .oscuro: Color(hex: 0xFFFFFF)
         case .carbon: Color(hex: 0xF2F4F7)
         case .azulNoche: Color(hex: 0xE8EEFF)
@@ -175,13 +227,17 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
         case .eclipse: Color(hex: 0xFCEDE3)
         case .atardecer: Color(hex: 0xFFF1D5)
         case .volcan: Color(hex: 0xFFE8E2)
+        case .cobalto: Color(hex: 0xF3F5FF)
+        case .pizarra: Color(hex: 0xF0F6F5)
+        case .oliva: Color(hex: 0xF6F4E4)
+        case .terracota: Color(hex: 0xFFF0E9)
         }
     }
 
     var colorScheme: ColorScheme {
         switch self {
-        case .claro, .titanio, .arena, .glaciar, .lavanda, .sakura, .menta: .light
-        case .oscuro, .carbon, .azulNoche, .oceano, .bosque, .neon, .cosmico, .aurora, .cereza, .eclipse, .atardecer, .volcan: .dark
+        case .claro, .titanio, .arena, .glaciar, .lavanda, .sakura, .menta, .limon, .melocoton, .salvia, .jacinto: .light
+        case .oscuro, .carbon, .azulNoche, .oceano, .bosque, .neon, .cosmico, .aurora, .cereza, .eclipse, .atardecer, .volcan, .cobalto, .pizarra, .oliva, .terracota: .dark
         }
     }
 
@@ -208,6 +264,14 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
             [(0xF8E1E9, 0x993052), (0xF5E7EF, 0x82456D), (0xF9EADD, 0x8A523F), (0xF0E7F5, 0x6E4B87)]
         case .menta:
             [(0xDCF2E8, 0x256B53), (0xE3F1F2, 0x276775), (0xEDF0E0, 0x58652F), (0xE6F0F7, 0x3C6180)]
+        case .limon:
+            [(0xFBF4CE, 0x705100), (0xEEF3D1, 0x455E1E), (0xFAECD4, 0x874B1A), (0xE8F1DC, 0x2F5F48)]
+        case .melocoton:
+            [(0xFCE9DC, 0x923B22), (0xFBEEDB, 0x734410), (0xF9E3E5, 0x8E344B), (0xECEFE4, 0x3A5E49)]
+        case .salvia:
+            [(0xE8EEE0, 0x3B552C), (0xE2ECEA, 0x255956), (0xEFECE0, 0x6A4E23), (0xE5E9F0, 0x3A4F73)]
+        case .jacinto:
+            [(0xE9ECFF, 0x33469B), (0xEFE8FC, 0x623B94), (0xE3EFFB, 0x245387), (0xE3F1F0, 0x225B63)]
         case .oscuro:
             [(0x172B37, 0x78B8D5), (0x192E2B, 0x7CB6A5), (0x2A2236, 0xB39ACF), (0x332A20, 0xD2B080)]
         case .carbon:
@@ -232,6 +296,14 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
             [(0x5E4527, 0xF9D58A), (0x544138, 0xF4BAA5), (0x594C30, 0xF6DCA3), (0x45483A, 0xD2D7A3)]
         case .volcan:
             [(0x431C18, 0xFFA086), (0x3B231C, 0xE9AE82), (0x40232E, 0xE9A1B6), (0x3B2B20, 0xF4C48B)]
+        case .cobalto:
+            [(0x1D3570, 0xFFC58F), (0x193A6E, 0x8FD4FF), (0x283273, 0xD2B8FF), (0x183D65, 0x8CE3C8)]
+        case .pizarra:
+            [(0x2A3D40, 0xF7B0CB), (0x294148, 0x99D9EA), (0x333C48, 0xCBBCEB), (0x2A413B, 0xA1DFC3)]
+        case .oliva:
+            [(0x3B391E, 0xBDDCF7), (0x383C20, 0xC9E09E), (0x453B21, 0xF3CF95), (0x323D2B, 0x9EE0C5)]
+        case .terracota:
+            [(0x4B2D24, 0xA3E6D6), (0x523426, 0xF9C99B), (0x502B30, 0xF7B0BF), (0x3E3228, 0xC9DE9B)]
         }
     }
 
