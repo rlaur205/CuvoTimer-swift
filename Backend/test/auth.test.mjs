@@ -66,6 +66,9 @@ test("email code, profile, authentication, replay, attempt limits, and logout", 
   assert.equal((await post("/verify", { challengeId: change.challengeId, code: change.debugCode })).status, 400);
   const bobChallenge = await (await post("/code", { email: "bob@example.com" })).json();
   const bob = await (await post("/verify", { challengeId: bobChallenge.challengeId, code: bobChallenge.debugCode })).json();
+  assert.notEqual(bob.user.id, user.id);
+  assert.notEqual(bob.token, token);
+  assert.equal((await (await fetch(root + "/me", { headers: { Authorization: `Bearer ${bob.token}` } })).json()).user.email, "bob@example.com");
   assert.equal((await authPost("/email/verify", { challengeId: change.challengeId, code: change.debugCode }, bob.token)).status, 400);
   const wrongChange = change.debugCode === "000000" ? "000001" : "000000";
   assert.equal((await authPost("/email/verify", { challengeId: change.challengeId, code: wrongChange })).status, 400);

@@ -4,15 +4,18 @@ import Security
 
 struct UsuarioCuvo: Codable, Equatable {
     let id: String
-    let email: String
+    let email: String?
     let username: String?
 }
 
-struct DesafioCuenta: Decodable {
+enum ProveedorCuenta: String {
+    case apple
+    case google
+}
+
+struct DesafioProveedor: Decodable {
     let challengeId: String
-    #if DEBUG
-    let debugCode: String?
-    #endif
+    let nonce: String
 }
 
 private struct SesionCuenta: Codable {
@@ -22,6 +25,7 @@ private struct SesionCuenta: Codable {
 }
 
 enum ErrorCuenta: LocalizedError {
+    case cancelado
     case configuracion
     case respuesta
     case servidor(String)
@@ -29,6 +33,8 @@ enum ErrorCuenta: LocalizedError {
 
     var errorDescription: String? {
         switch self {
+        case .cancelado:
+            return nil
         case .configuracion:
             return String(localized: "El servicio de cuentas no está configurado.")
         case .respuesta:
@@ -38,9 +44,11 @@ enum ErrorCuenta: LocalizedError {
         case .servidor(let codigo):
             switch codigo {
             case "invalid_email": return String(localized: "Introduce un correo válido.")
-            case "invalid_code", "invalid_challenge": return String(localized: "El código es incorrecto o ha vencido.")
+            case "invalid_challenge": return String(localized: "La solicitud de inicio ha vencido. Inténtalo de nuevo.")
+            case "invalid_identity": return String(localized: "No se pudo verificar tu cuenta. Inténtalo de nuevo.")
             case "invalid_recovery_code": return String(localized: "El código de recuperación es incorrecto o ya fue utilizado.")
             case "rate_limited": return String(localized: "Demasiados intentos. Inténtalo más tarde.")
+            case "identity_in_use": return String(localized: "Esta cuenta ya está vinculada a otro usuario.")
             case "invalid_username": return String(localized: "Introduce un nombre de usuario válido.")
             case "email_unchanged": return String(localized: "Introduce un correo diferente al actual.")
             case "email_in_use": return String(localized: "Este correo ya está asociado a otra cuenta.")
@@ -59,7 +67,6 @@ final class CuentaViewModel: ObservableObject {
     private let llavero = LlaveroCuenta()
     private var revision = 0
     private var revisionPerfil = 0
-    private var revisionCorreo = 0
 
     init() {
         if let datos = try? llavero.leer(), let guardada = try? JSONDecoder().decode(SesionCuenta.self, from: datos) {
@@ -68,77 +75,24 @@ final class CuentaViewModel: ObservableObject {
         }
     }
 
-    func solicitarCodigo(correo: String) async throws -> DesafioCuenta {
-        try await servicio.solicitarCodigo(correo: correo)
-    }
-
-    func verificarCodigo(desafio: DesafioCuenta, codigo: String) async throws {
+    func iniciarSesion(con proveedor: ProveedorCuenta) async throws {
         let version = revision
-        let nueva = try await servicio.verificarCodigo(desafio: desafio, codigo: codigo)
+        let desafio = try await servicio.desafio(proveedor: proveedor, vincular: false, sesion: nil)
+        let token = try await InicioProveedorCuenta.shared.autenticar(proveedor, nonce: desafio.nonce)
+        let nueva = try await servicio.iniciarSesion(proveedor: proveedor, desafio: desafio, token: token)
         guard version == revision else { return }
         try guardar(nueva)
     }
 
-    func generarCodigoRecuperacion() async throws -> String {
+    func vincular(_ proveedor: ProveedorCuenta) async throws {
         guard let actual = sesion else { throw ErrorCuenta.servidor("unauthorized") }
         let version = revision
-        do {
-            let codigo = try await servicio.generarCodigoRecuperacion(sesion: actual)
-            guard version == revision, sesion?.token == actual.token else {
-                throw ErrorCuenta.servidor("unauthorized")
-            }
-            return codigo
-        } catch {
-            try invalidarSiCorresponde(error, token: actual.token, version: version)
-            throw error
-        }
-    }
-
-    func solicitarRecuperacion(codigo: String, correo: String) async throws -> DesafioCuenta {
-        let version = revision
-        let desafio = try await servicio.solicitarRecuperacion(codigo: codigo, correo: correo)
-        guard version == revision else { throw ErrorCuenta.servidor("unauthorized") }
-        return desafio
-    }
-
-    func verificarRecuperacion(desafio: DesafioCuenta, codigo: String) async throws {
-        let version = revision
-        let nueva = try await servicio.verificarRecuperacion(desafio: desafio, codigo: codigo)
-        guard version == revision else { throw ErrorCuenta.servidor("unauthorized") }
-        try guardar(nueva)
-    }
-
-    func solicitarCambioCorreo(correo: String) async throws -> DesafioCuenta {
-        guard let actual = sesion else { throw ErrorCuenta.servidor("unauthorized") }
-        let version = revision
-        do {
-            let desafio = try await servicio.solicitarCambioCorreo(correo: correo, sesion: actual)
-            guard version == revision, sesion?.token == actual.token else {
-                throw ErrorCuenta.servidor("unauthorized")
-            }
-            return desafio
-        } catch {
-            try invalidarSiCorresponde(error, token: actual.token, version: version)
-            throw error
-        }
-    }
-
-    func verificarCambioCorreo(desafio: DesafioCuenta, codigo: String) async throws {
-        guard let actual = sesion else { throw ErrorCuenta.servidor("unauthorized") }
-        let version = revision
-        revisionCorreo += 1
-        let versionCorreo = revisionCorreo
-        do {
-            let actualizado = try await servicio.verificarCambioCorreo(desafio: desafio, codigo: codigo, sesion: actual)
-            guard version == revision, versionCorreo == revisionCorreo,
-                  let vigente = sesion, vigente.token == actual.token else { return }
-            guard actualizado.id == vigente.user.id else { throw ErrorCuenta.respuesta }
-            let usuario = UsuarioCuvo(id: vigente.user.id, email: actualizado.email, username: vigente.user.username)
-            try guardar(SesionCuenta(token: vigente.token, user: usuario, baseURL: vigente.baseURL))
-        } catch {
-            try invalidarSiCorresponde(error, token: actual.token, version: version)
-            throw error
-        }
+        let desafio = try await servicio.desafio(proveedor: proveedor, vincular: true, sesion: actual)
+        let token = try await InicioProveedorCuenta.shared.autenticar(proveedor, nonce: desafio.nonce)
+        let actualizado = try await servicio.vincular(proveedor: proveedor, desafio: desafio, token: token, sesion: actual)
+        guard version == revision, let vigente = sesion, vigente.token == actual.token else { return }
+        guard actualizado.id == vigente.user.id else { throw ErrorCuenta.respuesta }
+        try guardar(SesionCuenta(token: vigente.token, user: actualizado, baseURL: vigente.baseURL))
     }
 
     func guardarUsuario(_ nombre: String) async throws {
@@ -163,10 +117,9 @@ final class CuentaViewModel: ObservableObject {
         guard let actual = sesion else { return }
         let version = revision
         let versionPerfil = revisionPerfil
-        let versionCorreo = revisionCorreo
         do {
             let actualizado = try await servicio.usuario(sesion: actual)
-            guard version == revision, versionPerfil == revisionPerfil, versionCorreo == revisionCorreo,
+            guard version == revision, versionPerfil == revisionPerfil,
                   sesion?.token == actual.token, actualizado.id == actual.user.id else { return }
             try guardar(SesionCuenta(token: actual.token, user: actualizado, baseURL: actual.baseURL))
         } catch {
@@ -263,10 +216,6 @@ private struct ServicioCuenta {
         let error: String
     }
 
-    private struct RespuestaCodigoRecuperacion: Decodable {
-        let recoveryCode: String
-    }
-
     private struct Vacia: Decodable {}
 
     private var baseURL: URL? {
@@ -303,53 +252,27 @@ private struct ServicioCuenta {
         return url
     }
 
-    func solicitarCodigo(correo: String) async throws -> DesafioCuenta {
-        try await solicitar("code", metodo: "POST", cuerpo: ["email": correo])
+    func desafio(proveedor: ProveedorCuenta, vincular: Bool, sesion: SesionCuenta?) async throws -> DesafioProveedor {
+        let servidor = try sesion.map { sesion in
+            guard let url = urlSesion(sesion) else { throw ErrorCuenta.configuracion }
+            return url
+        }
+        return try await solicitar("challenge", metodo: "POST", token: sesion?.token, servidor: servidor,
+                                  cuerpo: ["provider": proveedor.rawValue, "purpose": vincular ? "link" : "signin"])
     }
 
-    func verificarCodigo(desafio: DesafioCuenta, codigo: String) async throws -> SesionCuenta {
+    func iniciarSesion(proveedor: ProveedorCuenta, desafio: DesafioProveedor, token: String) async throws -> SesionCuenta {
         guard let baseURL else { throw ErrorCuenta.configuracion }
-        var sesion: SesionCuenta = try await solicitar(
-            "verify", metodo: "POST", servidor: baseURL,
-            cuerpo: ["challengeId": desafio.challengeId, "code": codigo]
-        )
+        var sesion: SesionCuenta = try await solicitar("provider", metodo: "POST", servidor: baseURL,
+            cuerpo: ["provider": proveedor.rawValue, "challengeId": desafio.challengeId, "idToken": token])
         sesion.baseURL = baseURL.absoluteString
         return sesion
     }
 
-    func generarCodigoRecuperacion(sesion: SesionCuenta) async throws -> String {
-        guard let url = urlSesion(sesion) else { throw ErrorCuenta.configuracion }
-        let respuesta: RespuestaCodigoRecuperacion = try await solicitar(
-            "recovery/generate", metodo: "POST", token: sesion.token, servidor: url
-        )
-        return respuesta.recoveryCode
-    }
-
-    func solicitarRecuperacion(codigo: String, correo: String) async throws -> DesafioCuenta {
-        try await solicitar("recovery/code", metodo: "POST", cuerpo: ["recoveryCode": codigo, "email": correo])
-    }
-
-    func verificarRecuperacion(desafio: DesafioCuenta, codigo: String) async throws -> SesionCuenta {
-        guard let baseURL else { throw ErrorCuenta.configuracion }
-        var sesion: SesionCuenta = try await solicitar(
-            "recovery/verify", metodo: "POST", servidor: baseURL,
-            cuerpo: ["challengeId": desafio.challengeId, "code": codigo]
-        )
-        sesion.baseURL = baseURL.absoluteString
-        return sesion
-    }
-
-    func solicitarCambioCorreo(correo: String, sesion: SesionCuenta) async throws -> DesafioCuenta {
-        guard let url = urlSesion(sesion) else { throw ErrorCuenta.configuracion }
-        return try await solicitar("email/code", metodo: "POST", token: sesion.token, servidor: url, cuerpo: ["email": correo])
-    }
-
-    func verificarCambioCorreo(desafio: DesafioCuenta, codigo: String, sesion: SesionCuenta) async throws -> UsuarioCuvo {
-        guard let url = urlSesion(sesion) else { throw ErrorCuenta.configuracion }
-        let respuesta: RespuestaUsuario = try await solicitar(
-            "email/verify", metodo: "POST", token: sesion.token, servidor: url,
-            cuerpo: ["challengeId": desafio.challengeId, "code": codigo]
-        )
+    func vincular(proveedor: ProveedorCuenta, desafio: DesafioProveedor, token: String, sesion: SesionCuenta) async throws -> UsuarioCuvo {
+        guard let servidor = urlSesion(sesion) else { throw ErrorCuenta.configuracion }
+        let respuesta: RespuestaUsuario = try await solicitar("link", metodo: "POST", token: sesion.token, servidor: servidor,
+            cuerpo: ["provider": proveedor.rawValue, "challengeId": desafio.challengeId, "idToken": token])
         return respuesta.user
     }
 
@@ -392,7 +315,7 @@ private struct ServicioCuenta {
         guard let respuesta = respuesta as? HTTPURLResponse else { throw ErrorCuenta.respuesta }
         guard (200..<300).contains(respuesta.statusCode) else {
             let codigo = (try? JSONDecoder().decode(RespuestaError.self, from: datos).error) ?? "unknown"
-            if respuesta.statusCode == 401 && codigo != "invalid_recovery_code" { throw ErrorCuenta.servidor("unauthorized") }
+            if respuesta.statusCode == 401 && codigo == "unknown" { throw ErrorCuenta.servidor("unauthorized") }
             throw ErrorCuenta.servidor(codigo)
         }
         if respuesta.statusCode == 204, Respuesta.self == Vacia.self {

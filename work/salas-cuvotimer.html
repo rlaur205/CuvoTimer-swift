@@ -1,0 +1,141 @@
+<div id="cuvo-rooms-preview" class="viz-carousel viz-dotted-background" aria-label="Diseños de salas CuvoTimer" data-previous-label="Anterior" data-next-label="Siguiente">
+  <section data-variant="Clásico" aria-label="Diseño Clásico">
+    <div class="cuvo-phone classic" data-design="classic">
+      <div class="cuvo-status"><span>9:41</span><span>● ● ●</span></div>
+      <div class="cuvo-screen" data-screen="menu">
+        <div class="cuvo-timer-head"><button class="cursor-interaction cuvo-icon selected" data-go="menu" aria-label="Competir"><i data-lucide="trophy" aria-hidden="true"></i></button><div><strong>Standard</strong><small>3×3</small></div><div class="cuvo-spacer"></div><span class="cuvo-icon plain"><i data-lucide="box" aria-hidden="true"></i></span></div>
+        <div class="cuvo-timer">0.00</div>
+        <div class="cuvo-menu"><div class="cuvo-sheet-handle"></div><h2>Competir</h2><button class="cursor-interaction cuvo-choice" data-go="online"><span class="cuvo-choice-icon"><i data-lucide="users" aria-hidden="true"></i></span><span><strong>Jugar con amigos</strong><small>Crear o unirse a una sala</small></span><i data-lucide="chevron-right" aria-hidden="true"></i></button><button class="cursor-interaction cuvo-choice" data-go="torneo"><span class="cuvo-choice-icon"><i data-lucide="trophy" aria-hidden="true"></i></span><span><strong>Simular torneo</strong><small>Competencia individual</small></span><i data-lucide="chevron-right" aria-hidden="true"></i></button></div>
+      </div>
+      <div class="cuvo-screen" data-screen="online" hidden><div class="cuvo-head"><button class="cursor-interaction cuvo-back" data-go="menu" aria-label="Volver a Competir"><i data-lucide="chevron-left" aria-hidden="true"></i></button><strong>Jugar con amigos</strong><span></span></div><div class="cuvo-content"><div class="cuvo-intro"><span class="cuvo-hero"><i data-lucide="users" aria-hidden="true"></i></span><h2>Jugar con amigos</h2><p>Comparte un scramble y compite en tiempo real.</p></div><button class="cursor-interaction cuvo-primary" data-go="room" data-role="host">Crear sala</button><button class="cursor-interaction cuvo-secondary" data-go="join">Unirse con código</button></div></div>
+      <div class="cuvo-screen" data-screen="join" hidden><div class="cuvo-head"><button class="cursor-interaction cuvo-back" data-go="online" aria-label="Volver"><i data-lucide="chevron-left" aria-hidden="true"></i></button><strong>Unirse a sala</strong><span></span></div><div class="cuvo-content"><h2>Introduce el código</h2><p>Pide el código al anfitrión.</p><label for="classic-code">Código de sala</label><input id="classic-code" class="cuvo-input" placeholder="Ej. CUBO42" maxlength="6" autocomplete="off"><p class="cuvo-join-error" role="alert" hidden>Prueba con el código CUBO42.</p><button class="cursor-interaction cuvo-primary" data-go="room" data-role="guest">Unirse</button></div></div>
+      <div class="cuvo-screen" data-screen="room" hidden><div class="cuvo-head"><button class="cursor-interaction cuvo-back" data-go="online" aria-label="Volver"><i data-lucide="chevron-left" aria-hidden="true"></i></button><strong>Sala privada</strong><button class="cursor-interaction cuvo-back" data-go="online" aria-label="Salir de la sala"><i data-lucide="x" aria-hidden="true"></i></button></div><div class="cuvo-content cuvo-room"><div class="cuvo-code"><div><small>Código de sala</small><strong>CUBO42</strong></div><button class="cursor-interaction cuvo-share" data-share><i data-lucide="share-2" aria-hidden="true"></i><span>Compartir</span></button></div><div class="cuvo-event"><span class="cuvo-choice-icon"><i data-lucide="box" aria-hidden="true"></i></span><div><strong>3×3</strong><small>Categoría</small></div></div><div class="cuvo-section-title"><strong>Jugadores</strong><span>2 conectados</span></div><div class="cuvo-players"><div><span class="cuvo-avatar">R</span><span><strong>Rico</strong><small>Anfitrión</small></span><span class="cuvo-dot"></span></div><div><span class="cuvo-avatar alt">A</span><span><strong>Alex</strong><small>Invitado</small></span><span class="cuvo-dot"></span></div></div><button class="cursor-interaction cuvo-primary" data-go="round" data-host-action>Empezar ronda</button><p class="cuvo-waiting" data-guest-wait hidden>Esperando al anfitrión</p><p class="cuvo-notice" aria-live="polite"></p></div></div>
+      <div class="cuvo-screen" data-screen="round" hidden><div class="cuvo-head"><button class="cursor-interaction cuvo-back" data-go="room" aria-label="Volver a la sala"><i data-lucide="chevron-left" aria-hidden="true"></i></button><strong>Sala privada</strong><span></span></div><div class="cuvo-content"><div class="cuvo-intro"><span class="cuvo-hero"><i data-lucide="timer" aria-hidden="true"></i></span><h2>Ronda preparada</h2><p>Rico y Alex reciben el mismo scramble.</p></div><div class="cuvo-scramble">R U2 F' L2 U R' F2 D</div><div class="cuvo-timer cuvo-timer-small">0.00</div><button class="cursor-interaction cuvo-secondary" data-go="room">Volver a la sala</button></div></div>
+      <div class="cuvo-screen" data-screen="torneo" hidden><div class="cuvo-head"><button class="cursor-interaction cuvo-back" data-go="menu" aria-label="Volver"><i data-lucide="chevron-left" aria-hidden="true"></i></button><strong>Simular torneo</strong><span></span></div><div class="cuvo-content"><h2>Simular torneo</h2><p>Competencia individual.</p><button class="cursor-interaction cuvo-secondary" data-go="menu">Volver</button></div></div>
+      <div class="cuvo-tabs" aria-label="Navegación principal"><span class="current"><i data-lucide="timer" aria-hidden="true"></i></span><span><i data-lucide="list" aria-hidden="true"></i></span><span><i data-lucide="chart-column" aria-hidden="true"></i></span><span><i data-lucide="archive" aria-hidden="true"></i></span><span><i data-lucide="settings" aria-hidden="true"></i></span></div>
+    </div>
+  </section>
+  <section data-variant="Retro" aria-label="Diseño Retro" hidden>
+    <div class="cuvo-phone retro" data-design="retro">
+      <div class="cuvo-status"><span>9:41</span><span>● ● ●</span></div>
+      <div class="cuvo-screen" data-screen="menu">
+        <div class="cuvo-timer-head"><button class="cursor-interaction cuvo-icon selected" data-go="menu" aria-label="Competir"><i data-lucide="trophy" aria-hidden="true"></i></button><div><strong>3×3</strong><small>STANDARD</small></div><div class="cuvo-spacer"></div><span class="cuvo-icon plain"><i data-lucide="box" aria-hidden="true"></i></span></div>
+        <div class="cuvo-timer">0.00</div>
+        <div class="cuvo-menu"><div class="cuvo-sheet-handle"></div><h2>COMPETIR</h2><button class="cursor-interaction cuvo-choice" data-go="online"><span class="cuvo-choice-icon"><i data-lucide="users" aria-hidden="true"></i></span><span><strong>Jugar con amigos</strong><small>Crear o unirse a una sala</small></span><i data-lucide="arrow-up-right" aria-hidden="true"></i></button><button class="cursor-interaction cuvo-choice" data-go="torneo"><span class="cuvo-choice-icon"><i data-lucide="trophy" aria-hidden="true"></i></span><span><strong>Simular torneo</strong><small>Competencia individual</small></span><i data-lucide="arrow-up-right" aria-hidden="true"></i></button></div>
+      </div>
+      <div class="cuvo-screen" data-screen="online" hidden><div class="cuvo-head"><button class="cursor-interaction cuvo-back" data-go="menu" aria-label="Volver a Competir"><i data-lucide="arrow-left" aria-hidden="true"></i></button><strong>JUGAR CON AMIGOS</strong><span></span></div><div class="cuvo-content"><div class="cuvo-intro"><span class="cuvo-hero"><i data-lucide="users" aria-hidden="true"></i></span><h2>Jugar con amigos</h2><p>Comparte un scramble y compite en tiempo real.</p></div><button class="cursor-interaction cuvo-primary" data-go="room" data-role="host">Crear sala</button><button class="cursor-interaction cuvo-secondary" data-go="join">Unirse con código</button></div></div>
+      <div class="cuvo-screen" data-screen="join" hidden><div class="cuvo-head"><button class="cursor-interaction cuvo-back" data-go="online" aria-label="Volver"><i data-lucide="arrow-left" aria-hidden="true"></i></button><strong>UNIRSE A SALA</strong><span></span></div><div class="cuvo-content"><h2>Introduce el código</h2><p>Pide el código al anfitrión.</p><label for="retro-code">Código de sala</label><input id="retro-code" class="cuvo-input" placeholder="Ej. CUBO42" maxlength="6" autocomplete="off"><p class="cuvo-join-error" role="alert" hidden>Prueba con el código CUBO42.</p><button class="cursor-interaction cuvo-primary" data-go="room" data-role="guest">Unirse</button></div></div>
+      <div class="cuvo-screen" data-screen="room" hidden><div class="cuvo-head"><button class="cursor-interaction cuvo-back" data-go="online" aria-label="Volver"><i data-lucide="arrow-left" aria-hidden="true"></i></button><strong>SALA PRIVADA</strong><button class="cursor-interaction cuvo-back" data-go="online" aria-label="Salir de la sala"><i data-lucide="x" aria-hidden="true"></i></button></div><div class="cuvo-content cuvo-room"><div class="cuvo-code"><div><small>Código de sala</small><strong>CUBO42</strong></div><button class="cursor-interaction cuvo-share" data-share><i data-lucide="share-2" aria-hidden="true"></i><span>Compartir</span></button></div><div class="cuvo-event"><span class="cuvo-choice-icon"><i data-lucide="box" aria-hidden="true"></i></span><div><strong>3×3</strong><small>Categoría</small></div></div><div class="cuvo-section-title"><strong>JUGADORES</strong><span>2 conectados</span></div><div class="cuvo-players"><div><span class="cuvo-avatar">R</span><span><strong>Rico</strong><small>Anfitrión</small></span><span class="cuvo-dot"></span></div><div><span class="cuvo-avatar alt">A</span><span><strong>Alex</strong><small>Invitado</small></span><span class="cuvo-dot"></span></div></div><button class="cursor-interaction cuvo-primary" data-go="round" data-host-action>Empezar ronda</button><p class="cuvo-waiting" data-guest-wait hidden>Esperando al anfitrión</p><p class="cuvo-notice" aria-live="polite"></p></div></div>
+      <div class="cuvo-screen" data-screen="round" hidden><div class="cuvo-head"><button class="cursor-interaction cuvo-back" data-go="room" aria-label="Volver a la sala"><i data-lucide="arrow-left" aria-hidden="true"></i></button><strong>SALA PRIVADA</strong><span></span></div><div class="cuvo-content"><div class="cuvo-intro"><span class="cuvo-hero"><i data-lucide="timer" aria-hidden="true"></i></span><h2>Ronda preparada</h2><p>Rico y Alex reciben el mismo scramble.</p></div><div class="cuvo-scramble">R U2 F' L2 U R' F2 D</div><div class="cuvo-timer cuvo-timer-small">0.00</div><button class="cursor-interaction cuvo-secondary" data-go="room">Volver a la sala</button></div></div>
+      <div class="cuvo-screen" data-screen="torneo" hidden><div class="cuvo-head"><button class="cursor-interaction cuvo-back" data-go="menu" aria-label="Volver"><i data-lucide="arrow-left" aria-hidden="true"></i></button><strong>SIMULAR TORNEO</strong><span></span></div><div class="cuvo-content"><h2>Simular torneo</h2><p>Competencia individual.</p><button class="cursor-interaction cuvo-secondary" data-go="menu">Volver</button></div></div>
+      <div class="cuvo-tabs" aria-label="Navegación principal"><span class="current"><i data-lucide="timer" aria-hidden="true"></i></span><span><i data-lucide="list" aria-hidden="true"></i></span><span><i data-lucide="chart-column" aria-hidden="true"></i></span><span><i data-lucide="archive" aria-hidden="true"></i></span><span><i data-lucide="settings" aria-hidden="true"></i></span></div>
+    </div>
+  </section>
+</div>
+<style>
+#cuvo-rooms-preview { --stage-height: 620px; }
+#cuvo-rooms-preview > section { min-height: var(--stage-height); padding: 14px 8px 32px; box-sizing: border-box; }
+#cuvo-rooms-preview .cuvo-phone { --paper: light-dark(#e8edf5,#1c2533); --surface: light-dark(#f8fafc,#303b4c); --ink: light-dark(#151c2b,#f6f8fb); --muted: light-dark(#596476,#cad1db); --accent: light-dark(#344e7b,#aacaff); --onaccent: light-dark(#fff,#15233c); --line: light-dark(#d1d9e6,#526176); width: min(100%,350px); min-height: 565px; margin: auto; box-sizing: border-box; background: var(--paper); color: var(--ink); border-radius: 31px; padding: 13px 15px 12px; font: 15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; display: flex; flex-direction: column; position: relative; box-shadow: 0 9px 28px #0002; }
+#cuvo-rooms-preview .cuvo-phone.retro { --paper:#f6f0dd; --surface:#fffbef; --ink:#1d2520; --muted:#53574f; --accent:#f7a56d; --onaccent:#1d2520; --line:#1d2520; font-family: ui-monospace,SFMono-Regular,Menlo,monospace; border: 2px solid var(--ink); border-radius: 14px; box-shadow: 5px 6px 0 var(--ink); }
+#cuvo-rooms-preview .cuvo-phone * { box-sizing: border-box; }
+#cuvo-rooms-preview .cuvo-phone button { font: inherit; }
+#cuvo-rooms-preview .cuvo-phone button:focus-visible,#cuvo-rooms-preview input:focus-visible { outline: 3px solid #609df4; outline-offset: 3px; }
+#cuvo-rooms-preview .cuvo-phone [hidden] { display: none !important; }
+#cuvo-rooms-preview .cuvo-status { display: flex; justify-content: space-between; padding: 0 12px 12px; font-size: 12px; font-weight: 600; }
+#cuvo-rooms-preview .cuvo-screen { flex:1; display:flex; flex-direction:column; min-height: 475px; }
+#cuvo-rooms-preview .cuvo-timer-head { display:flex; align-items:center; gap:10px; }
+#cuvo-rooms-preview .cuvo-timer-head strong, #cuvo-rooms-preview .cuvo-timer-head small, #cuvo-rooms-preview .cuvo-choice strong, #cuvo-rooms-preview .cuvo-choice small, #cuvo-rooms-preview .cuvo-event strong, #cuvo-rooms-preview .cuvo-event small, #cuvo-rooms-preview .cuvo-players strong, #cuvo-rooms-preview .cuvo-players small { display:block; }
+#cuvo-rooms-preview .cuvo-phone small { color:var(--muted); font-size:12px; }
+#cuvo-rooms-preview .cuvo-spacer { flex:1; }
+#cuvo-rooms-preview .cuvo-icon, #cuvo-rooms-preview .cuvo-back { width:42px; height:42px; display:grid; place-items:center; border:1px solid var(--line); background:var(--surface); border-radius:50%; color:var(--accent); }
+#cuvo-rooms-preview .cuvo-icon svg, #cuvo-rooms-preview .cuvo-back svg, #cuvo-rooms-preview .cuvo-choice-icon svg, #cuvo-rooms-preview .cuvo-hero svg, #cuvo-rooms-preview .cuvo-tabs svg, #cuvo-rooms-preview .cuvo-choice > svg, #cuvo-rooms-preview .cuvo-share svg { width:20px; height:20px; }
+#cuvo-rooms-preview .cuvo-phone.retro .cuvo-icon, #cuvo-rooms-preview .cuvo-phone.retro .cuvo-back { border:2px solid var(--ink); color:var(--ink); border-radius:8px; box-shadow:2px 2px 0 var(--ink); }
+#cuvo-rooms-preview .cuvo-phone.retro .selected { background:#ffd269; }
+#cuvo-rooms-preview .cuvo-timer { display:grid; place-items:center; flex:1; font-size:55px; font-weight:700; letter-spacing:-2px; }
+#cuvo-rooms-preview .cuvo-timer-small { min-height:105px; }
+#cuvo-rooms-preview .cuvo-menu { background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:14px; margin-bottom:12px; }
+#cuvo-rooms-preview .cuvo-phone.retro .cuvo-menu { border:2px solid var(--ink); border-radius:12px; box-shadow:3px 4px 0 var(--ink); }
+#cuvo-rooms-preview .cuvo-sheet-handle { width:32px; height:4px; border-radius:5px; background:var(--line); margin:0 auto 12px; }
+#cuvo-rooms-preview h2 { margin:0; font-size:22px; line-height:1.2; letter-spacing:-.4px; }
+#cuvo-rooms-preview .cuvo-choice { display:flex; align-items:center; gap:11px; text-align:left; color:var(--ink); width:100%; min-height:64px; border:0; border-radius:10px; margin-top:7px; padding:7px; background:transparent; }
+#cuvo-rooms-preview .cuvo-choice > span:nth-child(2) { flex:1; }
+#cuvo-rooms-preview .cuvo-choice-icon, #cuvo-rooms-preview .cuvo-hero { display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:12px; color:var(--accent); background:color-mix(in srgb,var(--accent) 13%,var(--surface)); }
+#cuvo-rooms-preview .retro .cuvo-choice-icon, #cuvo-rooms-preview .retro .cuvo-hero { color:var(--ink); background:#d9ceff; border:2px solid var(--ink); border-radius:8px; }
+#cuvo-rooms-preview .cuvo-head { display:grid; grid-template-columns:42px 1fr 42px; align-items:center; text-align:center; gap:8px; }
+#cuvo-rooms-preview .cuvo-content { display:flex; flex:1; flex-direction:column; gap:14px; padding:25px 3px 12px; }
+#cuvo-rooms-preview .cuvo-content p { margin:0; color:var(--muted); }
+#cuvo-rooms-preview .cuvo-intro { display:flex; flex-direction:column; gap:12px; align-items:flex-start; margin-bottom:8px; }
+#cuvo-rooms-preview .cuvo-hero { width:56px; height:56px; }
+#cuvo-rooms-preview .cuvo-hero svg { width:26px; height:26px; }
+#cuvo-rooms-preview .cuvo-primary, #cuvo-rooms-preview .cuvo-secondary, #cuvo-rooms-preview .cuvo-share { min-height:48px; border-radius:14px; border:1px solid var(--line); font-weight:650; padding:8px 13px; }
+#cuvo-rooms-preview .cuvo-primary { background:var(--accent); color:var(--onaccent); border-color:transparent; }
+#cuvo-rooms-preview .cuvo-secondary, #cuvo-rooms-preview .cuvo-share { background:var(--surface); color:var(--ink); }
+#cuvo-rooms-preview .retro .cuvo-primary, #cuvo-rooms-preview .retro .cuvo-secondary, #cuvo-rooms-preview .retro .cuvo-share { border:2px solid var(--ink); border-radius:8px; box-shadow:3px 3px 0 var(--ink); }
+#cuvo-rooms-preview .cuvo-input { min-height:48px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); padding:0 12px; font:inherit; font-size:16px; text-transform:uppercase; }
+#cuvo-rooms-preview .retro .cuvo-input { border:2px solid var(--ink); border-radius:8px; }
+#cuvo-rooms-preview .cuvo-content label { font-weight:600; margin-bottom:-8px; }
+#cuvo-rooms-preview .cuvo-room { gap:12px; padding-top:18px; }
+#cuvo-rooms-preview .cuvo-code, #cuvo-rooms-preview .cuvo-event, #cuvo-rooms-preview .cuvo-players { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px; }
+#cuvo-rooms-preview .retro .cuvo-code, #cuvo-rooms-preview .retro .cuvo-event, #cuvo-rooms-preview .retro .cuvo-players { border:2px solid var(--ink); border-radius:9px; }
+#cuvo-rooms-preview .cuvo-code { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#cuvo-rooms-preview .cuvo-code strong { display:block; font-size:24px; letter-spacing:2px; }
+#cuvo-rooms-preview .cuvo-share { display:flex; align-items:center; gap:5px; font-size:13px!important; }
+#cuvo-rooms-preview .cuvo-share svg { width:16px; height:16px; }
+#cuvo-rooms-preview .cuvo-event { display:flex; align-items:center; gap:10px; padding:10px 14px; }
+#cuvo-rooms-preview .cuvo-section-title { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+#cuvo-rooms-preview .cuvo-section-title span { color:var(--muted); font-size:12px; }
+#cuvo-rooms-preview .cuvo-players { padding:0 12px; }
+#cuvo-rooms-preview .cuvo-players > div { display:flex; align-items:center; gap:10px; padding:9px 0; }
+#cuvo-rooms-preview .cuvo-players > div + div { border-top:1px solid var(--line); }
+#cuvo-rooms-preview .cuvo-avatar { display:grid; place-items:center; width:37px; height:37px; flex:none; border-radius:50%; background:#d9ceff; color:#1d2520; font-weight:700; }
+#cuvo-rooms-preview .cuvo-avatar.alt { background:#a8e7cb; }
+#cuvo-rooms-preview .retro .cuvo-avatar { border:1.5px solid var(--ink); border-radius:8px; }
+#cuvo-rooms-preview .cuvo-dot { margin-left:auto; width:9px; height:9px; border-radius:50%; background:#27864f; }
+#cuvo-rooms-preview .cuvo-scramble { border-radius:14px; background:var(--surface); border:1px solid var(--line); padding:15px; text-align:center; font-weight:600; }
+#cuvo-rooms-preview .cuvo-tabs { display:flex; justify-content:space-between; align-items:center; gap:3px; background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:4px; margin-top:8px; }
+#cuvo-rooms-preview .retro .cuvo-tabs { border:2px solid var(--ink); border-radius:10px; }
+#cuvo-rooms-preview .cuvo-tabs span { display:grid; place-items:center; min-height:37px; flex:1; }
+#cuvo-rooms-preview .cuvo-tabs .current { background:color-mix(in srgb,var(--accent) 25%,var(--surface)); border-radius:18px; }
+#cuvo-rooms-preview .retro .cuvo-tabs .current { background:#d9f369; border-radius:7px; }
+#cuvo-rooms-preview .cuvo-join-error { color: #b3261e !important; }
+#cuvo-rooms-preview .cuvo-waiting { text-align:center; padding:12px; background:var(--surface); border:1px solid var(--line); border-radius:12px; font-weight:600; }
+#cuvo-rooms-preview .cuvo-notice:empty { display:none; }
+#cuvo-rooms-preview .cuvo-notice { font-size:12px; }
+@media(max-width:370px){#cuvo-rooms-preview > section{padding-left:3px;padding-right:3px} #cuvo-rooms-preview .cuvo-phone{padding-left:12px;padding-right:12px} #cuvo-rooms-preview .cuvo-share{font-size:12px!important} }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('cuvo-rooms-preview');
+  root.querySelectorAll('.cuvo-phone').forEach(phone => {
+    phone.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button || !phone.contains(button)) return;
+      const next = button.dataset.go;
+      if (next) {
+        if (button.dataset.role === 'guest') {
+          const input = phone.querySelector('.cuvo-input');
+          const error = phone.querySelector('.cuvo-join-error');
+          if (input.value.trim().toUpperCase() !== 'CUBO42') {
+            error.hidden = false;
+            input.setAttribute('aria-invalid', 'true');
+            return;
+          }
+          error.hidden = true;
+          input.removeAttribute('aria-invalid');
+        }
+        if (button.dataset.role) {
+          phone.querySelector('[data-host-action]').hidden = button.dataset.role !== 'host';
+          phone.querySelector('[data-guest-wait]').hidden = button.dataset.role !== 'guest';
+        }
+        const target = phone.querySelector(`[data-screen="${next}"]`);
+        if (!target) return;
+        phone.querySelectorAll('[data-screen]').forEach(screen => { screen.hidden = screen !== target; });
+      }
+      if (button.hasAttribute('data-share')) {
+        const notice = phone.querySelector('.cuvo-notice');
+        notice.textContent = 'Código de ejemplo: CUBO42';
+      }
+    });
+  });
+})();
+</script>

@@ -2,6 +2,21 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>GIDClientID</key>
+	<string>914320610911-60rs07jf9etm2sa8jvc1kechmmnd2dn7.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>914320610911-uhb0rblsvqd83lvrgr1pijeoedu2uejq.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.914320610911-60rs07jf9etm2sa8jvc1kechmmnd2dn7</string>
+			</array>
+		</dict>
+	</array>
+	<key>CuvoAuthBaseURL</key>
+	<string>$(CUVO_AUTH_ENDPOINT)</string>
 	<key>CuvoRoomsBaseURL</key>
 	<string>$(CUVO_ROOMS_ENDPOINT)</string>
 </dict>

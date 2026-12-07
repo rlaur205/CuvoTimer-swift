@@ -18,6 +18,7 @@ struct SalaOnline: Equatable {
     let codigo: String
     let participantes: [ParticipanteSala]
     let esAnfitrion: Bool
+    let categoria: String
     let ronda: RondaSala?
 }
 
@@ -203,6 +204,7 @@ private struct EstadoSalaRemoto: Decodable {
     let version: Int
     let type: String
     let participants: [ParticipanteRemoto]
+    let category: String?
     let round: RondaSala?
 }
 
@@ -244,7 +246,6 @@ final class SalasOnlineViewModel: ObservableObject {
     @Published private(set) var jugadorLocalID: String?
     @Published private(set) var resultadoPendiente = false
     @Published private(set) var enviandoResultado = false
-    @Published var categoriaSiguiente: String?
     @Published var inspeccionSiguiente: Bool?
 
     private struct ResultadoPendiente {
@@ -257,6 +258,7 @@ final class SalasOnlineViewModel: ObservableObject {
         let codigo: String
         let nombre: String
         let hostToken: String?
+        let categoriaInicial: String?
         let playerToken: String
         let jugadorID: String
         let servidor: URL
@@ -268,16 +270,16 @@ final class SalasOnlineViewModel: ObservableObject {
     private var escucha: Task<Void, Never>?
     private var revision = 0
 
-    func crearSala(nombre: String) async {
+    func crearSala(nombre: String, categoria: String) async {
         let version = prepararNuevaOperacion()
         do {
             let nombre = try validarNombre(nombre)
             let base = try direccionServidor()
-            let creada: SalaCreada = try await solicitar(base: base, ruta: "v1/rooms", metodo: "POST")
+            let creada: SalaCreada = try await solicitar(base: base, ruta: "v1/rooms", metodo: "POST", cuerpo: ["category": categoria])
             guard version == revision else { return }
             guard creada.version == 1, !creada.hostToken.isEmpty else { throw ErrorSala.respuesta }
             let (token, jugadorID) = try generarIdentidadJugador()
-            let datos = Conexion(codigo: creada.code, nombre: nombre, hostToken: creada.hostToken,
+            let datos = Conexion(codigo: creada.code, nombre: nombre, hostToken: creada.hostToken, categoriaInicial: categoria,
                                  playerToken: token, jugadorID: jugadorID, servidor: base)
             try await conectar(datos, base: base, version: version)
         } catch {
@@ -299,7 +301,7 @@ final class SalasOnlineViewModel: ObservableObject {
             guard version == revision else { return }
             guard encontrada.version == 1 else { throw ErrorSala.respuesta }
             let (token, jugadorID) = try generarIdentidadJugador()
-            let datos = Conexion(codigo: encontrada.code, nombre: nombre, hostToken: nil,
+            let datos = Conexion(codigo: encontrada.code, nombre: nombre, hostToken: nil, categoriaInicial: nil,
                                  playerToken: token, jugadorID: jugadorID, servidor: base)
             try await conectar(datos, base: base, version: version)
         } catch {
@@ -335,7 +337,7 @@ final class SalasOnlineViewModel: ObservableObject {
             if version == revision { iniciandoRonda = false }
         }
         do {
-            let categoria = categoriaSiguiente ?? "3x3"
+            let categoria = sala.categoria
             let inspeccion = inspeccionSiguiente ?? false
             guard let puzzle = ScrambleEngine.Puzzle(categoria: categoria) else { throw ErrorSala.respuesta }
             let scramble = try await ScrambleEngine.shared.scramble(puzzle: puzzle)
@@ -355,7 +357,7 @@ final class SalasOnlineViewModel: ObservableObject {
             guard respuesta.version == 1, !respuesta.round.id.isEmpty,
                   !respuesta.round.scramble.isEmpty else { throw ErrorSala.respuesta }
             self.sala = SalaOnline(codigo: actual.codigo, participantes: actual.participantes,
-                                   esAnfitrion: actual.esAnfitrion, ronda: combinarRondas(actual.ronda, respuesta.round))
+                                   esAnfitrion: actual.esAnfitrion, categoria: actual.categoria, ronda: combinarRondas(actual.ronda, respuesta.round))
         } catch {
             guard version == revision, !Task.isCancelled, self.sala?.ronda == nil else { return }
             self.error = String(localized: "No se pudo iniciar la ronda. Inténtalo de nuevo.")
@@ -380,7 +382,7 @@ final class SalasOnlineViewModel: ObservableObject {
             if version == revision { iniciandoRonda = false }
         }
         do {
-            let categoria = categoriaSiguiente ?? ronda.categoria
+            let categoria = ronda.categoria
             let inspeccion = inspeccionSiguiente ?? ronda.inspeccion
             guard let puzzle = ScrambleEngine.Puzzle(categoria: categoria) else { throw ErrorSala.respuesta }
             let scramble = try await ScrambleEngine.shared.scramble(puzzle: puzzle)
@@ -402,7 +404,7 @@ final class SalasOnlineViewModel: ObservableObject {
             guard respuesta.version == 1, !respuesta.round.id.isEmpty,
                   !respuesta.round.scramble.isEmpty else { throw ErrorSala.respuesta }
             self.sala = SalaOnline(codigo: actual.codigo, participantes: actual.participantes,
-                                   esAnfitrion: actual.esAnfitrion, ronda: combinarRondas(actual.ronda, respuesta.round))
+                                   esAnfitrion: actual.esAnfitrion, categoria: actual.categoria, ronda: combinarRondas(actual.ronda, respuesta.round))
             confirmarResultadoSiRecibido()
         } catch {
             guard version == revision, !Task.isCancelled, self.sala?.ronda?.id == ronda.id else { return }
@@ -550,7 +552,6 @@ final class SalasOnlineViewModel: ObservableObject {
         resultadoPorEnviar = nil
         resultadoPendiente = false
         enviandoResultado = false
-        categoriaSiguiente = nil
         inspeccionSiguiente = nil
         error = nil
     }
@@ -652,14 +653,15 @@ final class SalasOnlineViewModel: ObservableObject {
             error = nil
         }
         sala = SalaOnline(codigo: datos.codigo, participantes: participantes,
-                          esAnfitrion: datos.hostToken != nil, ronda: combinarRondas(rondaAnterior, estado.round))
+                          esAnfitrion: datos.hostToken != nil, categoria: estado.category ?? estado.round?.categoria ?? datos.categoriaInicial ?? "3x3",
+                          ronda: combinarRondas(rondaAnterior, estado.round))
         confirmarResultadoSiRecibido()
     }
 
     private func aplicarRonda(_ ronda: RondaSala, conexion: Conexion) {
         guard let actual = sala, actual.codigo == conexion.codigo, actual.ronda?.id == ronda.id else { return }
         sala = SalaOnline(codigo: actual.codigo, participantes: actual.participantes,
-                          esAnfitrion: actual.esAnfitrion, ronda: combinarRondas(actual.ronda, ronda))
+                          esAnfitrion: actual.esAnfitrion, categoria: actual.categoria, ronda: combinarRondas(actual.ronda, ronda))
         confirmarResultadoSiRecibido()
     }
 

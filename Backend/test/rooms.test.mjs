@@ -756,7 +756,7 @@ test("history pagination advances across empty rounds", { timeout: 30000 }, asyn
     results: [{ roundNumber: 1, milliseconds: 15000 }], nextBefore: null });
 });
 
-test("round rules synchronize inspection and separate category statistics", { timeout: 30000 }, async (t) => {
+test("room category remains fixed and inspection changes between rounds", { timeout: 30000 }, async (t) => {
   const storage = await mkdtemp(join(tmpdir(), "cuvo-room-rules-"));
   const port = await freePort();
   const server = await startServer(port, storage);
@@ -766,12 +766,17 @@ test("round rules synchronize inspection and separate category statistics", { ti
     await stopServer(server);
     await rm(storage, { recursive: true, force: true });
   });
-  const { code, hostToken } = await createRoom(server.url);
+  const invalid = await fetch(`${server.url}/v1/rooms`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category: "unknown" }) });
+  assert.equal(invalid.status, 400);
+  const created = await fetch(`${server.url}/v1/rooms`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category: "4x4" }) });
+  assert.equal(created.status, 201);
+  const { code, hostToken } = await created.json();
   const hostPlayer = "1".repeat(64), guestToken = "2".repeat(64);
   const host = connect(server.url, code, "Ana", hostToken, hostPlayer);
   const guest = connect(server.url, code, "Luis", undefined, guestToken);
   clients.push(host, guest);
   await waitFor(() => names(host)?.length === 2, "players did not connect");
+  await waitFor(() => guest.messages.at(-1)?.category === "4x4", "category was not broadcast");
   const start = (body, token = hostToken) => fetch(`${server.url}/v1/rooms/${code}/round`, {
     method: "POST", headers: { "Content-Type": "application/json", "X-Cuvo-Host-Token": token }, body: JSON.stringify(body),
   });
@@ -781,17 +786,19 @@ test("round rules synchronize inspection and separate category statistics", { ti
   });
   assert.equal((await start({ scramble: "R U", category: "unknown" })).status, 400);
   assert.equal((await start({ scramble: "R U", inspection: "true" })).status, 400);
-  const first = (await (await start({ scramble: "R U" })).json()).round;
-  assert.equal(first.category, "3x3");
+  assert.equal((await start({ scramble: "R U", category: "3x3" })).status, 409);
+  const first = (await (await start({ scramble: "Rw U" })).json()).round;
+  assert.equal(first.category, "4x4");
   assert.equal(first.inspection, false);
   assert.equal((await action(first.id, hostPlayer, "status", { status: "inspecting" })).status, 409);
   assert.equal((await action(first.id, hostPlayer, "result", { milliseconds: 10000 })).status, 200);
   assert.equal((await action(first.id, guestToken, "result", { milliseconds: 12000 })).status, 200);
   assert.equal((await start({ scramble: "Rw U 3Rw'", previousRoundId: first.id, category: "4x4", inspection: true }, "0".repeat(64))).status, 403);
+  assert.equal((await start({ scramble: "R U", previousRoundId: first.id, category: "3x3" })).status, 409);
   const second = (await (await start({ scramble: "Rw U 3Rw'", previousRoundId: first.id, category: "4x4", inspection: true })).json()).round;
   assert.equal(second.category, "4x4");
   assert.equal(second.inspection, true);
-  assert.equal(second.players.find(player => player.name === "Ana").solveCount, 0);
+  assert.equal(second.players.find(player => player.name === "Ana").solveCount, 1);
   assert.equal(second.players.find(player => player.name === "Ana").points, 1);
   const inspection = await action(second.id, hostPlayer, "status", { status: "inspecting" });
   assert.equal((await inspection.json()).round.players.find(player => player.name === "Ana").status, "inspecting");
@@ -800,22 +807,19 @@ test("round rules synchronize inspection and separate category statistics", { ti
   assert.equal((await delayed.json()).round.players.find(player => player.name === "Ana").status, "solving");
   assert.equal((await action(second.id, hostPlayer, "result", { milliseconds: 30000 })).status, 200);
   assert.equal((await action(second.id, guestToken, "result", { milliseconds: 25000 })).status, 200);
-  const third = (await (await start({ scramble: "U R'", previousRoundId: second.id, category: "3x3", inspection: false })).json()).round;
+  const third = (await (await start({ scramble: "Rw R'", previousRoundId: second.id, category: "4x4", inspection: false })).json()).round;
   const ana = third.players.find(player => player.name === "Ana");
-  assert.deepEqual([ana.solveCount, ana.averageMilliseconds, ana.points], [1, 10000, 1]);
+  assert.deepEqual([ana.solveCount, ana.averageMilliseconds, ana.points], [2, 20000, 1]);
   assert.equal(third.players.find(player => player.name === "Luis").points, 1);
   const hostId = createHash("sha256").update(hostPlayer).digest("hex");
   const history = await fetch(`${server.url}/v1/rooms/${code}/history/${hostId}`, { headers: { "X-Cuvo-Player-Token": hostPlayer } });
   assert.deepEqual((await history.json()).results, [
     { roundNumber: 2, milliseconds: 30000, category: "4x4" },
-    { roundNumber: 1, milliseconds: 10000 },
+    { roundNumber: 1, milliseconds: 10000, category: "4x4" },
   ]);
   await waitFor(() => guest.messages.at(-1)?.round?.id === third.id, "rules were not broadcast");
-  const fourth = (await (await start({ scramble: "(1,-2) /", previousRoundId: third.id, category: "Square 1", force: true })).json()).round;
-  assert.equal(fourth.category, "Square 1");
+  assert.equal((await start({ scramble: "(1,-2) /", previousRoundId: third.id, category: "Square 1", force: true })).status, 409);
+  const fourth = (await (await start({ scramble: "Rw U", previousRoundId: third.id, force: true })).json()).round;
+  assert.equal(fourth.category, "4x4");
   assert.equal(fourth.inspection, false);
-  const fifth = (await (await start({ scramble: "BR U' BL F", previousRoundId: fourth.id, category: "FTO", force: true })).json()).round;
-  assert.equal(fifth.category, "FTO");
-  const sixth = (await (await start({ scramble: "R++ D-- R-- D++ U'", previousRoundId: fifth.id, category: "Megaminx", force: true })).json()).round;
-  assert.equal(sixth.category, "Megaminx");
 });

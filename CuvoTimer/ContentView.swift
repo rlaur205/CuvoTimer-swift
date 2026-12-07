@@ -37,6 +37,7 @@ struct ContentView: View {
         }
         .environmentObject(cuenta)
         .task { await cuenta.restaurarSesion() }
+        .onOpenURL { InicioProveedorCuenta.manejarURL($0) }
         .environment(\.locale, idiomaElegido.locale)
         .preferredColorScheme(temaDelSistema ? nil : esquemaManual)
         .sheet(isPresented: $mostrarMenuCompetir, onDismiss: {

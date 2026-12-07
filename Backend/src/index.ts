@@ -198,12 +198,17 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/v1/auth/")) return handleAuth(request, env);
     if (url.pathname === "/v1/rooms" && request.method === "POST") {
+      const payload = await readPayload(request);
+      if (payload?.category !== undefined && (typeof payload.category !== "string" || !categories.has(payload.category))) {
+        return json({ version: 1, error: "invalid_category" }, 400);
+      }
       for (let attempt = 0; attempt < 10; attempt++) {
         const code = randomRoomCode();
         const hostToken = randomHex(32);
         const room = env.ROOMS.get(env.ROOMS.idFromName(code));
         const response = await room.fetch(new Request("https://room/internal/create", {
-          method: "POST", headers: { "X-Cuvo-Host-Hash": await hashToken(hostToken) },
+          method: "POST", headers: { "X-Cuvo-Host-Hash": await hashToken(hostToken), "Content-Type": "application/json" },
+          body: JSON.stringify({ category: payload?.category }),
         }));
         if (response.status === 409) continue;
         if (!response.ok) return json({ version: 1, error: "room_creation_failed" }, 500);
@@ -231,9 +236,12 @@ export class Room extends DurableObject<Env> {
     if (url.pathname === "/internal/create" && request.method === "POST") {
       const hostHash = request.headers.get("X-Cuvo-Host-Hash");
       if (!hostHash || !/^[0-9a-f]{64}$/.test(hostHash)) return json({ version: 1, error: "invalid_host" }, 400);
+      const payload = await readPayload(request);
+      const category = typeof payload?.category === "string" ? payload.category : undefined;
+      if (category && !categories.has(category)) return json({ version: 1, error: "invalid_category" }, 400);
       const created = await this.ctx.storage.transaction(async transaction => {
         if (await transaction.get<boolean>("created")) return false;
-        await transaction.put({ created: true, hostHash });
+        await transaction.put({ created: true, hostHash, ...(category ? { category } : {}) });
         return true;
       });
       if (!created) return json({ version: 1, error: "room_exists" }, 409);
@@ -319,7 +327,11 @@ export class Room extends DurableObject<Env> {
       const outcome = await this.ctx.storage.transaction(async transaction => {
         const existing = await transaction.get<Round>("round");
         const stats = await transaction.get<RoomStats>("playerStats") ?? {};
-        const category = typeof payload?.category === "string" ? payload.category : existing?.category ?? "3x3";
+        const fixedCategory = await transaction.get<string>("category") ?? (existing ? existing.category ?? "3x3" : undefined);
+        if (fixedCategory && payload?.category !== undefined && payload.category !== fixedCategory) {
+          return { error: "category_locked", status: 409 } as const;
+        }
+        const category = fixedCategory ?? (typeof payload?.category === "string" ? payload.category : "3x3");
         const inspection = typeof payload?.inspection === "boolean" ? payload.inspection : existing?.inspection ?? false;
         if (!validScramble(scramble, category)) return { error: "invalid_scramble", status: 400 } as const;
         if (existing) {
@@ -360,7 +372,7 @@ export class Room extends DurableObject<Env> {
         }
         const created: Round = { id: crypto.randomUUID(), scramble, category, inspection, number: existing ? (existing.number ?? 1) + 1 : 1,
           ...(existing ? { previousRoundId: existing.id, lastScoredRound: existing.lastScoredRound ?? null } : {}), players: [...players.values()] };
-        await transaction.put("round", created);
+        await transaction.put({ round: created, category });
         return { round: roundWithStats(created, stats) } as const;
       });
       if ("error" in outcome) return json({ version: 1, error: outcome.error }, outcome.status);
@@ -463,7 +475,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private async broadcast(excluded?: WebSocket): Promise<void> {
-    const stored = await this.ctx.storage.get<Round | RoomStats>(["round", "playerStats"]);
+    const stored = await this.ctx.storage.get<Round | RoomStats | string>(["round", "playerStats", "category"]);
     const saved = stored.get("round") as Round | undefined;
     const stats = stored.get("playerStats") as RoomStats | undefined ?? {};
     const round = saved ? roundWithStats(saved, stats) : null;
@@ -472,7 +484,8 @@ export class Room extends DurableObject<Env> {
       const participant = socket.deserializeAttachment() as Partial<Participant>;
       return { id: participant.id, name: participant.name, role: participant.role ?? "guest" };
     });
-    const message = JSON.stringify({ version: 1, type: "room_state", participants, round });
+    const category = stored.get("category") as string | undefined ?? saved?.category ?? "3x3";
+    const message = JSON.stringify({ version: 1, type: "room_state", participants, category, round });
     for (const socket of sockets) {
       try {
         socket.send(message);

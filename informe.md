@@ -1,8 +1,8 @@
 # CuvoTimer · Informe de uso y arquitectura
 
-CuvoTimer es un cronómetro de speedcubing para iPhone. Cada sesión reúne las resoluciones de una categoría, sus scrambles y sus estadísticas. La app genera los scrambles, dibuja los diagramas y guarda el historial en el dispositivo.
+CuvoTimer es un cronómetro de speedcubing para iPhone. Cada sesión reúne las resoluciones de una categoría, sus scrambles y sus estadísticas. La app genera los scrambles, dibuja los diagramas y guarda el historial en el dispositivo. También incorpora cuentas y salas privadas de práctica online.
 
-Las capturas se tomaron en un iPhone 15 simulado con datos ficticios.
+Las capturas se tomaron en simuladores de iPhone con datos de demostración.
 
 Muestran **Clásico** claro y **Retro** en sus variantes clara y oscura.
 
@@ -10,6 +10,7 @@ Muestran **Clásico** claro y **Retro** en sus variantes clara y oscura.
 
 - [Diseños Clásico y Retro](#diseños-clásico-y-retro)
 - [Guía de uso](#guía-de-uso)
+- [Cuenta y salas privadas](#cuenta-y-salas-privadas)
 - [Competencias simuladas](#competencias-simuladas)
 - [Penalizaciones y cálculos](#penalizaciones-y-cálculos)
 - [Ajustes](#ajustes)
@@ -25,10 +26,10 @@ Elige el diseño en **Ajustes → Apariencia → Diseño de la app**. Cada tarje
 
 | Diseño | Apariencia y navegación |
 | --- | --- |
-| **Clásico** | Barra de pestañas nativa de iOS, superficies suaves y 19 temas personalizables. |
+| **Clásico** | Barra de pestañas nativa de iOS, superficies suaves y 27 temas personalizables. |
 | **Retro** | Tarjetas con bordes marcados, esquinas redondeadas y sombras sólidas. La barra inferior usa un indicador deslizante y la transición de pantalla respeta **Reducir movimiento**. La variante oscura usa negro puro de fondo y gris oscuro en las superficies. |
 
-Elige **Sistema** en **Tema de la app** para seguir la apariencia del iPhone en ambos diseños. Clásico también ofrece 19 paletas manuales y Retro permite elegir **Claro** u **Oscuro**. La app conserva la selección manual de cada diseño al alternar entre ellos.
+Elige **Sistema** en **Tema de la app** para seguir la apariencia del iPhone en ambos diseños. Clásico también ofrece 27 paletas manuales y Retro permite elegir **Claro** u **Oscuro**. La app conserva la selección manual de cada diseño al alternar entre ellos.
 
 <p align="center">
   <img src="Capturas/Documentacion/ajustes.png" width="195" alt="Selector de diseño en Ajustes de Clásico">
@@ -80,7 +81,7 @@ Los **avisos visuales a los 8 y 12 s** son opcionales en la práctica y vienen d
 
 La lista muestra el resultado, la fecha y hora (`dd/MM/aa HH:mm`) y hasta dos líneas del scramble de cada resolución de la sesión activa. Empieza por los registros más recientes. El botón de orden permite elegir fecha o tiempo. Vuelve a tocar el criterio activo para invertir la dirección. El orden por tiempo usa el valor con **+2** aplicado y trata el **DNF** como peor que cualquier tiempo válido. La lista conserva el orden al registrar, borrar o penalizar y al volver a la pestaña.
 
-Toca una fila para ver el tiempo, la fecha, el scramble completo y el diagrama. En el selector inferior, **DNF** invalida la resolución, **+2** suma dos segundos y el icono de verificación quita la penalización. Puedes borrar la resolución desde el mismo panel. Si era el resultado que mostraba el cronómetro, este vuelve a `0.00`. La papelera de la barra superior pide confirmación para vaciar el historial de la sesión activa.
+Toca una fila para ver el tiempo, la fecha, el scramble completo y el diagrama. En el selector inferior, **DNF** invalida la resolución, **+2** suma dos segundos y el icono de verificación quita la penalización. Puedes borrar la resolución desde el mismo panel. Si era el resultado que mostraba el cronómetro, este vuelve a `0.00`. La papelera de la barra superior pide confirmación para vaciar el historial de la sesión activa. Desde el detalle puedes compartir una imagen del tiempo.
 
 ### Estadísticas
 
@@ -97,7 +98,7 @@ Toca una fila para ver el tiempo, la fecha, el scramble completo y el diagrama. 
 | **Récords personales** | Mejor ventana histórica de cada tamaño y desviación de los tiempos válidos. Las filas con flecha abren sus resoluciones. |
 | **Progreso** | Gráfica de tiempos válidos en orden cronológico con Swift Charts. El eje horizontal conserva el número original de resolución, incluso si un DNF deja un hueco. |
 
-Los detalles de los promedios presentan todas las resoluciones de la ventana de más reciente a más antigua, incluidas las que se descartan del cálculo. Cada una conserva su formato largo y su penalización. Los cambios de sesión, penalización o historial se reflejan en los resúmenes y promedios.
+Los detalles de los promedios presentan todas las resoluciones de la ventana de más reciente a más antigua, incluidas las que se descartan del cálculo. Cada una conserva su formato largo y su penalización. Los cambios de sesión, penalización o historial se reflejan en los resúmenes y promedios. Los detalles permiten compartir una imagen del promedio.
 
 ### Sesiones
 
@@ -111,6 +112,23 @@ Toca una fila para activarla. La marca de verificación en Clásico y la etiquet
 
 Mantén pulsada una fila para acceder a la opción de eliminar. La app mantiene al menos una sesión y elige una disponible si eliminas la activa.
 
+## Cuenta y salas privadas
+
+<p align="center">
+  <img src="Capturas/Documentacion/cuenta-clasico.png" width="190" alt="Acceso a cuenta en Clásico">
+  <img src="Capturas/Documentacion/cuenta-retro.png" width="190" alt="Acceso a cuenta en Retro">
+  <img src="Capturas/Documentacion/sala-clasico.png" width="190" alt="Cronómetro de sala en Clásico">
+  <img src="Capturas/Documentacion/sala-retro.png" width="190" alt="Cronómetro de sala en Retro">
+</p>
+
+En **Ajustes → Cuenta** puedes iniciar sesión con Google y elegir un nombre público. La app conserva la sesión de manera segura y permite editar el nombre, cerrar sesión y vincular otro proveedor. La identidad se verifica en un servicio de cuentas de Cloudflare Workers con D1. La vinculación es explícita y las cuentas no se unen por coincidencia de correo. Google se ha probado en un iPhone físico. Apple está implementado en la interfaz y el servidor, pero necesita configuración y prueba real.
+
+Desde **Competir → Jugar con amigos**, el anfitrión crea una sala, comparte el código y empieza cuando los participantes estén listos. También se puede entrar como invitado con un nombre. Todos reciben el mismo scramble y ven los estados y tiempos en directo. La clasificación muestra el top cinco por puntos junto a la tabla ordenada por media. Cada ronda ganada otorga un punto al mejor tiempo válido, los empates a la centésima dan un punto a cada ganador y una ronda solo con DNF no da puntos.
+
+Las rondas de práctica son ilimitadas. Si alguien no terminó, el anfitrión puede cancelar el avance o confirmar la siguiente ronda, registrando DNF para quien quedó pendiente. Una persona que entra con una ronda en curso espera a la siguiente. En **Estadísticas** se consultan las últimas cinco resoluciones, el historial, la media, Mo3 y Ao5 cuando existen datos suficientes. En **Ajustes** cada participante puede usar el tema del cronómetro o seleccionar Claro, Oscuro y Sistema para la sala. Clásico también permite elegir entre los demás temas de la app, mientras Retro conserva sus propias paletas. El cambio dura hasta salir de la sala y cada jugador controla la visibilidad de su scramble. El anfitrión activa o desactiva la inspección para la siguiente ronda. Con inspección, se suma +2 a partir de los 15 s y se registra DNF a los 17 s. La práctica online mantiene sus resultados separados de las sesiones locales.
+
+La app elige la categoría antes de crear una sala y el backend actualizado la fija durante todas sus rondas. Esta actualización está probada localmente y pendiente de despliegue en el servicio de salas, por lo que el servidor de pruebas publicado todavía no garantiza ese bloqueo. Las salas existentes pueden contener categorías anteriores distintas. La identidad de cuenta no restringe todavía el acceso de invitados a las salas.
+
 ## Competencias simuladas
 
 <p align="center">
@@ -121,7 +139,7 @@ Mantén pulsada una fila para acceder a la opción de eliminar. La app mantiene 
   <img src="Capturas/Documentacion/competencia-historial.png" width="185" alt="Historial de competencias simuladas">
 </p>
 
-Toca el trofeo en Cronómetro para configurar una competencia o reanudar la que quedó en curso. Elige una categoría sin variante a ciegas, de una a cuatro rondas y una meta positiva para cada ronda, con hasta dos decimales. Se aceptan segundos o minutos y segundos. Para avanzar, el promedio debe ser **estrictamente menor** que la meta. Igualarla no basta. En la final, cumplirla da el resultado de campeón. De lo contrario, el resultado es finalista. Una ronda anterior sin clasificación termina en eliminación.
+Toca el trofeo en Cronómetro y elige **Simular torneo** para configurar una competencia o reanudar la que quedó en curso. Elige una categoría sin variante a ciegas, de una a cuatro rondas y una meta positiva para cada ronda, con hasta dos decimales. Se aceptan segundos o minutos y segundos. Para avanzar, el promedio debe ser **estrictamente menor** que la meta. Igualarla no basta. En la final, cumplirla da el resultado de campeón. De lo contrario, el resultado es finalista. Una ronda anterior sin clasificación termina en eliminación.
 
 Cada ronda usa **Ao5**, salvo 6×6 y 7×7, que usan **Mo3**. En Ao5 se descartan el mejor y el peor intento. En Mo3 cuentan los tres. Los promedios se calculan en centésimas y se redondean a la centésima más cercana. Un DNF invalida Mo3. En Ao5 se descarta como peor y dos DNF invalidan el promedio. Antes del último intento se indica el tiempo necesario, si la meta ya está asegurada o si es inalcanzable.
 
@@ -165,7 +183,7 @@ Para un récord personal (PB), la app recorre todas las ventanas consecutivas de
 | Sección | Control | Comportamiento |
 | --- | --- | --- |
 | **Apariencia** | Diseño de la app | Cambia entre Clásico y Retro con dos tarjetas ilustradas. |
-| **Apariencia** | Tema de la app | **Sistema** sigue la apariencia del iPhone y viene seleccionado. También puedes elegir una de 19 paletas en Clásico o **Claro** u **Oscuro** en Retro. |
+| **Apariencia** | Tema de la app | **Sistema** sigue la apariencia del iPhone y viene seleccionado. También puedes elegir una de 27 paletas en Clásico o **Claro** u **Oscuro** en Retro. |
 | **Texto** | Mostrar scramble | Viene desactivado. Los tiempos recientes aparecen arriba y la secuencia se puede consultar desde el botón del cubo. |
 | **Texto** | Fuente del scramble | Selector con 15 opciones y vista previa. Predeterminado usa los caracteres monoespaciados del sistema. |
 | **Texto** | Tamaño del scramble | Pequeño, Mediano o Grande. Sus bases son 15, 19 y 24 pt, y se reducen para puzzles con scrambles largos. Predeterminado es Mediano. |
@@ -179,7 +197,7 @@ Para un récord personal (PB), la app recorre todas las ventanas consecutivas de
 | **Temporizador** | Color al estar listo | Verde, azul, amarillo, naranja o morado. Predeterminado es amarillo, con un tono distinto según el modo claro u oscuro. |
 | **Acerca de** | Restablecer ajustes | Restaura las preferencias de texto y temporizador y los controles de vista previa. Conserva las sesiones y el tema. |
 
-En Clásico, la cuadrícula empieza con **Sistema** y las paletas claras **Claro**, **Titanio**, **Arena**, **Glaciar**, **Lavanda**, **Sakura** y **Menta**. Debajo aparecen las oscuras **Oscuro**, **Carbón**, **Noche**, **Océano**, **Bosque**, **Neón**, **Cósmico**, **Aurora**, **Cereza**, **Eclipse**, **Atardecer** y **Volcán**. Cada paleta define fondos, texto, acento y colores de contraste para controles como **Crear sesión**. Las fuentes con nombre usan variantes disponibles en iOS y recurren a una fuente del sistema si la variante solicitada falta. El catálogo y sus valores están en [TemaApp.swift](Ajustes/TemaApp.swift) y [AjustesModelo.swift](Ajustes/AjustesModelo.swift).
+En Clásico, la cuadrícula empieza con **Sistema** y las paletas claras **Claro**, **Titanio**, **Arena**, **Glaciar**, **Lavanda**, **Sakura**, **Menta**, **Limón**, **Melocotón**, **Salvia** y **Jacinto**. Debajo aparecen las oscuras **Oscuro**, **Carbón**, **Noche**, **Océano**, **Bosque**, **Neón**, **Cósmico**, **Aurora**, **Cereza**, **Eclipse**, **Atardecer**, **Volcán**, **Cobalto**, **Pizarra**, **Oliva** y **Terracota**. Cada paleta define fondos, texto, acento y colores de contraste para controles como **Crear sesión**. Las fuentes con nombre usan variantes disponibles en iOS y recurren a una fuente del sistema si la variante solicitada falta. El catálogo y sus valores están en [TemaApp.swift](Ajustes/TemaApp.swift) y [AjustesModelo.swift](Ajustes/AjustesModelo.swift).
 
 <details>
 <summary>Fuentes disponibles en cada selector</summary>
@@ -216,13 +234,14 @@ flowchart LR
 | Ruta | Responsabilidad |
 | --- | --- |
 | [CuvoTimer/](CuvoTimer/) | Entrada de la app, navegación, estado compartido, modelos, assets y recursos del visor. |
-| [Competencias/](Competencias/) | Configuración, rondas, cronómetro e historial de competencias simuladas. |
+| [Competencias/](Competencias/) | Competencias simuladas y cliente de salas online, cronómetro, clasificación, estadísticas y ajustes. |
+| [Backend/](Backend/) | Workers de cuentas y salas, persistencia D1 y Durable Objects, migraciones y pruebas. |
 | [Retro/](Retro/) | Interfaz Retro, navegación animada y componentes visuales de sus cinco pestañas. |
 | [Cronometro/](Cronometro/) | Medición, gestos, panel de scramble, resultados recientes y promedios rápidos. |
 | [ListaTiempos/](ListaTiempos/) | Ordenamiento y presentación del historial, detalle, penalización y eliminación. |
 | [Estadisticas/](Estadisticas/) | Resumen, promedios actuales, récords y gráfica de progreso. |
 | [Categorias/](Categorias/) | Creación y selección de sesiones e iconos de los puzzles. |
-| [Ajustes/](Ajustes/) | Preferencias, temas, catálogos de fuentes y vistas previas. |
+| [Ajustes/](Ajustes/) | Preferencias, temas, fuentes, cuenta y vistas previas. |
 | [Funciones/](Funciones/) | Formatos, cálculos estadísticos y servicios de scramble. |
 | [Frameworks/](Frameworks/) | Framework nativo TNoodle para iOS y simulador. |
 | [ScrambleEngineBuild/](ScrambleEngineBuild/) | Fuente JavaScript y comando de empaquetado del visor. |
@@ -244,7 +263,7 @@ flowchart LR
 
 Los cambios de historial operan sobre la sesión activa por UUID. Las listas de Tiempos y Sesiones mantienen su criterio y dirección de orden durante la ejecución.
 
-Las sesiones iniciales son `Standard` (3×3), `Standard2` (2×2), `Standard4` (4×4), `Standard3` (5×5) y `Standard6` (5×5). Se usan cuando falta el historial guardado o falla su decodificación. El almacenamiento es local al contenedor de la app. Los cambios de penalización, el registro y la eliminación de resoluciones actualizan el historial persistido.
+Las sesiones iniciales son `Standard` (3×3), `Standard2` (2×2), `Standard4` (4×4), `Standard3` (5×5) y `Standard6` (5×5). Se usan cuando falta el historial guardado o falla su decodificación. El historial de práctica individual se almacena en el contenedor local de la app. La sesión de cuenta se guarda en Keychain y los resultados de salas se mantienen en el servidor de salas. Los cambios de penalización, el registro y la eliminación de resoluciones actualizan el historial persistido.
 
 ## Generación de scrambles y diagramas
 
@@ -287,7 +306,7 @@ xcodebuild -project CuvoTimer.xcodeproj -scheme CuvoTimer \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
 ```
 
-Para ejecutar en un iPhone físico, configura el equipo de firma y, si hace falta, un identificador propio en el target. Xcode usa los recursos del visor y el framework ya incluidos en el repositorio.
+Para ejecutar en un iPhone físico, configura el equipo de firma y, si hace falta, un identificador propio en el target. Xcode usa los recursos del visor y el framework incluidos en el repositorio y resuelve Google Sign-In mediante Swift Package Manager. Los identificadores y las URL de cuentas y salas se configuran para el entorno de prueba correspondiente.
 
 ### Regenerar el visor
 
@@ -303,11 +322,12 @@ La fuente del visor está en [ScrambleEngineBuild/src/viewer.js](ScrambleEngineB
 
 ### Comprobación de funcionamiento
 
-El proyecto contiene el target de la app. Las capturas del informe se obtuvieron en un iPhone 15 simulado con datos ficticios. Para comprobar el flujo completo después de cambiar el código, verifica que una pulsación corta quede en reposo, que un solve nuevo abra otro scramble, que sus detalles reproduzcan el anterior, que alternar +2 y DNF actualice las métricas y que reabrir la app conserve la sesión y sus tiempos.
+El proyecto contiene el target de la app. Las capturas del informe se obtuvieron en simuladores de iPhone con datos de demostración. Para comprobar el flujo completo después de cambiar el código, verifica que una pulsación corta quede en reposo, que un solve nuevo abra otro scramble, que sus detalles reproduzcan el anterior, que alternar +2 y DNF actualice las métricas y que reabrir la app conserve la sesión y sus tiempos.
 
 ## Alcance y limitaciones actuales
 
-- La app conserva los tiempos y ajustes en el dispositivo. El cambio de idioma en toda la app está pendiente de integración.
+- Los tiempos y ajustes de práctica individual se conservan en el dispositivo. Las salas y cuentas utilizan servicios online de prueba.
+- El inicio con Apple, los pagos y los límites de dispositivos y salas por cuenta siguen pendientes. La categoría fija necesita publicarse en el servicio de salas de prueba.
 - La protección del historial ante un fallo de decodificación está pendiente. Si ocurre, el modelo carga sesiones iniciales y una escritura posterior puede reemplazar los datos ilegibles.
 - El criterio de orden de Tiempos y Sesiones se conserva durante la ejecución. Al volver a abrir la app, se inicia por fecha.
 - El recorte de AoN elimina una resolución por extremo también en ventanas grandes como Ao100 y Ao1000. El mismo criterio se aplica a sus récords personales.

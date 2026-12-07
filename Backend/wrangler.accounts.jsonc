@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cuvotimer-accounts",
+  "main": "src/accounts.ts",
+  "compatibility_date": "2026-12-04",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "GOOGLE_CLIENT_IDS": "914320610911-uhb0rblsvqd83lvrgr1pijeoedu2uejq.apps.googleusercontent.com"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cuvotimer-accounts",
+      "database_id": "21f58f65-291d-4b88-95b6-b0aeffbc7320",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

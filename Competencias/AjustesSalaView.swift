@@ -1,8 +1,9 @@
 import SwiftUI
 import UIKit
 
-enum TemaTemporalSala: CaseIterable {
+enum TemaTemporalSala: Equatable {
     case claro, oscuro, sistema
+    case personalizado(TemaApp)
 }
 
 struct AjustesSalaView: View {
@@ -37,10 +38,49 @@ struct AjustesSalaView: View {
                         opcionTema(.oscuro, titulo: "Oscuro", icono: "moon.fill", id: "salas-ajustes-tema-oscuro")
                         opcionTema(.sistema, titulo: "Sistema", icono: "circle.lefthalf.filled", id: "salas-ajustes-tema-sistema")
                     }
-                    if temaSeleccionado == nil {
-                        Text("Usando el tema de la app")
-                            .font(.caption)
-                            .foregroundStyle(texto.opacity(0.7))
+                    Button {
+                        temaSeleccionado = nil
+                    } label: {
+                        HStack {
+                            Label("Tema del cronómetro", systemImage: "stopwatch")
+                            Spacer()
+                            if temaSeleccionado == nil {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("salas-ajustes-tema-cronometro")
+                    if !estiloRetro {
+                        Menu {
+                            ForEach(TemaApp.allCases) { opcion in
+                                Button {
+                                    temaSeleccionado = .personalizado(opcion)
+                                } label: {
+                                    if temaSeleccionado == .personalizado(opcion) {
+                                        Label(opcion.nombre, systemImage: "checkmark")
+                                    } else {
+                                        Text(opcion.nombre)
+                                    }
+                                }
+                            }
+                        } label: {
+                            HStack {
+                                Label("Más temas", systemImage: "paintpalette")
+                                Spacer()
+                                if case .personalizado(let seleccionado) = temaSeleccionado {
+                                    Text(seleccionado.nombre).foregroundStyle(texto.opacity(0.7))
+                                }
+                                Image(systemName: "chevron.up.chevron.down")
+                            }
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("salas-ajustes-mas-temas")
                     }
                 }
                 .padding(14)
@@ -60,16 +100,8 @@ struct AjustesSalaView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Reglas de la sala", systemImage: "cube")
                         .font(.headline)
+                    LabeledContent("Categoría", value: modelo.sala?.categoria ?? modelo.sala?.ronda?.categoria ?? "3x3")
                     if modelo.sala?.esAnfitrion == true {
-                        Picker("Categoría", selection: Binding(
-                            get: { modelo.categoriaSiguiente ?? modelo.sala?.ronda?.categoria ?? "3x3" },
-                            set: { modelo.categoriaSiguiente = $0 }
-                        )) {
-                            ForEach(puzzleList.flatMap(\.eventos).filter { ScrambleEngine.Puzzle(categoria: $0.id) != nil }) { evento in
-                                Text(evento.id).tag(evento.id)
-                            }
-                        }
-                        .accessibilityIdentifier("salas-ajustes-categoria")
                         Toggle("Inspección", isOn: Binding(
                             get: { modelo.inspeccionSiguiente ?? modelo.sala?.ronda?.inspeccion ?? false },
                             set: { modelo.inspeccionSiguiente = $0 }
@@ -79,7 +111,6 @@ struct AjustesSalaView: View {
                         Text("Los cambios se aplican en la siguiente ronda.")
                             .font(.caption).foregroundStyle(texto.opacity(0.7))
                     } else {
-                        LabeledContent("Categoría", value: modelo.sala?.ronda?.categoria ?? "3x3")
                         LabeledContent("Inspección", value: modelo.sala?.ronda?.inspeccion == true ? String(localized: "Activada") : String(localized: "Desactivada"))
                     }
                 }

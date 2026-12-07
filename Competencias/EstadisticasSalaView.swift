@@ -38,11 +38,13 @@ struct ContenedorSalaView: View {
         case .claro: .light
         case .oscuro: .dark
         case .sistema: esquemaSistema ?? esquemaHeredado
+        case .personalizado(let tema): tema.colorScheme
         case nil: esquemaHeredado
         }
     }
 
     private var temaSala: TemaApp {
+        if case .personalizado(let seleccionado) = temaSeleccionado { return seleccionado }
         guard temaSeleccionado != nil else { return tema }
         return esquemaSala == .dark ? .oscuro : .claro
     }

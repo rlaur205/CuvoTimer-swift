@@ -8,6 +8,7 @@ struct SalasOnlineView: View {
     @StateObject private var modelo = SalasOnlineViewModel()
     @State private var nombre = ""
     @State private var codigo = ""
+    @State private var categoria = "3x3"
     @State private var unir = false
     @State private var presentarRonda = false
 
@@ -92,8 +93,14 @@ struct SalasOnlineView: View {
                 Text("Comparte una sala con tus amigos.")
                     .font(.subheadline)
                 campoNombre
+                Picker("Categoría de la sala", selection: $categoria) {
+                    ForEach(puzzleList.flatMap(\.eventos).filter { ScrambleEngine.Puzzle(categoria: $0.id) != nil }) { evento in
+                        Text(evento.id).tag(evento.id)
+                    }
+                }
+                .accessibilityIdentifier("salas-categoria-crear")
                 accion("Crear sala", id: "salas-crear", destacado: true, deshabilitado: !nombreValido || modelo.conectando) {
-                    Task { await modelo.crearSala(nombre: nombre) }
+                    Task { await modelo.crearSala(nombre: nombre, categoria: categoria) }
                 }
                 accion("Unirse con código", id: "salas-unirse", destacado: false, deshabilitado: modelo.conectando) {
                     modelo.limpiarError()
@@ -137,7 +144,7 @@ struct SalasOnlineView: View {
             }
             .tarjetaSala(retro: estiloRetro)
 
-            Label("3×3", systemImage: "cube")
+            Label(sala.categoria, systemImage: "cube")
                 .font(.headline)
                 .tarjetaSala(retro: estiloRetro)
 

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D485E10D291F4983B64B67A1 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = D485E10D291F4983B64B67A2 /* GoogleSignIn */; };
 		8C011A000000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8C011A000000000000000002 /* Localizable.xcstrings */; };
 		8C7738F32F3D03A700B7F833 /* ModeloTiempos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C7738F22F3D03A700B7F833 /* ModeloTiempos.swift */; };
 		8C7739842F3DD55F00B7F833 /* RubikAppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C7739832F3DD55F00B7F833 /* RubikAppViewModel.swift */; };
@@ -63,6 +64,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8CF000022F51000000ABCDEF /* TNoodleLibNative.xcframework in Frameworks */,
+				D485E10D291F4983B64B67A1 /* GoogleSignIn in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -152,6 +154,9 @@
 				AD84236F30E73BF1000638F2 /* Competencias */,
 			);
 			name = CuvoTimer;
+			packageProductDependencies = (
+				D485E10D291F4983B64B67A2 /* GoogleSignIn */,
+			);
 			productName = pruebas;
 			productReference = B61584F62B92C6B200C20F12 /* CuvoTimer.app */;
 			productType = "com.apple.product-type.application";
@@ -185,6 +190,9 @@
 				Base,
 			);
 			mainGroup = B61584ED2B92C6B200C20F12;
+			packageReferences = (
+				D485E10D291F4983B64B67A3 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+			);
 			productRefGroup = B61584F72B92C6B200C20F12 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -354,9 +362,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				CUVO_AUTH_ENDPOINT = "";
+				"CUVO_AUTH_ENDPOINT[sdk=iphoneos*]" = "https://cuvotimer-accounts.cuvotimer-rooms.workers.dev";
 				CUVO_ROOMS_ENDPOINT = "";
 				"CUVO_ROOMS_ENDPOINT[sdk=iphoneos*]" = "https://cuvotimer-rooms-staging.cuvotimer-rooms.workers.dev";
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"CuvoTimer/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -392,8 +402,8 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CUVO_ROOMS_ENDPOINT = "";
 				CURRENT_PROJECT_VERSION = 1;
+				CUVO_ROOMS_ENDPOINT = "";
 				DEVELOPMENT_ASSET_PATHS = "\"CuvoTimer/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -445,6 +455,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		D485E10D291F4983B64B67A3 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = exactVersion;
+				version = 10.1.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		D485E10D291F4983B64B67A2 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D485E10D291F4983B64B67A3 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = B61584EE2B92C6B200C20F12 /* Project object */;
 }

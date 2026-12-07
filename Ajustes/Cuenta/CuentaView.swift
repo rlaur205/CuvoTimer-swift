@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 struct CuentaView: View {
     var estiloRetro = false
@@ -8,24 +7,9 @@ struct CuentaView: View {
     @Environment(\.dismiss) private var cerrar
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
-    @State private var correo = ""
-    @State private var codigo = ""
     @State private var nombre = ""
-    @State private var desafio: DesafioCuenta?
     @State private var editandoNombre = false
-    @State private var cambiandoCorreo = false
-    @State private var correoNuevo = ""
-    @State private var desafioCorreoNuevo: DesafioCuenta?
-    @State private var codigoCorreoNuevo = ""
-    @State private var correoActualizado = false
-    @State private var confirmarCodigoRecuperacion = false
-    @State private var codigoGenerado: String?
-    @State private var codigoCopiado = false
-    @State private var recuperandoCuenta = false
-    @State private var codigoRespaldo = ""
-    @State private var correoRecuperacion = ""
-    @State private var desafioRecuperacion: DesafioCuenta?
-    @State private var codigoVerificacionRecuperacion = ""
+    @State private var proveedorVinculado = false
     @State private var trabajando = false
     @State private var error: String?
 
@@ -58,62 +42,21 @@ struct CuentaView: View {
             }
         }
         .interactiveDismissDisabled(trabajando)
-        .confirmationDialog("Generar un nuevo código reemplazará el anterior.", isPresented: $confirmarCodigoRecuperacion, titleVisibility: .visible) {
-            Button("Generar código") {
-                ejecutar {
-                    codigoGenerado = try await cuenta.generarCodigoRecuperacion()
-                    codigoCopiado = false
-                }
-            }
-            Button("Cancelar", role: .cancel) {}
-        }
         .onChange(of: cuenta.usuario?.id) { _, _ in
-            cancelarCambioCorreo()
-            cancelarRecuperacion()
-            codigoGenerado = nil
-            codigoCopiado = false
-            correoActualizado = false
+            proveedorVinculado = false
         }
-    }
-
-    private var correoValido: Bool {
-        esCorreoValido(correo)
-    }
-
-    private func esCorreoValido(_ correo: String) -> Bool {
-        let valor = correo.trimmingCharacters(in: .whitespacesAndNewlines)
-        let partes = valor.split(separator: "@", omittingEmptySubsequences: false)
-        guard partes.count == 2, !partes[0].isEmpty, !valor.contains(where: \.isWhitespace) else { return false }
-        let dominio = partes[1].split(separator: ".", omittingEmptySubsequences: false)
-        return dominio.count >= 2 && dominio.allSatisfy { !$0.isEmpty }
     }
 
     private var contenido: some View {
         VStack(alignment: .leading, spacing: 18) {
             if let usuario = cuenta.usuario {
-                if let codigoGenerado {
-                    mostrarCodigoRecuperacion(codigoGenerado)
-                } else if usuario.username == nil || editandoNombre {
+                if usuario.username == nil || editandoNombre {
                     formularioNombre
-                } else if cambiandoCorreo {
-                    if let desafioCorreoNuevo {
-                        formularioCodigoCorreoNuevo(desafioCorreoNuevo)
-                    } else {
-                        formularioCorreoNuevo
-                    }
                 } else {
                     perfil(usuario)
                 }
-            } else if recuperandoCuenta {
-                if let desafioRecuperacion {
-                    formularioVerificacionRecuperacion(desafioRecuperacion)
-                } else {
-                    formularioRecuperacion
-                }
-            } else if let desafio {
-                formularioCodigo(desafio)
             } else {
-                formularioCorreo
+                inicioSesion
             }
             if let error {
                 Text(error)
@@ -158,73 +101,56 @@ struct CuentaView: View {
             .accessibilityHidden(true)
     }
 
-    private var formularioCorreo: some View {
-        VStack(alignment: .leading, spacing: 14) {
+    private var inicioSesion: some View {
+        VStack(alignment: .leading, spacing: 16) {
             encabezado("Iniciar sesión", icono: "person.crop.circle")
-            Text("Te enviaremos un código para entrar o crear tu cuenta.")
+            Text("Usa tu cuenta de Apple o Google para entrar o crear tu cuenta.")
                 .font(.subheadline)
-            etiqueta("Correo electrónico")
-            TextField("Correo electrónico", text: $correo)
-                .keyboardType(.emailAddress)
-                .textContentType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("cuenta-correo")
-                .estiloCampoCuenta(retro: estiloRetro)
-            boton("Enviar código", id: "cuenta-enviar-codigo", deshabilitado: !correoValido) {
-                ejecutar {
-                    desafio = try await cuenta.solicitarCodigo(correo: correo.trimmingCharacters(in: .whitespacesAndNewlines))
-                    codigo = ""
-                }
-            }
-            Button("Recuperar cuenta") {
-                recuperandoCuenta = true
-                error = nil
-            }
-            .accessibilityIdentifier("cuenta-recuperar")
+            botonProveedor(.apple, vincular: false)
+            botonProveedor(.google, vincular: false)
         }
     }
 
-    private func formularioCodigo(_ desafio: DesafioCuenta) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            encabezado("Revisa tu correo", icono: "envelope.badge")
-            Text("Escribe el código enviado a \(correo).")
-                .font(.subheadline)
-            etiqueta("Código de verificación")
-            TextField("Código de verificación", text: $codigo)
-                .keyboardType(.numberPad)
-                .textContentType(.oneTimeCode)
-                .accessibilityIdentifier("cuenta-codigo")
-                .estiloCampoCuenta(retro: estiloRetro)
-            #if DEBUG
-            if let debugCode = desafio.debugCode {
-                Text("Código de prueba local: \(debugCode)")
-                    .font(.footnote.monospaced())
-                    .textSelection(.enabled)
-                    .accessibilityIdentifier("cuenta-codigo-local")
-            }
-            #endif
-            boton("Verificar código", id: "cuenta-verificar-codigo", deshabilitado: codigo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
-                ejecutar {
-                    try await cuenta.verificarCodigo(desafio: desafio, codigo: codigo.trimmingCharacters(in: .whitespacesAndNewlines))
+    private func botonProveedor(_ proveedor: ProveedorCuenta, vincular: Bool) -> some View {
+        Button {
+            ejecutar {
+                if vincular {
+                    try await cuenta.vincular(proveedor)
+                    proveedorVinculado = true
+                } else {
+                    try await cuenta.iniciarSesion(con: proveedor)
                     nombre = cuenta.usuario?.username ?? ""
-                    self.desafio = nil
-                    codigo = ""
                 }
             }
-            Button("Cambiar correo") {
-                self.desafio = nil
-                codigo = ""
-                error = nil
-            }
-            .accessibilityIdentifier("cuenta-cambiar-correo")
-            Button("Reenviar código") {
-                ejecutar {
-                    self.desafio = try await cuenta.solicitarCodigo(correo: correo.trimmingCharacters(in: .whitespacesAndNewlines))
-                    codigo = ""
+        } label: {
+            HStack(spacing: 10) {
+                if proveedor == .apple {
+                    Image(systemName: "apple.logo")
+                        .font(.title3.weight(.semibold))
+                        .accessibilityHidden(true)
                 }
+                Text(tituloProveedor(proveedor, vincular: vincular))
+                    .font(.headline)
             }
-            .accessibilityIdentifier("cuenta-reenviar-codigo")
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(proveedor == .apple ? Color.white : Color.black)
+        .background(proveedor == .apple ? Color.black : Color.white, in: RoundedRectangle(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(estiloRetro ? paleta.linea : tema.texto.opacity(0.3), lineWidth: estiloRetro ? 1.6 : 1)
+        }
+        .accessibilityIdentifier(proveedor == .apple ? "cuenta-apple" : "cuenta-google")
+    }
+
+    private func tituloProveedor(_ proveedor: ProveedorCuenta, vincular: Bool) -> LocalizedStringKey {
+        switch (proveedor, vincular) {
+        case (.apple, false): return "Continuar con Apple"
+        case (.google, false): return "Continuar con Google"
+        case (.apple, true): return "Vincular Apple"
+        case (.google, true): return "Vincular Google"
         }
     }
 
@@ -295,269 +221,33 @@ struct CuentaView: View {
                 .frame(height: estiloRetro ? 1.5 : 1)
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Inicio de sesión")
-                    .font(estiloRetro ? .system(.headline, design: .monospaced, weight: .bold) : .headline)
-                    .accessibilityAddTraits(.isHeader)
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "envelope")
+            if let correo = usuario.email, !correo.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Correo electrónico")
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(estiloRetro ? paleta.secundario : tema.texto.opacity(0.65))
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Correo electrónico")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(estiloRetro ? paleta.secundario : tema.texto.opacity(0.65))
-                        Text(usuario.email)
-                            .font(.subheadline)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .textSelection(.enabled)
-                            .accessibilityIdentifier("cuenta-correo-actual")
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Button {
-                        correoNuevo = ""
-                        codigoCorreoNuevo = ""
-                        desafioCorreoNuevo = nil
-                        correoActualizado = false
-                        error = nil
-                        cambiandoCorreo = true
-                    } label: {
-                        Image(systemName: "pencil")
-                            .frame(width: 44, height: 44)
-                            .foregroundStyle(estiloRetro ? paleta.texto : tema.acento)
-                            .background(estiloRetro ? paleta.fondo : tema.acento.opacity(0.10), in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12))
-                            .overlay {
-                                if estiloRetro {
-                                    RoundedRectangle(cornerRadius: 8).strokeBorder(paleta.linea, lineWidth: 1.5)
-                                }
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Cambiar correo electrónico")
-                    .accessibilityIdentifier("cuenta-cambiar-correo-perfil")
-                }
-                if correoActualizado {
-                    Text("Correo actualizado correctamente.")
-                        .font(.footnote)
-                        .accessibilityIdentifier("cuenta-correo-actualizado")
+                    Text(correo)
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("cuenta-correo-actual")
                 }
             }
 
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Recuperación de cuenta")
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Vincular otra cuenta")
                     .font(estiloRetro ? .system(.headline, design: .monospaced, weight: .bold) : .headline)
                     .accessibilityAddTraits(.isHeader)
-                Button("Generar código de recuperación") {
-                    error = nil
-                    confirmarCodigoRecuperacion = true
+                botonProveedor(.apple, vincular: true)
+                botonProveedor(.google, vincular: true)
+                if proveedorVinculado {
+                    Text("Cuenta vinculada correctamente.")
+                        .font(.footnote)
                 }
-                .accessibilityIdentifier("cuenta-generar-recuperacion")
             }
 
             botonCerrarSesion(perfil: true)
         }
-    }
-
-    private var formularioCorreoNuevo: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            encabezado("Cambiar correo electrónico", icono: "envelope")
-            Text("Te enviaremos un código al correo nuevo para confirmar el cambio.")
-                .font(.subheadline)
-            etiqueta("Correo nuevo")
-            TextField("Correo nuevo", text: $correoNuevo)
-                .keyboardType(.emailAddress)
-                .textContentType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("cuenta-correo-nuevo")
-                .estiloCampoCuenta(retro: estiloRetro)
-            boton("Enviar código", id: "cuenta-enviar-codigo-correo", deshabilitado: !esCorreoValido(correoNuevo)) {
-                ejecutar {
-                    desafioCorreoNuevo = try await cuenta.solicitarCambioCorreo(correo: correoNuevo.trimmingCharacters(in: .whitespacesAndNewlines))
-                    codigoCorreoNuevo = ""
-                }
-            }
-            Button("Cancelar") { cancelarCambioCorreo() }
-                .accessibilityIdentifier("cuenta-cancelar-cambio-correo")
-        }
-    }
-
-    private func formularioCodigoCorreoNuevo(_ desafio: DesafioCuenta) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            encabezado("Revisa tu correo", icono: "envelope.badge")
-            Text("Escribe el código enviado a \(correoNuevo).")
-                .font(.subheadline)
-            etiqueta("Código de verificación")
-            TextField("Código de verificación", text: $codigoCorreoNuevo)
-                .keyboardType(.numberPad)
-                .textContentType(.oneTimeCode)
-                .accessibilityIdentifier("cuenta-codigo-correo")
-                .estiloCampoCuenta(retro: estiloRetro)
-            #if DEBUG
-            if let debugCode = desafio.debugCode {
-                Text("Código de prueba local: \(debugCode)")
-                    .font(.footnote.monospaced())
-                    .textSelection(.enabled)
-                    .accessibilityIdentifier("cuenta-codigo-correo-local")
-            }
-            #endif
-            boton("Verificar código", id: "cuenta-verificar-codigo-correo", deshabilitado: codigoCorreoNuevo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
-                ejecutar {
-                    try await cuenta.verificarCambioCorreo(desafio: desafio, codigo: codigoCorreoNuevo.trimmingCharacters(in: .whitespacesAndNewlines))
-                    correo = cuenta.usuario?.email ?? correo
-                    cancelarCambioCorreo()
-                    correoActualizado = true
-                }
-            }
-            Button("Cambiar correo nuevo") {
-                desafioCorreoNuevo = nil
-                codigoCorreoNuevo = ""
-                error = nil
-            }
-            .accessibilityIdentifier("cuenta-editar-correo-nuevo")
-            Button("Reenviar código") {
-                ejecutar {
-                    desafioCorreoNuevo = try await cuenta.solicitarCambioCorreo(correo: correoNuevo.trimmingCharacters(in: .whitespacesAndNewlines))
-                    codigoCorreoNuevo = ""
-                }
-            }
-            .accessibilityIdentifier("cuenta-reenviar-codigo-correo-nuevo")
-            Button("Cancelar") { cancelarCambioCorreo() }
-                .accessibilityIdentifier("cuenta-cancelar-cambio-correo")
-        }
-    }
-
-    private func cancelarCambioCorreo() {
-        cambiandoCorreo = false
-        correoNuevo = ""
-        codigoCorreoNuevo = ""
-        desafioCorreoNuevo = nil
-        error = nil
-    }
-
-    private func mostrarCodigoRecuperacion(_ codigo: String) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            encabezado("Recuperación de cuenta", icono: "key")
-            Text("Guarda este código en un lugar seguro. Solo se mostrará una vez.")
-                .font(.subheadline)
-            Text(codigo)
-                .font(.system(.body, design: .monospaced, weight: .bold))
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(estiloRetro ? paleta.fondo : tema.fondo, in: RoundedRectangle(cornerRadius: 12))
-                .accessibilityIdentifier("cuenta-respaldo-generado")
-            boton("Copiar código", id: "cuenta-respaldo-copiar") {
-                UIPasteboard.general.setItems(
-                    [[UTType.utf8PlainText.identifier: codigo]],
-                    options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)]
-                )
-                codigoCopiado = true
-            }
-            if codigoCopiado {
-                Text("Código copiado")
-                    .font(.footnote)
-            }
-            Button("Listo") {
-                codigoGenerado = nil
-                codigoCopiado = false
-            }
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("cuenta-respaldo-listo")
-        }
-    }
-
-    private var formularioRecuperacion: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            encabezado("Recuperar cuenta", icono: "key")
-            Text("Introduce tu código de recuperación y un correo nuevo.")
-                .font(.subheadline)
-            etiqueta("Código de recuperación")
-            TextField("Código de recuperación", text: $codigoRespaldo)
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("cuenta-respaldo")
-                .estiloCampoCuenta(retro: estiloRetro)
-            etiqueta("Correo nuevo")
-            TextField("Correo nuevo", text: $correoRecuperacion)
-                .keyboardType(.emailAddress)
-                .textContentType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("cuenta-recuperacion-correo")
-                .estiloCampoCuenta(retro: estiloRetro)
-            boton("Enviar código de verificación", id: "cuenta-recuperacion-enviar",
-                  deshabilitado: codigoRespaldo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !esCorreoValido(correoRecuperacion)) {
-                solicitarCodigoRecuperacion()
-            }
-            Button("Cancelar") { cancelarRecuperacion() }
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("cuenta-recuperacion-cancelar")
-        }
-    }
-
-    private func formularioVerificacionRecuperacion(_ desafio: DesafioCuenta) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            encabezado("Revisa tu correo", icono: "envelope.badge")
-            Text("Escribe el código enviado a \(correoRecuperacion).")
-                .font(.subheadline)
-            etiqueta("Código de verificación")
-            TextField("Código de verificación", text: $codigoVerificacionRecuperacion)
-                .keyboardType(.numberPad)
-                .textContentType(.oneTimeCode)
-                .accessibilityIdentifier("cuenta-recuperacion-codigo")
-                .estiloCampoCuenta(retro: estiloRetro)
-            #if DEBUG
-            if let debugCode = desafio.debugCode {
-                Text("Código de prueba local: \(debugCode)")
-                    .font(.footnote.monospaced())
-                    .textSelection(.enabled)
-                    .accessibilityIdentifier("cuenta-recuperacion-codigo-local")
-            }
-            #endif
-            boton("Verificar código", id: "cuenta-recuperacion-verificar",
-                  deshabilitado: codigoVerificacionRecuperacion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
-                ejecutar {
-                    try await cuenta.verificarRecuperacion(
-                        desafio: desafio,
-                        codigo: codigoVerificacionRecuperacion.trimmingCharacters(in: .whitespacesAndNewlines)
-                    )
-                    correo = cuenta.usuario?.email ?? correoRecuperacion
-                    nombre = cuenta.usuario?.username ?? ""
-                    cancelarRecuperacion()
-                }
-            }
-            Button("Cambiar datos") {
-                desafioRecuperacion = nil
-                codigoVerificacionRecuperacion = ""
-                error = nil
-            }
-            .accessibilityIdentifier("cuenta-recuperacion-editar")
-            Button("Reenviar código") { solicitarCodigoRecuperacion() }
-                .accessibilityIdentifier("cuenta-recuperacion-reenviar")
-            Button("Cancelar") { cancelarRecuperacion() }
-                .accessibilityIdentifier("cuenta-recuperacion-cancelar")
-        }
-    }
-
-    private func solicitarCodigoRecuperacion() {
-        ejecutar {
-            desafioRecuperacion = try await cuenta.solicitarRecuperacion(
-                codigo: codigoRespaldo.trimmingCharacters(in: .whitespacesAndNewlines),
-                correo: correoRecuperacion.trimmingCharacters(in: .whitespacesAndNewlines)
-            )
-            codigoVerificacionRecuperacion = ""
-        }
-    }
-
-    private func cancelarRecuperacion() {
-        recuperandoCuenta = false
-        codigoRespaldo = ""
-        correoRecuperacion = ""
-        desafioRecuperacion = nil
-        codigoVerificacionRecuperacion = ""
-        error = nil
     }
 
     @ViewBuilder
@@ -590,8 +280,6 @@ struct CuentaView: View {
         Button(role: .destructive) {
             ejecutar {
                 try await cuenta.cerrarSesion()
-                desafio = nil
-                codigo = ""
                 nombre = ""
             }
         } label: {
@@ -632,6 +320,8 @@ struct CuentaView: View {
         Task {
             do {
                 try await operacion()
+            } catch ErrorCuenta.cancelado {
+                self.error = nil
             } catch {
                 self.error = error.localizedDescription
             }

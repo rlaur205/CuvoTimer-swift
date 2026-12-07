@@ -8,7 +8,19 @@ Las salas persisten en el almacenamiento local de Wrangler. Los participantes re
 
 El anfitrión inicia una ronda 3×3 enviando `POST /v1/rooms/{codigo}/round` con `X-Cuvo-Host-Token` y el cuerpo `{ "scramble": "R U R'" }`. La respuesta contiene `version` y `round` con `id` y `scramble`. Las actualizaciones `room_state` incluyen `round`, con valor `null` antes de empezar. La primera ronda queda guardada en la sala; los reintentos devuelven la misma ronda y los jugadores que se reconectan reciben el mismo scramble.
 
-## Inicio de sesión local
+## Cuentas con Apple y Google
+
+El Worker `wrangler.accounts.jsonc` usa Apple y Google para iniciar sesión. Aplica las migraciones `0001` a `0004`, configura `AUTH_PEPPER` como secreto estable de al menos 32 caracteres y establece `GOOGLE_CLIENT_IDS` y `APPLE_CLIENT_IDS` como listas separadas por comas de los identificadores de cliente autorizados. Cada proveedor valida la firma del token con sus claves públicas, además de issuer, audiencia, vencimiento y nonce. La base D1 de cuentas debe ser la misma que utiliza la app para consultar sus sesiones.
+
+`POST /v1/auth/challenge` recibe `{ "provider": "google", "purpose": "signin" }` y devuelve `challengeId` y `nonce`. El cliente pasa el nonce al proveedor y envía el token de identidad a `POST /v1/auth/provider` con `provider`, `challengeId` e `idToken`. La respuesta contiene `token` y `user`, con `email` y `username` opcionales. Las sesiones de 30 días usan el mismo encabezado Bearer que el Worker anterior.
+
+Para vincular otra identidad, el cliente autenticado pide un challenge con `purpose: "link"` y el encabezado Bearer, y después envía los mismos campos a `POST /v1/auth/link` con la misma sesión. La identidad de un proveedor ya asociada a otra cuenta devuelve `identity_in_use`. Las cuentas no se fusionan por correo.
+
+El inicio con Apple en Android requiere configurar un Services ID y un dominio HTTPS con URL de retorno para el flujo web de Apple. Ese flujo de redirección todavía necesita implementarse en el cliente Android y el servidor. Las pruebas de tokens usan claves RSA locales y no verifican la configuración real de Apple o Google.
+
+## Inicio de sesión local heredado
+
+Las instrucciones siguientes se refieren al Worker de salas y al entorno de pruebas heredado. El Worker público de cuentas ya no expone el inicio por correo.
 
 Ejecuta `npm run migrate:local` una vez y después `npm run dev`. El modo local devuelve el código de verificación como `debugCode` en la respuesta, sin enviar correos. No uses `AUTH_MODE=local` ni la clave de desarrollo para un despliegue.
 
@@ -24,7 +36,7 @@ El cliente envía JSON a estos endpoints:
 
 Los errores JSON incluyen `error`. Los valores son `invalid_email`, `invalid_code`, `invalid_username`, `unauthorized`, `rate_limited`, `delivery_failed`, `auth_unavailable` y `not_found`. El servidor acepta cinco intentos por código y limita solicitudes por correo y dirección IP.
 
-Para producción se necesita crear una base D1 propia, sustituir el `database_id` de ejemplo y aplicar su migración. Configura `AUTH_PEPPER` como secreto aleatorio de al menos 32 caracteres, `RESEND_API_KEY` como secreto y `AUTH_FROM` con una dirección de remitente verificada de Resend. La clave debe permanecer estable para validar sesiones y códigos existentes. La entrega real y el despliegue requieren configurar esos servicios. No hay recuperación de cuenta, pagos ni límite de dispositivos en esta etapa.
+El inicio por correo anterior requería `RESEND_API_KEY` y un remitente verificado. Las rutas y migraciones anteriores se conservan para las pruebas heredadas. Las compras y el límite de dispositivos están pendientes.
 
 ## Entorno de prueba para iPhone físico
 

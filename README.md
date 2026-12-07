@@ -3,8 +3,8 @@
 <p align="center"><strong>Cronómetro de speedcubing para iPhone</strong></p>
 
 <p align="center">
-  Entrena por sesión, guarda cada scramble y consulta tus tiempos y promedios.
-  Elige entre la interfaz Clásica y Retro en Ajustes.
+  Entrena por sesión, consulta tus estadísticas y practica con amigos en salas privadas.
+  Elige entre los diseños Clásico y Retro en Ajustes.
 </p>
 
 <p align="center">
@@ -19,6 +19,14 @@
 <p align="center"><sub>Clásico · Retro claro · Retro oscuro</sub></p>
 
 ## Galería
+
+### Salas online y cuenta
+
+<p align="center">
+  <img src="Capturas/Documentacion/sala-clasico.png" width="195" alt="Cronómetro online Clásico con clasificación, puntos y scramble">
+  <img src="Capturas/Documentacion/sala-retro.png" width="195" alt="Cronómetro online en estilo Retro">
+  <img src="Capturas/Documentacion/cuenta-clasico.png" width="195" alt="Pantalla de acceso a la cuenta">
+</p>
 
 ### Historial, estadísticas y sesiones
 
@@ -47,6 +55,7 @@
 ### Ajustes y diagramas
 
 <p align="center">
+  <img src="Capturas/Documentacion/tema-clasico.png" width="192" alt="Selector de temas de la app en Clásico">
   <img src="Capturas/Documentacion/ajustes.png" width="192" alt="Tarjetas ilustradas para elegir entre Clásico y Retro desde Ajustes">
   <img src="Capturas/Documentacion/retro-ajustes.png" width="192" alt="Ajustes Retro claro con el selector de diseño y la configuración del scramble">
 </p>
@@ -73,7 +82,7 @@
 
 </details>
 
-<sub>Capturas tomadas en un iPhone 15 simulado con datos ficticios.</sub>
+<sub>Capturas de simuladores iPhone con datos de demostración.</sub>
 
 ## Funciones
 
@@ -88,8 +97,11 @@
 | **Estadísticas** | Consulta Mo3, Ao5 a Ao1000, récords, desviación y progreso. Abre un promedio para ver sus resoluciones. |
 | **Sesiones** | Separa tus prácticas e historiales por sesión. Puedes crear sesiones con el mismo nombre y puzzle y ordenarlas por fecha, categoría o cantidad. |
 | **Competencias** | Simula de una a cuatro rondas con una meta por ronda, inspección, penalizaciones y un historial separado de las sesiones. |
+| **Salas privadas** | Comparte un código, resuelve el mismo scramble y sigue puntos, medias y estadísticas de los participantes. Las rondas de práctica no tienen límite. |
+| **Cuenta** | Inicia sesión con Google, elige un nombre público y edita tu perfil. La integración de Apple está pendiente de configuración y prueba real. |
+| **Compartir** | Comparte imágenes de un tiempo o de un promedio desde su detalle. |
 | **Importación y exportación** | Importa respaldos de csTimer, archivos CubeTime en formato JSON de csTimer y sesiones de Twisty Timer. Exporta el historial como csTimer, CSV o respaldo de Twisty Timer. |
-| **Diseños y tipografías** | Elige entre 19 temas en Clásico o las variantes clara y oscura de Retro. Ambos diseños permiten seguir la apariencia del sistema. Ajusta el tamaño por separado y elige entre 15 fuentes para cada uno. |
+| **Diseños y tipografías** | Elige entre 27 temas en Clásico o las variantes clara y oscura de Retro. Ambos diseños permiten seguir la apariencia del sistema. Ajusta el tamaño por separado y elige entre 15 fuentes para cada uno. |
 
 ## Primeros pasos
 
@@ -97,7 +109,7 @@
 2. Lee el scramble en **Cronómetro**. El botón del cubo abre el diagrama.
 3. Mantén pulsado hasta que cambie el color, suelta para empezar y toca para detener. También puedes configurar el inicio por toque. Si activas la inspección, el primer toque inicia la cuenta y el siguiente toque o pulsación inicia la resolución, según el ajuste elegido.
 4. En **Tiempos**, toca una fila para abrir sus detalles y cambiar la penalización.
-5. Toca el trofeo del cronómetro para configurar o reanudar una competencia simulada.
+5. Toca el trofeo del cronómetro para abrir **Competir** y elegir una sala privada o una competencia simulada.
 6. En **Ajustes → Apariencia → Diseño de la app**, toca la tarjeta **Clásico** o **Retro**. Ambos diseños usan tus mismas sesiones y tiempos.
 
 ## Compilar en Xcode
@@ -110,6 +122,8 @@ cd CuvoTimer-swift
 open CuvoTimer.xcodeproj
 ```
 
-Selecciona **CuvoTimer**, elige un iPhone y ejecuta con **⌘R**. Para un dispositivo físico, configura la firma del target en Xcode.
+Selecciona **CuvoTimer**, elige un iPhone y ejecuta con **⌘R**. Xcode resuelve la dependencia de Google Sign-In con Swift Package Manager. Para un dispositivo físico, configura la firma del target en Xcode.
+
+Las salas y las cuentas usan servicios separados de Cloudflare. La configuración Debug para iPhone físico apunta a entornos de prueba. Google se ha probado en un iPhone físico y las salas entre dos iPhone. El bloqueo de categoría al crear la sala está implementado y probado localmente, pendiente de publicar en el servicio de salas. La cuenta todavía no controla el acceso a salas y las suscripciones no están implementadas. El inicio con Apple necesita configuración y verificación antes de estar disponible. Consulta [Backend/README.md](Backend/README.md) para preparar los servicios y ejecutar sus pruebas.
 
 El [informe de CuvoTimer](informe.md) documenta el uso, los cálculos, la persistencia y el mantenimiento. Las dependencias del motor y del visor figuran en los [avisos de terceros](THIRD-PARTY-NOTICES.md).
