@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct HorizonteSesiones: View {
+    @ScaledMetric(relativeTo: .title3) private var nombreTamano: CGFloat = 23
+    @ScaledMetric(relativeTo: .caption) private var detalleTamano: CGFloat = 13.8
     @ObservedObject var vm: RubikViewModel
     @Environment(\.horizonte) private var paleta
     @State private var mostrarFormulario = false
@@ -69,10 +71,10 @@ struct HorizonteSesiones: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(sesion.nombre)
-                        .font(HorizonteTipografia.titulo(.title3, peso: .bold))
+                        .font(.system(size: nombreTamano, weight: .bold, design: .serif))
                         .foregroundStyle(paleta.texto)
                     Text("\(sesion.categoria) · \(sesion.tiempos.count) resoluciones")
-                        .font(.caption.monospacedDigit())
+                        .font(.system(size: detalleTamano).monospacedDigit())
                         .foregroundStyle(paleta.secundario)
                         .accessibilityLabel("\(sesion.categoria), \(sesion.tiempos.count) tiempos")
                 }
@@ -82,9 +84,9 @@ struct HorizonteSesiones: View {
                 if activa {
                     HStack(spacing: 4) {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.caption)
+                            .font(.system(size: detalleTamano))
                         Text("Activa")
-                            .font(.caption.weight(.semibold))
+                            .font(.system(size: detalleTamano, weight: .semibold))
                     }
                     .foregroundStyle(paleta.acento)
                     .padding(.horizontal, 9)

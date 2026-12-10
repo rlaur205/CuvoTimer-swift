@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct HorizonteCronometro: View {
+    @ScaledMetric(relativeTo: .subheadline) private var recientesTamano: CGFloat = 18.75
+    @ScaledMetric(relativeTo: .callout) private var metricaTamano: CGFloat = 20
     @ObservedObject var vm: RubikViewModel
     let abrirCompetencia: () -> Void
 
@@ -322,7 +324,6 @@ struct HorizonteCronometro: View {
                         .padding(.vertical, 7)
                 }
 
-                let muestraMinutos = (tiempo.segundosValidos ?? 0) >= 60
                 let estado = estadoTiempoReciente(tiempo, entre: base)
                 let colorTexto: Color = switch tiempo.penalizacion {
                 case .dnf: paleta.peligro
@@ -335,8 +336,8 @@ struct HorizonteCronometro: View {
                     }
                 }
                 VStack(spacing: 2) {
-                    Text(tiempo.texto(largo: false))
-                        .font(HorizonteTipografia.cifra(muestraMinutos ? .footnote : .subheadline, peso: .semibold))
+                    Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
+                        .font(.system(size: recientesTamano, weight: .semibold, design: .serif))
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.68)
@@ -344,14 +345,6 @@ struct HorizonteCronometro: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 34)
                 .padding(.horizontal, 4)
-                .overlay(alignment: .bottom) {
-                    if estado == .mejor && tiempo.penalizacion == .ninguna {
-                        Circle()
-                            .fill(paleta.positivo)
-                            .frame(width: 3, height: 3)
-                            .padding(.bottom, 3)
-                    }
-                }
                 .accessibilityElement(children: .combine)
                 .accessibilityValue(estado == .mejor ? "Mejor" : (estado == .peor ? "Peor" : ""))
             }
@@ -440,8 +433,8 @@ struct HorizonteCronometro: View {
                 .foregroundStyle(ausente ? paleta.terciario : (esPromedio ? (colorPersonalizado ?? paleta.secundario) : paleta.secundario))
                 .lineLimit(1)
                 .minimumScaleFactor(0.78)
-            Text(valor)
-                .font(HorizonteTipografia.cifra(.callout, peso: ausente ? .regular : .bold))
+            Text(titulo == "Solves" ? valor : tiempoCompactoCronometro(valor))
+                .font(.system(size: metricaTamano, weight: ausente ? .regular : .bold, design: .serif))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

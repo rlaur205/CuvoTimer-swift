@@ -641,6 +641,8 @@ extension HorizontePanel where Accesorios == EmptyView {
 }
 
 struct HorizonteEtiquetaSeccion: View {
+    @ScaledMetric(relativeTo: .caption2) private var tamanoBase: CGFloat = 11
+    var escalaTexto: CGFloat = 1
     @Environment(\.horizonte) private var paleta
     let titulo: LocalizedStringKey
     var tono: TonoHorizonte? = nil
@@ -654,7 +656,7 @@ struct HorizonteEtiquetaSeccion: View {
                     .frame(width: 6, height: 6)
                     .accessibilityHidden(true)
                 Text(titulo)
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.system(size: tamanoBase * escalaTexto, weight: .bold))
                     .tracking(0.8)
                     .textCase(.uppercase)
                     .foregroundStyle(colorTono)
@@ -669,7 +671,7 @@ struct HorizonteEtiquetaSeccion: View {
             .accessibilityAddTraits(.isHeader)
         } else {
             Text(titulo)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: tamanoBase * escalaTexto, weight: .semibold))
                 .tracking(0.8)
                 .textCase(.uppercase)
                 .foregroundStyle(paleta.secundario)
@@ -684,13 +686,14 @@ struct HorizonteSeccion<Contenido: View>: View {
     let titulo: LocalizedStringKey
     var tono: TonoHorizonte? = nil
     var paddingInterno: CGFloat = 14
+    var escalaTitulo: CGFloat = 1
     @ViewBuilder var contenido: () -> Contenido
 
     var body: some View {
         let colorTono = tono?.color(en: paleta)
 
         VStack(alignment: .leading, spacing: 7) {
-            HorizonteEtiquetaSeccion(titulo: titulo, tono: tono)
+            HorizonteEtiquetaSeccion(escalaTexto: escalaTitulo, titulo: titulo, tono: tono)
 
             VStack(alignment: .leading, spacing: paddingInterno == 0 ? 0 : 12, content: contenido)
                 .padding(paddingInterno)
@@ -767,12 +770,13 @@ struct ConfirmacionHorizonte: View {
 }
 
 struct InterruptorHorizonte: ToggleStyle {
+    var tamanoTexto: CGFloat? = nil
     @Environment(\.horizonte) private var paleta
 
     func makeBody(configuration: Configuration) -> some View {
         Toggle(isOn: configuration.$isOn) {
             configuration.label
-                .font(.subheadline.weight(.medium))
+                .font(tamanoTexto.map { .system(size: $0, weight: .medium) } ?? .subheadline.weight(.medium))
                 .foregroundStyle(paleta.texto)
         }
         .tint(paleta.acento)

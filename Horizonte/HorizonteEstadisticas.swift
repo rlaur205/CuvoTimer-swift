@@ -2,6 +2,11 @@ import SwiftUI
 import Charts
 
 struct HorizonteEstadisticas: View {
+    @ScaledMetric(relativeTo: .subheadline) private var sinDatoTamano: CGFloat = 21.75
+    @ScaledMetric(relativeTo: .title3) private var valorTamano: CGFloat = 29
+    @ScaledMetric(relativeTo: .headline) private var metricaTamano: CGFloat = 24.65
+    @ScaledMetric(relativeTo: .caption) private var etiquetaTamano: CGFloat = 13.2
+    @ScaledMetric(relativeTo: .caption2) private var etiquetaPequena: CGFloat = 12.1
     @ObservedObject var vm: RubikViewModel
     @Environment(\.horizonte) private var paleta
     @Environment(\.dynamicTypeSize) private var tipoDinamico
@@ -60,7 +65,7 @@ struct HorizonteEstadisticas: View {
         let mejor = mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—"
         let peor = peorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—"
 
-        return HorizonteSeccion(titulo: "Resumen", tono: .coral, paddingInterno: 0) {
+        return HorizonteSeccion(titulo: "Resumen", tono: .coral, paddingInterno: 0, escalaTitulo: 1.05) {
             HStack(spacing: 0) {
                 metricaDestacada("Media", valor: media, color: paleta.acento)
                 HorizonteSeparador(vertical: true)
@@ -100,7 +105,7 @@ struct HorizonteEstadisticas: View {
             ))
         }
 
-        return HorizonteSeccion(titulo: "Promedios actuales", tono: .lavanda, paddingInterno: 0) {
+        return HorizonteSeccion(titulo: "Promedios actuales", tono: .lavanda, paddingInterno: 0, escalaTitulo: 1.05) {
             cuadriculaEditorial(items: items, colorChevron: paleta.lavanda)
         }
     }
@@ -123,7 +128,7 @@ struct HorizonteEstadisticas: View {
             ventana: nil
         ))
 
-        return HorizonteSeccion(titulo: "Récords personales", tono: .dorado, paddingInterno: 0) {
+        return HorizonteSeccion(titulo: "Récords personales", tono: .dorado, paddingInterno: 0, escalaTitulo: 1.05) {
             cuadriculaEditorial(items: items, colorChevron: paleta.dorado)
         }
     }
@@ -169,19 +174,19 @@ struct HorizonteEstadisticas: View {
         let contenido = VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
                 Text(LocalizedStringKey(item.titulo))
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: etiquetaPequena, weight: .semibold))
                     .tracking(0.3)
                     .foregroundStyle(sinDato ? paleta.terciario : paleta.secundario)
                 Spacer(minLength: 0)
                 if item.ventana != nil {
                     Image(systemName: "chevron.right")
-                        .font(.caption2.weight(.semibold))
+                        .font(.system(size: etiquetaPequena, weight: .semibold))
                         .foregroundStyle(colorChevron)
                         .accessibilityHidden(true)
                 }
             }
             Text(item.valor)
-                .font(HorizonteTipografia.cifra(sinDato ? .subheadline : .title3, peso: sinDato ? .regular : .bold))
+                .font(.system(size: sinDato ? sinDatoTamano : valorTamano, weight: sinDato ? .regular : .bold, design: .serif))
                 .monospacedDigit()
                 .foregroundStyle(sinDato ? paleta.terciario : (item.valor == "DNF" ? paleta.peligro : paleta.texto))
                 .lineLimit(1)
@@ -207,7 +212,7 @@ struct HorizonteEstadisticas: View {
     }
 
     private var progreso: some View {
-        HorizonteSeccion(titulo: "Progreso", tono: .teal) {
+        HorizonteSeccion(titulo: "Progreso", tono: .teal, escalaTitulo: 1.05) {
             let puntos = grafica(tiempos: tiempos)
             if puntos.isEmpty {
                 Text("Aún no hay tiempos válidos para graficar.")
@@ -307,10 +312,10 @@ struct HorizonteEstadisticas: View {
         let sinDatos = valor == "—"
         return VStack(alignment: .leading, spacing: 2) {
             Text(titulo)
-                .font(.caption)
+                .font(.system(size: etiquetaTamano))
                 .foregroundStyle(paleta.secundario)
             Text(valor)
-                .font(HorizonteTipografia.cifra(.headline, peso: .semibold))
+                .font(.system(size: metricaTamano, weight: .semibold, design: .serif))
                 .monospacedDigit()
                 .foregroundStyle(sinDatos ? paleta.terciario : (colorValor ?? paleta.texto))
                 .lineLimit(1)

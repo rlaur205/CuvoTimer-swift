@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct HorizonteAjustes: View {
+    @ScaledMetric(relativeTo: .caption) private var textoCaption: CGFloat = 13.2
+    @ScaledMetric(relativeTo: .subheadline) private var textoSubheadline: CGFloat = 16.5
+    @ScaledMetric(relativeTo: .footnote) private var textoFootnote: CGFloat = 14.3
     @EnvironmentObject private var cuenta: CuentaViewModel
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     let vm: RubikViewModel
@@ -52,20 +55,20 @@ struct HorizonteAjustes: View {
     }
 
     private var cuentaSeccion: some View {
-        HorizonteSeccion(titulo: "Cuenta", tono: .coral) {
+        HorizonteSeccion(titulo: "Cuenta", tono: .coral, escalaTitulo: 1.1) {
             Button { panel = .cuenta } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "person.crop.circle")
                         .font(.title3)
                         .foregroundStyle(paleta.acento)
                     if let usuario = cuenta.usuario {
-                        Text(usuario.username ?? "Completar perfil")
+                        Text(usuario.username ?? "Completar perfil").font(.system(size: textoSubheadline))
                     } else {
-                        Text("Iniciar sesión")
+                        Text("Iniciar sesión").font(.system(size: textoSubheadline))
                     }
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
+                        .font(.system(size: textoCaption, weight: .semibold))
                         .foregroundStyle(paleta.terciario)
                         .accessibilityHidden(true)
                 }
@@ -78,7 +81,7 @@ struct HorizonteAjustes: View {
     }
 
     private var apariencia: some View {
-        HorizonteSeccion(titulo: "Apariencia", tono: .lavanda) {
+        HorizonteSeccion(titulo: "Apariencia", tono: .lavanda, escalaTitulo: 1.1) {
             botonFila("Idioma", detalle: idiomaElegido.nombre) { panel = .idioma }
 
             HorizonteSeparador()
@@ -91,14 +94,15 @@ struct HorizonteAjustes: View {
                 esquemaPlumon: variantePlumon.colorScheme ?? colorScheme,
                 texto: paleta.texto,
                 linea: paleta.borde,
-                seleccion: paleta.acento
+                seleccion: paleta.acento,
+                escalaTexto: 1.1
             )
 
             HorizonteSeparador()
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Tema de la app")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.system(size: textoSubheadline, weight: .semibold))
                 HStack(spacing: 8) {
                     ForEach(VarianteHorizonte.allCases) { variante in
                         let activa = varianteHorizonte == variante
@@ -112,10 +116,10 @@ struct HorizonteAjustes: View {
                         } label: {
                             HStack(spacing: 5) {
                                 Image(systemName: variante.icono)
-                                    .font(.caption)
+                                    .font(.system(size: textoCaption))
                                     .foregroundStyle(activa ? paleta.textoSobreAcento : colorIconoInactivo)
                                 Text(variante.nombre)
-                                    .font(.caption.weight(.semibold))
+                                    .font(.system(size: textoCaption, weight: .semibold))
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.75)
                             }
@@ -145,9 +149,9 @@ struct HorizonteAjustes: View {
     }
 
     private var texto: some View {
-        HorizonteSeccion(titulo: "Texto", tono: .dorado) {
+        HorizonteSeccion(titulo: "Texto", tono: .dorado, escalaTitulo: 1.1) {
             Toggle("Mostrar scramble", isOn: $mostrarScramble)
-                .toggleStyle(InterruptorHorizonte())
+                .toggleStyle(InterruptorHorizonte(tamanoTexto: textoSubheadline))
 
             HorizonteSeparador()
 
@@ -170,7 +174,7 @@ struct HorizonteAjustes: View {
     }
 
     private var temporizador: some View {
-        HorizonteSeccion(titulo: "Temporizador", tono: .teal) {
+        HorizonteSeccion(titulo: "Temporizador", tono: .teal, escalaTitulo: 1.1) {
             controlNumerico("Tamaño del timer", valor: Binding(
                 get: { AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) },
                 set: { tamanoTimer = $0 }
@@ -205,7 +209,7 @@ struct HorizonteAjustes: View {
                 Toggle("Ocultar tiempo en curso", isOn: $ocultarTiempo)
                 Toggle("Mantener para iniciar", isOn: $mantener)
             }
-            .toggleStyle(InterruptorHorizonte())
+            .toggleStyle(InterruptorHorizonte(tamanoTexto: textoSubheadline))
 
             controlNumerico("Tiempo de espera", valor: Binding(
                 get: { AjustesInicioCronometro.esperaValida(espera) },
@@ -223,7 +227,7 @@ struct HorizonteAjustes: View {
     private var coloresListo: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Color al estar listo")
-                .font(.subheadline.weight(.semibold))
+                .font(.system(size: textoSubheadline, weight: .semibold))
             HStack(spacing: 8) {
                 ForEach(ColorListoAjuste.allCases) { opcion in
                     let elegido = colorListo == opcion
@@ -235,7 +239,7 @@ struct HorizonteAjustes: View {
                             .overlay {
                                 if elegido {
                                     Image(systemName: "checkmark")
-                                        .font(.caption.weight(.bold))
+                                        .font(.system(size: textoCaption, weight: .bold))
                                         .foregroundStyle(.white)
                                         .shadow(color: .black.opacity(0.5), radius: 1)
                                 }
@@ -260,7 +264,7 @@ struct HorizonteAjustes: View {
     }
 
     private var datos: some View {
-        HorizonteSeccion(titulo: "Datos", tono: .cielo) {
+        HorizonteSeccion(titulo: "Datos", tono: .cielo, escalaTitulo: 1.1) {
             botonFila("Exportar tiempos", detalle: "JSON, CSV") { panel = .exportar }
             HorizonteSeparador()
             botonFila("Importar tiempos") { panel = .importar }
@@ -268,7 +272,7 @@ struct HorizonteAjustes: View {
     }
 
     private var acerca: some View {
-        HorizonteSeccion(titulo: "Acerca de", tono: .lavanda) {
+        HorizonteSeccion(titulo: "Acerca de", tono: .lavanda, escalaTitulo: 1.1) {
             HStack {
                 Text("Versión")
                 Spacer()
@@ -276,7 +280,7 @@ struct HorizonteAjustes: View {
                     .monospacedDigit()
                     .foregroundStyle(paleta.secundario)
             }
-            .font(.subheadline)
+            .font(.system(size: textoSubheadline))
             .frame(minHeight: 36)
 
             HorizonteSeparador()
@@ -317,7 +321,7 @@ struct HorizonteAjustes: View {
                     .accessibilityAddTraits(idiomaElegido == idioma ? .isSelected : [])
                 }
                 Text("Sigue los idiomas preferidos del iPhone al elegir Sistema.")
-                    .font(.footnote)
+                    .font(.system(size: textoFootnote))
                     .foregroundStyle(paleta.secundario)
             }
         case .fuenteTimer:
@@ -368,7 +372,7 @@ struct HorizonteAjustes: View {
     private func opciones<Valor: Hashable>(_ titulo: LocalizedStringKey, valores: [Valor], seleccion: Binding<Valor>, etiqueta: @escaping (Valor) -> String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(titulo)
-                .font(.subheadline.weight(.semibold))
+                .font(.system(size: textoSubheadline, weight: .semibold))
             HStack(spacing: 8) {
                 ForEach(valores, id: \.self) { valor in
                     let activo = seleccion.wrappedValue == valor
@@ -376,7 +380,7 @@ struct HorizonteAjustes: View {
                         seleccion.wrappedValue = valor
                     } label: {
                         Text(LocalizedStringKey(etiqueta(valor)))
-                            .font(.caption.weight(.semibold))
+                            .font(.system(size: textoCaption, weight: .semibold))
                             .minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity, minHeight: 42)
                             .foregroundStyle(activo ? paleta.textoSobreAcento : paleta.texto)
@@ -399,10 +403,10 @@ struct HorizonteAjustes: View {
     private func controlNumerico(_ titulo: LocalizedStringKey, valor: Binding<Double>, rango: ClosedRange<Double>, paso: Double, texto: String) -> some View {
         VStack(spacing: 4) {
             HStack {
-                Text(titulo).font(.subheadline.weight(.semibold))
+                Text(titulo).font(.system(size: textoSubheadline, weight: .semibold))
                 Spacer()
                 Text(texto)
-                    .font(.caption.monospacedDigit().weight(.semibold))
+                    .font(.system(size: textoCaption, weight: .semibold).monospacedDigit())
                     .foregroundStyle(paleta.secundario)
             }
             Slider(value: valor, in: rango, step: paso)
@@ -424,11 +428,11 @@ struct HorizonteAjustes: View {
                         .foregroundStyle(paleta.secundario)
                 }
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
+                    .font(.system(size: textoCaption, weight: .semibold))
                     .foregroundStyle(paleta.terciario)
                     .accessibilityHidden(true)
             }
-            .font(.subheadline.weight(.medium))
+            .font(.system(size: textoSubheadline, weight: .medium))
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }

@@ -1,6 +1,10 @@
 import SwiftUI
 
 struct PlumonSesiones: View {
+    @ScaledMetric(relativeTo: .title3) private var nombreTamano: CGFloat = 24
+    @ScaledMetric(relativeTo: .caption) private var categoriaTamano: CGFloat = 14.4
+    @ScaledMetric(relativeTo: .headline) private var conteoTamano: CGFloat = 20.4
+    @ScaledMetric(relativeTo: .caption2) private var solvesTamano: CGFloat = 13.2
     @ObservedObject var vm: RubikViewModel
     @Environment(\.plumon) private var paleta
     @State private var mostrarFormulario = false
@@ -94,7 +98,7 @@ struct PlumonSesiones: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(sesion.nombre)
-                            .font(PlumonTipografia.titulo(.title3, peso: .bold))
+                            .font(.system(size: nombreTamano, weight: .bold, design: .rounded))
                             .foregroundStyle(paleta.tinta)
                             .lineLimit(1)
 
@@ -110,7 +114,7 @@ struct PlumonSesiones: View {
                     }
 
                     Text(sesion.categoria)
-                        .font(PlumonTipografia.etiqueta(.caption, peso: .semibold))
+                        .font(.system(size: categoriaTamano, weight: .semibold))
                         .foregroundStyle(activa ? paleta.azul : paleta.secundario)
                 }
 
@@ -118,11 +122,11 @@ struct PlumonSesiones: View {
 
                 VStack(alignment: .trailing, spacing: 1) {
                     Text("\(sesion.tiempos.count)")
-                        .font(PlumonTipografia.cifra(.headline, peso: .heavy))
+                        .font(.system(size: conteoTamano, weight: .heavy, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(paleta.tinta)
                     Text("solves")
-                        .font(PlumonTipografia.etiqueta(.caption2, peso: .medium))
+                        .font(.system(size: solvesTamano, weight: .medium))
                         .foregroundStyle(paleta.secundario)
                 }
                 .accessibilityLabel("\(sesion.categoria), \(sesion.tiempos.count) tiempos")

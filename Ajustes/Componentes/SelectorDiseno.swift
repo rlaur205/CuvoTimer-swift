@@ -9,13 +9,16 @@ struct SelectorDiseno: View {
     let texto: Color
     let linea: Color
     let seleccion: Color
+    var escalaTexto: CGFloat = 1
+    @ScaledMetric(relativeTo: .subheadline) private var tituloTamano: CGFloat = 15
+    @ScaledMetric(relativeTo: .caption) private var nombreTamano: CGFloat = 12
 
     @Environment(\.dynamicTypeSize) private var tamanoTexto
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             Text("Diseño de la app")
-                .font(.subheadline.weight(.semibold))
+                .font(.system(size: tituloTamano * escalaTexto, weight: .semibold))
                 .accessibilityAddTraits(.isHeader)
 
             if tamanoTexto.isAccessibilitySize {
@@ -59,7 +62,7 @@ struct SelectorDiseno: View {
 
                 HStack(spacing: 3) {
                     Text(opcion.nombre)
-                        .font(.caption.weight(.semibold))
+                        .font(.system(size: nombreTamano * escalaTexto, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                     Spacer(minLength: 2)

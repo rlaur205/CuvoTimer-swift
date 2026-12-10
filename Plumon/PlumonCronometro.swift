@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct PlumonCronometro: View {
+    @ScaledMetric(relativeTo: .subheadline) private var tamanoReciente = 19.5
+    @ScaledMetric(relativeTo: .callout) private var tamanoEstadistica = 20.8
     @ObservedObject var vm: RubikViewModel
     let abrirCompetencia: () -> Void
 
@@ -426,7 +428,6 @@ struct PlumonCronometro: View {
     private func filaRecientes(_ invertidos: [Tiempo], base: [Tiempo]) -> some View {
         HStack(alignment: .top, spacing: 4) {
             ForEach(Array(invertidos.enumerated()), id: \.element.id) { idx, tiempo in
-                let muestraMinutos = (tiempo.segundosValidos ?? 0) >= 60
                 let estado = estadoTiempoReciente(tiempo, entre: base)
                 let esMejor = estado == .mejor && tiempo.segundosValidos != nil
                 let esPeorRojo = estado == .peor && tiempo.penalizacion != .masDos
@@ -451,10 +452,10 @@ struct PlumonCronometro: View {
                                 Text("DNF")
                             }
                         } else {
-                            Text(textoPrincipalReciente(tiempo))
+                            Text(tiempoCompactoCronometro(textoPrincipalReciente(tiempo)))
                         }
                     }
-                    .font(PlumonTipografia.cifra(muestraMinutos ? .footnote : .subheadline, peso: .bold))
+                    .font(.system(size: tamanoReciente, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.68)
@@ -537,8 +538,8 @@ struct PlumonCronometro: View {
                 .foregroundStyle(ausente ? paleta.terciario : paleta.secundario)
                 .lineLimit(1)
                 .minimumScaleFactor(0.78)
-            Text(valor)
-                .font(PlumonTipografia.cifra(.callout, peso: ausente ? .regular : .bold))
+            Text(titulo == "Solves" ? valor : tiempoCompactoCronometro(valor))
+                .font(.system(size: tamanoEstadistica, weight: ausente ? .regular : .bold, design: .rounded))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

@@ -70,6 +70,7 @@ struct HorizonteTiempos: View {
 }
 
 struct HorizonteFilaTiempo: View {
+    @ScaledMetric(relativeTo: .title2) private var tiempoTamano: CGFloat = 27.5
     let tiempo: Tiempo
     let abrirDetalle: () -> Void
     @Environment(\.horizonte) private var paleta
@@ -87,7 +88,7 @@ struct HorizonteFilaTiempo: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(tiempo.texto(largo: true))
-                        .font(HorizonteTipografia.cifra(.title2, peso: .bold))
+                        .font(.system(size: tiempoTamano, weight: .bold, design: .serif))
                         .monospacedDigit()
                         .foregroundStyle(colorTiempo)
                         .lineLimit(1)

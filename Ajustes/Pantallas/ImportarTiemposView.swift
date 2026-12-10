@@ -2,6 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ImportarTiemposView: View {
+    @ScaledMetric(relativeTo: .footnote) private var textoPlumon: CGFloat = 14.95
+    @ScaledMetric(relativeTo: .subheadline) private var subtituloPlumon: CGFloat = 17.25
     @ObservedObject var vm: RubikViewModel
     var diseno: DisenoApp = .clasico
     @Environment(\.dismiss) private var cerrar
@@ -51,7 +53,7 @@ struct ImportarTiemposView: View {
                 }
                 if let error {
                     Text(error)
-                        .font(.footnote)
+                        .font(diseno == .plumon ? .system(size: textoPlumon) : .footnote)
                         .foregroundStyle(.red)
                 }
             }
@@ -98,7 +100,7 @@ struct ImportarTiemposView: View {
                 Spacer()
                 if opcion == .cubeTime {
                     Text(verbatim: "JSON (csTimer)")
-                        .font(.footnote)
+                        .font(diseno == .plumon ? .system(size: textoPlumon) : .footnote)
                         .foregroundStyle(.secondary)
                 }
                 Image(systemName: "folder").accessibilityHidden(true)
@@ -150,7 +152,7 @@ struct ImportarTiemposView: View {
                             VStack(alignment: .leading) {
                                 Text(sesion.nombre)
                                 Text(sesion.categoria)
-                                    .font(.subheadline)
+                                    .font(diseno == .plumon ? .system(size: subtituloPlumon) : .subheadline)
                                     .foregroundStyle(.secondary)
                             }
                         }

@@ -963,7 +963,17 @@ struct IconoBotonPlumon: View {
     }
 }
 
+private struct EscalaPanelAjustesKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
+extension EnvironmentValues {
+    var escalaPanelAjustes: CGFloat {
+        get { self[EscalaPanelAjustesKey.self] }
+        set { self[EscalaPanelAjustesKey.self] = newValue }
+    }
+}
+
 struct BotonPlumon: ButtonStyle {
+    @Environment(\.escalaPanelAjustes) private var escalaTexto
+    @ScaledMetric(relativeTo: .subheadline) private var tamanoTexto: CGFloat = 15
     @Environment(\.plumon) private var paleta
     @Environment(\.isEnabled) private var habilitado
     var color: Color? = nil
@@ -974,7 +984,7 @@ struct BotonPlumon: ButtonStyle {
         let texto = habilitado ? (color ?? paleta.tinta) : paleta.secundario
 
         configuration.label
-            .font(PlumonTipografia.etiqueta(.subheadline, peso: .bold))
+            .font(.system(size: tamanoTexto * escalaTexto, weight: .bold))
             .foregroundStyle(texto)
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
@@ -1030,6 +1040,8 @@ struct PlumonPantalla<Contenido: View>: View {
 }
 
 struct PlumonPanel<Accesorios: View, Contenido: View>: View {
+    @Environment(\.escalaPanelAjustes) private var escalaTexto
+    @ScaledMetric(relativeTo: .title2) private var tamanoTitulo: CGFloat = 22
     @Environment(\.plumon) private var paleta
     @Environment(\.dismiss) private var cerrar
 
@@ -1044,7 +1056,7 @@ struct PlumonPanel<Accesorios: View, Contenido: View>: View {
                 if let titulo {
                     HStack(alignment: .center, spacing: 10) {
                         Text(titulo)
-                            .font(PlumonTipografia.titulo(.title2, peso: .bold))
+                            .font(.system(size: tamanoTitulo * escalaTexto, weight: .bold, design: .rounded))
                             .foregroundStyle(paleta.tinta)
                             .accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 4)
@@ -1136,6 +1148,7 @@ struct PlumonSeccion<Contenido: View>: View {
     var paddingInterno: CGFloat = 14
     var conEstrella: Bool = false
     var intensidadMarco: CGFloat = 0.75
+    var tamanoTitulo: CGFloat? = nil
     @ViewBuilder var contenido: () -> Contenido
 
     var body: some View {
@@ -1148,7 +1161,7 @@ struct PlumonSeccion<Contenido: View>: View {
                         .accessibilityHidden(true)
                 }
                 Text(titulo)
-                    .font(PlumonTipografia.etiqueta(.subheadline, peso: .bold))
+                    .font(tamanoTitulo.map { .system(size: $0, weight: .bold) } ?? PlumonTipografia.etiqueta(.subheadline, peso: .bold))
                     .foregroundStyle(paleta.tinta)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -1262,6 +1275,7 @@ struct PlumonConfirmacion: View {
 }
 
 struct InterruptorPlumon: ToggleStyle {
+    var tamanoTexto: CGFloat? = nil
     @Environment(\.plumon) private var paleta
 
     func makeBody(configuration: Configuration) -> some View {
@@ -1270,7 +1284,7 @@ struct InterruptorPlumon: ToggleStyle {
         } label: {
             HStack(spacing: 10) {
                 configuration.label
-                    .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                    .font(tamanoTexto.map { .system(size: $0, weight: .semibold) } ?? PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
                     .foregroundStyle(paleta.tinta)
                 Spacer(minLength: 8)
                 ZStack(alignment: configuration.isOn ? .trailing : .leading) {

@@ -1,6 +1,10 @@
 import SwiftUI
 
 struct PlumonAjustes: View {
+    @ScaledMetric(relativeTo: .body) private var textoCuerpoTamano: CGFloat = 19.55
+    @ScaledMetric(relativeTo: .subheadline) private var textoTamano: CGFloat = 17.25
+    @ScaledMetric(relativeTo: .caption) private var captionTamano: CGFloat = 13.8
+    @ScaledMetric(relativeTo: .footnote) private var pieTamano: CGFloat = 14.95
     @EnvironmentObject private var cuenta: CuentaViewModel
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     let vm: RubikViewModel
@@ -40,7 +44,9 @@ struct PlumonAjustes: View {
             datos
             acerca
         }
-        .sheet(item: $panel, content: contenidoPanel)
+        .sheet(item: $panel) { panel in
+            contenidoPanel(panel).environment(\.escalaPanelAjustes, 1.15)
+        }
         .sheet(isPresented: $restablecer) {
             PlumonConfirmacion(
                 titulo: "Restablecer ajustes",
@@ -48,6 +54,7 @@ struct PlumonAjustes: View {
                 accionTitulo: "Restablecer",
                 accion: restaurarValores
             )
+            .environment(\.escalaPanelAjustes, 1.15)
         }
     }
 
@@ -69,7 +76,7 @@ struct PlumonAjustes: View {
                         .foregroundStyle(paleta.terciario)
                         .accessibilityHidden(true)
                 }
-                .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                .font(.system(size: textoTamano, weight: .semibold))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
@@ -92,14 +99,15 @@ struct PlumonAjustes: View {
                 esquemaPlumon: paleta.oscura ? .dark : .light,
                 texto: paleta.tinta,
                 linea: paleta.trazoMedio,
-                seleccion: paleta.azul
+                seleccion: paleta.azul,
+                escalaTexto: 1.15
             )
 
             divisorFino(semilla: 845)
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Apariencia de Plumón")
-                    .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                    .font(.system(size: textoTamano, weight: .semibold))
                 HStack(spacing: 8) {
                     ForEach(Array(VariantePlumon.allCases.enumerated()), id: \.element.id) { idx, variante in
                         let activa = variantePlumon == variante
@@ -111,7 +119,7 @@ struct PlumonAjustes: View {
                                     Image(systemName: variante.icono)
                                         .font(.caption.weight(.semibold))
                                     Text(variante.nombre)
-                                        .font(.caption.weight(activa ? .bold : .semibold))
+                                        .font(.system(size: captionTamano, weight: activa ? .bold : .semibold))
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.75)
                                 }
@@ -156,7 +164,7 @@ struct PlumonAjustes: View {
     private var texto: some View {
         seccionAjustes(titulo: "Texto", semilla: 821) {
             Toggle("Mostrar scramble", isOn: $mostrarScramble)
-                .toggleStyle(InterruptorPlumon())
+                .toggleStyle(InterruptorPlumon(tamanoTexto: textoTamano))
 
             divisorFino(semilla: 823)
 
@@ -224,7 +232,7 @@ struct PlumonAjustes: View {
                 Toggle("Ocultar tiempo en curso", isOn: $ocultarTiempo)
                 Toggle("Mantener para iniciar", isOn: $mantener)
             }
-            .toggleStyle(InterruptorPlumon())
+            .toggleStyle(InterruptorPlumon(tamanoTexto: textoTamano))
 
             controlNumerico("Tiempo de espera", valor: Binding(
                 get: { AjustesInicioCronometro.esperaValida(espera) },
@@ -242,7 +250,7 @@ struct PlumonAjustes: View {
     private var coloresListo: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Color al estar listo")
-                .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                .font(.system(size: textoTamano, weight: .semibold))
             HStack(spacing: 8) {
                 ForEach(Array(ColorListoAjuste.allCases.enumerated()), id: \.element.id) { idx, opcion in
                     let elegido = colorListo == opcion
@@ -291,7 +299,7 @@ struct PlumonAjustes: View {
                     .monospacedDigit()
                     .foregroundStyle(paleta.secundario)
             }
-            .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+            .font(.system(size: textoTamano, weight: .semibold))
             .frame(minHeight: 36)
 
             divisorFino(semilla: 853)
@@ -306,7 +314,7 @@ struct PlumonAjustes: View {
         semilla: Int,
         @ViewBuilder contenido: @escaping () -> Contenido
     ) -> some View {
-        PlumonSeccion(titulo: titulo, semilla: semilla, intensidadMarco: 1.0, contenido: contenido)
+        PlumonSeccion(titulo: titulo, semilla: semilla, intensidadMarco: 1.0, tamanoTitulo: textoTamano, contenido: contenido)
     }
 
     private func divisorFino(semilla: Int) -> some View {
@@ -331,7 +339,7 @@ struct PlumonAjustes: View {
                         } label: {
                             HStack {
                                 Text(idioma.nombre)
-                                    .font(PlumonTipografia.etiqueta(.subheadline, peso: activo ? .bold : .semibold))
+                                    .font(.system(size: textoTamano, weight: activo ? .bold : .semibold))
                                     .foregroundStyle(activo ? paleta.azul : paleta.tinta)
                                 Spacer()
                                 if activo {
@@ -360,7 +368,7 @@ struct PlumonAjustes: View {
                     }
                 }
                 Text("Sigue los idiomas preferidos del iPhone al elegir Sistema.")
-                    .font(PlumonTipografia.etiqueta(.footnote, peso: .regular))
+                    .font(.system(size: pieTamano))
                     .foregroundStyle(paleta.secundario)
             }
         case .fuenteTimer:
@@ -370,6 +378,7 @@ struct PlumonAjustes: View {
         case .licencias:
             PlumonPanel(titulo: "Licencias de terceros") {
                 Text("El listado de licencias estará disponible en una próxima versión.")
+                    .font(.system(size: textoCuerpoTamano))
                     .foregroundStyle(paleta.secundario)
             }
             .presentationDetents([.medium, .large])
@@ -391,11 +400,11 @@ struct PlumonAjustes: View {
                     } label: {
                         HStack(spacing: 8) {
                             Text(LocalizedStringKey(opcion.nombre))
-                                .font(opcion.fontLista(tamano: 16))
+                                .font(opcion.fontLista(tamano: textoTamano / 15 * 16))
                                 .foregroundStyle(activa ? paleta.azul : paleta.tinta)
                             Spacer(minLength: 4)
                             Text(ejemplo)
-                                .font(opcion.fontLista(tamano: 15))
+                                .font(opcion.fontLista(tamano: textoTamano))
                                 .foregroundStyle(activa ? paleta.azul : paleta.secundario)
                                 .lineLimit(1)
                             if activa {
@@ -429,7 +438,7 @@ struct PlumonAjustes: View {
     private func opciones<Valor: Hashable>(_ titulo: LocalizedStringKey, valores: [Valor], seleccion: Binding<Valor>, semillaBase: Int, etiqueta: @escaping (Valor) -> String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(titulo)
-                .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                .font(.system(size: textoTamano, weight: .semibold))
             HStack(spacing: 8) {
                 ForEach(Array(valores.enumerated()), id: \.element) { idx, valor in
                     let activo = seleccion.wrappedValue == valor
@@ -438,7 +447,7 @@ struct PlumonAjustes: View {
                     } label: {
                         VStack(spacing: 2) {
                             Text(LocalizedStringKey(etiqueta(valor)))
-                                .font(.caption.weight(activo ? .bold : .semibold))
+                                .font(.system(size: captionTamano, weight: activo ? .bold : .semibold))
                                 .minimumScaleFactor(0.7)
                                 .foregroundStyle(activo ? paleta.azul : paleta.tinta)
                             if activo {
@@ -471,10 +480,10 @@ struct PlumonAjustes: View {
     private func controlNumerico(_ titulo: LocalizedStringKey, valor: Binding<Double>, rango: ClosedRange<Double>, paso: Double, texto: String) -> some View {
         VStack(spacing: 4) {
             HStack {
-                Text(titulo).font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                Text(titulo).font(.system(size: textoTamano, weight: .semibold))
                 Spacer()
                 Text(texto)
-                    .font(PlumonTipografia.cifra(.caption, peso: .bold))
+                    .font(.system(size: captionTamano, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(paleta.secundario)
             }
@@ -501,7 +510,7 @@ struct PlumonAjustes: View {
                     .foregroundStyle(paleta.terciario)
                     .accessibilityHidden(true)
             }
-            .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+            .font(.system(size: textoTamano, weight: .semibold))
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }

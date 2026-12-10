@@ -2,6 +2,13 @@ import SwiftUI
 import Charts
 
 struct PlumonEstadisticas: View {
+    @ScaledMetric(relativeTo: .caption2) private var etiquetaPequena: CGFloat = 12.65
+    @ScaledMetric(relativeTo: .caption) private var etiquetaMediana: CGFloat = 13.8
+    @ScaledMetric(relativeTo: .subheadline) private var etiquetaGrande: CGFloat = 16.5
+    @ScaledMetric(relativeTo: .caption2) private var etiquetaGrafico: CGFloat = 12.1
+    @ScaledMetric(relativeTo: .subheadline) private var tamanoSinDato = 22.5
+    @ScaledMetric(relativeTo: .title3) private var tamanoValor = 30.0
+    @ScaledMetric(relativeTo: .headline) private var tamanoMetrica = 25.5
     @ObservedObject var vm: RubikViewModel
     @Environment(\.plumon) private var paleta
     @Environment(\.dynamicTypeSize) private var tipoDinamico
@@ -62,7 +69,7 @@ struct PlumonEstadisticas: View {
         let mejor = mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—"
         let peor = peorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—"
 
-        return PlumonSeccion(titulo: "Resumen", semilla: 401, paddingInterno: 0) {
+        return PlumonSeccion(titulo: "Resumen", semilla: 401, paddingInterno: 0, tamanoTitulo: etiquetaGrande) {
             HStack(spacing: 0) {
                 metricaMedia(media)
                 metricaMejor(mejor)
@@ -86,7 +93,7 @@ struct PlumonEstadisticas: View {
 
         return VStack(alignment: .leading, spacing: 4) {
             Text("Media")
-                .font(PlumonTipografia.etiqueta(.caption2, peso: .bold))
+                .font(.system(size: etiquetaPequena, weight: .bold))
                 .foregroundStyle(paleta.secundario)
             Text(valor)
                 .font(PlumonTipografia.digito(tamano: 32))
@@ -112,7 +119,7 @@ struct PlumonEstadisticas: View {
 
         return VStack(alignment: .leading, spacing: 4) {
             Text("Mejor tiempo")
-                .font(PlumonTipografia.etiqueta(.caption2, peso: .bold))
+                .font(.system(size: etiquetaPequena, weight: .bold))
                 .foregroundStyle(paleta.secundario)
             Text(valor)
                 .font(PlumonTipografia.digito(tamano: 32))
@@ -160,7 +167,7 @@ struct PlumonEstadisticas: View {
             ))
         }
 
-        return PlumonSeccion(titulo: "Promedios actuales", semilla: 421, paddingInterno: 0) {
+        return PlumonSeccion(titulo: "Promedios actuales", semilla: 421, paddingInterno: 0, tamanoTitulo: etiquetaGrande) {
             cuadriculaAgrupada(items: items, semillaBase: 423)
         }
     }
@@ -187,7 +194,7 @@ struct PlumonEstadisticas: View {
             esRecordDestacado: false
         ))
 
-        return PlumonSeccion(titulo: "Récords personales", semilla: 441, paddingInterno: 0, conEstrella: true) {
+        return PlumonSeccion(titulo: "Récords personales", semilla: 441, paddingInterno: 0, conEstrella: true, tamanoTitulo: etiquetaGrande) {
             cuadriculaAgrupada(items: items, semillaBase: 450)
         }
     }
@@ -239,7 +246,7 @@ struct PlumonEstadisticas: View {
         let contenido = VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
                 Text(LocalizedStringKey(item.titulo))
-                    .font(PlumonTipografia.etiqueta(.caption2, peso: .semibold))
+                    .font(.system(size: etiquetaPequena, weight: .semibold))
                     .foregroundStyle(sinDato ? paleta.terciario.opacity(0.65) : paleta.secundario)
                 Spacer(minLength: 0)
                 if item.ventana != nil {
@@ -252,7 +259,7 @@ struct PlumonEstadisticas: View {
 
             HStack(spacing: 6) {
                 Text(item.valor)
-                    .font(PlumonTipografia.cifra(sinDato ? .subheadline : .title3, peso: sinDato ? .regular : .bold))
+                    .font(.system(size: sinDato ? tamanoSinDato : tamanoValor, weight: sinDato ? .regular : .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(
                         sinDato ? paleta.terciario.opacity(0.65)
@@ -289,11 +296,11 @@ struct PlumonEstadisticas: View {
     }
 
     private var progreso: some View {
-        PlumonSeccion(titulo: "Progreso", semilla: 461) {
+        PlumonSeccion(titulo: "Progreso", semilla: 461, tamanoTitulo: etiquetaGrande) {
             let puntos = grafica(tiempos: tiempos)
             if puntos.isEmpty {
                 Text("Aún no hay tiempos válidos para graficar.")
-                    .font(PlumonTipografia.etiqueta(.subheadline, peso: .regular))
+                    .font(.system(size: etiquetaGrande, weight: .regular))
                     .foregroundStyle(paleta.secundario)
             } else {
                 let minimo = puntos.min { $0.value < $1.value }?.indice
@@ -326,12 +333,12 @@ struct PlumonEstadisticas: View {
                 }
                 .chartXAxisLabel {
                     Text("Resolución")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: etiquetaGrafico, weight: .semibold))
                         .foregroundStyle(paleta.secundario)
                 }
                 .chartYAxisLabel {
                     Text("Segundos")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: etiquetaGrafico, weight: .semibold))
                         .foregroundStyle(paleta.secundario)
                 }
                 .chartOverlay { proxy in
@@ -384,10 +391,10 @@ struct PlumonEstadisticas: View {
 
         return VStack(alignment: .leading, spacing: 2) {
             Text(titulo)
-                .font(PlumonTipografia.etiqueta(.caption, peso: .medium))
+                .font(.system(size: etiquetaMediana, weight: .medium))
                 .foregroundStyle(paleta.secundario)
             Text(valor)
-                .font(PlumonTipografia.cifra(.headline, peso: .bold))
+                .font(.system(size: tamanoMetrica, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(sinDatos ? paleta.terciario.opacity(0.65) : colorValor)
                 .lineLimit(1)
@@ -414,6 +421,9 @@ struct PlumonEstadisticas: View {
 }
 
 private struct PlumonListaPromedio: View {
+    @ScaledMetric(relativeTo: .caption2) private var etiquetaPequena: CGFloat = 12.65
+    @ScaledMetric(relativeTo: .caption) private var etiquetaMediana: CGFloat = 13.8
+    @ScaledMetric(relativeTo: .subheadline) private var etiquetaGrande: CGFloat = 16.5
     let vm: RubikViewModel
     let promedio: TipoPromedioEstadistico
     let tiempos: [Tiempo]
@@ -459,7 +469,7 @@ private struct PlumonListaPromedio: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Resoluciones")
-                    .font(PlumonTipografia.etiqueta(.subheadline, peso: .bold))
+                    .font(.system(size: etiquetaGrande, weight: .bold))
                     .foregroundStyle(paleta.tinta)
                     .padding(.horizontal, 2)
                     .accessibilityAddTraits(.isHeader)
@@ -497,7 +507,7 @@ private struct PlumonListaPromedio: View {
                             .accessibilityHidden(true)
                     }
                     Text(LocalizedStringKey(esRecord ? "Récord · \(promedio.titulo)" : promedio.titulo))
-                        .font(PlumonTipografia.etiqueta(.caption, peso: .bold))
+                        .font(.system(size: etiquetaMediana, weight: .bold))
                         .foregroundStyle(paleta.secundario)
                 }
 
@@ -516,7 +526,7 @@ private struct PlumonListaPromedio: View {
                 }
 
                 Text("\(vm.sesionActual.categoria) · \(tiempos.count) solves")
-                    .font(PlumonTipografia.etiqueta(.caption, peso: .medium))
+                    .font(.system(size: etiquetaMediana, weight: .medium))
                     .foregroundStyle(paleta.secundario)
             }
             .accessibilityElement(children: .combine)
@@ -548,7 +558,7 @@ private struct PlumonListaPromedio: View {
 
         return VStack(alignment: .leading, spacing: 3) {
             Text(titulo)
-                .font(PlumonTipografia.etiqueta(.caption2, peso: .bold))
+                .font(.system(size: etiquetaPequena, weight: .bold))
                 .foregroundStyle(paleta.secundario)
             Text(tiempo?.texto(largo: false) ?? "—")
                 .font(PlumonTipografia.cifra(.headline, peso: .bold))

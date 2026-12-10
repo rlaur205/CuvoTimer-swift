@@ -83,11 +83,29 @@ struct RetroAjustes: View {
                 linea: paleta.linea,
                 seleccion: paleta.oscura ? paleta.lima : paleta.tinta
             )
-            botonFila(
-                "Tema de la app",
-                detalle: LocalizedStringKey(retroDelSistema ? "Sistema" : (retroOscuro ? "Oscuro" : "Claro"))
-            ) { panel = .tema }
-            .accessibilityIdentifier("abrir-selector-tema")
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Tema de la app").font(.subheadline.weight(.semibold))
+                HStack(spacing: 6) {
+                    ForEach(VarianteHorizonte.allCases) { opcion in
+                        let seleccionado = retroDelSistema ? opcion == .sistema : (retroOscuro ? opcion == .oscuro : opcion == .claro)
+                        Button {
+                            retroDelSistema = opcion == .sistema
+                            if opcion != .sistema { retroOscuro = opcion == .oscuro }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: opcion == .claro ? "sun.max.fill" : (opcion == .oscuro ? "moon.fill" : "circle.lefthalf.filled"))
+                                Text(opcion.nombre)
+                            }
+                            .font(.system(.caption, design: .monospaced, weight: .bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity, minHeight: 24)
+                        }
+                        .buttonStyle(BotonRetro(relleno: seleccionado ? paleta.lima : nil))
+                        .accessibilityAddTraits(seleccionado ? .isSelected : [])
+                    }
+                }
+            }
         }
         .toggleStyle(InterruptorRetro())
     }
@@ -195,8 +213,6 @@ struct RetroAjustes: View {
         switch panel {
         case .cuenta:
             CuentaView(diseno: .retro)
-        case .tema:
-            TemaSelectorView(diseno: .retro)
         case .idioma:
             PanelRetro(titulo: "Idioma") {
                 ForEach(IdiomaAjuste.allCases) { idioma in
@@ -305,7 +321,7 @@ struct RetroAjustes: View {
     }
 
     private enum Panel: String, Identifiable {
-        case cuenta, idioma, tema, fuenteTimer, fuenteScramble, exportar, importar, licencias
+        case cuenta, idioma, fuenteTimer, fuenteScramble, exportar, importar, licencias
 
         var id: Self { self }
     }

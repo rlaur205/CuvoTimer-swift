@@ -183,16 +183,15 @@ struct RetroCronometro: View {
         let ultimos = Array(tiempos.suffix(5))
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: tipoDinamico.isAccessibilitySize ? 2 : 5), spacing: 5) {
             ForEach(ultimos.reversed()) { tiempo in
-                let muestraMinutos = (tiempo.segundosValidos ?? 0) >= 60
                 let estado = estadoTiempoReciente(tiempo, entre: ultimos)
-                Text(tiempo.texto(largo: false))
-                    .font(.system(muestraMinutos ? .footnote : .subheadline, design: .monospaced, weight: muestraMinutos ? .bold : .heavy))
+                Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
+                    .font(.system(.subheadline, design: .monospaced, weight: .heavy))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: alturaTiempoReciente)
                     .padding(.vertical, 7)
-                    .padding(.horizontal, muestraMinutos ? 6 : 3)
+                    .padding(.horizontal, 3)
                     .foregroundStyle(estado == .normal ? paleta.texto : paleta.tinta)
                     .cajaRetro(estado == .mejor ? paleta.amarillo : estado == .peor ? paleta.coral : nil, relieve: false, radio: 8)
             }
@@ -223,7 +222,7 @@ struct RetroCronometro: View {
                 ForEach(expandido ? metricas + promedios : metricas, id: \.0) { dato in
                     VStack(spacing: 2) {
                         Text(LocalizedStringKey(dato.0)).font(.caption2.weight(.semibold))
-                        Text(dato.1).font(.system(.headline, design: .monospaced, weight: .black))
+                        Text(dato.0 == "Solves" ? dato.1 : tiempoCompactoCronometro(dato.1)).font(.system(.headline, design: .monospaced, weight: .black))
                             .lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .multilineTextAlignment(.center)

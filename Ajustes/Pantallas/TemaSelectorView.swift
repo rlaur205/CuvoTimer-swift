@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TemaSelectorView: View {
+    @ScaledMetric(relativeTo: .footnote) private var textoPlumon: CGFloat = 14.95
     var diseno: DisenoApp = .clasico
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
     @AppStorage("temaDelSistema") private var temaDelSistema = true
@@ -219,7 +220,7 @@ struct TemaSelectorView: View {
 
                 HStack(spacing: 4) {
                     Text(variante.nombre)
-                        .font(.footnote.weight(activa ? .bold : .medium))
+                        .font(.system(size: textoPlumon, weight: activa ? .bold : .medium))
                         .foregroundStyle(activa ? paletaActiva.azul : paletaActiva.tinta)
                     if activa {
                         PlumonCheckForma(semilla: 131 + variante.hashValue, grosor: 2.2)

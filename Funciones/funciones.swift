@@ -15,6 +15,13 @@ func estadoTiempoReciente(_ tiempo: Tiempo, entre tiempos: [Tiempo]) -> EstadoTi
     return .normal
 }
 
+// Formato compacto exclusivo de los resúmenes del cronómetro.
+func tiempoCompactoCronometro(_ texto: String) -> String {
+    guard texto.contains(":"), let punto = texto.firstIndex(of: ".") else { return texto }
+    let sufijo = texto[texto.index(after: punto)...].drop(while: \.isNumber)
+    return String(texto[..<punto]) + sufijo
+}
+
 func formatoTiempo(_ segundosTotales: Double) -> String {
     // Corrige el error de representación binaria al caer justo en un milisegundo.
     let milisegundos = Int((segundosTotales * 1000).nextUp)

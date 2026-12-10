@@ -102,6 +102,7 @@ struct PlumonTiempos: View {
 }
 
 struct PlumonFilaTiempo: View {
+    @ScaledMetric(relativeTo: .title2) private var tamanoTiempo = 28.6
     let tiempo: Tiempo
     var esMejor: Bool = false
     var esUltimo: Bool = false
@@ -122,7 +123,7 @@ struct PlumonFilaTiempo: View {
                 HStack(alignment: .center, spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(tiempo.texto(largo: true))
-                            .font(PlumonTipografia.cifra(.title2, peso: .heavy))
+                            .font(.system(size: tamanoTiempo, weight: .heavy, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(colorTiempo)
                             .lineLimit(1)

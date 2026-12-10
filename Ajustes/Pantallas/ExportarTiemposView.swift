@@ -2,6 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ExportarTiemposView: View {
+    @ScaledMetric(relativeTo: .footnote) private var textoPlumon: CGFloat = 14.95
+    @ScaledMetric(relativeTo: .subheadline) private var subtituloPlumon: CGFloat = 17.25
     @ObservedObject var vm: RubikViewModel
     var diseno: DisenoApp = .clasico
     @Environment(\.dismiss) private var cerrar
@@ -34,7 +36,7 @@ struct ExportarTiemposView: View {
                         Text("Historial completo de \(totalTiempos.formatted()) tiempos")
                     }
                 }
-                .font(.footnote)
+                .font(diseno == .plumon ? .system(size: textoPlumon) : .footnote)
                 .foregroundStyle(.secondary)
 
                 Section("Formato") {
@@ -44,7 +46,7 @@ struct ExportarTiemposView: View {
                         .disabled(tiemposOmitidosTwisty == totalTiempos)
                     if tiemposOmitidosTwisty > 0 {
                         Text("El respaldo de Twisty Timer omite \(tiemposOmitidosTwisty.formatted()) tiempos de puzzles incompatibles.")
-                            .font(.footnote)
+                            .font(diseno == .plumon ? .system(size: textoPlumon) : .footnote)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -52,13 +54,13 @@ struct ExportarTiemposView: View {
 
                 if let error {
                     Text(error)
-                        .font(.footnote)
+                        .font(diseno == .plumon ? .system(size: textoPlumon) : .footnote)
                         .foregroundStyle(.red)
                 }
 
                 if let confirmacion {
                     Text(confirmacion)
-                        .font(.footnote)
+                        .font(diseno == .plumon ? .system(size: textoPlumon) : .footnote)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -103,7 +105,7 @@ struct ExportarTiemposView: View {
                 Text(titulo)
                 Spacer(minLength: 8)
                 Text(detalle)
-                    .font(.footnote)
+                    .font(diseno == .plumon ? .system(size: textoPlumon) : .footnote)
                     .foregroundStyle(.secondary)
                 Image(systemName: "square.and.arrow.up")
                     .accessibilityHidden(true)
