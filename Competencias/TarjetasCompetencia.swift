@@ -6,16 +6,20 @@ import SwiftUI
 struct TarjetaRondaCompetencia: View {
     let competencia: CompetenciaSimulada
     let ronda: RondaCompetencia
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     let cambiarPenalizacion: ((UUID, PenalizacionTiempo) -> Void)?
     let tituloAccion: LocalizedStringKey
     let accion: () -> Void
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
     @Environment(\.locale) private var locale
     @ScaledMetric(relativeTo: .caption) private var anchoNumero = 18.0
     @ScaledMetric(relativeTo: .caption) private var anchoPenalizacion = 92.0
+
+    private var estiloRetro: Bool { diseno == .retro }
+    private var estiloHorizonte: Bool { diseno == .horizonte }
 
     private var formato: FormatoCompetencia {
         competencia.configuracion.formato
@@ -80,22 +84,35 @@ struct TarjetaRondaCompetencia: View {
     }
 
     private var colorTexto: Color {
-        estiloRetro ? paleta.texto : tema.texto
+        estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto)
     }
 
     private var colorSecundario: Color {
-        estiloRetro ? paleta.secundario : tema.texto.opacity(0.65)
+        estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : tema.texto.opacity(0.65))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
+            if estiloHorizonte {
+                HorizontePaisajeView(modo: .miniatura)
+                    .frame(height: 58)
+                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .overlay(alignment: .bottom) {
+                        LinearGradient(
+                            colors: [.clear, horizonte.superficie.opacity(0.65)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    }
+            }
             encabezado
             metricas
             tablaIntentos
 
             BotonTarjetaCompetencia(
                 titulo: tituloAccion,
-                estiloRetro: estiloRetro,
+                diseno: diseno,
                 rellenoRetro: clasifica ? paleta.lima : paleta.amarillo,
                 primario: true,
                 accion: accion
@@ -103,7 +120,7 @@ struct TarjetaRondaCompetencia: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(FondoTarjetaCompetencia(estiloRetro: estiloRetro))
+        .modifier(FondoTarjetaCompetencia(diseno: diseno))
         .foregroundStyle(colorTexto)
     }
 
@@ -127,7 +144,7 @@ struct TarjetaRondaCompetencia: View {
         DistintivoCompetencia(
             texto: textoEstado,
             tono: clasifica ? .positivo : .negativo,
-            estiloRetro: estiloRetro,
+            diseno: diseno,
             destacado: true
         )
     }
@@ -135,7 +152,7 @@ struct TarjetaRondaCompetencia: View {
     private var tituloRonda: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(LocalizedStringKey(nombreRonda))
-                .font(.system(.headline, design: estiloRetro ? .monospaced : .rounded, weight: estiloRetro ? .black : .bold))
+                .font(.system(.headline, design: estiloRetro ? .monospaced : (estiloHorizonte ? .serif : .rounded), weight: estiloRetro ? .black : .bold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
@@ -151,14 +168,14 @@ struct TarjetaRondaCompetencia: View {
             MetricaCompetencia(
                 titulo: "Promedio",
                 valor: textoPromedio,
-                estiloRetro: estiloRetro,
+                diseno: diseno,
                 tono: tonoPromedio
             )
 
             MetricaCompetencia(
                 titulo: "Meta",
                 valor: textoMeta,
-                estiloRetro: estiloRetro
+                diseno: diseno
             )
         }
     }
@@ -252,9 +269,9 @@ struct TarjetaRondaCompetencia: View {
         case .ninguna:
             return colorTexto
         case .masDos:
-            return estiloRetro ? paleta.naranja : .orange
+            return estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.advertencia : .orange)
         case .dnf:
-            return estiloRetro ? paleta.coral : .red
+            return estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : .red)
         }
     }
 
@@ -297,14 +314,18 @@ struct TarjetaRondaCompetencia: View {
 
 struct TarjetaResumenCompetencia: View {
     let competencia: CompetenciaSimulada
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     let cerrar: () -> Void
     let repetir: () -> Void
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var tipoDinamico
+
+    private var estiloRetro: Bool { diseno == .retro }
+    private var estiloHorizonte: Bool { diseno == .horizonte }
 
     private var formato: FormatoCompetencia {
         competencia.configuracion.formato
@@ -321,23 +342,36 @@ struct TarjetaResumenCompetencia: View {
     }
 
     private var colorTexto: Color {
-        estiloRetro ? paleta.texto : tema.texto
+        estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto)
     }
 
     private var colorSecundario: Color {
-        estiloRetro ? paleta.secundario : tema.texto.opacity(0.65)
+        estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : tema.texto.opacity(0.65))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if estiloHorizonte {
+                HorizontePaisajeView(modo: .miniatura)
+                    .frame(height: 62)
+                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .overlay(alignment: .bottom) {
+                        LinearGradient(
+                            colors: [.clear, horizonte.superficie.opacity(0.65)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    }
+            }
             encabezado
             promedios
-            MarcasCompetenciaView(competencia: competencia, estiloRetro: estiloRetro)
+            MarcasCompetenciaView(competencia: competencia, diseno: diseno)
             botones
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(FondoTarjetaCompetencia(estiloRetro: estiloRetro))
+        .modifier(FondoTarjetaCompetencia(diseno: diseno))
         .foregroundStyle(colorTexto)
     }
 
@@ -359,7 +393,7 @@ struct TarjetaResumenCompetencia: View {
 
     private var titulo: some View {
         Text("Resultado")
-            .font(.system(.headline, design: estiloRetro ? .monospaced : .rounded, weight: estiloRetro ? .black : .bold))
+            .font(.system(.headline, design: estiloRetro ? .monospaced : (estiloHorizonte ? .serif : .rounded), weight: estiloRetro ? .black : .bold))
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -371,27 +405,27 @@ struct TarjetaResumenCompetencia: View {
                 DistintivoCompetencia(
                     texto: "Campeón",
                     tono: .positivo,
-                    estiloRetro: estiloRetro,
+                    diseno: diseno,
                     destacado: true
                 )
             case .finalista:
                 DistintivoCompetencia(
                     texto: "Finalista",
                     tono: .neutral,
-                    estiloRetro: estiloRetro
+                    diseno: diseno
                 )
             case .eliminado(let ronda):
                 DistintivoCompetencia(
                     texto: "Eliminado en ronda \(ronda + 1)",
                     tono: .negativo,
-                    estiloRetro: estiloRetro
+                    diseno: diseno
                 )
             }
         } else {
             DistintivoCompetencia(
                 texto: "Sin resultado",
                 tono: .neutral,
-                estiloRetro: estiloRetro
+                diseno: diseno
             )
         }
     }
@@ -425,7 +459,7 @@ struct TarjetaResumenCompetencia: View {
         return MetricaCompetencia(
             titulo: LocalizedStringKey(nombre),
             valor: textoPromedioCompetencia(promedio, locale: locale),
-            estiloRetro: estiloRetro,
+            diseno: diseno,
             tono: tonoPromedio(promedio)
         )
     }
@@ -434,7 +468,7 @@ struct TarjetaResumenCompetencia: View {
         HStack(spacing: 8) {
             BotonTarjetaCompetencia(
                 titulo: "Cerrar",
-                estiloRetro: estiloRetro,
+                diseno: diseno,
                 rellenoRetro: nil,
                 primario: false,
                 accion: cerrar
@@ -442,7 +476,7 @@ struct TarjetaResumenCompetencia: View {
 
             BotonTarjetaCompetencia(
                 titulo: "Repetir",
-                estiloRetro: estiloRetro,
+                diseno: diseno,
                 rellenoRetro: paleta.lima,
                 primario: true,
                 accion: repetir
@@ -460,11 +494,14 @@ struct TarjetaResumenCompetencia: View {
 
 struct MarcasCompetenciaView: View {
     let competencia: CompetenciaSimulada
-    let estiloRetro: Bool
+    let diseno: DisenoApp
 
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var tipoDinamico
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
+    private var estiloRetro: Bool { diseno == .retro }
+    private var estiloHorizonte: Bool { diseno == .horizonte }
 
     var body: some View {
         let columnas = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 7), count: tipoDinamico.isAccessibilitySize ? 1 : 2)
@@ -472,25 +509,25 @@ struct MarcasCompetenciaView: View {
             MetricaCompetencia(
                 titulo: "Mejor tiempo",
                 valor: competencia.mejorTiempo.map { RondaCompetencia.textoIntento($0, locale: locale) } ?? "—",
-                estiloRetro: estiloRetro,
-                acento: .blue
+                diseno: diseno,
+                acento: estiloHorizonte ? horizonte.lavanda : .blue
             )
             MetricaCompetencia(
                 titulo: "Peor tiempo",
                 valor: competencia.peorTiempo.map { RondaCompetencia.textoIntento($0, locale: locale) } ?? "—",
-                estiloRetro: estiloRetro,
-                acento: estiloRetro ? paleta.coral : .red
+                diseno: diseno,
+                acento: estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : .red)
             )
             MetricaCompetencia(
                 titulo: competencia.configuracion.formato == .ao5 ? "Mejor Ao5" : "Mejor Mo3",
                 valor: competencia.mejorPromedio.map { ConfiguracionCompetencia.texto($0, locale: locale) } ?? "—",
-                estiloRetro: estiloRetro,
-                acento: estiloRetro ? paleta.menta : .green
+                diseno: diseno,
+                acento: estiloRetro ? paleta.menta : (estiloHorizonte ? horizonte.positivo : .green)
             )
             MetricaCompetencia(
                 titulo: "DNF",
                 valor: "\(competencia.cantidadDNF)",
-                estiloRetro: estiloRetro
+                diseno: diseno
             )
         }
     }
@@ -505,32 +542,42 @@ private enum TonoCompetencia {
 }
 
 private extension TonoCompetencia {
-    func color(estiloRetro: Bool, tema: TemaApp, paleta: PaletaRetro) -> Color {
-        if estiloRetro {
+    func color(diseno: DisenoApp, tema: TemaApp, paleta: PaletaRetro, horizonte: PaletaHorizonte) -> Color {
+        switch diseno {
+        case .retro:
             switch self {
             case .positivo: return paleta.lima
             case .neutral: return paleta.lavanda
             case .negativo: return paleta.coral
             }
-        }
-
-        switch self {
-        case .positivo: return .green
-        case .neutral: return tema.acento
-        case .negativo: return .red
+        case .horizonte:
+            switch self {
+            case .positivo: return horizonte.positivo
+            case .neutral: return horizonte.acento
+            case .negativo: return horizonte.peligro
+            }
+        case .clasico:
+            switch self {
+            case .positivo: return .green
+            case .neutral: return tema.acento
+            case .negativo: return .red
+            }
         }
     }
 }
 
 private struct FondoTarjetaCompetencia: ViewModifier {
-    let estiloRetro: Bool
+    let diseno: DisenoApp
 
     @Environment(\.temaApp) private var tema
 
     func body(content: Content) -> some View {
-        if estiloRetro {
+        switch diseno {
+        case .retro:
             content.cajaRetro(radio: 14, desplazamiento: 2)
-        } else {
+        case .horizonte:
+            content.superficieHorizonte(radio: 18)
+        case .clasico:
             let forma = RoundedRectangle(cornerRadius: 16, style: .continuous)
             content
                 .background(tema.superficie, in: forma)
@@ -545,21 +592,24 @@ private struct FondoTarjetaCompetencia: ViewModifier {
 private struct DistintivoCompetencia: View {
     let texto: LocalizedStringKey
     let tono: TonoCompetencia
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     var destacado = false
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
+    private var estiloRetro: Bool { diseno == .retro }
+    private var estiloHorizonte: Bool { diseno == .horizonte }
 
     private var color: Color {
-        tono.color(estiloRetro: estiloRetro, tema: tema, paleta: paleta)
+        tono.color(diseno: diseno, tema: tema, paleta: paleta, horizonte: horizonte)
     }
 
     var body: some View {
         Text(texto)
             .font(.system(.caption2, design: estiloRetro ? .monospaced : .default, weight: .heavy))
-            .foregroundStyle(estiloRetro ? paleta.tinta : (destacado ? .black : color))
-            .padding(.horizontal, 7)
+            .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? (destacado ? horizonte.textoSobreAcento : color) : (destacado ? .black : color)))
+            .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background {
                 if estiloRetro {
@@ -583,31 +633,34 @@ private struct DistintivoCompetencia: View {
 private struct MetricaCompetencia: View {
     let titulo: LocalizedStringKey
     let valor: String
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     var tono: TonoCompetencia? = nil
     var acento: Color? = nil
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
     @Environment(\.colorScheme) private var esquema
+    private var estiloRetro: Bool { diseno == .retro }
+    private var estiloHorizonte: Bool { diseno == .horizonte }
 
     private var colorValor: Color {
         if let tono {
-            return tono.color(estiloRetro: estiloRetro, tema: tema, paleta: paleta)
+            return tono.color(diseno: diseno, tema: tema, paleta: paleta, horizonte: horizonte)
         }
-        return estiloRetro ? paleta.texto : tema.texto
+        return estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto)
     }
 
     var body: some View {
-        let forma = RoundedRectangle(cornerRadius: estiloRetro ? 8 : 9, style: .continuous)
+        let forma = RoundedRectangle(cornerRadius: estiloRetro ? 8 : 10, style: .continuous)
         VStack(alignment: .leading, spacing: 2) {
             Text(titulo)
                 .font(.system(.caption2, design: estiloRetro ? .monospaced : .default, weight: .medium))
-                .foregroundStyle(estiloRetro ? paleta.secundario : tema.texto.opacity(0.65))
+                .foregroundStyle(estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : tema.texto.opacity(0.65)))
                 .lineLimit(1)
 
             Text(valor)
-                .font(.system(.footnote, design: estiloRetro ? .monospaced : .rounded, weight: .bold))
+                .font(.system(.footnote, design: estiloRetro ? .monospaced : (estiloHorizonte ? .serif : .rounded), weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(colorValor)
                 .lineLimit(1)
@@ -615,17 +668,17 @@ private struct MetricaCompetencia: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 8)
-        .padding(.vertical, 5)
+        .padding(.vertical, 6)
         .background {
-            forma.fill(estiloRetro ? paleta.fondo : tema.fondo.opacity(0.65))
+            forma.fill(estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.superficieSecundaria.opacity(0.6) : tema.fondo.opacity(0.65)))
                 .overlay {
                     if let acento {
-                        forma.fill(acento.opacity(esquema == .dark ? 0.22 : 0.15))
+                        forma.fill(acento.opacity(esquema == .dark ? 0.22 : 0.14))
                     }
                 }
         }
         .overlay {
-            let borde = acento?.opacity(0.58) ?? (estiloRetro ? paleta.linea : tema.linea)
+            let borde = acento?.opacity(0.58) ?? (estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.linea))
             forma.strokeBorder(borde, lineWidth: estiloRetro ? 1.2 : 0.8)
                 .allowsHitTesting(false)
         }
@@ -635,7 +688,7 @@ private struct MetricaCompetencia: View {
 
 private struct BotonTarjetaCompetencia: View {
     let titulo: LocalizedStringKey
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     let rellenoRetro: Color?
     let primario: Bool
     let accion: () -> Void
@@ -643,24 +696,30 @@ private struct BotonTarjetaCompetencia: View {
     @Environment(\.temaApp) private var tema
 
     var body: some View {
-        if estiloRetro {
+        switch diseno {
+        case .retro:
             Button(action: accion) { etiqueta }
                 .buttonStyle(BotonRetro(relleno: rellenoRetro))
-        } else if primario {
+        case .horizonte:
             Button(action: accion) { etiqueta }
-                .buttonStyle(.borderedProminent)
-                .tint(tema.acento)
-                .foregroundStyle(tema.textoSobreAcento)
-        } else {
-            Button(action: accion) { etiqueta }
-                .buttonStyle(.bordered)
-                .tint(tema.acento)
+                .buttonStyle(BotonHorizonte(estilo: primario ? .primario : .secundario))
+        case .clasico:
+            if primario {
+                Button(action: accion) { etiqueta }
+                    .buttonStyle(.borderedProminent)
+                    .tint(tema.acento)
+                    .foregroundStyle(tema.textoSobreAcento)
+            } else {
+                Button(action: accion) { etiqueta }
+                    .buttonStyle(.bordered)
+                    .tint(tema.acento)
+            }
         }
     }
 
     private var etiqueta: some View {
         Text(titulo)
-            .font(.system(.subheadline, design: estiloRetro ? .monospaced : .default, weight: .semibold))
+            .font(.system(.subheadline, design: diseno == .retro ? .monospaced : .default, weight: .semibold))
             .frame(maxWidth: .infinity, minHeight: 36)
     }
 }

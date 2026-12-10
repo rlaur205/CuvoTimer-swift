@@ -17,6 +17,40 @@
         }
       }
     },
+    "¿Eliminar tiempo?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete time?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le temps ?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excluir tempo?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要删除此成绩吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要刪除此成績嗎？"
+          }
+        }
+      }
+    },
     "¿Eliminar último tiempo?" : {
       "localizations" : {
         "en" : {
@@ -323,6 +357,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %lld 次復原"
+          }
+        }
+      }
+    },
+    "%@ · %lld solves" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$lld solves"
           }
         }
       }
@@ -742,6 +786,9 @@
         }
       }
     },
+    "%lld." : {
+
+    },
     "%lld/10" : {
       "shouldTranslate" : false
     },
@@ -801,7 +848,7 @@
         }
       }
     },
-    "3×3" : {
+    "8.42" : {
 
     },
     "A ciegas" : {
@@ -907,6 +954,9 @@
         }
       }
     },
+    "Acerca de" : {
+
+    },
     "ACERCA DE" : {
       "localizations" : {
         "en" : {
@@ -937,6 +987,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關於"
+          }
+        }
+      }
+    },
+    "Activa" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前"
           }
         }
       }
@@ -1738,6 +1822,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "基準"
+          }
+        }
+      }
+    },
+    "Base: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Base: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Base : %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Base: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原始：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原始：%@"
           }
         }
       }
@@ -2963,6 +3081,9 @@
     "CuvoTimer" : {
 
     },
+    "Datos" : {
+
+    },
     "DATOS" : {
       "localizations" : {
         "en" : {
@@ -3248,6 +3369,40 @@
     },
     "DNF" : {
 
+    },
+    "DNF automático por exceder el tiempo de inspección." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic DNF for exceeding inspection time."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNF automatique pour dépassement du temps d’inspection."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNF automático por exceder o tempo de inspeção."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "因超过观察时间自动判为 DNF。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "因超過觀察時間自動判為 DNF。"
+          }
+        }
+      }
     },
     "DNF de inspección, no editable" : {
       "localizations" : {
@@ -4584,6 +4739,40 @@
     "Hoja de cálculo" : {
 
     },
+    "Horizonte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horizon"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horizon"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horizonte"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地平线"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地平線"
+          }
+        }
+      }
+    },
     "Idioma" : {
       "localizations" : {
         "en" : {
@@ -5379,6 +5568,40 @@
         }
       }
     },
+    "Más temas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More themes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus de thèmes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais temas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更多主题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更多主題"
+          }
+        }
+      }
+    },
     "Media" : {
       "localizations" : {
         "en" : {
@@ -5763,40 +5986,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示列表"
-          }
-        }
-      }
-    },
-    "Más temas" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "More themes"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus de thèmes"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mais temas"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更多主题"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更多主題"
           }
         }
       }
@@ -8180,6 +8369,9 @@
         }
       }
     },
+    "Resoluciones" : {
+
+    },
     "Resolviendo" : {
       "localizations" : {
         "en" : {
@@ -10058,6 +10250,9 @@
         }
       }
     },
+    "Temporizador" : {
+
+    },
     "TEMPORIZADOR" : {
       "localizations" : {
         "en" : {
@@ -10125,6 +10320,9 @@
           }
         }
       }
+    },
+    "Texto" : {
+
     },
     "TEXTO" : {
       "localizations" : {
@@ -10939,6 +11137,7 @@
 
     },
     "Usando el tema de la app" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11150,6 +11349,40 @@
     },
     "Vincular otra cuenta" : {
 
+    },
+    "Vista previa de tema" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme preview"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçu du thème"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévia do tema"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主题预览"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主題預覽"
+          }
+        }
+      }
     },
     "Vista previa del scramble" : {
       "localizations" : {

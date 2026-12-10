@@ -2,20 +2,29 @@ import SwiftUI
 
 struct CompetenciasView: View {
     @ObservedObject var simulador: SimuladorCompetencia
-    let estiloRetro: Bool
+    let diseno: DisenoApp
+    private var estiloRetro: Bool { diseno == .retro }
     @State private var resumen: CompetenciaSimulada?
     @State private var mostrarHistorial = false
     @Environment(\.dismiss) private var cerrar
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
 
+    private var estiloHorizonte: Bool { diseno == .horizonte }
     private var rondaPendiente: RondaCompetencia? {
         guard simulador.activa?.rondaListaParaConfirmar == true else { return nil }
         return simulador.activa?.rondaActual
     }
 
     private var mostrarTarjeta: Bool { rondaPendiente != nil || resumen != nil }
-    private var fondo: Color { estiloRetro ? paleta.fondo : tema.fondo }
+    private var fondo: Color {
+        switch diseno {
+        case .clasico: tema.fondo
+        case .retro: paleta.fondo
+        case .horizonte: horizonte.fondo
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -26,7 +35,10 @@ struct CompetenciasView: View {
                         .accessibilityHidden(mostrarTarjeta)
 
                     if mostrarTarjeta {
-                        Color.black.opacity(0.46).ignoresSafeArea()
+                        if estiloHorizonte {
+                            HorizontePaisajeView(modo: .completo(atenuado: true))
+                        }
+                        Color.black.opacity(estiloHorizonte ? 0.25 : 0.46).ignoresSafeArea()
                         ViewThatFits(in: .vertical) {
                             tarjeta.fixedSize(horizontal: false, vertical: true)
                             ScrollView { tarjeta }
@@ -39,12 +51,12 @@ struct CompetenciasView: View {
                 }
             }
             .background(fondo.ignoresSafeArea())
-            .foregroundStyle(estiloRetro ? paleta.texto : tema.texto)
-            .tint(estiloRetro ? (paleta.oscura ? paleta.lima : paleta.tinta) : tema.acento)
+            .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto))
+            .tint(estiloRetro ? (paleta.oscura ? paleta.lima : paleta.tinta) : (estiloHorizonte ? horizonte.acento : tema.acento))
             .navigationDestination(isPresented: $mostrarHistorial) {
                 HistorialCompetenciasView(
                     historial: simulador.historial,
-                    estiloRetro: estiloRetro,
+                    diseno: diseno,
                     repetir: iniciar,
                     eliminar: simulador.eliminarDelHistorial
                 )
@@ -73,12 +85,12 @@ struct CompetenciasView: View {
     private var pantalla: some View {
         if let torneo = simulador.activa, let ronda = torneo.rondaActual {
             CronometroCompetenciaView(
-                simulador: simulador, competencia: torneo, ronda: ronda, estiloRetro: estiloRetro,
+                simulador: simulador, competencia: torneo, ronda: ronda, diseno: diseno,
                 cerrar: { cerrar() }, mostrarHistorial: { mostrarHistorial = true }
             )
             .toolbar(.hidden, for: .navigationBar)
         } else {
-            ConfiguracionCompetenciaView(estiloRetro: estiloRetro, iniciar: iniciar)
+            ConfiguracionCompetenciaView(diseno: diseno, iniciar: iniciar)
                 .navigationTitle("Competencia")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(mostrarTarjeta ? .hidden : .visible, for: .navigationBar)
@@ -102,7 +114,7 @@ struct CompetenciasView: View {
     private var tarjeta: some View {
         if let resumen {
             TarjetaResumenCompetencia(
-                competencia: resumen, estiloRetro: estiloRetro,
+                competencia: resumen, diseno: diseno,
                 cerrar: { self.resumen = nil },
                 repetir: { _ = iniciar(resumen.configuracion) }
             )
@@ -110,7 +122,7 @@ struct CompetenciasView: View {
             let esFinal = ronda.indice == activa.configuracion.cortes.count - 1
             VStack(spacing: 6) {
                 TarjetaRondaCompetencia(
-                    competencia: activa, ronda: ronda, estiloRetro: estiloRetro,
+                    competencia: activa, ronda: ronda, diseno: diseno,
                     cambiarPenalizacion: simulador.cambiarPenalizacion,
                     tituloAccion: esFinal || !activa.clasifica(ronda: ronda) ? "Ver resumen" : "Continuar",
                     accion: { resumen = simulador.confirmarRonda() }

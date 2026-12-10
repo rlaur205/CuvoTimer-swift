@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		D485E10D291F4983B64B67A1 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = D485E10D291F4983B64B67A2 /* GoogleSignIn */; };
 		8C011A000000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8C011A000000000000000002 /* Localizable.xcstrings */; };
 		8C7738F32F3D03A700B7F833 /* ModeloTiempos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C7738F22F3D03A700B7F833 /* ModeloTiempos.swift */; };
 		8C7739842F3DD55F00B7F833 /* RubikAppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C7739832F3DD55F00B7F833 /* RubikAppViewModel.swift */; };
@@ -18,6 +17,7 @@
 		B61584FC2B92C6B200C20F12 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B61584FB2B92C6B200C20F12 /* ContentView.swift */; };
 		B61584FE2B92C6B400C20F12 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B61584FD2B92C6B400C20F12 /* Assets.xcassets */; };
 		B61585012B92C6B400C20F12 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B61585002B92C6B400C20F12 /* Preview Assets.xcassets */; };
+		D485E10D291F4983B64B67A1 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = D485E10D291F4983B64B67A2 /* GoogleSignIn */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -53,6 +53,7 @@
 		8C9F11E52F3B640100BC5C97 /* Estadisticas */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Estadisticas; sourceTree = "<group>"; };
 		8C9F11FD2F3B6A0800BC5C97 /* Funciones */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Funciones; sourceTree = "<group>"; };
 		8C9F12162F3B6B1500BC5C97 /* Cronometro */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Cronometro; sourceTree = "<group>"; };
+		8CA1F7E32F5A100100ABCD01 /* Horizonte */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Horizonte; sourceTree = "<group>"; };
 		8CA1F7E32F5A100100ABCDE0 /* Retro */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Retro; sourceTree = "<group>"; };
 		8CA1F7E32F5A100100ABCDEF /* Ajustes */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Ajustes; sourceTree = "<group>"; };
 		AD84236F30E73BF1000638F2 /* Competencias */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Competencias; sourceTree = "<group>"; };
@@ -90,6 +91,7 @@
 				8C9F11E52F3B640100BC5C97 /* Estadisticas */,
 				8CA1F7E32F5A100100ABCDEF /* Ajustes */,
 				8CA1F7E32F5A100100ABCDE0 /* Retro */,
+				8CA1F7E32F5A100100ABCD01 /* Horizonte */,
 				B61584F82B92C6B200C20F12 /* CuvoTimer */,
 				8CF000052F51000000ABCDEF /* Frameworks */,
 				B61584F72B92C6B200C20F12 /* Products */,
@@ -149,6 +151,7 @@
 				8C9F11E52F3B640100BC5C97 /* Estadisticas */,
 				8C9F11FD2F3B6A0800BC5C97 /* Funciones */,
 				8C9F12162F3B6B1500BC5C97 /* Cronometro */,
+				8CA1F7E32F5A100100ABCD01 /* Horizonte */,
 				8CA1F7E32F5A100100ABCDE0 /* Retro */,
 				8CA1F7E32F5A100100ABCDEF /* Ajustes */,
 				AD84236F30E73BF1000638F2 /* Competencias */,

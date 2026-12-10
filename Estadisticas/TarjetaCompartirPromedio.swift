@@ -148,6 +148,14 @@ struct TarjetaCompartirPromedioView: View {
                     esRecord: esRecord,
                     paleta: paleta
                 )
+            case .horizonte(let paleta):
+                TarjetaPromedioHorizonte(
+                    datos: datos,
+                    categoria: categoria,
+                    esRecord: esRecord,
+                    paleta: paleta,
+                    fuenteTimer: fuenteTimer
+                )
             }
         }
         .frame(width: 420)
@@ -789,6 +797,92 @@ private struct TarjetaPromedioRetro: View {
     }
 }
 
+// MARK: - Diseño Horizonte
+
+private struct TarjetaPromedioHorizonte: View {
+    let datos: DatosPromedioCompartido
+    let categoria: String
+    let esRecord: Bool
+    let paleta: PaletaHorizonte
+    let fuenteTimer: FuenteTimerAjuste
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ZStack(alignment: .bottomLeading) {
+                HorizontePaisajeView(modo: .miniatura, oscuraOverride: paleta.oscura)
+                    .frame(height: 112)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                HStack {
+                    Text(categoria)
+                        .font(.system(.subheadline, design: .serif, weight: .bold))
+                        .foregroundStyle(paleta.texto)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 5)
+                        .background(paleta.superficieTranslucida, in: Capsule())
+                    Spacer()
+                    if esRecord {
+                        Text("Récord personal")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(paleta.textoSobreAcento)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(paleta.acento, in: Capsule())
+                    }
+                }
+                .padding(12)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(datos.tituloMetrica)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(paleta.secundario)
+                Text(datos.textoResultado)
+                    .font(HorizonteTipografia.digito(tamano: 48, fuente: fuenteTimer))
+                    .monospacedDigit()
+                    .foregroundStyle(datos.esDNF ? paleta.peligro : paleta.texto)
+            }
+
+            VStack(spacing: 8) {
+                ForEach(datos.filas) { fila in
+                    HStack(spacing: 8) {
+                        Text("\(fila.numero).")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(paleta.terciario)
+                            .frame(width: 24, alignment: .trailing)
+                        Text(fila.textoTiempo)
+                            .font(.system(.subheadline, design: .serif, weight: .semibold))
+                            .monospacedDigit()
+                            .strikethrough(fila.descartado)
+                            .foregroundStyle(fila.esDNF ? paleta.peligro : (fila.descartado ? paleta.secundario : paleta.texto))
+                        Spacer()
+                    }
+                }
+            }
+            .padding(14)
+            .background(paleta.superficie, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(paleta.borde, lineWidth: 1)
+            }
+
+            HStack(spacing: 10) {
+                LogoCuvoTimerSlot(estilo: .horizonte(paleta), tamano: 34)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Generado por")
+                        .font(.caption2)
+                        .foregroundStyle(paleta.secundario)
+                    Text("CuvoTimer")
+                        .font(.system(.subheadline, design: .serif, weight: .bold))
+                        .foregroundStyle(paleta.texto)
+                }
+                Spacer()
+            }
+        }
+        .padding(22)
+        .background(paleta.fondo)
+    }
+}
+
 // MARK: - Generador de imagen HD
 
 @MainActor
@@ -815,6 +909,10 @@ enum GeneradorImagenPromedio {
             paleta = paletaElegida
             esquema = paletaElegida.oscura ? .dark : .light
             tema = esquema == .dark ? .oscuro : .claro
+        case .horizonte(let paletaHorizonte):
+            esquema = paletaHorizonte.oscura ? .dark : .light
+            tema = esquema == .dark ? .oscuro : .claro
+            paleta = PaletaRetro(oscura: esquema == .dark)
         }
 
         let tarjeta = TarjetaCompartirPromedioView(
@@ -829,6 +927,10 @@ enum GeneradorImagenPromedio {
         .environment(\.colorScheme, esquema)
         .environment(\.temaApp, tema)
         .environment(\.retro, paleta)
+        .environment(\.horizonte, {
+            if case .horizonte(let h) = estilo { return h }
+            return PaletaHorizonte(oscura: esquema == .dark)
+        }())
 
         let renderizador = ImageRenderer(content: tarjeta)
         renderizador.scale = 5.0

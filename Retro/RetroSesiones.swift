@@ -15,7 +15,7 @@ struct RetroSesiones: View {
                         mostrarOrden = true
                     }
                     .popover(isPresented: $mostrarOrden, arrowEdge: .top) {
-                        PanelOrden(vm: vm, lista: .sesiones, estiloRetro: true)
+                        PanelOrden(vm: vm, lista: .sesiones, diseno: .retro)
                     }
                     IconoBotonRetro(titulo: "Nueva sesión", icono: "plus", relleno: paleta.lima) {
                         mostrarFormulario = true

@@ -2,24 +2,33 @@ import SwiftUI
 import UIKit
 
 struct CuentaView: View {
-    var estiloRetro = false
+    var diseno: DisenoApp = .clasico
     @EnvironmentObject private var cuenta: CuentaViewModel
     @Environment(\.dismiss) private var cerrar
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
     @State private var nombre = ""
     @State private var editandoNombre = false
     @State private var proveedorVinculado = false
     @State private var trabajando = false
     @State private var error: String?
 
+    private var estiloRetro: Bool { diseno == .retro }
+    private var estiloHorizonte: Bool { diseno == .horizonte }
+
     var body: some View {
         Group {
-            if estiloRetro {
+            switch diseno {
+            case .retro:
                 PanelRetro(titulo: "Cuenta") {
                     contenido
                 }
-            } else {
+            case .horizonte:
+                HorizontePanel(titulo: "Cuenta", conPaisaje: true) {
+                    contenido
+                }
+            case .clasico:
                 NavigationStack {
                     ScrollView {
                         contenido
@@ -61,7 +70,7 @@ struct CuentaView: View {
             if let error {
                 Text(error)
                     .font(.footnote)
-                    .foregroundStyle(estiloRetro ? paleta.coral : .red)
+                    .foregroundStyle(estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : .red))
                     .accessibilityIdentifier("cuenta-error")
             }
             if trabajando {
@@ -72,10 +81,10 @@ struct CuentaView: View {
         }
         .padding(estiloRetro ? 18 : 22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(estiloRetro ? paleta.papel : tema.superficie, in: RoundedRectangle(cornerRadius: estiloRetro ? 14 : 20, style: .continuous))
+        .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : tema.superficie), in: RoundedRectangle(cornerRadius: estiloRetro ? 14 : 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: estiloRetro ? 14 : 20, style: .continuous)
-                .strokeBorder(estiloRetro ? paleta.linea : tema.texto.opacity(0.09), lineWidth: estiloRetro ? 2 : 1)
+                .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.texto.opacity(0.09)), lineWidth: estiloRetro ? 2 : 1)
         }
         .disabled(trabajando)
     }
@@ -84,12 +93,12 @@ struct CuentaView: View {
         HStack(spacing: 12) {
             Image(systemName: icono)
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(estiloRetro ? paleta.tinta : tema.acento)
+                .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
                 .frame(width: 46, height: 46)
-                .background(estiloRetro ? paleta.lavanda : tema.acento.opacity(0.13), in: RoundedRectangle(cornerRadius: 14))
+                .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.13)), in: RoundedRectangle(cornerRadius: 14))
                 .accessibilityHidden(true)
             Text(titulo)
-                .font(.title2.bold())
+                .font(estiloHorizonte ? HorizonteTipografia.titulo(.title2, peso: .bold) : .title2.bold())
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
         }
@@ -140,7 +149,7 @@ struct CuentaView: View {
         .background(proveedor == .apple ? Color.black : Color.white, in: RoundedRectangle(cornerRadius: 12))
         .overlay {
             RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(estiloRetro ? paleta.linea : tema.texto.opacity(0.3), lineWidth: estiloRetro ? 1.6 : 1)
+                .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.texto.opacity(0.3)), lineWidth: estiloRetro ? 1.6 : 1)
         }
         .accessibilityIdentifier(proveedor == .apple ? "cuenta-apple" : "cuenta-google")
     }
@@ -163,7 +172,7 @@ struct CuentaView: View {
             TextField("Usuario", text: $nombre)
                 .textInputAutocapitalization(.words)
                 .accessibilityIdentifier("cuenta-usuario")
-                .estiloCampoCuenta(retro: estiloRetro)
+                .estiloCampoCuenta(diseno: diseno)
             boton("Guardar", id: "cuenta-guardar-usuario", deshabilitado: nombre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                 ejecutar {
                     try await cuenta.guardarUsuario(nombre.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -187,7 +196,7 @@ struct CuentaView: View {
                 avatar(usuario.username ?? "")
 
                 Text(usuario.username ?? "")
-                    .font(.title.bold())
+                    .font(estiloHorizonte ? HorizonteTipografia.titulo(.title, peso: .bold) : .title.bold())
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -200,10 +209,10 @@ struct CuentaView: View {
                 } label: {
                     Label("Editar usuario", systemImage: "pencil")
                         .font(estiloRetro ? .system(.subheadline, design: .monospaced, weight: .bold) : .subheadline.weight(.semibold))
-                        .foregroundStyle(estiloRetro ? paleta.texto : tema.acento)
+                        .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : tema.acento))
                         .padding(.horizontal, 16)
                         .frame(minHeight: 44)
-                        .background(estiloRetro ? paleta.papel : tema.acento.opacity(0.10), in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12))
+                        .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.acento.opacity(0.12) : tema.acento.opacity(0.10)), in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12))
                         .overlay {
                             if estiloRetro {
                                 RoundedRectangle(cornerRadius: 8)
@@ -217,7 +226,7 @@ struct CuentaView: View {
             .frame(maxWidth: .infinity)
 
             Rectangle()
-                .fill(estiloRetro ? paleta.linea : tema.texto.opacity(0.14))
+                .fill(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.texto.opacity(0.14)))
                 .frame(height: estiloRetro ? 1.5 : 1)
                 .accessibilityHidden(true)
 
@@ -225,7 +234,7 @@ struct CuentaView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Correo electrónico")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(estiloRetro ? paleta.secundario : tema.texto.opacity(0.65))
+                        .foregroundStyle(estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : tema.texto.opacity(0.65)))
                     Text(correo)
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
@@ -254,18 +263,24 @@ struct CuentaView: View {
     private func avatar(_ nombre: String) -> some View {
         let iniciales = nombre.split(whereSeparator: \.isWhitespace).prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
         let texto = Text(iniciales)
-            .font(.system(size: 27, weight: .heavy, design: estiloRetro ? .monospaced : .rounded))
+            .font(.system(size: 27, weight: .heavy, design: estiloRetro ? .monospaced : (estiloHorizonte ? .serif : .rounded)))
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .frame(width: 76, height: 76)
             .accessibilityHidden(true)
 
-        if estiloRetro {
+        switch diseno {
+        case .retro:
             texto
                 .foregroundStyle(paleta.tinta)
                 .cajaRetro(paleta.naranja, radio: 8, desplazamiento: 4)
                 .padding([.trailing, .bottom], 4)
-        } else {
+        case .horizonte:
+            texto
+                .foregroundStyle(horizonte.acento)
+                .background(horizonte.acento.opacity(0.14), in: Circle())
+                .overlay { Circle().strokeBorder(horizonte.acento.opacity(0.35), lineWidth: 1) }
+        case .clasico:
             texto
                 .foregroundStyle(tema.acento)
                 .background(tema.acento.opacity(0.13), in: Circle())
@@ -286,13 +301,13 @@ struct CuentaView: View {
             if perfil {
                 Label("Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(estiloRetro ? paleta.texto : tema.texto)
+                    .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.peligro : tema.texto))
                     .padding(.horizontal, 14)
                     .frame(maxWidth: .infinity, minHeight: 48, alignment: .center)
-                    .background(estiloRetro ? paleta.papel : tema.superficie, in: RoundedRectangle(cornerRadius: estiloRetro ? 10 : 12))
+                    .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : tema.superficie), in: RoundedRectangle(cornerRadius: estiloRetro ? 10 : 12))
                     .overlay {
                         RoundedRectangle(cornerRadius: estiloRetro ? 10 : 12)
-                            .strokeBorder(estiloRetro ? paleta.linea : tema.texto.opacity(0.35), lineWidth: estiloRetro ? 1.6 : 1)
+                            .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.peligro.opacity(0.45) : tema.texto.opacity(0.35)), lineWidth: estiloRetro ? 1.6 : 1)
                     }
                     .contentShape(Rectangle())
             } else {
@@ -309,7 +324,7 @@ struct CuentaView: View {
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(BotonCuentaStyle(retro: estiloRetro))
+        .buttonStyle(BotonCuentaStyle(diseno: diseno))
         .disabled(deshabilitado)
         .accessibilityIdentifier(id)
     }
@@ -331,14 +346,16 @@ struct CuentaView: View {
 }
 
 private struct BotonCuentaStyle: ButtonStyle {
-    let retro: Bool
+    let diseno: DisenoApp
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
     @Environment(\.isEnabled) private var habilitado
 
     @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        if retro {
+        switch diseno {
+        case .retro:
             configuration.label
                 .foregroundStyle(habilitado ? paleta.tinta : paleta.secundario)
                 .cajaRetro(
@@ -351,7 +368,14 @@ private struct BotonCuentaStyle: ButtonStyle {
                         y: habilitado && configuration.isPressed ? 2 : 0)
                 .padding(.trailing, 4)
                 .padding(.bottom, 4)
-        } else {
+        case .horizonte:
+            let fondo = habilitado ? horizonte.acento : horizonte.borde.opacity(0.45)
+            let texto = habilitado ? horizonte.textoSobreAcento : horizonte.secundario
+            configuration.label
+                .foregroundStyle(texto)
+                .background(fondo, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .opacity(configuration.isPressed ? 0.78 : 1)
+        case .clasico:
             let fondo = habilitado ? tema.acento : tema.texto.opacity(0.12)
             let texto = habilitado ? tema.textoSobreAcento : tema.texto.opacity(0.68)
             configuration.label
@@ -364,26 +388,32 @@ private struct BotonCuentaStyle: ButtonStyle {
 
 private extension View {
     @ViewBuilder
-    func estiloCampoCuenta(retro: Bool) -> some View {
-        modifier(CampoCuentaStyle(retro: retro))
+    func estiloCampoCuenta(diseno: DisenoApp) -> some View {
+        modifier(CampoCuentaStyle(diseno: diseno))
     }
 
 }
 
 private struct CampoCuentaStyle: ViewModifier {
-    let retro: Bool
+    let diseno: DisenoApp
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
 
     func body(content: Content) -> some View {
         let forma = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let textoColor = diseno == .retro ? paleta.texto : (diseno == .horizonte ? horizonte.texto : tema.texto)
+        let tinte = diseno == .retro ? paleta.texto : (diseno == .horizonte ? horizonte.acento : tema.acento)
+        let fondo = diseno == .retro ? paleta.fondo : (diseno == .horizonte ? horizonte.fondo : tema.fondo)
+        let borde = diseno == .retro ? paleta.linea : (diseno == .horizonte ? horizonte.borde : tema.texto.opacity(0.25))
+
         content
             .textFieldStyle(.plain)
-            .foregroundStyle(retro ? paleta.texto : tema.texto)
-            .tint(retro ? paleta.texto : tema.acento)
+            .foregroundStyle(textoColor)
+            .tint(tinte)
             .padding(.horizontal, 14)
             .frame(minHeight: 50)
-            .background(retro ? paleta.fondo : tema.fondo, in: forma)
-            .overlay { forma.strokeBorder(retro ? paleta.linea : tema.texto.opacity(0.25), lineWidth: retro ? 1.6 : 1) }
+            .background(fondo, in: forma)
+            .overlay { forma.strokeBorder(borde, lineWidth: diseno == .retro ? 1.6 : 1) }
     }
 }

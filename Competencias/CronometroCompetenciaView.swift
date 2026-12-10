@@ -4,12 +4,15 @@ struct CronometroCompetenciaView: View {
     @ObservedObject var simulador: SimuladorCompetencia
     let competencia: CompetenciaSimulada
     let ronda: RondaCompetencia
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     let cerrar: () -> Void
     let mostrarHistorial: () -> Void
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
+    private var estiloRetro: Bool { diseno == .retro }
+    private var estiloHorizonte: Bool { diseno == .horizonte }
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var tipoDinamico
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
@@ -28,17 +31,34 @@ struct CronometroCompetenciaView: View {
     private var configuracion: ConfiguracionCompetencia { competencia.configuracion }
     private var tipo: FormatoCompetencia { configuracion.formato }
     private var esFinal: Bool { ronda.indice == configuracion.cortes.count - 1 }
-    private var fondo: Color { estiloRetro ? paleta.fondo : tema.fondo }
-    private var texto: Color { estiloRetro ? paleta.texto : tema.texto }
+    private var fondo: Color {
+        switch diseno {
+        case .clasico: tema.fondo
+        case .retro: paleta.fondo
+        case .horizonte: horizonte.fondo
+        }
+    }
+    private var texto: Color {
+        switch diseno {
+        case .clasico: tema.texto
+        case .retro: paleta.texto
+        case .horizonte: horizonte.texto
+        }
+    }
 
     var body: some View {
         GeometryReader { espacio in
-            if !intentoActivo && (tipoDinamico.isAccessibilitySize || espacio.size.height < 480) {
-                ScrollView {
-                    pantalla.frame(minHeight: espacio.size.height)
+            ZStack {
+                if estiloHorizonte {
+                    HorizontePaisajeView(modo: .completo(atenuado: intentoActivo))
                 }
-            } else {
-                pantalla
+                if !intentoActivo && (tipoDinamico.isAccessibilitySize || espacio.size.height < 480) {
+                    ScrollView {
+                        pantalla.frame(minHeight: espacio.size.height)
+                    }
+                } else {
+                    pantalla
+                }
             }
         }
         .task(id: Carga(competencia: competencia.id, ronda: ronda.indice, intentos: ronda.intentos.count, reintento: reintentos)) {
@@ -81,7 +101,7 @@ struct CronometroCompetenciaView: View {
                             }
                             .padding(16)
                             .frame(idealWidth: 295, maxWidth: 310)
-                            .presentationBackground(estiloRetro ? paleta.papel : tema.superficie)
+                            .presentationBackground(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : tema.superficie))
                             .presentationCompactAdaptation(.popover)
                         }
                     }
@@ -90,10 +110,11 @@ struct CronometroCompetenciaView: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(LocalizedStringKey(configuracion.nombresRondas[ronda.indice]))
-                        .font(.title2.bold())
+                        .font(estiloHorizonte ? HorizonteTipografia.titulo(.title2, peso: .bold) : .title2.bold())
                         .accessibilityAddTraits(.isHeader)
                     Text("\(configuracion.categoria) · \(tipo.rawValue)")
                         .font(.subheadline.monospaced())
+                        .foregroundStyle(estiloHorizonte ? horizonte.secundario : texto)
                     Text("Intento \(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)")
                         .font(.subheadline.monospacedDigit().weight(.semibold))
                         .accessibilityIdentifier("competencia-numero-intento")
@@ -102,12 +123,14 @@ struct CronometroCompetenciaView: View {
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(esFinal ? LocalizedStringKey("Meta de victoria") : "Meta")
                         .font(.caption.weight(.medium))
+                        .foregroundStyle(estiloHorizonte ? horizonte.secundario : texto)
                     Text(segundos(configuracion.cortes[ronda.indice]))
-                        .font(.headline.monospacedDigit())
+                        .font(estiloHorizonte ? HorizonteTipografia.cifra(.headline, peso: .bold) : .headline.monospacedDigit())
+                        .monospacedDigit()
                 }
             }
             .padding(11)
-            .modifier(SuperficieCompetencia(estiloRetro: estiloRetro))
+            .modifier(SuperficieCompetencia(diseno: diseno))
         }
     }
 
@@ -115,7 +138,35 @@ struct CronometroCompetenciaView: View {
     private var scramble: some View {
         if let mezcla = competencia.scramblePendiente {
             if mostrarScramble {
-                textoScramble(mezcla).textSelection(.enabled)
+                Group {
+                    if estiloHorizonte && mezcla.count > 110 {
+                        ViewThatFits(in: .vertical) {
+                            textoScramble(mezcla).fixedSize(horizontal: false, vertical: true)
+                            ScrollView {
+                                textoScramble(mezcla).padding(.trailing, 14)
+                            }
+                            .frame(height: 98)
+                            .scrollIndicators(.visible)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        textoScramble(mezcla)
+                    }
+                }
+                .textSelection(.enabled)
+                .padding(.horizontal, estiloHorizonte ? 12 : 0)
+                .padding(.vertical, estiloHorizonte ? 9 : 0)
+                .frame(maxWidth: .infinity)
+                .background {
+                    if estiloHorizonte {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(horizonte.superficieTranslucida)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(horizonte.borde.opacity(0.8), lineWidth: 1)
+                            }
+                    }
+                }
             }
             if simulador.intentoPendiente != nil {
                 Button("Reintentar guardado", action: simulador.reintentarGuardado)
@@ -144,7 +195,9 @@ struct CronometroCompetenciaView: View {
                 Text(valor)
                     .font(fuenteTimer == .predeterminado && estiloRetro
                         ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
-                        : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .bold))
+                        : (estiloHorizonte
+                           ? HorizonteTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
+                           : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .bold)))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.45)
@@ -153,7 +206,18 @@ struct CronometroCompetenciaView: View {
                 if simulador.scrambleListo && !simulador.timerState.estaCorriendo {
                     Text(indicacion)
                         .font(.footnote.weight(.medium))
-                        .foregroundStyle(texto.opacity(0.72))
+                        .foregroundStyle(estiloHorizonte ? horizonte.texto : texto.opacity(0.72))
+                        .padding(.horizontal, estiloHorizonte ? 12 : 0)
+                        .padding(.vertical, estiloHorizonte ? 6 : 0)
+                        .background {
+                            if estiloHorizonte {
+                                Capsule()
+                                    .fill(horizonte.superficieTranslucida)
+                                    .overlay {
+                                        Capsule().strokeBorder(horizonte.borde.opacity(0.8), lineWidth: 1)
+                                    }
+                            }
+                        }
                 }
             }
             .padding(.horizontal, 16)
@@ -182,7 +246,7 @@ struct CronometroCompetenciaView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
-                .modifier(SuperficieCompetencia(estiloRetro: estiloRetro))
+                .modifier(SuperficieCompetencia(diseno: diseno))
                 .accessibilityElement(children: .combine)
             }
         }
@@ -215,9 +279,12 @@ struct CronometroCompetenciaView: View {
 
     @ViewBuilder
     private func accion(_ titulo: LocalizedStringKey, icono: String, color: Color, hacer: @escaping () -> Void) -> some View {
-        if estiloRetro {
+        switch diseno {
+        case .retro:
             IconoBotonRetro(titulo: titulo, icono: icono, relleno: color, accion: hacer)
-        } else {
+        case .horizonte:
+            IconoBotonHorizonte(titulo: titulo, icono: icono, accion: hacer)
+        case .clasico:
             Button(titulo, systemImage: icono, action: hacer)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.bordered)
@@ -235,13 +302,16 @@ struct CronometroCompetenciaView: View {
 }
 
 private struct SuperficieCompetencia: ViewModifier {
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     @Environment(\.temaApp) private var tema
 
     func body(content: Content) -> some View {
-        if estiloRetro {
+        switch diseno {
+        case .retro:
             content.cajaRetro(relieve: false, radio: 12)
-        } else {
+        case .horizonte:
+            content.superficieHorizonte(translucida: true, radio: 13)
+        case .clasico:
             content.background(tema.superficie, in: RoundedRectangle(cornerRadius: 12))
         }
     }

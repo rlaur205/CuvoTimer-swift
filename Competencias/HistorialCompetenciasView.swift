@@ -2,17 +2,24 @@ import SwiftUI
 
 struct HistorialCompetenciasView: View {
     let historial: [CompetenciaSimulada]
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     let repetir: (ConfiguracionCompetencia) -> Bool
     let eliminar: (UUID) -> Void
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
     @State private var porEliminar: UUID?
+
+    private var estiloRetro: Bool { diseno == .retro }
 
     var body: some View {
         Group {
-            if estiloRetro { listaRetro } else { listaClasica }
+            switch diseno {
+            case .retro: listaRetro
+            case .horizonte: listaHorizonte
+            case .clasico: listaClasica
+            }
         }
         .alert("¿Eliminar competencia?", isPresented: Binding(
             get: { porEliminar != nil },
@@ -113,15 +120,47 @@ struct HistorialCompetenciasView: View {
         .tint(paleta.oscura ? paleta.lima : paleta.tinta)
     }
 
+    private var listaHorizonte: some View {
+        List {
+            Group {
+                if historial.isEmpty {
+                    VacioHorizonte(
+                        icono: "trophy",
+                        titulo: "Sin competencias",
+                        mensaje: "Inicia una competencia para verla aquí."
+                    )
+                } else {
+                    ForEach(historial) { competencia in
+                        enlace(competencia)
+                    }
+                }
+            }
+            .listRowInsets(EdgeInsets(top: 6, leading: 18, bottom: 6, trailing: 18))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background { HorizontePaisajeView(modo: .sutil(altura: 110)) }
+        .foregroundStyle(horizonte.texto)
+        .tint(horizonte.acento)
+        .navigationTitle("Historial")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
     private func enlace(_ competencia: CompetenciaSimulada) -> some View {
         NavigationLink {
             DetalleCompetenciaView(
                 competencia: competencia,
-                estiloRetro: estiloRetro,
+                diseno: diseno,
                 repetir: repetir
             )
         } label: {
-            if estiloRetro { filaRetro(competencia) } else { filaClasica(competencia) }
+            switch diseno {
+            case .retro: filaRetro(competencia)
+            case .horizonte: filaHorizonte(competencia)
+            case .clasico: filaClasica(competencia)
+            }
         }
         .accessibilityIdentifier("competencia-historial-fila")
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -131,6 +170,37 @@ struct HistorialCompetenciasView: View {
             .tint(.red)
             .accessibilityIdentifier("competencia-historial-borrar")
         }
+    }
+
+    private func filaHorizonte(_ competencia: CompetenciaSimulada) -> some View {
+        let color = colorEstadoHorizonte(competencia.resultado, paleta: horizonte)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(competencia.configuracion.categoria)
+                    .font(HorizonteTipografia.titulo(.title3, peso: .bold))
+                Spacer(minLength: 6)
+                Text(estadoTexto(competencia))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(color)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(color.opacity(horizonte.oscura ? 0.18 : 0.12), in: Capsule())
+            }
+            HStack {
+                Text(competencia.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(horizonte.secundario)
+                Spacer(minLength: 6)
+                Text(rondasTexto(competencia.rondas.count))
+                    .font(.caption)
+                    .foregroundStyle(horizonte.secundario)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .superficieHorizonte(radio: 15)
+        .accessibilityElement(children: .combine)
     }
 
     private func filaRetro(_ competencia: CompetenciaSimulada) -> some View {
@@ -166,17 +236,22 @@ struct HistorialCompetenciasView: View {
 
 private struct DetalleCompetenciaView: View {
     let competencia: CompetenciaSimulada
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     let repetir: (ConfiguracionCompetencia) -> Bool
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
     @Environment(\.locale) private var locale
     @State private var errorRepetir = false
 
     var body: some View {
         Group {
-            if estiloRetro { detalleRetro } else { detalleClasico }
+            switch diseno {
+            case .retro: detalleRetro
+            case .horizonte: detalleHorizonte
+            case .clasico: detalleClasico
+            }
         }
     }
 
@@ -191,7 +266,7 @@ private struct DetalleCompetenciaView: View {
                 LabeledContent("Estado") { Text(estadoTexto(competencia)) }
             }
             Section("Resumen") {
-                MarcasCompetenciaView(competencia: competencia, estiloRetro: false)
+                MarcasCompetenciaView(competencia: competencia, diseno: .clasico)
             }
 
             ForEach(competencia.rondas.indices, id: \.self) { indice in
@@ -263,7 +338,7 @@ private struct DetalleCompetenciaView: View {
             }
 
             SeccionRetro(titulo: "Resumen", color: paleta.menta) {
-                MarcasCompetenciaView(competencia: competencia, estiloRetro: true)
+                MarcasCompetenciaView(competencia: competencia, diseno: .retro)
             }
 
             ForEach(competencia.rondas.indices, id: \.self) { indice in
@@ -304,6 +379,71 @@ private struct DetalleCompetenciaView: View {
         .background(paleta.fondo)
         .foregroundStyle(paleta.texto)
         .tint(paleta.oscura ? paleta.lima : paleta.tinta)
+    }
+
+    private var detalleHorizonte: some View {
+        HorizontePantalla(alturaPaisaje: 110, sutil: true) {
+            HorizonteSeccion(titulo: "Competencia") {
+                LabeledContent("Categoría", value: competencia.configuracion.categoria)
+                LabeledContent("Formato", value: competencia.configuracion.formato.rawValue)
+                LabeledContent("Fecha", value: fechaTexto)
+                HStack {
+                    Text("Estado")
+                    Spacer(minLength: 8)
+                    let color = colorEstadoHorizonte(competencia.resultado, paleta: horizonte)
+                    Text(estadoTexto(competencia))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(color)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(color.opacity(horizonte.oscura ? 0.18 : 0.12), in: Capsule())
+                }
+            }
+
+            HorizonteSeccion(titulo: "Resumen") {
+                MarcasCompetenciaView(competencia: competencia, diseno: .horizonte)
+            }
+
+            ForEach(competencia.rondas.indices, id: \.self) { indice in
+                let ronda = competencia.rondas[indice]
+                HorizonteSeccion(titulo: LocalizedStringKey(nombreRonda(competencia, indice: indice))) {
+                    if ronda.confirmada {
+                        Text("Confirmada")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(horizonte.positivo)
+                    }
+                    if ronda.intentos.isEmpty {
+                        Text("Sin intentos registrados")
+                            .font(.subheadline)
+                            .foregroundStyle(horizonte.secundario)
+                    } else {
+                        ForEach(ronda.intentos.indices, id: \.self) { intento in
+                            filaIntento(ronda.intentos[intento], indice: intento)
+                        }
+                    }
+                    LabeledContent(competencia.configuracion.formato.rawValue, value: ronda.promedio(formato: competencia.configuracion.formato).texto(locale: locale))
+                    if let corte = corteEn(competencia.configuracion, indice: indice) {
+                        LabeledContent("Meta", value: "\(ConfiguracionCompetencia.texto(corte, locale: locale)) s")
+                    }
+                }
+            }
+
+            Button(action: repetirConfiguracion) {
+                Label("Repetir configuración", systemImage: "arrow.counterclockwise")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(BotonHorizonte(estilo: .primario))
+
+            if errorRepetir {
+                Text("No se pudo cargar la configuración.")
+                    .font(.footnote)
+                    .foregroundStyle(horizonte.peligro)
+            }
+        }
+        .foregroundStyle(horizonte.texto)
+        .tint(horizonte.acento)
+        .navigationTitle("Detalle")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: Lógica
@@ -373,6 +513,15 @@ private func colorEstadoRetro(_ resultado: ResultadoCompetencia?, paleta: Paleta
     case .campeon: paleta.lima
     case .finalista: paleta.amarillo
     case .eliminado: paleta.coral
+    case nil: paleta.secundario
+    }
+}
+
+private func colorEstadoHorizonte(_ resultado: ResultadoCompetencia?, paleta: PaletaHorizonte) -> Color {
+    switch resultado {
+    case .campeon: paleta.positivo
+    case .finalista: paleta.advertencia
+    case .eliminado: paleta.peligro
     case nil: paleta.secundario
     }
 }

@@ -3,11 +3,12 @@ import UniformTypeIdentifiers
 
 struct ImportarTiemposView: View {
     @ObservedObject var vm: RubikViewModel
-    var estiloRetro = false
+    var diseno: DisenoApp = .clasico
     @Environment(\.dismiss) private var cerrar
     @Environment(\.dynamicTypeSize) private var tipoDinamico
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var retro
+    @Environment(\.horizonte) private var horizonte
     @State private var mostrarArchivos = false
     @State private var fuente: FuenteImportacion = .csTimer
     @State private var archivo: URL?
@@ -61,7 +62,7 @@ struct ImportarTiemposView: View {
                     Button("Cerrar") { cerrar() }
                 }
             }
-            .tint(estiloRetro ? (retro.oscura ? retro.lima : retro.tinta) : tema.acento)
+            .tint(diseno == .retro ? (retro.oscura ? retro.lima : retro.tinta) : (diseno == .horizonte ? horizonte.acento : tema.acento))
         }
         .presentationDetents([alturaPanel])
         .presentationDragIndicator(.visible)

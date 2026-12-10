@@ -70,7 +70,7 @@ struct RetroCronometro: View {
 
     private var encabezado: some View {
         HStack(spacing: 6) {
-            BotonCompetencia(estiloRetro: true, abrir: abrirCompetencia)
+            BotonCompetencia(diseno: .retro, abrir: abrirCompetencia)
             VStack(alignment: .leading, spacing: 2) {
                 Text(vm.sesionActual.categoria.uppercased())
                     .font(.system(.headline, design: .monospaced, weight: .heavy))

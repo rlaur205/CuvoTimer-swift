@@ -8,7 +8,7 @@ enum TemaTemporalSala: Equatable {
 
 struct AjustesSalaView: View {
     let codigo: String
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     @ObservedObject var modelo: SalasOnlineViewModel
     @Binding var temaSeleccionado: TemaTemporalSala?
     @Binding var mostrarScramble: Bool
@@ -16,10 +16,13 @@ struct AjustesSalaView: View {
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
     @State private var confirmarSalida = false
     @State private var codigoCopiado = false
 
-    private var texto: Color { estiloRetro ? paleta.texto : tema.texto }
+    private var estiloRetro: Bool { diseno == .retro }
+    private var estiloHorizonte: Bool { diseno == .horizonte }
+    private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto) }
 
     var body: some View {
         ScrollView {
@@ -54,7 +57,7 @@ struct AjustesSalaView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("salas-ajustes-tema-cronometro")
-                    if !estiloRetro {
+                    if !estiloRetro && !estiloHorizonte {
                         Menu {
                             ForEach(TemaApp.allCases) { opcion in
                                 Button {
@@ -84,18 +87,18 @@ struct AjustesSalaView: View {
                     }
                 }
                 .padding(14)
-                .tarjetaAjustesSala(retro: estiloRetro)
+                .tarjetaAjustesSala(diseno: diseno)
 
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Cronómetro", systemImage: "stopwatch.fill")
                         .font(.headline)
                     Toggle("Mostrar scramble", isOn: $mostrarScramble)
                         .font(.subheadline.weight(.semibold))
-                        .tint(estiloRetro ? paleta.lima : tema.acento)
+                        .tint(estiloRetro ? paleta.lima : (estiloHorizonte ? horizonte.acento : tema.acento))
                         .accessibilityIdentifier("salas-ajustes-scramble")
                 }
                 .padding(14)
-                .tarjetaAjustesSala(retro: estiloRetro)
+                .tarjetaAjustesSala(diseno: diseno)
 
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Reglas de la sala", systemImage: "cube")
@@ -106,7 +109,7 @@ struct AjustesSalaView: View {
                             get: { modelo.inspeccionSiguiente ?? modelo.sala?.ronda?.inspeccion ?? false },
                             set: { modelo.inspeccionSiguiente = $0 }
                         ))
-                        .tint(estiloRetro ? paleta.lima : tema.acento)
+                        .tint(estiloRetro ? paleta.lima : (estiloHorizonte ? horizonte.acento : tema.acento))
                         .accessibilityIdentifier("salas-ajustes-inspeccion")
                         Text("Los cambios se aplican en la siguiente ronda.")
                             .font(.caption).foregroundStyle(texto.opacity(0.7))
@@ -115,7 +118,7 @@ struct AjustesSalaView: View {
                     }
                 }
                 .padding(14)
-                .tarjetaAjustesSala(retro: estiloRetro)
+                .tarjetaAjustesSala(diseno: diseno)
 
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Invitar amigos", systemImage: "person.2.fill")
@@ -146,8 +149,8 @@ struct AjustesSalaView: View {
                         Label("Compartir", systemImage: "square.and.arrow.up")
                             .font(.subheadline.weight(.bold))
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .foregroundStyle(estiloRetro ? paleta.tinta : tema.textoSobreAcento)
-                            .background(estiloRetro ? paleta.lima : tema.acento,
+                            .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
+                            .background(estiloRetro ? paleta.lima : (estiloHorizonte ? horizonte.acento : tema.acento),
                                         in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 13))
                             .overlay {
                                 if estiloRetro {
@@ -158,18 +161,18 @@ struct AjustesSalaView: View {
                     .accessibilityIdentifier("salas-ajustes-compartir")
                 }
                 .padding(14)
-                .tarjetaAjustesSala(retro: estiloRetro)
+                .tarjetaAjustesSala(diseno: diseno)
 
                 Button(role: .destructive) { confirmarSalida = true } label: {
                     Label("Salir de la sala", systemImage: "rectangle.portrait.and.arrow.right")
                         .font(.subheadline.weight(.bold))
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .foregroundStyle(estiloRetro ? paleta.tinta : Color.red)
-                        .background(estiloRetro ? paleta.coral : tema.superficie,
+                        .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.peligro : Color.red))
+                        .background(estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.superficie : tema.superficie),
                                     in: RoundedRectangle(cornerRadius: estiloRetro ? 10 : 14))
                         .overlay {
                             RoundedRectangle(cornerRadius: estiloRetro ? 10 : 14)
-                                .strokeBorder(estiloRetro ? paleta.linea : Color.red.opacity(0.35), lineWidth: estiloRetro ? 1.5 : 1)
+                                .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.peligro.opacity(0.45) : Color.red.opacity(0.35)), lineWidth: estiloRetro ? 1.5 : 1)
                         }
                 }
                 .buttonStyle(.plain)
@@ -195,12 +198,12 @@ struct AjustesSalaView: View {
                 Text(titulo).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
             }
             .frame(maxWidth: .infinity, minHeight: 62)
-            .foregroundStyle(seleccionada ? (estiloRetro ? paleta.tinta : tema.textoSobreAcento) : texto)
-            .background(seleccionada ? (estiloRetro ? paleta.amarillo : tema.acento) : (estiloRetro ? paleta.papel : tema.fondo),
+            .foregroundStyle(seleccionada ? (estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento)) : texto)
+            .background(seleccionada ? (estiloRetro ? paleta.amarillo : (estiloHorizonte ? horizonte.acento : tema.acento)) : (estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficieSecundaria.opacity(0.55) : tema.fondo)),
                         in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12))
             .overlay {
                 RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12)
-                    .strokeBorder(estiloRetro ? paleta.linea : tema.linea.opacity(0.3), lineWidth: estiloRetro ? 1.2 : 1)
+                    .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: estiloRetro ? 1.2 : 1)
             }
         }
         .buttonStyle(.plain)
@@ -210,28 +213,31 @@ struct AjustesSalaView: View {
 }
 
 private extension View {
-    func tarjetaAjustesSala(retro: Bool) -> some View {
-        modifier(TarjetaAjustesSala(retro: retro))
+    func tarjetaAjustesSala(diseno: DisenoApp) -> some View {
+        modifier(TarjetaAjustesSala(diseno: diseno))
     }
 }
 
 private struct TarjetaAjustesSala: ViewModifier {
-    let retro: Bool
+    let diseno: DisenoApp
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
 
     func body(content: Content) -> some View {
+        let retro = diseno == .retro
+        let esHorizonte = diseno == .horizonte
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 RoundedRectangle(cornerRadius: retro ? 12 : 20)
-                    .fill(retro ? paleta.papel : tema.superficie)
-                    .shadow(color: retro ? paleta.sombra : tema.linea.opacity(0.08),
+                    .fill(retro ? paleta.papel : (esHorizonte ? horizonte.superficie : tema.superficie))
+                    .shadow(color: retro ? paleta.sombra : (esHorizonte ? .clear : tema.linea.opacity(0.08)),
                             radius: retro ? 0 : 8, x: retro ? 3 : 0, y: retro ? 3 : 4)
             }
             .overlay {
                 RoundedRectangle(cornerRadius: retro ? 12 : 20)
-                    .strokeBorder(retro ? paleta.linea : tema.linea.opacity(0.3), lineWidth: retro ? 1.6 : 1)
+                    .strokeBorder(retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: retro ? 1.6 : 1)
             }
     }
 }

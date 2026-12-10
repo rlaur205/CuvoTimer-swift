@@ -7,6 +7,7 @@ import LinkPresentation
 enum EstiloTarjetaCompartir {
     case clasico(TemaApp)
     case retro(PaletaRetro)
+    case horizonte(PaletaHorizonte)
 }
 
 private struct DatosTiempoCompartido {
@@ -78,6 +79,15 @@ struct LogoCuvoTimerSlot: View {
                 emblemaCubo(color: paleta.tinta, lado: tamano * 0.54)
             }
             .frame(width: tamano, height: tamano)
+
+        case .horizonte(let paleta):
+            let forma = RoundedRectangle(cornerRadius: 11, style: .continuous)
+            ZStack {
+                forma.fill(paleta.acento.opacity(paleta.oscura ? 0.22 : 0.14))
+                forma.strokeBorder(paleta.acento.opacity(0.45), lineWidth: 1.2)
+                emblemaCubo(color: paleta.acento, lado: tamano * 0.54)
+            }
+            .frame(width: tamano, height: tamano)
         }
     }
 
@@ -132,6 +142,15 @@ struct TarjetaCompartirTiempoView: View {
                     categoria: categoria,
                     diagrama: diagrama,
                     paleta: paleta
+                )
+            case .horizonte(let paleta):
+                TarjetaCompartirHorizonte(
+                    tiempo: tiempo,
+                    datos: datos,
+                    categoria: categoria,
+                    diagrama: diagrama,
+                    paleta: paleta,
+                    fuenteTimer: fuenteTimer
                 )
             }
         }
@@ -634,6 +653,115 @@ private struct TarjetaCompartirRetro: View {
     }
 }
 
+// MARK: - Diseño Horizonte
+
+private struct TarjetaCompartirHorizonte: View {
+    let tiempo: Tiempo
+    let datos: DatosTiempoCompartido
+    let categoria: String
+    let diagrama: UIImage?
+    let paleta: PaletaHorizonte
+    let fuenteTimer: FuenteTimerAjuste
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            ZStack(alignment: .bottomLeading) {
+                HorizontePaisajeView(modo: .miniatura, oscuraOverride: paleta.oscura)
+                    .frame(height: 118)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay {
+                        LinearGradient(
+                            colors: [.clear, paleta.fondo.opacity(0.75)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+
+                HStack {
+                    Text(categoria)
+                        .font(.system(.subheadline, design: .serif, weight: .bold))
+                        .foregroundStyle(paleta.texto)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 5)
+                        .background(paleta.superficieTranslucida, in: Capsule())
+
+                    Spacer()
+
+                    if let etiqueta = datos.etiquetaPenalizacion {
+                        Text(etiqueta)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(datos.esDNF ? paleta.peligro : paleta.advertencia)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(paleta.superficieTranslucida, in: Capsule())
+                    }
+                }
+                .padding(12)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(datos.textoPrincipal)
+                    .font(HorizonteTipografia.digito(tamano: 54, fuente: fuenteTimer))
+                    .monospacedDigit()
+                    .foregroundStyle(datos.esDNF ? paleta.peligro : paleta.texto)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+
+                HStack(spacing: 8) {
+                    if let base = datos.tiempoBase {
+                        Text("Base: \(base)")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(paleta.secundario)
+                    }
+                    Text(tiempo.fecha, format: .dateTime.year().month(.abbreviated).day().hour().minute())
+                        .font(.caption)
+                        .foregroundStyle(paleta.secundario)
+                }
+            }
+
+            if !tiempo.scramble.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(tiempo.scramble)
+                        .font(.system(size: datos.tamanoFuenteScramble, design: .monospaced))
+                        .foregroundStyle(paleta.texto)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if let diagrama {
+                        Image(uiImage: diagrama)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 150)
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(paleta.superficie, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(paleta.borde, lineWidth: 1)
+                }
+            }
+
+            HStack(spacing: 10) {
+                LogoCuvoTimerSlot(estilo: .horizonte(paleta), tamano: 34)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Generado por")
+                        .font(.caption2)
+                        .foregroundStyle(paleta.secundario)
+                    Text("CuvoTimer")
+                        .font(.system(.subheadline, design: .serif, weight: .bold))
+                        .foregroundStyle(paleta.texto)
+                }
+                Spacer()
+            }
+        }
+        .padding(22)
+        .background(paleta.fondo)
+    }
+}
+
 // MARK: - Generador de imagen HD y presentador nativo
 
 @MainActor
@@ -659,6 +787,10 @@ enum GeneradorImagenTiempo {
             paleta = paletaElegida
             esquema = paletaElegida.oscura ? .dark : .light
             tema = esquema == .dark ? .oscuro : .claro
+        case .horizonte(let paletaHorizonte):
+            esquema = paletaHorizonte.oscura ? .dark : .light
+            tema = esquema == .dark ? .oscuro : .claro
+            paleta = PaletaRetro(oscura: esquema == .dark)
         }
 
         let tarjeta = TarjetaCompartirTiempoView(
@@ -672,6 +804,10 @@ enum GeneradorImagenTiempo {
         .environment(\.colorScheme, esquema)
         .environment(\.temaApp, tema)
         .environment(\.retro, paleta)
+        .environment(\.horizonte, {
+            if case .horizonte(let h) = estilo { return h }
+            return PaletaHorizonte(oscura: esquema == .dark)
+        }())
 
         let renderizador = ImageRenderer(content: tarjeta)
         renderizador.scale = 5.0

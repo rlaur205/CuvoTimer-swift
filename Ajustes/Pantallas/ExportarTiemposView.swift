@@ -3,10 +3,11 @@ import UniformTypeIdentifiers
 
 struct ExportarTiemposView: View {
     @ObservedObject var vm: RubikViewModel
-    var estiloRetro = false
+    var diseno: DisenoApp = .clasico
     @Environment(\.dismiss) private var cerrar
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var retro
+    @Environment(\.horizonte) private var horizonte
     @State private var mostrarExportador = false
     @State private var documento: DocumentoExportacion?
     @State private var formatoElegido = FormatoExportacion.csTimer
@@ -68,7 +69,7 @@ struct ExportarTiemposView: View {
                     Button("Cerrar") { cerrar() }
                 }
             }
-            .tint(estiloRetro ? (retro.oscura ? retro.lima : retro.tinta) : tema.acento)
+            .tint(diseno == .retro ? (retro.oscura ? retro.lima : retro.tinta) : (diseno == .horizonte ? horizonte.acento : tema.acento))
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)

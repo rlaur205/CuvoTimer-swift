@@ -1,55 +1,100 @@
 import SwiftUI
 
 struct TemaSelectorView: View {
-    var estiloRetro = false
+    var diseno: DisenoApp = .clasico
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
     @AppStorage("temaDelSistema") private var temaDelSistema = true
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
+    @AppStorage(AparienciaDiseno.claveRetroSistema) private var retroDelSistema = true
+    @AppStorage(AparienciaDiseno.claveVarianteHorizonte) private var varianteHorizonte: VarianteHorizonte = .sistema
     @Environment(\.temaApp) private var temaApp
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var tamanoTexto
 
     private var temaSeleccionado: TemaApp? {
-        guard !temaDelSistema else { return nil }
-        return estiloRetro ? (retroOscuro ? .oscuro : .claro) : temaElegido
+        switch diseno {
+        case .clasico:
+            return temaDelSistema ? nil : temaElegido
+        case .retro:
+            return retroDelSistema ? nil : (retroOscuro ? .oscuro : .claro)
+        case .horizonte:
+            switch varianteHorizonte {
+            case .sistema: return nil
+            case .claro: return .claro
+            case .oscuro: return .oscuro
+            }
+        }
     }
 
     private var temaVisible: TemaApp {
-        temaSeleccionado ?? (estiloRetro ? (paleta.oscura ? .oscuro : .claro) : temaApp)
+        if let temaSeleccionado { return temaSeleccionado }
+        switch diseno {
+        case .clasico: return temaApp
+        case .retro: return paleta.oscura ? .oscuro : .claro
+        case .horizonte: return colorScheme == .dark ? .oscuro : .claro
+        }
     }
 
     private var fondoSelector: Color {
-        estiloRetro ? PaletaRetro(oscura: temaVisible == .oscuro).papel : temaVisible.superficie
+        switch diseno {
+        case .clasico: temaVisible.superficie
+        case .retro: PaletaRetro(oscura: temaVisible == .oscuro).papel
+        case .horizonte: PaletaHorizonte(oscura: temaVisible == .oscuro).fondo
+        }
+    }
+
+    private var acentoSelector: Color {
+        switch diseno {
+        case .clasico: temaVisible.acento
+        case .retro: PaletaRetro(oscura: temaVisible == .oscuro).tinta
+        case .horizonte: PaletaHorizonte(oscura: temaVisible == .oscuro).acento
+        }
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: columnas, spacing: 10) {
-                    AjustesTarjetaTema(tema: nil, seleccionado: temaDelSistema) {
-                        temaDelSistema = true
-                    }
-                    ForEach(estiloRetro ? [.claro, .oscuro] : TemaApp.allCases) { tema in
-                        AjustesTarjetaTema(
-                            tema: tema,
-                            seleccionado: temaSeleccionado == tema
-                        ) {
-                            if estiloRetro {
-                                retroOscuro = tema == .oscuro
-                            } else {
-                                temaElegido = tema
-                            }
-                            temaDelSistema = false
+                if diseno == .horizonte {
+                    LazyVGrid(columns: columnas, spacing: 12) {
+                        ForEach(VarianteHorizonte.allCases) { variante in
+                            tarjetaHorizonte(variante)
                         }
                     }
+                    .padding()
+                } else {
+                    LazyVGrid(columns: columnas, spacing: 10) {
+                        AjustesTarjetaTema(tema: nil, seleccionado: temaSeleccionado == nil) {
+                            if diseno == .retro {
+                                retroDelSistema = true
+                            } else {
+                                temaDelSistema = true
+                            }
+                        }
+                        ForEach(diseno == .retro ? [.claro, .oscuro] : TemaApp.allCases) { tema in
+                            AjustesTarjetaTema(
+                                tema: tema,
+                                seleccionado: temaSeleccionado == tema
+                            ) {
+                                if diseno == .retro {
+                                    retroOscuro = tema == .oscuro
+                                    retroDelSistema = false
+                                } else {
+                                    temaElegido = tema
+                                    temaDelSistema = false
+                                }
+                            }
+                        }
+                    }
+                    .padding()
                 }
-                .padding()
             }
             .background(fondoSelector)
             .navigationTitle("Tema de la app")
             .navigationBarTitleDisplayMode(.inline)
-            .tint(temaVisible.acento)
+            .tint(acentoSelector)
             .toolbarBackground(fondoSelector, for: .navigationBar)
             .toolbarColorScheme(temaVisible.colorScheme, for: .navigationBar)
             .toolbar {
@@ -63,21 +108,71 @@ struct TemaSelectorView: View {
         }
         .environment(\.temaApp, temaVisible)
         .environment(\.colorScheme, temaVisible.colorScheme)
+        .environment(\.horizonte, PaletaHorizonte(oscura: temaVisible == .oscuro))
         .preferredColorScheme(temaSeleccionado?.colorScheme)
         .presentationDetents(detentes)
         .presentationDragIndicator(.visible)
         .presentationBackground(fondoSelector)
     }
 
+    private func tarjetaHorizonte(_ variante: VarianteHorizonte) -> some View {
+        let activa = varianteHorizonte == variante
+        let paletaActiva = PaletaHorizonte(oscura: temaVisible == .oscuro)
+        let forma = RoundedRectangle(cornerRadius: 14, style: .continuous)
+
+        return Button {
+            varianteHorizonte = variante
+        } label: {
+            VStack(spacing: 8) {
+                Group {
+                    switch variante {
+                    case .claro:
+                        HorizontePaisajeView(modo: .miniatura, oscuraOverride: false)
+                    case .oscuro:
+                        HorizontePaisajeView(modo: .miniatura, oscuraOverride: true)
+                    case .sistema:
+                        HorizontePaisajeView(modo: .miniatura, oscuraOverride: false)
+                            .overlay {
+                                HorizontePaisajeView(modo: .miniatura, oscuraOverride: true)
+                                    .mask { MitadDiagonalHorizonte() }
+                            }
+                    }
+                }
+                .frame(height: 76)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(activa ? paletaActiva.acento : paletaActiva.borde, lineWidth: activa ? 2 : 1)
+                }
+
+                HStack(spacing: 4) {
+                    Text(variante.nombre)
+                        .font(.footnote.weight(activa ? .bold : .medium))
+                        .foregroundStyle(paletaActiva.texto)
+                    if activa {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(paletaActiva.acento)
+                    }
+                }
+            }
+            .padding(6)
+            .background(activa ? paletaActiva.acento.opacity(0.10) : .clear, in: forma)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(activa ? .isSelected : [])
+        .accessibilityIdentifier("tema-\(variante.rawValue)")
+    }
+
     private var columnas: [GridItem] {
         Array(
             repeating: GridItem(.flexible(), spacing: 8),
-            count: tamanoTexto.isAccessibilitySize ? 2 : (estiloRetro ? 3 : 4)
+            count: tamanoTexto.isAccessibilitySize ? 2 : (diseno == .clasico ? 4 : 3)
         )
     }
 
     private var detentes: Set<PresentationDetent> {
-        tamanoTexto.isAccessibilitySize ? [.large] : [.height(estiloRetro ? 200 : 585), .large]
+        tamanoTexto.isAccessibilitySize ? [.large] : [.height(diseno == .clasico ? 585 : 220), .large]
     }
 }
 
@@ -86,4 +181,16 @@ struct TemaSelectorView: View {
         .sheet(isPresented: .constant(true)) {
             TemaSelectorView()
         }
+}
+
+private struct MitadDiagonalHorizonte: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { p in
+            p.move(to: CGPoint(x: rect.minX + rect.width * 0.57, y: rect.minY))
+            p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.43, y: rect.maxY))
+            p.closeSubpath()
+        }
+    }
 }

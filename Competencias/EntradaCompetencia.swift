@@ -1,15 +1,19 @@
 import SwiftUI
 
 struct BotonCompetencia: View {
-    var estiloRetro = false
+    var diseno: DisenoApp = .clasico
     let abrir: () -> Void
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
 
     var body: some View {
         Group {
-            if estiloRetro {
+            switch diseno {
+            case .retro:
                 IconoBotonRetro(titulo: "Competir", icono: "trophy", relleno: paleta.coral, accion: abrir)
-            } else {
+            case .horizonte:
+                IconoBotonHorizonte(titulo: "Competir", icono: "trophy", colorAcento: horizonte.dorado, accion: abrir)
+            case .clasico:
                 Button("Competir", systemImage: "trophy", action: abrir)
                     .labelStyle(.iconOnly)
             }
@@ -20,13 +24,16 @@ struct BotonCompetencia: View {
 
 struct MenuCompetirView: View {
     @ObservedObject var simulador: SimuladorCompetencia
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     let abrirSimulador: () -> Void
+    private var estiloRetro: Bool { diseno == .retro }
     @Environment(\.dismiss) private var cerrar
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
     @State private var mostrarSalas = false
     @State private var confirmarSimulador = false
+    private var estiloHorizonte: Bool { diseno == .horizonte }
 
     private var pregunta: LocalizedStringKey {
         simulador.activa == nil ? "¿Quieres iniciar una competencia simulada?" : "¿Qué hacemos con la competencia en curso?"
@@ -53,9 +60,15 @@ struct MenuCompetirView: View {
                 .frame(maxWidth: 580)
                 .frame(maxWidth: .infinity)
             }
-            .background((estiloRetro ? paleta.fondo : tema.fondo).ignoresSafeArea())
-            .foregroundStyle(estiloRetro ? paleta.texto : tema.texto)
-            .tint(estiloRetro ? paleta.texto : tema.acento)
+            .background {
+                if estiloHorizonte {
+                    HorizontePaisajeView(modo: .sutil(altura: 120))
+                } else {
+                    (estiloRetro ? paleta.fondo : tema.fondo).ignoresSafeArea()
+                }
+            }
+            .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto))
+            .tint(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : tema.acento))
             .navigationTitle("Competir")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -64,7 +77,7 @@ struct MenuCompetirView: View {
                 }
             }
             .navigationDestination(isPresented: $mostrarSalas) {
-                SalasOnlineView(estiloRetro: estiloRetro)
+                SalasOnlineView(diseno: diseno)
             }
             .alert(pregunta, isPresented: $confirmarSimulador) {
                 Button(accion) { abrirSimulador() }
@@ -77,7 +90,7 @@ struct MenuCompetirView: View {
                 Button("Cancelar", role: .cancel) {}
             }
         }
-        .presentationBackground(estiloRetro ? paleta.fondo : tema.fondo)
+        .presentationBackground(estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.fondo : tema.fondo))
     }
 
     private func opcion(_ titulo: LocalizedStringKey, detalle: LocalizedStringKey, icono: String, color: Color, accion: @escaping () -> Void) -> some View {
@@ -86,25 +99,27 @@ struct MenuCompetirView: View {
                 Image(systemName: icono)
                     .font(.title3.weight(.semibold))
                     .frame(width: 46, height: 46)
-                    .foregroundStyle(estiloRetro ? paleta.tinta : tema.acento)
-                    .background(estiloRetro ? color : tema.acento.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
+                    .background(estiloRetro ? color : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.12)), in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(titulo).font(.headline)
-                    Text(detalle).font(.subheadline).foregroundStyle(estiloRetro ? paleta.secundario : tema.texto.opacity(0.72))
+                    Text(titulo)
+                        .font(estiloHorizonte ? HorizonteTipografia.titulo(.headline, peso: .bold) : .headline)
+                    Text(detalle).font(.subheadline).foregroundStyle(estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : tema.texto.opacity(0.72)))
                 }
                 Spacer(minLength: 4)
                 Image(systemName: estiloRetro ? "arrow.up.right" : "chevron.right")
                     .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(estiloHorizonte ? horizonte.terciario : .primary)
                     .accessibilityHidden(true)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(estiloRetro ? paleta.texto : tema.texto)
-            .background(estiloRetro ? paleta.papel : tema.superficie, in: RoundedRectangle(cornerRadius: estiloRetro ? 12 : 18))
+            .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto))
+            .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : tema.superficie), in: RoundedRectangle(cornerRadius: estiloRetro ? 12 : 18))
             .overlay {
                 RoundedRectangle(cornerRadius: estiloRetro ? 12 : 18)
-                    .strokeBorder(estiloRetro ? paleta.linea : tema.texto.opacity(0.08), lineWidth: estiloRetro ? 1.6 : 1)
+                    .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.texto.opacity(0.08)), lineWidth: estiloRetro ? 1.6 : 1)
             }
         }
         .buttonStyle(.plain)

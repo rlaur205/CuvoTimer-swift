@@ -1,11 +1,14 @@
 import SwiftUI
 
 struct ConfiguracionCompetenciaView: View {
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     let iniciar: (ConfiguracionCompetencia) -> Bool
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
+    private var estiloRetro: Bool { diseno == .retro }
+    private var estiloHorizonte: Bool { diseno == .horizonte }
     @Environment(\.locale) private var locale
     @FocusState private var campo: Int?
     @State private var categoria = "3x3"
@@ -18,7 +21,8 @@ struct ConfiguracionCompetenciaView: View {
 
     var body: some View {
         Group {
-            if estiloRetro {
+            switch diseno {
+            case .retro:
                 PantallaRetro {
                     SeccionRetro(titulo: "Categoría", color: paleta.lavanda) { selectorCategoria }
                     SeccionRetro(titulo: "Rondas", color: paleta.amarillo) { selectorRondas }
@@ -26,7 +30,15 @@ struct ConfiguracionCompetenciaView: View {
                     error
                     iniciarBoton.buttonStyle(BotonRetro(relleno: paleta.lima))
                 }
-            } else {
+            case .horizonte:
+                HorizontePantalla(alturaPaisaje: 120, sutil: true) {
+                    HorizonteSeccion(titulo: "Categoría") { selectorCategoria }
+                    HorizonteSeccion(titulo: "Rondas") { selectorRondas }
+                    HorizonteSeccion(titulo: "Metas en segundos") { campos }
+                    error
+                    iniciarBoton.buttonStyle(BotonHorizonte(estilo: .primario))
+                }
+            case .clasico:
                 Form {
                     Section("Categoría") { selectorCategoria.filaTema(tema) }
                     Section("Rondas") { selectorRondas.filaTema(tema) }
@@ -74,7 +86,7 @@ struct ConfiguracionCompetenciaView: View {
             .accessibilityIdentifier("competencia-rondas")
             Text(nombres.map { String(localized: String.LocalizationValue($0), locale: locale) }.joined(separator: " · "))
                 .font(.footnote)
-                .foregroundStyle(estiloRetro ? paleta.secundario : tema.texto.opacity(0.65))
+                .foregroundStyle(estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : tema.texto.opacity(0.65)))
         }
     }
 
@@ -123,7 +135,7 @@ struct ConfiguracionCompetenciaView: View {
         } label: {
             Label("Iniciar competencia", systemImage: "play.fill")
                 .frame(maxWidth: .infinity)
-                .foregroundStyle(estiloRetro ? paleta.tinta : tema.textoSobreAcento)
+                .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
         }
         .accessibilityIdentifier("competencia-iniciar")
     }

@@ -8,10 +8,27 @@ struct PanelOrden: View {
 
     @ObservedObject var vm: RubikViewModel
     let lista: Lista
-    var estiloRetro = false
+    var diseno: DisenoApp = .clasico
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
     @ScaledMetric(relativeTo: .subheadline) private var ancho = 176.0
+
+    private var fondo: Color {
+        switch diseno {
+        case .clasico: tema.superficie
+        case .retro: paleta.fondo
+        case .horizonte: horizonte.superficie
+        }
+    }
+
+    private var texto: Color {
+        switch diseno {
+        case .clasico: tema.texto
+        case .retro: paleta.texto
+        case .horizonte: horizonte.texto
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -20,8 +37,8 @@ struct PanelOrden: View {
         .padding(9)
         .frame(width: min(ancho, 280))
         .fixedSize(horizontal: false, vertical: true)
-        .foregroundStyle(tema.texto)
-        .presentationBackground(estiloRetro ? paleta.fondo : tema.superficie)
+        .foregroundStyle(texto)
+        .presentationBackground(fondo)
         .presentationCompactAdaptation(.popover)
     }
 
@@ -55,16 +72,21 @@ struct PanelOrden: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, estiloRetro ? 0 : 9)
-                .frame(minHeight: estiloRetro ? nil : 44)
+                .padding(.horizontal, diseno == .retro ? 0 : 9)
+                .frame(minHeight: diseno == .retro ? nil : 44)
                 .contentShape(Rectangle())
             }
             .accessibilityAddTraits(activo ? .isSelected : [])
             .accessibilityValue(activo ? Text(ascendente ? "Ascendente" : "Descendente") : Text(verbatim: ""))
 
-            if estiloRetro {
+            switch diseno {
+            case .retro:
                 boton.buttonStyle(BotonRetro(relleno: activo ? paleta.lima : nil))
-            } else {
+            case .horizonte:
+                boton.buttonStyle(.plain)
+                    .foregroundStyle(activo ? horizonte.acento : horizonte.texto)
+                    .background(activo ? horizonte.acento.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+            case .clasico:
                 boton.buttonStyle(.plain)
                     .background(activo ? tema.acento.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
             }

@@ -19,7 +19,7 @@ struct RetroTiempos: View {
                     ) { mostrarCuadricula.toggle() }
                     IconoBotonRetro(titulo: "Ordenar tiempos", icono: "arrow.up.arrow.down", relleno: paleta.lavanda) { mostrarOrden = true }
                         .popover(isPresented: $mostrarOrden, arrowEdge: .top) {
-                            PanelOrden(vm: vm, lista: .tiempos, estiloRetro: true)
+                            PanelOrden(vm: vm, lista: .tiempos, diseno: .retro)
                         }
                     IconoBotonRetro(titulo: "Eliminar tiempos", icono: "trash", relleno: paleta.coral) { confirmarBorrado = true }
                         .disabled(vm.tiemposRecorrer.isEmpty)
@@ -29,7 +29,7 @@ struct RetroTiempos: View {
             if vm.tiemposRecorrer.isEmpty {
                 VacioRetro(icono: "stopwatch", titulo: "Aún no hay tiempos", mensaje: "Tus resoluciones aparecerán aquí.")
             } else if mostrarCuadricula {
-                CuadriculaTiempos(tiempos: vm.tiemposRecorrer, estiloRetro: true) { seleccionado = $0 }
+                CuadriculaTiempos(tiempos: vm.tiemposRecorrer, diseno: .retro) { seleccionado = $0 }
             } else {
                 ForEach(vm.tiemposRecorrer) { tiempo in
                     RetroFilaTiempo(tiempo: tiempo) { seleccionado = tiempo }

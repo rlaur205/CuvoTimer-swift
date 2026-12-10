@@ -10,8 +10,10 @@ struct ContentView: View {
     @StateObject private var cuenta = CuentaViewModel()
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
     @AppStorage("temaDelSistema") private var temaDelSistema = true
-    @AppStorage(AparienciaRetro.claveActivada) private var retroActivo = false
+    @AppStorage(AparienciaDiseno.claveDiseno) private var disenoApp: DisenoApp = .clasico
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
+    @AppStorage(AparienciaDiseno.claveRetroSistema) private var retroDelSistema = true
+    @AppStorage(AparienciaDiseno.claveVarianteHorizonte) private var varianteHorizonte: VarianteHorizonte = .sistema
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     @State private var pestana: PestanaCuvoTimer = .cronometro
     @State private var mostrarCompetencia = false
@@ -23,31 +25,54 @@ struct ContentView: View {
         return colorScheme == .dark ? .oscuro : .claro
     }
 
+    private var sigueSistema: Bool {
+        switch disenoApp {
+        case .clasico: temaDelSistema
+        case .retro: retroDelSistema
+        case .horizonte: varianteHorizonte == .sistema
+        }
+    }
+
     private var esquemaManual: ColorScheme {
-        retroActivo ? (retroOscuro ? .dark : .light) : temaElegido.colorScheme
+        switch disenoApp {
+        case .clasico: temaElegido.colorScheme
+        case .retro: retroOscuro ? .dark : .light
+        case .horizonte: varianteHorizonte.colorScheme ?? colorScheme
+        }
+    }
+
+    private var esquemaActivo: ColorScheme {
+        switch disenoApp {
+        case .clasico: temaEfectivo.colorScheme
+        case .retro: retroDelSistema ? colorScheme : (retroOscuro ? .dark : .light)
+        case .horizonte: varianteHorizonte.colorScheme ?? colorScheme
+        }
     }
 
     var body: some View {
         Group {
-            if retroActivo {
-                RetroContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
-            } else {
+            switch disenoApp {
+            case .clasico:
                 interfazOriginal
+            case .retro:
+                RetroContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+            case .horizonte:
+                HorizonteContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
             }
         }
         .environmentObject(cuenta)
         .task { await cuenta.restaurarSesion() }
         .onOpenURL { InicioProveedorCuenta.manejarURL($0) }
         .environment(\.locale, idiomaElegido.locale)
-        .preferredColorScheme(temaDelSistema ? nil : esquemaManual)
+        .preferredColorScheme(sigueSistema ? nil : esquemaManual)
         .sheet(isPresented: $mostrarMenuCompetir, onDismiss: {
             if abrirSimuladorAlCerrar {
                 abrirSimuladorAlCerrar = false
                 mostrarCompetencia = true
             }
         }) {
-            let esquema = retroActivo ? (temaDelSistema ? colorScheme : esquemaManual) : temaEfectivo.colorScheme
-            MenuCompetirView(simulador: simulador, estiloRetro: retroActivo) {
+            let esquema = esquemaActivo
+            MenuCompetirView(simulador: simulador, diseno: disenoApp) {
                 abrirSimuladorAlCerrar = true
                 mostrarMenuCompetir = false
             }
@@ -56,14 +81,16 @@ struct ContentView: View {
             .environment(\.temaApp, temaEfectivo)
             .environment(\.colorScheme, esquema)
             .environment(\.retro, PaletaRetro(oscura: esquema == .dark))
+            .environment(\.horizonte, PaletaHorizonte(oscura: esquema == .dark))
         }
         .fullScreenCover(isPresented: $mostrarCompetencia) {
-            let esquema = retroActivo ? (temaDelSistema ? colorScheme : esquemaManual) : temaEfectivo.colorScheme
-            CompetenciasView(simulador: simulador, estiloRetro: retroActivo)
+            let esquema = esquemaActivo
+            CompetenciasView(simulador: simulador, diseno: disenoApp)
                 .environment(\.locale, idiomaElegido.locale)
                 .environment(\.temaApp, temaEfectivo)
                 .environment(\.colorScheme, esquema)
                 .environment(\.retro, PaletaRetro(oscura: esquema == .dark))
+                .environment(\.horizonte, PaletaHorizonte(oscura: esquema == .dark))
         }
     }
 

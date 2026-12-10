@@ -4,11 +4,14 @@ struct AparienciaSeccion: View {
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     let abrirSelectorTema: () -> Void
     @Environment(\.temaApp) private var temaApp
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
     @AppStorage("temaDelSistema") private var temaDelSistema = true
 
-    @AppStorage(AparienciaRetro.claveActivada) private var retroActivo = false
+    @AppStorage(AparienciaDiseno.claveDiseno) private var disenoApp: DisenoApp = .clasico
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
+    @AppStorage(AparienciaDiseno.claveRetroSistema) private var retroDelSistema = true
+    @AppStorage(AparienciaDiseno.claveVarianteHorizonte) private var varianteHorizonte: VarianteHorizonte = .sistema
 
     var body: some View {
         Section {
@@ -27,9 +30,10 @@ struct AparienciaSeccion: View {
             .filaTema(temaApp)
 
             SelectorDiseno(
-                retroActivo: $retroActivo,
+                diseno: $disenoApp,
                 esquemaClasico: temaApp.colorScheme,
-                esquemaRetro: temaDelSistema ? temaApp.colorScheme : retroOscuro ? .dark : .light,
+                esquemaRetro: retroDelSistema ? colorScheme : (retroOscuro ? .dark : .light),
+                esquemaHorizonte: varianteHorizonte.colorScheme ?? colorScheme,
                 texto: temaApp.texto,
                 linea: temaApp.linea,
                 seleccion: temaApp.acento

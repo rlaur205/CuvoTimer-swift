@@ -1,9 +1,10 @@
 import SwiftUI
 
 struct SelectorDiseno: View {
-    @Binding var retroActivo: Bool
+    @Binding var diseno: DisenoApp
     let esquemaClasico: ColorScheme
     let esquemaRetro: ColorScheme
+    let esquemaHorizonte: ColorScheme
     let texto: Color
     let linea: Color
     let seleccion: Color
@@ -14,7 +15,7 @@ struct SelectorDiseno: View {
         if tamanoTexto.isAccessibilitySize {
             return AnyLayout(VStackLayout(spacing: 10))
         }
-        return AnyLayout(HStackLayout(spacing: 10))
+        return AnyLayout(HStackLayout(spacing: 8))
     }
 
     var body: some View {
@@ -24,36 +25,42 @@ struct SelectorDiseno: View {
                 .accessibilityAddTraits(.isHeader)
 
             distribucion {
-                tarjeta("Clásico", retro: false, esquema: esquemaClasico)
-                tarjeta("Retro", retro: true, esquema: esquemaRetro)
+                tarjeta(.clasico, esquema: esquemaClasico)
+                tarjeta(.retro, esquema: esquemaRetro)
+                tarjeta(.horizonte, esquema: esquemaHorizonte)
             }
         }
         .foregroundStyle(texto)
     }
 
-    private func tarjeta(_ titulo: LocalizedStringKey, retro: Bool, esquema: ColorScheme) -> some View {
-        let activa = retroActivo == retro
-        let forma = RoundedRectangle(cornerRadius: retroActivo ? 7 : 11)
+    private func tarjeta(_ opcion: DisenoApp, esquema: ColorScheme) -> some View {
+        let activa = diseno == opcion
+        let radioExterior: CGFloat = diseno == .retro ? 7 : (diseno == .horizonte ? 13 : 11)
+        let radioInterior: CGFloat = diseno == .retro ? 4 : (diseno == .horizonte ? 9 : 7)
+        let forma = RoundedRectangle(cornerRadius: radioExterior, style: .continuous)
 
         return Button {
-            retroActivo = retro
+            diseno = opcion
         } label: {
-            VStack(alignment: .leading, spacing: 7) {
-                IlustracionDiseno(retro: retro, oscura: esquema == .dark)
-                    .aspectRatio(1.85, contentMode: .fit)
+            VStack(alignment: .leading, spacing: 6) {
+                IlustracionDiseno(diseno: opcion, oscura: esquema == .dark)
+                    .aspectRatio(1.55, contentMode: .fit)
                     .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: retroActivo ? 4 : 7))
+                    .clipShape(RoundedRectangle(cornerRadius: radioInterior, style: .continuous))
                     .accessibilityHidden(true)
 
-                HStack(spacing: 4) {
-                    Text(titulo)
-                        .font(.subheadline.weight(.semibold))
+                HStack(spacing: 3) {
+                    Text(opcion.nombre)
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                     Spacer(minLength: 2)
                     Image(systemName: activa ? "checkmark.circle.fill" : "circle")
+                        .font(.caption)
                         .foregroundStyle(activa ? seleccion : linea)
                         .accessibilityHidden(true)
                 }
-                .padding(.horizontal, 3)
+                .padding(.horizontal, 2)
                 .padding(.bottom, 2)
             }
             .padding(5)
@@ -65,22 +72,72 @@ struct SelectorDiseno: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(activa ? .isSelected : [])
-        .accessibilityIdentifier(retro ? "diseno-retro" : "diseno-clasico")
+        .accessibilityIdentifier("diseno-\(opcion.rawValue)")
     }
 }
 
 private struct IlustracionDiseno: View {
-    let retro: Bool
+    let diseno: DisenoApp
     let oscura: Bool
 
     var body: some View {
-        Canvas { contexto, tamano in
-            var dibujo = contexto
-            dibujo.scaleBy(x: tamano.width / 160, y: tamano.height / 88)
-            if retro {
-                dibujarRetro(dibujo)
-            } else {
+        switch diseno {
+        case .clasico:
+            Canvas { contexto, tamano in
+                var dibujo = contexto
+                dibujo.scaleBy(x: tamano.width / 160, y: tamano.height / 104)
                 dibujarClasico(dibujo)
+            }
+        case .retro:
+            Canvas { contexto, tamano in
+                var dibujo = contexto
+                dibujo.scaleBy(x: tamano.width / 160, y: tamano.height / 104)
+                dibujarRetro(dibujo)
+            }
+        case .horizonte:
+            let paleta = PaletaHorizonte(oscura: oscura)
+            ZStack {
+                HorizontePaisajeView(modo: .miniatura, oscuraOverride: oscura)
+
+                Canvas { dibujo, tamano in
+                    let w = tamano.width
+                    let h = tamano.height
+
+                    // Disco solar / lunar cálido
+                    let solCentro = CGPoint(x: w * 0.74, y: h * 0.62)
+                    let solRect = CGRect(x: solCentro.x - 10, y: solCentro.y - 10, width: 20, height: 20)
+                    dibujo.fill(Path(ellipseIn: solRect), with: .color(paleta.dorado.opacity(oscura ? 0.85 : 0.78)))
+
+                    // Cresta lejana lavanda
+                    var lomaLejana = Path()
+                    lomaLejana.move(to: CGPoint(x: 0, y: h))
+                    lomaLejana.addLine(to: CGPoint(x: 0, y: h * 0.74))
+                    lomaLejana.addQuadCurve(
+                        to: CGPoint(x: w, y: h * 0.68),
+                        control: CGPoint(x: w * 0.45, y: h * 0.56)
+                    )
+                    lomaLejana.addLine(to: CGPoint(x: w, y: h))
+                    lomaLejana.closeSubpath()
+                    dibujo.fill(lomaLejana, with: .color(paleta.lavanda.opacity(oscura ? 0.46 : 0.48)))
+
+                    // Cresta cercana profunda
+                    var lomaCercana = Path()
+                    lomaCercana.move(to: CGPoint(x: 0, y: h))
+                    lomaCercana.addLine(to: CGPoint(x: 0, y: h * 0.82))
+                    lomaCercana.addQuadCurve(
+                        to: CGPoint(x: w, y: h * 0.84),
+                        control: CGPoint(x: w * 0.62, y: h * 0.70)
+                    )
+                    lomaCercana.addLine(to: CGPoint(x: w, y: h))
+                    lomaCercana.closeSubpath()
+                    dibujo.fill(lomaCercana, with: .color(paleta.pradera.opacity(oscura ? 0.75 : 0.58)))
+                }
+
+                Text("8.42")
+                    .font(HorizonteTipografia.digito(tamano: 20))
+                    .monospacedDigit()
+                    .foregroundStyle(paleta.texto)
+                    .offset(y: -14)
             }
         }
     }
@@ -92,24 +149,24 @@ private struct IlustracionDiseno: View {
         let tinta = oscura ? Color(red: 0.62, green: 0.72, blue: 0.85) : Color(red: 0.18, green: 0.27, blue: 0.40)
         let acento = oscura ? Color(red: 0.37, green: 0.52, blue: 0.72) : Color(red: 0.30, green: 0.49, blue: 0.70)
 
-        dibujo.fill(Path(CGRect(x: 0, y: 0, width: 160, height: 88)), with: .color(fondo))
+        dibujo.fill(Path(CGRect(x: 0, y: 0, width: 160, height: 104)), with: .color(fondo))
 
-        let panel = Path(roundedRect: CGRect(x: 22, y: 13, width: 116, height: 62), cornerRadius: 13)
+        let panel = Path(roundedRect: CGRect(x: 20, y: 16, width: 120, height: 72), cornerRadius: 13)
         dibujo.fill(panel, with: .color(superficie))
         dibujo.stroke(panel, with: .color(borde), lineWidth: 1)
 
-        for (desplazamiento, color) in [(-9.0, borde), (0.0, tinta), (9.0, acento)] {
+        for (desplazamiento, color) in [(-10.0, borde), (0.0, tinta), (10.0, acento)] {
             var curva = Path()
-            curva.move(to: CGPoint(x: 43, y: 50 + desplazamiento))
+            curva.move(to: CGPoint(x: 42, y: 58 + desplazamiento))
             curva.addCurve(
-                to: CGPoint(x: 80, y: 44 + desplazamiento),
-                control1: CGPoint(x: 56, y: 50 + desplazamiento),
-                control2: CGPoint(x: 63, y: 29 + desplazamiento)
+                to: CGPoint(x: 80, y: 52 + desplazamiento),
+                control1: CGPoint(x: 55, y: 58 + desplazamiento),
+                control2: CGPoint(x: 62, y: 37 + desplazamiento)
             )
             curva.addCurve(
-                to: CGPoint(x: 117, y: 38 + desplazamiento),
-                control1: CGPoint(x: 97, y: 59 + desplazamiento),
-                control2: CGPoint(x: 104, y: 38 + desplazamiento)
+                to: CGPoint(x: 118, y: 46 + desplazamiento),
+                control1: CGPoint(x: 98, y: 67 + desplazamiento),
+                control2: CGPoint(x: 105, y: 46 + desplazamiento)
             )
             dibujo.stroke(curva, with: .color(color), style: StrokeStyle(lineWidth: 3, lineCap: .round))
         }
@@ -117,28 +174,28 @@ private struct IlustracionDiseno: View {
 
     private func dibujarRetro(_ dibujo: GraphicsContext) {
         let paleta = PaletaRetro(oscura: oscura)
-        dibujo.fill(Path(CGRect(x: 0, y: 0, width: 160, height: 88)), with: .color(paleta.fondo))
+        dibujo.fill(Path(CGRect(x: 0, y: 0, width: 160, height: 104)), with: .color(paleta.fondo))
 
         for x in stride(from: 8, to: 160, by: 12) {
-            for y in stride(from: 8, to: 88, by: 12) {
+            for y in stride(from: 8, to: 104, by: 12) {
                 let punto = CGRect(x: x, y: y, width: 1, height: 1)
                 dibujo.fill(Path(ellipseIn: punto), with: .color(paleta.texto.opacity(0.32)))
             }
         }
 
-        bloque(CGRect(x: 21, y: 15, width: 75, height: 56), color: paleta.lavanda)
-        bloque(CGRect(x: 80, y: 25, width: 57, height: 45), color: paleta.naranja)
-        bloque(CGRect(x: 97, y: 13, width: 44, height: 17), color: paleta.lima)
+        bloque(CGRect(x: 20, y: 18, width: 76, height: 64), color: paleta.lavanda)
+        bloque(CGRect(x: 80, y: 30, width: 58, height: 50), color: paleta.naranja)
+        bloque(CGRect(x: 97, y: 16, width: 44, height: 19), color: paleta.lima)
 
-        for (x, alto) in [(34.0, 13.0), (45.0, 22.0), (56.0, 31.0), (67.0, 18.0)] {
-            dibujo.fill(Path(CGRect(x: x, y: 59 - alto, width: 6, height: alto)), with: .color(paleta.tinta))
+        for (x, alto) in [(33.0, 15.0), (44.0, 26.0), (55.0, 36.0), (66.0, 21.0)] {
+            dibujo.fill(Path(CGRect(x: x, y: 69 - alto, width: 6, height: alto)), with: .color(paleta.tinta))
         }
 
         var cruz = Path()
-        cruz.move(to: CGPoint(x: 102, y: 49))
-        cruz.addLine(to: CGPoint(x: 118, y: 49))
-        cruz.move(to: CGPoint(x: 110, y: 41))
-        cruz.addLine(to: CGPoint(x: 110, y: 57))
+        cruz.move(to: CGPoint(x: 102, y: 56))
+        cruz.addLine(to: CGPoint(x: 118, y: 56))
+        cruz.move(to: CGPoint(x: 110, y: 48))
+        cruz.addLine(to: CGPoint(x: 110, y: 64))
         dibujo.stroke(cruz, with: .color(paleta.tinta), lineWidth: 2.5)
 
         func bloque(_ rect: CGRect, color: Color) {

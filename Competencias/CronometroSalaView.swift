@@ -84,7 +84,7 @@ private final class CronometroSala: ObservableObject, FuenteSuperficieCronometro
 struct CronometroSalaView: View {
     let ronda: RondaSala
     @ObservedObject var modelo: SalasOnlineViewModel
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     let mostrarScramble: Bool
     let salir: () -> Void
 
@@ -92,6 +92,9 @@ struct CronometroSalaView: View {
     @State private var confirmarSiguienteRonda = false
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
+    private var estiloRetro: Bool { diseno == .retro }
+    private var estiloHorizonte: Bool { diseno == .horizonte }
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
     @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
@@ -100,10 +103,10 @@ struct CronometroSalaView: View {
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveFuenteScramble) private var fuenteScramble = AjustesInicioCronometro.fuenteScramblePredeterminada
 
-    init(ronda: RondaSala, modelo: SalasOnlineViewModel, estiloRetro: Bool, mostrarScramble: Bool = true, salir: @escaping () -> Void) {
+    init(ronda: RondaSala, modelo: SalasOnlineViewModel, diseno: DisenoApp, mostrarScramble: Bool = true, salir: @escaping () -> Void) {
         self.ronda = ronda
         self.modelo = modelo
-        self.estiloRetro = estiloRetro
+        self.diseno = diseno
         self.mostrarScramble = mostrarScramble
         self.salir = salir
         let jugador = ronda.jugadores.first { $0.id == modelo.jugadorLocalID }
@@ -125,22 +128,28 @@ struct CronometroSalaView: View {
     }
 
     private var terminados: Int { rondaActual.jugadores.filter { $0.estado == .terminado }.count }
-    private var fondo: Color { estiloRetro ? paleta.fondo : tema.fondo }
-    private var texto: Color { estiloRetro ? paleta.texto : tema.texto }
+    private var fondo: Color { estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.fondo : tema.fondo) }
+    private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto) }
 
     var body: some View {
         GeometryReader { espacio in
-            VStack(spacing: 0) {
-                encabezado
-                clasificacion
-                    .frame(height: max(150, espacio.size.height * 0.34))
-                instrumento
-                    .frame(maxHeight: .infinity)
+            ZStack {
+                if estiloHorizonte {
+                    HorizontePaisajeView(modo: .sutil(altura: 115))
+                        .opacity(cronometro.timerState.intentoActivo ? 0.35 : 1)
+                }
+                VStack(spacing: 0) {
+                    encabezado
+                    clasificacion
+                        .frame(height: max(150, espacio.size.height * 0.34))
+                    instrumento
+                        .frame(maxHeight: .infinity)
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 4)
+                .frame(maxWidth: 650)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 4)
-            .frame(maxWidth: 650)
-            .frame(maxWidth: .infinity)
         }
         .background(fondo.ignoresSafeArea())
         .foregroundStyle(texto)
@@ -162,7 +171,7 @@ struct CronometroSalaView: View {
     private var encabezado: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Sala privada").font(.headline)
+                Text("Sala privada").font(estiloHorizonte ? HorizonteTipografia.titulo(.headline, peso: .bold) : .headline)
                 Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")
                     .font(.caption)
                     .foregroundStyle(texto.opacity(0.7))
@@ -173,11 +182,13 @@ struct CronometroSalaView: View {
                 Image(systemName: "xmark")
                     .font(.headline)
                     .frame(width: 44, height: 44)
-                    .background(estiloRetro ? paleta.amarillo : tema.superficie, in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
+                    .background(estiloRetro ? paleta.amarillo : (estiloHorizonte ? horizonte.superficieTranslucida : tema.superficie), in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
                     .foregroundStyle(estiloRetro ? paleta.tinta : texto)
                     .overlay {
                         if estiloRetro {
                             RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.5)
+                        } else if estiloHorizonte {
+                            RoundedRectangle(cornerRadius: 14).strokeBorder(horizonte.borde, lineWidth: 1)
                         }
                     }
             }
@@ -193,8 +204,8 @@ struct CronometroSalaView: View {
                 Image(systemName: "chart.bar.fill")
                     .font(.caption.weight(.black))
                     .frame(width: 29, height: 29)
-                    .background(estiloRetro ? paleta.lavanda : tema.acento.opacity(0.12), in: RoundedRectangle(cornerRadius: estiloRetro ? 6 : 9))
-                    .foregroundStyle(estiloRetro ? paleta.tinta : tema.acento)
+                    .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.12)), in: RoundedRectangle(cornerRadius: estiloRetro ? 6 : 9))
+                    .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
                     .overlay {
                         if estiloRetro {
                             RoundedRectangle(cornerRadius: 6).strokeBorder(paleta.linea, lineWidth: 1.4)
@@ -210,8 +221,8 @@ struct CronometroSalaView: View {
                     .minimumScaleFactor(0.75)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 6)
-                    .background(estiloRetro ? paleta.lima : tema.acento.opacity(0.10), in: Capsule())
-                    .foregroundStyle(estiloRetro ? paleta.tinta : tema.acento)
+                    .background(estiloRetro ? paleta.lima : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.10)), in: Capsule())
+                    .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
                     .accessibilityIdentifier("salas-progreso-ronda")
             }
             HStack(alignment: .top, spacing: 8) {
@@ -267,11 +278,13 @@ struct CronometroSalaView: View {
                         }
                         .padding(.horizontal, 5)
                         .frame(height: 33)
-                        .background(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.menta.opacity(0.35)) : tema.acento.opacity(0.07),
+                        .background(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.menta.opacity(0.35)) : (estiloHorizonte ? horizonte.superficieTranslucida : tema.acento.opacity(0.07)),
                                     in: RoundedRectangle(cornerRadius: estiloRetro ? 6 : 8))
                         .overlay {
                             if estiloRetro {
                                 RoundedRectangle(cornerRadius: 6).strokeBorder(paleta.linea, lineWidth: 1)
+                            } else if estiloHorizonte {
+                                RoundedRectangle(cornerRadius: 8).strokeBorder(horizonte.borde.opacity(0.7), lineWidth: 0.8)
                             }
                         }
                         .accessibilityElement(children: .combine)
@@ -288,8 +301,8 @@ struct CronometroSalaView: View {
             Text("\(posicion)")
                 .font(.system(size: 12, weight: .black, design: .rounded))
                 .frame(width: 21, height: 25)
-                .background(estiloRetro ? (posicion == 1 ? paleta.amarillo : paleta.menta) : tema.acento.opacity(posicion == 1 ? 0.18 : 0.09), in: RoundedRectangle(cornerRadius: estiloRetro ? 4 : 6))
-                .foregroundStyle(estiloRetro ? paleta.tinta : tema.acento)
+                .background(estiloRetro ? (posicion == 1 ? paleta.amarillo : paleta.menta) : (estiloHorizonte ? horizonte.acento.opacity(posicion == 1 ? 0.2 : 0.1) : tema.acento.opacity(posicion == 1 ? 0.18 : 0.09)), in: RoundedRectangle(cornerRadius: estiloRetro ? 4 : 6))
+                .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 2) {
                     Text(jugador.nombre).lineLimit(1)
@@ -297,7 +310,7 @@ struct CronometroSalaView: View {
                     if jugador.id == modelo.jugadorLocalID {
                         Text("Tú")
                             .font(.system(size: 9, weight: .heavy))
-                            .foregroundStyle(estiloRetro ? paleta.tinta : tema.acento)
+                            .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
                     }
                 }
                 .font(.system(size: 12, weight: .bold))
@@ -311,7 +324,7 @@ struct CronometroSalaView: View {
                 if ganoUltimaRonda(jugador) {
                     Image(systemName: "star.fill")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(estiloRetro ? paleta.naranja : tema.acento)
+                        .foregroundStyle(estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.acento : tema.acento))
                         .accessibilityLabel("Ganador de la última ronda")
                         .accessibilityIdentifier("salas-estrella-\(jugador.id)")
                 }
@@ -323,15 +336,15 @@ struct CronometroSalaView: View {
             Text(tiempo(jugador.mediaEnMilisegundos))
                 .font(.system(size: 12, weight: .heavy, design: .monospaced))
                 .lineLimit(1).minimumScaleFactor(0.6)
-                .foregroundStyle(estiloRetro ? texto : tema.acento)
+                .foregroundStyle(estiloRetro ? texto : (estiloHorizonte ? horizonte.acento : tema.acento))
                 .frame(width: 43, alignment: .trailing)
         }
         .padding(.horizontal, 5)
         .padding(.vertical, 7)
-        .background(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.amarillo.opacity(0.13)) : tema.acento.opacity(0.045), in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12))
+        .background(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.amarillo.opacity(0.13)) : (estiloHorizonte ? horizonte.superficieTranslucida : tema.acento.opacity(0.045)), in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12))
         .overlay {
             RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12)
-                .strokeBorder(estiloRetro ? paleta.linea : tema.linea.opacity(0.18), lineWidth: estiloRetro ? 1.2 : 0.8)
+                .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde.opacity(0.7) : tema.linea.opacity(0.18)), lineWidth: estiloRetro ? 1.2 : 0.8)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("salas-jugador-\(jugador.id)")
@@ -364,7 +377,7 @@ struct CronometroSalaView: View {
 
     private var separador: some View {
         Rectangle()
-            .fill(estiloRetro ? paleta.linea.opacity(0.45) : texto.opacity(0.18))
+            .fill(estiloRetro ? paleta.linea.opacity(0.45) : (estiloHorizonte ? horizonte.borde.opacity(0.65) : texto.opacity(0.18)))
             .frame(height: estiloRetro ? 1.5 : 1)
             .accessibilityHidden(true)
     }
@@ -417,7 +430,9 @@ struct CronometroSalaView: View {
                     Text(cronometro.finalizadoSinTiempo ? "DNF" : lectura)
                         .font(fuenteTimer == .predeterminado && estiloRetro
                               ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
-                              : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .bold))
+                              : (estiloHorizonte
+                                 ? HorizonteTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
+                                 : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .bold)))
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.45)
@@ -435,17 +450,19 @@ struct CronometroSalaView: View {
                             }
                         }
                         .font(.footnote.weight(.bold))
-                        .foregroundStyle(estiloRetro ? paleta.tinta : tema.acento)
+                        .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
                         .background {
                             RoundedRectangle(cornerRadius: estiloRetro ? 7 : 12)
-                                .fill(estiloRetro ? paleta.naranja : tema.acento.opacity(0.10))
+                                .fill(estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.superficieTranslucida : tema.acento.opacity(0.10)))
                                 .shadow(color: estiloRetro ? paleta.sombra : .clear, radius: 0, x: 2, y: 2)
                         }
                         .overlay {
                             if estiloRetro {
                                 RoundedRectangle(cornerRadius: 7).strokeBorder(paleta.linea, lineWidth: 1.3)
+                            } else if estiloHorizonte {
+                                RoundedRectangle(cornerRadius: 12).strokeBorder(horizonte.borde, lineWidth: 1)
                             }
                         }
                     }
@@ -501,16 +518,16 @@ struct CronometroSalaView: View {
                 } label: {
                     HStack(spacing: 8) {
                         if modelo.iniciandoRonda {
-                            ProgressView().tint(estiloRetro ? paleta.tinta : tema.textoSobreAcento)
+                            ProgressView().tint(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
                         }
                         Text("Siguiente ronda")
                     }
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(estiloRetro ? paleta.tinta : tema.textoSobreAcento)
+                    .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
                     .background {
                         RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
-                            .fill(estiloRetro ? paleta.naranja : tema.acento)
+                            .fill(estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.acento : tema.acento))
                             .shadow(color: estiloRetro ? paleta.sombra : .clear, radius: 0, x: 3, y: 3)
                     }
                     .overlay {

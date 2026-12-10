@@ -18,7 +18,7 @@ extension RondaSala {
 struct ContenedorSalaView: View {
     let ronda: RondaSala
     @ObservedObject var modelo: SalasOnlineViewModel
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     let salir: () -> Void
 
     private enum PestanaSala {
@@ -31,7 +31,10 @@ struct ContenedorSalaView: View {
     @State private var esquemaSistema: ColorScheme?
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
     @Environment(\.colorScheme) private var esquemaHeredado
+    private var estiloRetro: Bool { diseno == .retro }
+    private var estiloHorizonte: Bool { diseno == .horizonte }
 
     private var esquemaSala: ColorScheme {
         switch temaSeleccionado {
@@ -54,9 +57,14 @@ struct ContenedorSalaView: View {
         return PaletaRetro(oscura: esquemaSala == .dark)
     }
 
+    private var horizonteSala: PaletaHorizonte {
+        guard temaSeleccionado != nil else { return horizonte }
+        return PaletaHorizonte(oscura: esquemaSala == .dark)
+    }
+
     var body: some View {
         Group {
-            if estiloRetro {
+            if estiloRetro || estiloHorizonte {
                 VStack(spacing: 0) {
                     ZStack {
                         cronometro
@@ -99,26 +107,27 @@ struct ContenedorSalaView: View {
                 .tint(temaSala.acento)
             }
         }
-        .background((estiloRetro ? paletaSala.fondo : temaSala.fondo).ignoresSafeArea())
+        .background((estiloRetro ? paletaSala.fondo : (estiloHorizonte ? horizonteSala.fondo : temaSala.fondo)).ignoresSafeArea())
         .environment(\.temaApp, temaSala)
         .environment(\.retro, paletaSala)
+        .environment(\.horizonte, horizonteSala)
         .environment(\.colorScheme, esquemaSala)
         .preferredColorScheme(temaSeleccionado == nil ? nil : esquemaSala)
         .background(AparienciaSistemaSala(esquema: $esquemaSistema).frame(width: 0, height: 0))
     }
 
     private var cronometro: some View {
-        CronometroSalaView(ronda: ronda, modelo: modelo, estiloRetro: estiloRetro,
+        CronometroSalaView(ronda: ronda, modelo: modelo, diseno: diseno,
                            mostrarScramble: mostrarScramble, salir: salir)
             .id(ronda.id)
     }
 
     private var estadisticas: some View {
-        EstadisticasSalaView(modelo: modelo, estiloRetro: estiloRetro, salir: salir)
+        EstadisticasSalaView(modelo: modelo, diseno: diseno, salir: salir)
     }
 
     private var ajustes: some View {
-        AjustesSalaView(codigo: modelo.sala?.codigo ?? "", estiloRetro: estiloRetro, modelo: modelo,
+        AjustesSalaView(codigo: modelo.sala?.codigo ?? "", diseno: diseno, modelo: modelo,
                         temaSeleccionado: $temaSeleccionado, mostrarScramble: $mostrarScramble,
                         salir: salir)
     }
@@ -137,13 +146,13 @@ struct ContenedorSalaView: View {
         }
         .padding(6)
         .background {
-            RoundedRectangle(cornerRadius: estiloRetro ? 12 : 18)
-                .fill(estiloRetro ? paletaSala.papel : temaSala.superficie)
-                .shadow(color: estiloRetro ? paletaSala.sombra : temaSala.linea.opacity(0.08), radius: estiloRetro ? 0 : 6, x: estiloRetro ? 2 : 0, y: estiloRetro ? 3 : 2)
+            RoundedRectangle(cornerRadius: estiloRetro ? 12 : (estiloHorizonte ? 24 : 18))
+                .fill(estiloRetro ? paletaSala.papel : (estiloHorizonte ? horizonteSala.superficieTranslucida : temaSala.superficie))
+                .shadow(color: estiloRetro ? paletaSala.sombra : (estiloHorizonte ? Color.black.opacity(horizonteSala.oscura ? 0.35 : 0.1) : temaSala.linea.opacity(0.08)), radius: estiloRetro ? 0 : 8, x: estiloRetro ? 2 : 0, y: estiloRetro ? 3 : 2)
         }
         .overlay {
-            RoundedRectangle(cornerRadius: estiloRetro ? 12 : 18)
-                .strokeBorder(estiloRetro ? paletaSala.linea : temaSala.linea.opacity(0.3), lineWidth: estiloRetro ? 1.5 : 1)
+            RoundedRectangle(cornerRadius: estiloRetro ? 12 : (estiloHorizonte ? 24 : 18))
+                .strokeBorder(estiloRetro ? paletaSala.linea : (estiloHorizonte ? horizonteSala.borde : temaSala.linea.opacity(0.3)), lineWidth: estiloRetro ? 1.5 : 1)
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
@@ -152,12 +161,12 @@ struct ContenedorSalaView: View {
     private func pestana(_ titulo: LocalizedStringKey, icono: String, seleccionada: Bool, id: String, accion: @escaping () -> Void) -> some View {
         Button(action: accion) {
             Image(systemName: icono)
-                .font(.system(size: 23, weight: .bold))
+                .font(.system(size: estiloHorizonte ? 20 : 23, weight: .bold))
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())
-                .foregroundStyle(seleccionada ? (estiloRetro ? paletaSala.tinta : temaSala.textoSobreAcento) : (estiloRetro ? paletaSala.texto : temaSala.texto))
-                .background(seleccionada ? (estiloRetro ? paletaSala.lima : temaSala.acento) : .clear,
-                            in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 13))
+                .foregroundStyle(seleccionada ? (estiloRetro ? paletaSala.tinta : (estiloHorizonte ? horizonteSala.textoSobreAcento : temaSala.textoSobreAcento)) : (estiloRetro ? paletaSala.texto : (estiloHorizonte ? horizonteSala.texto : temaSala.texto)))
+                .background(seleccionada ? (estiloRetro ? paletaSala.lima : (estiloHorizonte ? horizonteSala.acento : temaSala.acento)) : .clear,
+                            in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : (estiloHorizonte ? 19 : 13)))
                 .overlay {
                     if estiloRetro && seleccionada {
                         RoundedRectangle(cornerRadius: 8).strokeBorder(paletaSala.linea, lineWidth: 1.2)
@@ -173,7 +182,7 @@ struct ContenedorSalaView: View {
 
 private struct EstadisticasSalaView: View {
     @ObservedObject var modelo: SalasOnlineViewModel
-    let estiloRetro: Bool
+    let diseno: DisenoApp
     let salir: () -> Void
 
     @State private var jugadorSeleccionado: String?
@@ -181,20 +190,23 @@ private struct EstadisticasSalaView: View {
     @State private var historialesRecientes: [String: (solves: Int, categoria: String, resultados: [ResultadoHistorialSala])] = [:]
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
+    private var estiloRetro: Bool { diseno == .retro }
+    private var estiloHorizonte: Bool { diseno == .horizonte }
 
     private var jugadores: [JugadorRonda] {
         guard let ronda = modelo.sala?.ronda else { return [] }
         return ordenarPorPuntos ? ronda.jugadoresPorPuntos : ronda.jugadoresPorMedia
     }
 
-    private var texto: Color { estiloRetro ? paleta.texto : tema.texto }
+    private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto) }
 
     var body: some View {
         VStack(spacing: 0) {
             encabezado
             if let id = jugadorSeleccionado, let jugador = jugadores.first(where: { $0.id == id }) {
                 DetalleJugadorSalaView(jugador: jugador, numeroRonda: modelo.sala?.ronda?.numero ?? 1,
-                                       modelo: modelo, estiloRetro: estiloRetro)
+                                       modelo: modelo, diseno: diseno)
                     .id(id)
             } else {
                 lista
@@ -203,6 +215,11 @@ private struct EstadisticasSalaView: View {
         .padding(.horizontal, 16)
         .frame(maxWidth: 650)
         .frame(maxWidth: .infinity)
+        .background {
+            if estiloHorizonte {
+                HorizontePaisajeView(modo: .sutil(altura: 110))
+            }
+        }
         .foregroundStyle(texto)
     }
 
@@ -215,28 +232,30 @@ private struct EstadisticasSalaView: View {
                     Image(systemName: "chevron.left")
                         .font(.headline)
                         .frame(width: 44, height: 44)
-                        .background(estiloRetro ? paleta.amarillo : tema.superficie,
+                        .background(estiloRetro ? paleta.amarillo : (estiloHorizonte ? horizonte.superficieTranslucida : tema.superficie),
                                     in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
                         .foregroundStyle(estiloRetro ? paleta.tinta : texto)
                         .overlay {
                             if estiloRetro { RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.5) }
+                            else if estiloHorizonte { RoundedRectangle(cornerRadius: 14).strokeBorder(horizonte.borde, lineWidth: 1) }
                         }
                 }
                 .accessibilityLabel("Volver")
                 .accessibilityIdentifier("salas-estadisticas-volver")
             }
             Text(jugadorSeleccionado == nil ? "Estadísticas" : "Jugador")
-                .font(.headline.weight(.bold))
+                .font(estiloHorizonte ? HorizonteTipografia.titulo(.title3, peso: .bold) : .headline.weight(.bold))
             Spacer()
             Button(action: salir) {
                 Image(systemName: "xmark")
                     .font(.headline)
                     .frame(width: 44, height: 44)
-                    .background(estiloRetro ? paleta.amarillo : tema.superficie,
+                    .background(estiloRetro ? paleta.amarillo : (estiloHorizonte ? horizonte.superficieTranslucida : tema.superficie),
                                 in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
                     .foregroundStyle(estiloRetro ? paleta.tinta : texto)
                     .overlay {
                         if estiloRetro { RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.5) }
+                        else if estiloHorizonte { RoundedRectangle(cornerRadius: 14).strokeBorder(horizonte.borde, lineWidth: 1) }
                     }
             }
             .accessibilityLabel("Salir de la sala")
@@ -252,8 +271,8 @@ private struct EstadisticasSalaView: View {
                     Image(systemName: "chart.bar.fill")
                         .font(.headline)
                         .frame(width: 40, height: 40)
-                        .foregroundStyle(estiloRetro ? paleta.tinta : tema.acento)
-                        .background(estiloRetro ? paleta.lavanda : tema.acento.opacity(0.12),
+                        .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
+                        .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.12)),
                                     in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12))
                         .overlay {
                             if estiloRetro { RoundedRectangle(cornerRadius: 8).strokeBorder(paleta.linea, lineWidth: 1.4) }
@@ -279,9 +298,9 @@ private struct EstadisticasSalaView: View {
                             Text("\(posicion + 1)")
                                 .font(.subheadline.monospacedDigit().weight(.black))
                                 .frame(width: 33, height: 33)
-                                .background(estiloRetro ? (posicion == 0 ? paleta.amarillo : paleta.menta) : tema.acento.opacity(0.12),
+                                .background(estiloRetro ? (posicion == 0 ? paleta.amarillo : paleta.menta) : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.12)),
                                             in: RoundedRectangle(cornerRadius: estiloRetro ? 6 : 10))
-                                .foregroundStyle(estiloRetro ? paleta.tinta : tema.acento)
+                                .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
                                 .overlay {
                                     if estiloRetro { RoundedRectangle(cornerRadius: 6).strokeBorder(paleta.linea, lineWidth: 1.2) }
                                 }
@@ -309,7 +328,7 @@ private struct EstadisticasSalaView: View {
                                     .foregroundStyle(texto.opacity(0.65))
                                 Text(tiempoSala(jugador.mediaEnMilisegundos))
                                     .font(.subheadline.monospacedDigit().weight(.heavy))
-                                    .foregroundStyle(estiloRetro ? texto : tema.acento)
+                                    .foregroundStyle(estiloRetro ? texto : (estiloHorizonte ? horizonte.acento : tema.acento))
                             }
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.bold))
@@ -319,11 +338,11 @@ private struct EstadisticasSalaView: View {
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity)
-                        .background(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.amarillo.opacity(0.13)) : tema.acento.opacity(0.045),
+                        .background(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.amarillo.opacity(0.13)) : (estiloHorizonte ? horizonte.superficieSecundaria.opacity(0.55) : tema.acento.opacity(0.045)),
                                     in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
                         .overlay {
                             RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
-                                .strokeBorder(estiloRetro ? paleta.linea : tema.linea.opacity(0.18), lineWidth: estiloRetro ? 1.2 : 0.8)
+                                .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.linea.opacity(0.18)), lineWidth: estiloRetro ? 1.2 : 0.8)
                         }
                     }
                     .buttonStyle(.plain)
@@ -342,7 +361,7 @@ private struct EstadisticasSalaView: View {
                 }
             }
             .padding(14)
-            .tarjetaEstadisticasSala(retro: estiloRetro)
+            .tarjetaEstadisticasSala(diseno: diseno)
             .padding(.bottom, 8)
         }
     }
@@ -393,14 +412,16 @@ private struct EstadisticasSalaView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .frame(maxWidth: .infinity, minHeight: 34)
-            .foregroundStyle(estiloRetro && reciente ? paleta.tinta : texto)
+            .foregroundStyle(estiloRetro && reciente ? paleta.tinta : (estiloHorizonte && reciente ? horizonte.textoSobreAcento : texto))
             .background {
                 RoundedRectangle(cornerRadius: estiloRetro ? 6 : 9)
-                    .fill(estiloRetro ? (reciente ? paleta.lima : paleta.papel) : tema.acento.opacity(reciente ? 0.17 : 0.06))
+                    .fill(estiloRetro ? (reciente ? paleta.lima : paleta.papel) : (estiloHorizonte ? (reciente ? horizonte.acento : horizonte.superficie) : tema.acento.opacity(reciente ? 0.17 : 0.06)))
             }
             .overlay {
                 if estiloRetro {
                     RoundedRectangle(cornerRadius: 6).strokeBorder(paleta.linea, lineWidth: reciente ? 1.2 : 0.8)
+                } else if estiloHorizonte && !reciente {
+                    RoundedRectangle(cornerRadius: 9).strokeBorder(horizonte.borde, lineWidth: 0.8)
                 }
             }
     }
@@ -410,7 +431,7 @@ private struct DetalleJugadorSalaView: View {
     let jugador: JugadorRonda
     let numeroRonda: Int
     @ObservedObject var modelo: SalasOnlineViewModel
-    let estiloRetro: Bool
+    let diseno: DisenoApp
 
     @State private var historial: [ResultadoHistorialSala] = []
     @State private var cargando = true
@@ -418,8 +439,11 @@ private struct DetalleJugadorSalaView: View {
     @State private var reintento = 0
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
+    private var estiloRetro: Bool { diseno == .retro }
+    private var estiloHorizonte: Bool { diseno == .horizonte }
 
-    private var texto: Color { estiloRetro ? paleta.texto : tema.texto }
+    private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto) }
     private var validos: [Int] { historial.filter { $0.categoria == categoriaActual }.compactMap(\.milisegundos) }
     private var categoriaActual: String { modelo.sala?.ronda?.categoria ?? "3x3" }
     private var tiemposCategoria: [Tiempo] {
@@ -436,9 +460,9 @@ private struct DetalleJugadorSalaView: View {
                     Image(systemName: "person.fill")
                         .font(.title3.bold())
                         .frame(width: 46, height: 46)
-                        .background(estiloRetro ? paleta.lavanda : tema.acento.opacity(0.12),
+                        .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.12)),
                                     in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
-                        .foregroundStyle(estiloRetro ? paleta.tinta : tema.acento)
+                        .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
                         .overlay {
                             if estiloRetro { RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.3) }
                         }
@@ -450,7 +474,7 @@ private struct DetalleJugadorSalaView: View {
                     Spacer()
                 }
                 .padding(14)
-                .tarjetaEstadisticasSala(retro: estiloRetro)
+                .tarjetaEstadisticasSala(diseno: diseno)
 
                 HStack(spacing: 8) {
                     cifra("Media", valor: tiempoSala(jugador.mediaEnMilisegundos), color: paleta.lima, id: "salas-estadisticas-media")
@@ -501,10 +525,11 @@ private struct DetalleJugadorSalaView: View {
                                 }
                                 .padding(.horizontal, 12)
                                 .frame(minHeight: 40)
-                                .background(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.menta.opacity(0.2)) : tema.acento.opacity(0.045),
+                                .background(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.menta.opacity(0.2)) : (estiloHorizonte ? horizonte.superficieSecundaria.opacity(0.55) : tema.acento.opacity(0.045)),
                                             in: RoundedRectangle(cornerRadius: estiloRetro ? 7 : 10))
                                 .overlay {
                                     if estiloRetro { RoundedRectangle(cornerRadius: 7).strokeBorder(paleta.linea, lineWidth: 1) }
+                                    else if estiloHorizonte { RoundedRectangle(cornerRadius: 10).strokeBorder(horizonte.borde, lineWidth: 0.8) }
                                 }
                                 .accessibilityElement(children: .combine)
                                 .accessibilityIdentifier("salas-historial-ronda-\(resultado.numeroRonda)")
@@ -513,7 +538,7 @@ private struct DetalleJugadorSalaView: View {
                     }
                 }
                 .padding(14)
-                .tarjetaEstadisticasSala(retro: estiloRetro)
+                .tarjetaEstadisticasSala(diseno: diseno)
             }
             .padding(.bottom, 8)
         }
@@ -541,11 +566,11 @@ private struct DetalleJugadorSalaView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 65)
         .foregroundStyle(estiloRetro ? paleta.tinta : texto)
-        .background(estiloRetro ? color : tema.superficie,
+        .background(estiloRetro ? color : (estiloHorizonte ? horizonte.superficie : tema.superficie),
                     in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
         .overlay {
             RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
-                .strokeBorder(estiloRetro ? paleta.linea : tema.linea.opacity(0.25), lineWidth: estiloRetro ? 1.3 : 1)
+                .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.linea.opacity(0.25)), lineWidth: estiloRetro ? 1.3 : 1)
         }
     }
 }
@@ -559,27 +584,30 @@ private func contadorSolves(_ cantidad: Int) -> Text {
 }
 
 private extension View {
-    func tarjetaEstadisticasSala(retro: Bool) -> some View {
-        modifier(TarjetaEstadisticasSala(retro: retro))
+    func tarjetaEstadisticasSala(diseno: DisenoApp) -> some View {
+        modifier(TarjetaEstadisticasSala(diseno: diseno))
     }
 }
 
 private struct TarjetaEstadisticasSala: ViewModifier {
-    let retro: Bool
+    let diseno: DisenoApp
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
 
     func body(content: Content) -> some View {
+        let retro = diseno == .retro
+        let esHorizonte = diseno == .horizonte
         content
             .background {
                 RoundedRectangle(cornerRadius: retro ? 12 : 20)
-                    .fill(retro ? paleta.papel : tema.superficie)
-                    .shadow(color: retro ? paleta.sombra : tema.linea.opacity(0.08),
+                    .fill(retro ? paleta.papel : (esHorizonte ? horizonte.superficie : tema.superficie))
+                    .shadow(color: retro ? paleta.sombra : (esHorizonte ? .clear : tema.linea.opacity(0.08)),
                             radius: retro ? 0 : 8, x: retro ? 3 : 0, y: retro ? 3 : 4)
             }
             .overlay {
                 RoundedRectangle(cornerRadius: retro ? 12 : 20)
-                    .strokeBorder(retro ? paleta.linea : tema.linea.opacity(0.3), lineWidth: retro ? 1.6 : 1)
+                    .strokeBorder(retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: retro ? 1.6 : 1)
             }
     }
 }

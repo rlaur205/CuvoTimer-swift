@@ -5,10 +5,13 @@ struct RetroAjustes: View {
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     let vm: RubikViewModel
     @Environment(\.retro) private var paleta
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
     @AppStorage("temaDelSistema") private var temaDelSistema = true
-    @AppStorage(AparienciaRetro.claveActivada) private var retroActivo = false
+    @AppStorage(AparienciaDiseno.claveDiseno) private var disenoApp: DisenoApp = .retro
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
+    @AppStorage(AparienciaDiseno.claveRetroSistema) private var retroDelSistema = true
+    @AppStorage(AparienciaDiseno.claveVarianteHorizonte) private var varianteHorizonte: VarianteHorizonte = .sistema
     @AppStorage(AjustesInicioCronometro.claveInspeccion) private var inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
     @AppStorage(AjustesInicioCronometro.claveAvisosInspeccion) private var avisosInspeccion = AjustesInicioCronometro.avisosInspeccionPredeterminados
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo) private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
@@ -70,16 +73,17 @@ struct RetroAjustes: View {
         SeccionRetro(titulo: "APARIENCIA", color: paleta.lima) {
             botonFila("Idioma", detalle: idiomaElegido.nombre) { panel = .idioma }
             SelectorDiseno(
-                retroActivo: $retroActivo,
-                esquemaClasico: temaDelSistema ? (paleta.oscura ? .dark : .light) : temaElegido.colorScheme,
+                diseno: $disenoApp,
+                esquemaClasico: temaDelSistema ? colorScheme : temaElegido.colorScheme,
                 esquemaRetro: paleta.oscura ? .dark : .light,
+                esquemaHorizonte: varianteHorizonte.colorScheme ?? colorScheme,
                 texto: paleta.texto,
                 linea: paleta.linea,
                 seleccion: paleta.oscura ? paleta.lima : paleta.tinta
             )
             botonFila(
                 "Tema de la app",
-                detalle: LocalizedStringKey(temaDelSistema ? "Sistema" : (retroOscuro ? "Oscuro" : "Claro"))
+                detalle: LocalizedStringKey(retroDelSistema ? "Sistema" : (retroOscuro ? "Oscuro" : "Claro"))
             ) { panel = .tema }
             .accessibilityIdentifier("abrir-selector-tema")
         }
@@ -188,9 +192,9 @@ struct RetroAjustes: View {
     private func contenidoPanel(_ panel: Panel) -> some View {
         switch panel {
         case .cuenta:
-            CuentaView(estiloRetro: true)
+            CuentaView(diseno: .retro)
         case .tema:
-            TemaSelectorView(estiloRetro: true)
+            TemaSelectorView(diseno: .retro)
         case .idioma:
             PanelRetro(titulo: "Idioma") {
                 ForEach(IdiomaAjuste.allCases) { idioma in
@@ -213,9 +217,9 @@ struct RetroAjustes: View {
             }
             .presentationDetents([.medium, .large])
         case .importar:
-            ImportarTiemposView(vm: vm, estiloRetro: true)
+            ImportarTiemposView(vm: vm, diseno: .retro)
         case .exportar:
-            ExportarTiemposView(vm: vm, estiloRetro: true)
+            ExportarTiemposView(vm: vm, diseno: .retro)
         }
     }
 
