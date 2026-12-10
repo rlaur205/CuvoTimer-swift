@@ -12,6 +12,7 @@ struct PanelOrden: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     @ScaledMetric(relativeTo: .subheadline) private var ancho = 176.0
 
     private var fondo: Color {
@@ -19,6 +20,7 @@ struct PanelOrden: View {
         case .clasico: tema.superficie
         case .retro: paleta.fondo
         case .horizonte: horizonte.superficie
+        case .plumon: plumon.superficie
         }
     }
 
@@ -27,6 +29,7 @@ struct PanelOrden: View {
         case .clasico: tema.texto
         case .retro: paleta.texto
         case .horizonte: horizonte.texto
+        case .plumon: plumon.tinta
         }
     }
 
@@ -86,6 +89,19 @@ struct PanelOrden: View {
                 boton.buttonStyle(.plain)
                     .foregroundStyle(activo ? horizonte.acento : horizonte.texto)
                     .background(activo ? horizonte.acento.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+            case .plumon:
+                boton.buttonStyle(.plain)
+                    .foregroundStyle(activo ? plumon.azul : plumon.tinta)
+                    .overlay(alignment: .bottomLeading) {
+                        if activo {
+                            PlumonSubrayadoForma(semilla: 611, grosor: 2.2)
+                                .fill(plumon.azul)
+                                .frame(width: 46, height: 3)
+                                .padding(.leading, 9)
+                                .padding(.bottom, 6)
+                                .allowsHitTesting(false)
+                        }
+                    }
             case .clasico:
                 boton.buttonStyle(.plain)
                     .background(activo ? tema.acento.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 8))

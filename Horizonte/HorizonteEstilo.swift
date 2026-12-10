@@ -6,6 +6,7 @@ enum DisenoApp: String, CaseIterable, Identifiable, Hashable, Sendable {
     case clasico
     case retro
     case horizonte
+    case plumon
 
     var id: String { rawValue }
 
@@ -14,6 +15,7 @@ enum DisenoApp: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .clasico: "Clásico"
         case .retro: "Retro"
         case .horizonte: "Horizonte"
+        case .plumon: "Plumón"
         }
     }
 }
@@ -53,6 +55,7 @@ enum VarianteHorizonte: String, CaseIterable, Identifiable, Hashable, Sendable {
 enum AparienciaDiseno {
     static let claveDiseno = "disenoApp"
     static let claveVarianteHorizonte = "varianteHorizonte"
+    static let claveVariantePlumon = "variantePlumon"
     static let claveRetroSistema = "modoRetroSistema"
 
     /// Migra las preferencias previas basadas en el booleano `modoRetro` y

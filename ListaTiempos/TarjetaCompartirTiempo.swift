@@ -8,6 +8,7 @@ enum EstiloTarjetaCompartir {
     case clasico(TemaApp)
     case retro(PaletaRetro)
     case horizonte(PaletaHorizonte)
+    case plumon(PaletaPlumon)
 }
 
 private struct DatosTiempoCompartido {
@@ -88,6 +89,16 @@ struct LogoCuvoTimerSlot: View {
                 emblemaCubo(color: paleta.acento, lado: tamano * 0.54)
             }
             .frame(width: tamano, height: tamano)
+
+        case .plumon(let paleta):
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(paleta.fondo)
+                PlumonCajaForma(semilla: 641, grosor: 2.2, radio: 10, irregularidad: 1.0)
+                    .fill(paleta.tinta)
+                emblemaCubo(color: paleta.azul, lado: tamano * 0.50)
+            }
+            .frame(width: tamano, height: tamano)
         }
     }
 
@@ -145,6 +156,15 @@ struct TarjetaCompartirTiempoView: View {
                 )
             case .horizonte(let paleta):
                 TarjetaCompartirHorizonte(
+                    tiempo: tiempo,
+                    datos: datos,
+                    categoria: categoria,
+                    diagrama: diagrama,
+                    paleta: paleta,
+                    fuenteTimer: fuenteTimer
+                )
+            case .plumon(let paleta):
+                TarjetaCompartirPlumon(
                     tiempo: tiempo,
                     datos: datos,
                     categoria: categoria,
@@ -762,6 +782,108 @@ private struct TarjetaCompartirHorizonte: View {
     }
 }
 
+// MARK: - Diseño Plumón
+
+private struct TarjetaCompartirPlumon: View {
+    let tiempo: Tiempo
+    let datos: DatosTiempoCompartido
+    let categoria: String
+    let diagrama: UIImage?
+    let paleta: PaletaPlumon
+    let fuenteTimer: FuenteTimerAjuste
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                Text(categoria)
+                    .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
+                    .foregroundStyle(paleta.tinta)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .overlay {
+                        PlumonCajaForma(semilla: 651, grosor: 2.6, radio: 11, irregularidad: 1.7)
+                            .fill(paleta.tinta)
+                    }
+
+                Spacer()
+
+                if let etiqueta = datos.etiquetaPenalizacion {
+                    Text(etiqueta)
+                        .font(PlumonTipografia.etiqueta(.caption, peso: .heavy))
+                        .foregroundStyle(datos.esDNF ? paleta.rojo : paleta.amarilloTexto)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(datos.textoPrincipal)
+                    .font(PlumonTipografia.digito(tamano: 54, fuente: fuenteTimer))
+                    .monospacedDigit()
+                    .foregroundStyle(datos.esDNF ? paleta.rojo : (datos.esMasDos ? paleta.amarilloTexto : paleta.tinta))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+
+                PlumonSubrayadoForma(semilla: 653, grosor: 2.8)
+                    .fill(datos.esDNF ? paleta.rojo : paleta.azul)
+                    .frame(width: 72, height: 4)
+
+                HStack(spacing: 8) {
+                    if let base = datos.tiempoBase {
+                        Text("Base: \(base)")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(paleta.secundario)
+                    }
+                    Text(tiempo.fecha, format: .dateTime.year().month(.abbreviated).day().hour().minute())
+                        .font(.caption)
+                        .foregroundStyle(paleta.secundario)
+                }
+                .padding(.top, 2)
+            }
+
+            if !tiempo.scramble.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(tiempo.scramble)
+                        .font(.system(size: datos.tamanoFuenteScramble, design: .monospaced))
+                        .foregroundStyle(paleta.tinta)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if let diagrama {
+                        PlumonDivisorTrazo(semilla: 657, grosor: 1.8, corto: false)
+
+                        Image(uiImage: diagrama)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 150)
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay {
+                    PlumonMarcoSeccionForma(semilla: 655, grosor: 3.0, radio: 16)
+                        .fill(paleta.tinta)
+                }
+            }
+
+            HStack(spacing: 10) {
+                LogoCuvoTimerSlot(estilo: .plumon(paleta), tamano: 34)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Generado por")
+                        .font(.caption2)
+                        .foregroundStyle(paleta.secundario)
+                    Text("CuvoTimer")
+                        .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
+                        .foregroundStyle(paleta.tinta)
+                }
+                Spacer()
+            }
+        }
+        .padding(22)
+        .background(paleta.fondo)
+    }
+}
+
 // MARK: - Generador de imagen HD y presentador nativo
 
 @MainActor
@@ -791,6 +913,10 @@ enum GeneradorImagenTiempo {
             esquema = paletaHorizonte.oscura ? .dark : .light
             tema = esquema == .dark ? .oscuro : .claro
             paleta = PaletaRetro(oscura: esquema == .dark)
+        case .plumon(let paletaPlumon):
+            esquema = paletaPlumon.oscura ? .dark : .light
+            tema = esquema == .dark ? .oscuro : .claro
+            paleta = PaletaRetro(oscura: esquema == .dark)
         }
 
         let tarjeta = TarjetaCompartirTiempoView(
@@ -807,6 +933,10 @@ enum GeneradorImagenTiempo {
         .environment(\.horizonte, {
             if case .horizonte(let h) = estilo { return h }
             return PaletaHorizonte(oscura: esquema == .dark)
+        }())
+        .environment(\.plumon, {
+            if case .plumon(let p) = estilo { return p }
+            return PaletaPlumon(oscura: esquema == .dark)
         }())
 
         let renderizador = ImageRenderer(content: tarjeta)

@@ -93,8 +93,10 @@ struct CronometroSalaView: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     private var estiloRetro: Bool { diseno == .retro }
     private var estiloHorizonte: Bool { diseno == .horizonte }
+    private var estiloPlumon: Bool { diseno == .plumon }
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
     @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
@@ -128,8 +130,8 @@ struct CronometroSalaView: View {
     }
 
     private var terminados: Int { rondaActual.jugadores.filter { $0.estado == .terminado }.count }
-    private var fondo: Color { estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.fondo : tema.fondo) }
-    private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto) }
+    private var fondo: Color { estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.fondo : (estiloPlumon ? plumon.fondo : tema.fondo)) }
+    private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)) }
 
     var body: some View {
         GeometryReader { espacio in
@@ -170,64 +172,127 @@ struct CronometroSalaView: View {
 
     private var encabezado: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Sala privada").font(estiloHorizonte ? HorizonteTipografia.titulo(.headline, peso: .bold) : .headline)
-                Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")
-                    .font(.caption)
-                    .foregroundStyle(texto.opacity(0.7))
-                    .accessibilityIdentifier("salas-numero-ronda")
+            if estiloPlumon {
+                HStack(spacing: 8) {
+                    PlumonLineaForma(semilla: 17, grosor: 3.2, vertical: true)
+                        .fill(plumon.azul)
+                        .frame(width: 5, height: 26)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Sala privada")
+                            .font(PlumonTipografia.titulo(.headline, peso: .bold))
+                        Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")
+                            .font(PlumonTipografia.etiqueta(.caption, peso: .semibold))
+                            .foregroundStyle(plumon.secundario)
+                            .accessibilityIdentifier("salas-numero-ronda")
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Sala privada").font(estiloHorizonte ? HorizonteTipografia.titulo(.headline, peso: .bold) : .headline)
+                    Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")
+                        .font(.caption)
+                        .foregroundStyle(texto.opacity(0.7))
+                        .accessibilityIdentifier("salas-numero-ronda")
+                }
             }
             Spacer()
-            Button(action: salir) {
-                Image(systemName: "xmark")
-                    .font(.headline)
-                    .frame(width: 44, height: 44)
-                    .background(estiloRetro ? paleta.amarillo : (estiloHorizonte ? horizonte.superficieTranslucida : tema.superficie), in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
-                    .foregroundStyle(estiloRetro ? paleta.tinta : texto)
-                    .overlay {
-                        if estiloRetro {
-                            RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.5)
-                        } else if estiloHorizonte {
-                            RoundedRectangle(cornerRadius: 14).strokeBorder(horizonte.borde, lineWidth: 1)
+            if estiloPlumon {
+                IconoBotonPlumon(titulo: "Salir de la sala", icono: "xmark", colorAcento: plumon.tinta, semilla: 1701, accion: salir)
+                    .accessibilityIdentifier("salas-salir")
+            } else {
+                Button(action: salir) {
+                    Image(systemName: "xmark")
+                        .font(.headline)
+                        .frame(width: 44, height: 44)
+                        .background(estiloRetro ? paleta.amarillo : (estiloHorizonte ? horizonte.superficieTranslucida : tema.superficie), in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
+                        .foregroundStyle(estiloRetro ? paleta.tinta : texto)
+                        .overlay {
+                            if estiloRetro {
+                                RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.5)
+                            } else if estiloHorizonte {
+                                RoundedRectangle(cornerRadius: 14).strokeBorder(horizonte.borde, lineWidth: 1)
+                            }
                         }
-                    }
+                }
+                .accessibilityLabel("Salir de la sala")
+                .accessibilityIdentifier("salas-salir")
             }
-            .accessibilityLabel("Salir de la sala")
-            .accessibilityIdentifier("salas-salir")
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, estiloPlumon ? 8 : 10)
     }
 
     private var clasificacion: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: "chart.bar.fill")
-                    .font(.caption.weight(.black))
-                    .frame(width: 29, height: 29)
-                    .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.12)), in: RoundedRectangle(cornerRadius: estiloRetro ? 6 : 9))
-                    .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
-                    .overlay {
-                        if estiloRetro {
-                            RoundedRectangle(cornerRadius: 6).strokeBorder(paleta.linea, lineWidth: 1.4)
+                if !estiloPlumon {
+                    Image(systemName: "chart.bar.fill")
+                        .font(.caption.weight(.black))
+                        .frame(width: 29, height: 29)
+                        .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.12)), in: RoundedRectangle(cornerRadius: estiloRetro ? 6 : 9))
+                        .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
+                        .overlay {
+                            if estiloRetro {
+                                RoundedRectangle(cornerRadius: 6).strokeBorder(paleta.linea, lineWidth: 1.4)
+                            }
                         }
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Clasificación")
+                        .font(estiloPlumon ? PlumonTipografia.titulo(.headline, peso: .bold) : .headline.weight(.bold))
+                        .accessibilityIdentifier("salas-clasificacion")
+                    if estiloPlumon {
+                        PlumonSubrayadoForma(semilla: 1703, grosor: 2.2)
+                            .fill(plumon.azul)
+                            .frame(width: 58, height: 3)
+                            .accessibilityHidden(true)
                     }
-                Text("Clasificación")
-                    .font(.headline.weight(.bold))
-                    .accessibilityIdentifier("salas-clasificacion")
+                }
                 Spacer(minLength: 4)
-                Text("\(terminados) de \(rondaActual.jugadores.count) terminaron")
-                    .font(.caption.weight(.bold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 6)
-                    .background(estiloRetro ? paleta.lima : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.10)), in: Capsule())
-                    .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
+                if estiloPlumon {
+                    let todos = terminados == rondaActual.jugadores.count && !rondaActual.jugadores.isEmpty
+                    VStack(alignment: .trailing, spacing: 1) {
+                        HStack(spacing: 4) {
+                            if todos {
+                                PlumonCheckForma(semilla: 1705, grosor: 2.0)
+                                    .fill(plumon.verde)
+                                    .frame(width: 11, height: 11)
+                                    .accessibilityHidden(true)
+                            }
+                            Text("\(terminados) de \(rondaActual.jugadores.count) terminaron")
+                                .font(PlumonTipografia.etiqueta(.caption, peso: .bold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                                .foregroundStyle(todos ? plumon.verde : plumon.azul)
+                        }
+                        PlumonSubrayadoForma(semilla: 1706, grosor: 1.8)
+                            .fill(todos ? plumon.verde : plumon.azul)
+                            .frame(width: 72, height: 3)
+                            .accessibilityHidden(true)
+                    }
                     .accessibilityIdentifier("salas-progreso-ronda")
+                } else {
+                    Text("\(terminados) de \(rondaActual.jugadores.count) terminaron")
+                        .font(.caption.weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .background(estiloRetro ? paleta.lima : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.10)), in: Capsule())
+                        .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
+                        .accessibilityIdentifier("salas-progreso-ronda")
+                }
             }
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .top, spacing: estiloPlumon ? 4 : 8) {
                 topPuntos
                     .frame(width: 92)
+                if estiloPlumon {
+                    PlumonLineaForma(semilla: 1709, grosor: 1.6, vertical: true, curvatura: 1.6)
+                        .fill(plumon.trazoMedio)
+                        .frame(width: 7)
+                        .padding(.vertical, 4)
+                        .accessibilityHidden(true)
+                }
                 VStack(spacing: 6) {
                     HStack(spacing: 3) {
                         Text("Jugador")
@@ -236,11 +301,15 @@ struct CronometroSalaView: View {
                         Text("Media").frame(width: 43, alignment: .trailing)
                     }
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(estiloRetro ? paleta.secundario : texto.opacity(0.65))
+                    .foregroundStyle(estiloRetro ? paleta.secundario : (estiloPlumon ? plumon.secundario : texto.opacity(0.65)))
                     .padding(.horizontal, 5)
                     ScrollView {
-                        LazyVStack(spacing: 6) {
+                        LazyVStack(spacing: estiloPlumon ? 0 : 6) {
                             ForEach(Array(participantesOrdenados.enumerated()), id: \.element.id) { indice, jugador in
+                                if estiloPlumon && indice > 0 {
+                                    PlumonDivisorTrazo(semilla: semillaPlumonEstable(jugador.id, salto: 23), grosor: 1.3, corto: false)
+                                        .frame(height: 6)
+                                }
                                 fila(jugador, posicion: indice + 1)
                             }
                         }
@@ -257,29 +326,42 @@ struct CronometroSalaView: View {
     }
 
     private var topPuntos: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        let top = Array(rondaActual.jugadoresPorPuntos.prefix(5))
+        let maxPuntos = top.first?.puntos ?? 0
+
+        return VStack(alignment: .leading, spacing: 5) {
             Text("Puntos")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(estiloRetro ? paleta.secundario : texto.opacity(0.65))
+                .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .bold) : .caption.weight(.bold))
+                .foregroundStyle(estiloRetro ? paleta.secundario : (estiloPlumon ? plumon.secundario : texto.opacity(0.65)))
                 .accessibilityIdentifier("salas-top-puntos")
             ScrollView {
-                VStack(spacing: 5) {
-                    ForEach(Array(rondaActual.jugadoresPorPuntos.prefix(5))) { jugador in
+                VStack(spacing: estiloPlumon ? 0 : 5) {
+                    ForEach(Array(top.enumerated()), id: \.element.id) { idx, jugador in
+                        if estiloPlumon && idx > 0 {
+                            PlumonDivisorTrazo(semilla: semillaPlumonEstable(jugador.id, salto: 19), grosor: 1.3, corto: false)
+                                .frame(height: 6)
+                        }
                         HStack(spacing: 3) {
                             Text(jugador.nombre)
                                 .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(estiloPlumon ? plumon.tinta : texto)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                             Spacer(minLength: 0)
                             Text("\(jugador.puntos)")
                                 .font(.system(size: 12, weight: .black, design: .rounded))
                                 .monospacedDigit()
+                                .foregroundStyle(estiloPlumon ? (jugador.puntos > 0 && jugador.puntos == maxPuntos ? plumon.azul : plumon.tinta) : texto)
                                 .fixedSize()
                         }
-                        .padding(.horizontal, 5)
-                        .frame(height: 33)
-                        .background(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.menta.opacity(0.35)) : (estiloHorizonte ? horizonte.superficieTranslucida : tema.acento.opacity(0.07)),
-                                    in: RoundedRectangle(cornerRadius: estiloRetro ? 6 : 8))
+                        .padding(.horizontal, estiloPlumon ? 2 : 5)
+                        .frame(height: estiloPlumon ? 26 : 33)
+                        .background {
+                            if !estiloPlumon {
+                                RoundedRectangle(cornerRadius: estiloRetro ? 6 : 8)
+                                    .fill(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.menta.opacity(0.35)) : (estiloHorizonte ? horizonte.superficieTranslucida : tema.acento.opacity(0.07)))
+                            }
+                        }
                         .overlay {
                             if estiloRetro {
                                 RoundedRectangle(cornerRadius: 6).strokeBorder(paleta.linea, lineWidth: 1)
@@ -298,11 +380,18 @@ struct CronometroSalaView: View {
 
     private func fila(_ jugador: JugadorRonda, posicion: Int) -> some View {
         HStack(spacing: 3) {
-            Text("\(posicion)")
-                .font(.system(size: 12, weight: .black, design: .rounded))
-                .frame(width: 21, height: 25)
-                .background(estiloRetro ? (posicion == 1 ? paleta.amarillo : paleta.menta) : (estiloHorizonte ? horizonte.acento.opacity(posicion == 1 ? 0.2 : 0.1) : tema.acento.opacity(posicion == 1 ? 0.18 : 0.09)), in: RoundedRectangle(cornerRadius: estiloRetro ? 4 : 6))
-                .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
+            if estiloPlumon {
+                Text("\(posicion)")
+                    .font(PlumonTipografia.cifra(.caption, peso: .heavy))
+                    .frame(width: 20, height: 22)
+                    .foregroundStyle(posicion == 1 ? plumon.azul : plumon.secundario)
+            } else {
+                Text("\(posicion)")
+                    .font(.system(size: 12, weight: .black, design: .rounded))
+                    .frame(width: 21, height: 25)
+                    .background(estiloRetro ? (posicion == 1 ? paleta.amarillo : paleta.menta) : (estiloHorizonte ? horizonte.acento.opacity(posicion == 1 ? 0.2 : 0.1) : tema.acento.opacity(posicion == 1 ? 0.18 : 0.09)), in: RoundedRectangle(cornerRadius: estiloRetro ? 4 : 6))
+                    .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
+            }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 2) {
                     Text(jugador.nombre).lineLimit(1)
@@ -310,25 +399,34 @@ struct CronometroSalaView: View {
                     if jugador.id == modelo.jugadorLocalID {
                         Text("Tú")
                             .font(.system(size: 9, weight: .heavy))
-                            .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
+                            .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
                     }
                 }
                 .font(.system(size: 12, weight: .bold))
                 Text(estado(jugador.estado))
                     .font(.system(size: 11, weight: .medium))
                     .lineLimit(1)
-                    .foregroundStyle(estiloRetro ? paleta.secundario : texto.opacity(0.65))
+                    .foregroundStyle(estiloRetro ? paleta.secundario : (estiloPlumon ? colorEstadoPlumon(jugador.estado) : texto.opacity(0.65)))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 2) {
                 if ganoUltimaRonda(jugador) {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.acento : tema.acento))
-                        .accessibilityLabel("Ganador de la última ronda")
-                        .accessibilityIdentifier("salas-estrella-\(jugador.id)")
+                    if estiloPlumon {
+                        PlumonEstrellaForma(semilla: semillaPlumonEstable(jugador.id, salto: 29), grosor: 1.5)
+                            .fill(plumon.amarillo)
+                            .frame(width: 11, height: 11)
+                            .accessibilityLabel("Ganador de la última ronda")
+                            .accessibilityIdentifier("salas-estrella-\(jugador.id)")
+                    } else {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.acento : tema.acento))
+                            .accessibilityLabel("Ganador de la última ronda")
+                            .accessibilityIdentifier("salas-estrella-\(jugador.id)")
+                    }
                 }
                 Text(jugador.ultimoEsDNF ? "DNF" : tiempo(jugador.ultimoEnMilisegundos))
+                    .foregroundStyle(estiloPlumon ? (jugador.ultimoEsDNF ? plumon.rojo : plumon.tinta) : texto)
                     .lineLimit(1).minimumScaleFactor(0.6)
             }
             .font(.system(size: 12, weight: .semibold, design: .monospaced))
@@ -336,18 +434,34 @@ struct CronometroSalaView: View {
             Text(tiempo(jugador.mediaEnMilisegundos))
                 .font(.system(size: 12, weight: .heavy, design: .monospaced))
                 .lineLimit(1).minimumScaleFactor(0.6)
-                .foregroundStyle(estiloRetro ? texto : (estiloHorizonte ? horizonte.acento : tema.acento))
+                .foregroundStyle(estiloRetro ? texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? (jugador.mediaEnMilisegundos == nil ? plumon.terciario : plumon.azul) : tema.acento)))
                 .frame(width: 43, alignment: .trailing)
         }
-        .padding(.horizontal, 5)
-        .padding(.vertical, 7)
-        .background(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.amarillo.opacity(0.13)) : (estiloHorizonte ? horizonte.superficieTranslucida : tema.acento.opacity(0.045)), in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12))
+        .padding(.horizontal, estiloPlumon ? 2 : 5)
+        .padding(.vertical, estiloPlumon ? 5 : 7)
+        .background {
+            if !estiloPlumon {
+                RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12)
+                    .fill(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.amarillo.opacity(0.13)) : (estiloHorizonte ? horizonte.superficieTranslucida : tema.acento.opacity(0.045)))
+            }
+        }
         .overlay {
-            RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12)
-                .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde.opacity(0.7) : tema.linea.opacity(0.18)), lineWidth: estiloRetro ? 1.2 : 0.8)
+            if !estiloPlumon {
+                RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12)
+                    .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde.opacity(0.7) : tema.linea.opacity(0.18)), lineWidth: estiloRetro ? 1.2 : 0.8)
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("salas-jugador-\(jugador.id)")
+    }
+
+    private func colorEstadoPlumon(_ estado: JugadorRonda.Estado) -> Color {
+        switch estado {
+        case .terminado: plumon.verde
+        case .resolviendo: plumon.azul
+        case .inspeccionando: plumon.amarilloTexto
+        case .listo: plumon.secundario
+        }
     }
 
     private func ganoUltimaRonda(_ jugador: JugadorRonda) -> Bool {
@@ -375,16 +489,21 @@ struct CronometroSalaView: View {
         }
     }
 
-    private var separador: some View {
-        Rectangle()
-            .fill(estiloRetro ? paleta.linea.opacity(0.45) : (estiloHorizonte ? horizonte.borde.opacity(0.65) : texto.opacity(0.18)))
-            .frame(height: estiloRetro ? 1.5 : 1)
-            .accessibilityHidden(true)
+    @ViewBuilder
+    private func separador(semilla: Int) -> some View {
+        if estiloPlumon {
+            PlumonDivisorTrazo(semilla: semilla, grosor: 1.8, corto: false)
+        } else {
+            Rectangle()
+                .fill(estiloRetro ? paleta.linea.opacity(0.45) : (estiloHorizonte ? horizonte.borde.opacity(0.65) : texto.opacity(0.18)))
+                .frame(height: estiloRetro ? 1.5 : 1)
+                .accessibilityHidden(true)
+        }
     }
 
     private var instrumento: some View {
         VStack(spacing: 0) {
-            separador
+            separador(semilla: 1721)
             Group {
                 if rondaActual.scramble.count > 110 {
                     ViewThatFits(in: .vertical) {
@@ -418,7 +537,7 @@ struct CronometroSalaView: View {
                 .opacity(mostrarScramble ? 1 : 0)
                 .allowsHitTesting(mostrarScramble)
                 .accessibilityHidden(!mostrarScramble)
-            separador
+            separador(semilla: 1723)
             SuperficieCronometro(
                 vm: cronometro,
                 mantenerParaIniciar: mantener,
@@ -432,14 +551,17 @@ struct CronometroSalaView: View {
                               ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
                               : (estiloHorizonte
                                  ? HorizonteTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
-                                 : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .bold)))
+                                 : (estiloPlumon
+                                    ? PlumonTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
+                                    : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .bold))))
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.45)
-                        .foregroundStyle(color ?? texto)
+                        .foregroundStyle(color ?? (estiloPlumon && cronometro.finalizadoSinTiempo ? plumon.rojo : texto))
                         .accessibilityIdentifier("salas-cronometro-ronda")
                     if !cronometro.timerState.estaCorriendo {
-                        Group {
+                        let observando = cronometro.resultadoCronometro == nil && !cronometro.finalizadoSinTiempo && !cronometro.scrambleListo
+                        let etiqueta = Group {
                             if cronometro.resultadoCronometro != nil || cronometro.finalizadoSinTiempo {
                                 Text("Tiempo local")
                                     .accessibilityIdentifier("salas-tiempo-local")
@@ -449,21 +571,37 @@ struct CronometroSalaView: View {
                                 Text(mantener ? "Mantén para iniciar" : "Toca para iniciar")
                             }
                         }
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background {
-                            RoundedRectangle(cornerRadius: estiloRetro ? 7 : 12)
-                                .fill(estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.superficieTranslucida : tema.acento.opacity(0.10)))
-                                .shadow(color: estiloRetro ? paleta.sombra : .clear, radius: 0, x: 2, y: 2)
-                        }
-                        .overlay {
-                            if estiloRetro {
-                                RoundedRectangle(cornerRadius: 7).strokeBorder(paleta.linea, lineWidth: 1.3)
-                            } else if estiloHorizonte {
-                                RoundedRectangle(cornerRadius: 12).strokeBorder(horizonte.borde, lineWidth: 1)
+
+                        if estiloPlumon {
+                            VStack(spacing: 2) {
+                                etiqueta
+                                    .font(PlumonTipografia.etiqueta(.footnote, peso: .bold))
+                                    .foregroundStyle(observando ? plumon.secundario : plumon.azul)
+                                if !observando {
+                                    PlumonSubrayadoForma(semilla: 1729, grosor: 2.0)
+                                        .fill(plumon.azul)
+                                        .frame(width: 72, height: 3)
+                                        .accessibilityHidden(true)
+                                }
                             }
+                        } else {
+                            etiqueta
+                                .font(.footnote.weight(.bold))
+                                .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background {
+                                    RoundedRectangle(cornerRadius: estiloRetro ? 7 : 12)
+                                        .fill(estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.superficieTranslucida : tema.acento.opacity(0.10)))
+                                        .shadow(color: estiloRetro ? paleta.sombra : .clear, radius: 0, x: 2, y: 2)
+                                }
+                                .overlay {
+                                    if estiloRetro {
+                                        RoundedRectangle(cornerRadius: 7).strokeBorder(paleta.linea, lineWidth: 1.3)
+                                    } else if estiloHorizonte {
+                                        RoundedRectangle(cornerRadius: 12).strokeBorder(horizonte.borde, lineWidth: 1)
+                                    }
+                                }
                         }
                     }
                 }
@@ -492,60 +630,100 @@ struct CronometroSalaView: View {
         VStack(spacing: 3) {
             if modelo.desconectada {
                 HStack {
-                    Text("Conexión interrumpida").font(.caption)
+                    Text("Conexión interrumpida")
+                        .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .semibold) : .caption)
+                        .foregroundStyle(estiloPlumon ? plumon.rojo : texto)
                     Spacer()
-                    Button("Reconectar") { Task { await modelo.reconectar() } }
-                        .disabled(modelo.conectando)
-                        .accessibilityIdentifier("salas-reconectar")
+                    if estiloPlumon {
+                        Button("Reconectar") { Task { await modelo.reconectar() } }
+                            .buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1731))
+                            .disabled(modelo.conectando)
+                            .accessibilityIdentifier("salas-reconectar")
+                    } else {
+                        Button("Reconectar") { Task { await modelo.reconectar() } }
+                            .disabled(modelo.conectando)
+                            .accessibilityIdentifier("salas-reconectar")
+                    }
                 }
                 .frame(minHeight: 44)
             } else if modelo.resultadoPendiente {
                 HStack {
-                    Text("Resultado pendiente de envío").font(.caption)
+                    Text("Resultado pendiente de envío")
+                        .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .semibold) : .caption)
+                        .foregroundStyle(estiloPlumon ? plumon.amarilloTexto : texto)
                     Spacer()
-                    Button("Reintentar") { Task { await modelo.reintentarResultado() } }
-                        .disabled(modelo.enviandoResultado)
-                        .accessibilityIdentifier("salas-reintentar-resultado")
+                    if estiloPlumon {
+                        Button("Reintentar") { Task { await modelo.reintentarResultado() } }
+                            .buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1733))
+                            .disabled(modelo.enviandoResultado)
+                            .accessibilityIdentifier("salas-reintentar-resultado")
+                    } else {
+                        Button("Reintentar") { Task { await modelo.reintentarResultado() } }
+                            .disabled(modelo.enviandoResultado)
+                            .accessibilityIdentifier("salas-reintentar-resultado")
+                    }
                 }
                 .frame(minHeight: 44)
             } else if modelo.sala?.esAnfitrion == true && !rondaActual.jugadores.isEmpty {
-                Button {
-                    if terminados == rondaActual.jugadores.count {
-                        Task { await modelo.iniciarSiguienteRonda(rondaID: ronda.id) }
-                    } else {
-                        confirmarSiguienteRonda = true
-                    }
-                } label: {
-                    HStack(spacing: 8) {
-                        if modelo.iniciandoRonda {
-                            ProgressView().tint(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
+                if estiloPlumon {
+                    Button {
+                        if terminados == rondaActual.jugadores.count {
+                            Task { await modelo.iniciarSiguienteRonda(rondaID: ronda.id) }
+                        } else {
+                            confirmarSiguienteRonda = true
                         }
-                        Text("Siguiente ronda")
+                    } label: {
+                        HStack(spacing: 8) {
+                            if modelo.iniciandoRonda {
+                                ProgressView().tint(plumon.azul)
+                            }
+                            Text("Siguiente ronda")
+                        }
+                        .frame(maxWidth: .infinity)
                     }
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
-                    .background {
-                        RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
-                            .fill(estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.acento : tema.acento))
-                            .shadow(color: estiloRetro ? paleta.sombra : .clear, radius: 0, x: 3, y: 3)
-                    }
-                    .overlay {
-                        if estiloRetro {
-                            RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.5)
+                    .buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1735))
+                    .disabled(!modelo.puedeIniciarSiguienteRonda)
+                    .opacity(modelo.puedeIniciarSiguienteRonda ? 1 : 0.55)
+                    .accessibilityIdentifier("salas-siguiente-ronda")
+                } else {
+                    Button {
+                        if terminados == rondaActual.jugadores.count {
+                            Task { await modelo.iniciarSiguienteRonda(rondaID: ronda.id) }
+                        } else {
+                            confirmarSiguienteRonda = true
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if modelo.iniciandoRonda {
+                                ProgressView().tint(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
+                            }
+                            Text("Siguiente ronda")
+                        }
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
+                        .background {
+                            RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
+                                .fill(estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.acento : tema.acento))
+                                .shadow(color: estiloRetro ? paleta.sombra : .clear, radius: 0, x: 3, y: 3)
+                        }
+                        .overlay {
+                            if estiloRetro {
+                                RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.5)
+                            }
                         }
                     }
+                    .buttonStyle(.plain)
+                    .disabled(!modelo.puedeIniciarSiguienteRonda)
+                    .opacity(modelo.puedeIniciarSiguienteRonda ? 1 : 0.6)
+                    .accessibilityIdentifier("salas-siguiente-ronda")
                 }
-                .buttonStyle(.plain)
-                .disabled(!modelo.puedeIniciarSiguienteRonda)
-                .opacity(modelo.puedeIniciarSiguienteRonda ? 1 : 0.6)
-                .accessibilityIdentifier("salas-siguiente-ronda")
             }
             if let error = modelo.error {
                 Text(error)
                     .font(.caption2)
                     .lineLimit(2)
-                    .foregroundStyle(estiloRetro ? paleta.coral : .red)
+                    .foregroundStyle(estiloRetro ? paleta.coral : (estiloPlumon ? plumon.rojo : .red))
                     .accessibilityIdentifier("salas-error-ronda")
             }
         }

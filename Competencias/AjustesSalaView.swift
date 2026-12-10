@@ -17,29 +17,46 @@ struct AjustesSalaView: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     @State private var confirmarSalida = false
     @State private var codigoCopiado = false
 
     private var estiloRetro: Bool { diseno == .retro }
     private var estiloHorizonte: Bool { diseno == .horizonte }
-    private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto) }
+    private var estiloPlumon: Bool { diseno == .plumon }
+    private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Ajustes")
-                    .font(.headline.weight(.bold))
-                    .padding(.vertical, 12)
+                if estiloPlumon {
+                    HStack(spacing: 8) {
+                        PlumonLineaForma(semilla: 17, grosor: 3.2, vertical: true)
+                            .fill(plumon.azul)
+                            .frame(width: 5, height: 24)
+                            .accessibilityHidden(true)
+                        Text("Ajustes")
+                            .font(PlumonTipografia.titulo(.title2, peso: .bold))
+                    }
+                    .padding(.vertical, 10)
+                } else {
+                    Text("Ajustes")
+                        .font(.headline.weight(.bold))
+                        .padding(.vertical, 12)
+                }
 
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Apariencia", systemImage: "paintpalette.fill")
-                        .font(.headline)
+                        .font(estiloPlumon ? PlumonTipografia.titulo(.headline, peso: .bold) : .headline)
                     Text("Tema de la sala")
-                        .font(.subheadline.weight(.semibold))
+                        .font(estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .semibold) : .subheadline.weight(.semibold))
                     HStack(spacing: 8) {
                         opcionTema(.claro, titulo: "Claro", icono: "sun.max.fill", id: "salas-ajustes-tema-claro")
                         opcionTema(.oscuro, titulo: "Oscuro", icono: "moon.fill", id: "salas-ajustes-tema-oscuro")
                         opcionTema(.sistema, titulo: "Sistema", icono: "circle.lefthalf.filled", id: "salas-ajustes-tema-sistema")
+                    }
+                    if estiloPlumon {
+                        PlumonDivisorTrazo(semilla: 1905, grosor: 1.9, corto: false)
                     }
                     Button {
                         temaSeleccionado = nil
@@ -48,16 +65,22 @@ struct AjustesSalaView: View {
                             Label("Tema del cronómetro", systemImage: "stopwatch")
                             Spacer()
                             if temaSeleccionado == nil {
-                                Image(systemName: "checkmark")
+                                if estiloPlumon {
+                                    PlumonCheckForma(semilla: 1907, grosor: 2.5)
+                                        .fill(plumon.verde)
+                                        .frame(width: 16, height: 16)
+                                } else {
+                                    Image(systemName: "checkmark")
+                                }
                             }
                         }
-                        .font(.subheadline.weight(.semibold))
+                        .font(estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .semibold) : .subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("salas-ajustes-tema-cronometro")
-                    if !estiloRetro && !estiloHorizonte {
+                    if !estiloRetro && !estiloHorizonte && !estiloPlumon {
                         Menu {
                             ForEach(TemaApp.allCases) { opcion in
                                 Button {
@@ -87,47 +110,90 @@ struct AjustesSalaView: View {
                     }
                 }
                 .padding(14)
-                .tarjetaAjustesSala(diseno: diseno)
+                .tarjetaAjustesSala(diseno: diseno, semilla: 1901)
 
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Cronómetro", systemImage: "stopwatch.fill")
-                        .font(.headline)
-                    Toggle("Mostrar scramble", isOn: $mostrarScramble)
-                        .font(.subheadline.weight(.semibold))
-                        .tint(estiloRetro ? paleta.lima : (estiloHorizonte ? horizonte.acento : tema.acento))
-                        .accessibilityIdentifier("salas-ajustes-scramble")
-                }
-                .padding(14)
-                .tarjetaAjustesSala(diseno: diseno)
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Label("Reglas de la sala", systemImage: "cube")
-                        .font(.headline)
-                    LabeledContent("Categoría", value: modelo.sala?.categoria ?? modelo.sala?.ronda?.categoria ?? "3x3")
-                    if modelo.sala?.esAnfitrion == true {
-                        Toggle("Inspección", isOn: Binding(
-                            get: { modelo.inspeccionSiguiente ?? modelo.sala?.ronda?.inspeccion ?? false },
-                            set: { modelo.inspeccionSiguiente = $0 }
-                        ))
-                        .tint(estiloRetro ? paleta.lima : (estiloHorizonte ? horizonte.acento : tema.acento))
-                        .accessibilityIdentifier("salas-ajustes-inspeccion")
-                        Text("Los cambios se aplican en la siguiente ronda.")
-                            .font(.caption).foregroundStyle(texto.opacity(0.7))
+                        .font(estiloPlumon ? PlumonTipografia.titulo(.headline, peso: .bold) : .headline)
+                    if estiloPlumon {
+                        Toggle("Mostrar scramble", isOn: $mostrarScramble)
+                            .toggleStyle(InterruptorPlumon())
+                            .accessibilityIdentifier("salas-ajustes-scramble")
                     } else {
-                        LabeledContent("Inspección", value: modelo.sala?.ronda?.inspeccion == true ? String(localized: "Activada") : String(localized: "Desactivada"))
+                        Toggle("Mostrar scramble", isOn: $mostrarScramble)
+                            .font(.subheadline.weight(.semibold))
+                            .tint(estiloRetro ? paleta.lima : (estiloHorizonte ? horizonte.acento : tema.acento))
+                            .accessibilityIdentifier("salas-ajustes-scramble")
                     }
                 }
                 .padding(14)
-                .tarjetaAjustesSala(diseno: diseno)
+                .tarjetaAjustesSala(diseno: diseno, semilla: 1911)
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Label("Reglas de la sala", systemImage: "cube")
+                        .font(estiloPlumon ? PlumonTipografia.titulo(.headline, peso: .bold) : .headline)
+                    if estiloPlumon {
+                        HStack {
+                            Text("Categoría")
+                                .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                                .foregroundStyle(plumon.secundario)
+                            Spacer()
+                            Text(modelo.sala?.categoria ?? modelo.sala?.ronda?.categoria ?? "3x3")
+                                .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
+                                .foregroundStyle(plumon.tinta)
+                        }
+                        PlumonDivisorTrazo(semilla: 1923, grosor: 1.9, corto: false)
+                    } else {
+                        LabeledContent("Categoría", value: modelo.sala?.categoria ?? modelo.sala?.ronda?.categoria ?? "3x3")
+                    }
+                    if modelo.sala?.esAnfitrion == true {
+                        if estiloPlumon {
+                            Toggle("Inspección", isOn: Binding(
+                                get: { modelo.inspeccionSiguiente ?? modelo.sala?.ronda?.inspeccion ?? false },
+                                set: { modelo.inspeccionSiguiente = $0 }
+                            ))
+                            .toggleStyle(InterruptorPlumon())
+                            .accessibilityIdentifier("salas-ajustes-inspeccion")
+                            Text("Los cambios se aplican en la siguiente ronda.")
+                                .font(PlumonTipografia.etiqueta(.caption, peso: .regular))
+                                .foregroundStyle(plumon.secundario)
+                        } else {
+                            Toggle("Inspección", isOn: Binding(
+                                get: { modelo.inspeccionSiguiente ?? modelo.sala?.ronda?.inspeccion ?? false },
+                                set: { modelo.inspeccionSiguiente = $0 }
+                            ))
+                            .tint(estiloRetro ? paleta.lima : (estiloHorizonte ? horizonte.acento : tema.acento))
+                            .accessibilityIdentifier("salas-ajustes-inspeccion")
+                            Text("Los cambios se aplican en la siguiente ronda.")
+                                .font(.caption).foregroundStyle(texto.opacity(0.7))
+                        }
+                    } else {
+                        if estiloPlumon {
+                            HStack {
+                                Text("Inspección")
+                                    .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                                    .foregroundStyle(plumon.secundario)
+                                Spacer()
+                                Text(modelo.sala?.ronda?.inspeccion == true ? "Activada" : "Desactivada")
+                                    .font(PlumonTipografia.etiqueta(.subheadline, peso: .bold))
+                                    .foregroundStyle(modelo.sala?.ronda?.inspeccion == true ? plumon.verde : plumon.tinta)
+                            }
+                        } else {
+                            LabeledContent("Inspección", value: modelo.sala?.ronda?.inspeccion == true ? String(localized: "Activada") : String(localized: "Desactivada"))
+                        }
+                    }
+                }
+                .padding(14)
+                .tarjetaAjustesSala(diseno: diseno, semilla: 1921)
 
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Invitar amigos", systemImage: "person.2.fill")
-                        .font(.headline)
+                        .font(estiloPlumon ? PlumonTipografia.titulo(.headline, peso: .bold) : .headline)
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Código de sala")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(texto.opacity(0.7))
+                                .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .semibold) : .caption.weight(.semibold))
+                                .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
                             Text(codigo)
                                 .font(.system(.title3, design: .monospaced, weight: .bold))
                                 .textSelection(.enabled)
@@ -137,46 +203,93 @@ struct AjustesSalaView: View {
                             UIPasteboard.general.string = codigo
                             codigoCopiado = true
                         } label: {
-                            Image(systemName: codigoCopiado ? "checkmark" : "doc.on.doc")
-                                .font(.headline)
-                                .frame(width: 44, height: 44)
+                            if estiloPlumon {
+                                Group {
+                                    if codigoCopiado {
+                                        PlumonCheckForma(semilla: 1933, grosor: 2.5)
+                                            .fill(plumon.verde)
+                                            .frame(width: 17, height: 17)
+                                    } else {
+                                        Image(systemName: "doc.on.doc")
+                                            .font(.system(size: 15, weight: .bold))
+                                            .foregroundStyle(plumon.tinta)
+                                    }
+                                }
+                                .frame(width: 42, height: 42)
+                                .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                                .overlay {
+                                    PlumonCajaForma(semilla: 1934, grosor: 2.3, radio: 11, irregularidad: 1.8)
+                                        .fill(codigoCopiado ? plumon.verde : plumon.tinta)
+                                        .allowsHitTesting(false)
+                                }
+                            } else {
+                                Image(systemName: codigoCopiado ? "checkmark" : "doc.on.doc")
+                                    .font(.headline)
+                                    .frame(width: 44, height: 44)
+                            }
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(codigoCopiado ? "Código copiado" : "Copiar código")
                         .accessibilityIdentifier("salas-ajustes-copiar")
                     }
-                    ShareLink(item: codigo) {
-                        Label("Compartir", systemImage: "square.and.arrow.up")
-                            .font(.subheadline.weight(.bold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
-                            .background(estiloRetro ? paleta.lima : (estiloHorizonte ? horizonte.acento : tema.acento),
-                                        in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 13))
-                            .overlay {
-                                if estiloRetro {
-                                    RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.3)
+                    if estiloPlumon {
+                        PlumonDivisorTrazo(semilla: 1935, grosor: 1.9, corto: false)
+                        ShareLink(item: codigo) {
+                            Label("Compartir", systemImage: "square.and.arrow.up")
+                                .font(PlumonTipografia.etiqueta(.subheadline, peso: .bold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .foregroundStyle(plumon.azul)
+                                .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay {
+                                    PlumonCajaForma(semilla: 1937, grosor: 2.8, radio: 12, irregularidad: 1.9)
+                                        .fill(plumon.azul)
+                                        .allowsHitTesting(false)
                                 }
-                            }
+                        }
+                        .accessibilityIdentifier("salas-ajustes-compartir")
+                    } else {
+                        ShareLink(item: codigo) {
+                            Label("Compartir", systemImage: "square.and.arrow.up")
+                                .font(.subheadline.weight(.bold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
+                                .background(estiloRetro ? paleta.lima : (estiloHorizonte ? horizonte.acento : tema.acento),
+                                            in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 13))
+                                .overlay {
+                                    if estiloRetro {
+                                        RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.3)
+                                    }
+                                }
+                        }
+                        .accessibilityIdentifier("salas-ajustes-compartir")
                     }
-                    .accessibilityIdentifier("salas-ajustes-compartir")
                 }
                 .padding(14)
-                .tarjetaAjustesSala(diseno: diseno)
+                .tarjetaAjustesSala(diseno: diseno, semilla: 1931)
 
-                Button(role: .destructive) { confirmarSalida = true } label: {
-                    Label("Salir de la sala", systemImage: "rectangle.portrait.and.arrow.right")
-                        .font(.subheadline.weight(.bold))
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.peligro : Color.red))
-                        .background(estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.superficie : tema.superficie),
-                                    in: RoundedRectangle(cornerRadius: estiloRetro ? 10 : 14))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: estiloRetro ? 10 : 14)
-                                .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.peligro.opacity(0.45) : Color.red.opacity(0.35)), lineWidth: estiloRetro ? 1.5 : 1)
-                        }
+                if estiloPlumon {
+                    Button(role: .destructive) { confirmarSalida = true } label: {
+                        Label("Salir de la sala", systemImage: "rectangle.portrait.and.arrow.right")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(BotonPlumon(color: plumon.rojo, semilla: 1941))
+                    .accessibilityIdentifier("salas-ajustes-salir")
+                } else {
+                    Button(role: .destructive) { confirmarSalida = true } label: {
+                        Label("Salir de la sala", systemImage: "rectangle.portrait.and.arrow.right")
+                            .font(.subheadline.weight(.bold))
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.peligro : Color.red))
+                            .background(estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.superficie : tema.superficie),
+                                        in: RoundedRectangle(cornerRadius: estiloRetro ? 10 : 14))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: estiloRetro ? 10 : 14)
+                                    .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.peligro.opacity(0.45) : Color.red.opacity(0.35)), lineWidth: estiloRetro ? 1.5 : 1)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("salas-ajustes-salir")
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("salas-ajustes-salir")
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
@@ -193,17 +306,34 @@ struct AjustesSalaView: View {
     private func opcionTema(_ opcion: TemaTemporalSala, titulo: LocalizedStringKey, icono: String, id: String) -> some View {
         let seleccionada = temaSeleccionado == opcion
         return Button { temaSeleccionado = opcion } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: 5) {
                 Image(systemName: icono).font(.headline)
-                Text(titulo).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                Text(titulo).font(.caption.weight(seleccionada ? .bold : .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                if estiloPlumon && seleccionada {
+                    PlumonSubrayadoForma(semilla: semillaPlumonEstable(id, salto: 11), grosor: 2.0)
+                        .fill(plumon.azul)
+                        .frame(width: 24, height: 3)
+                        .accessibilityHidden(true)
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 62)
-            .foregroundStyle(seleccionada ? (estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento)) : texto)
-            .background(seleccionada ? (estiloRetro ? paleta.amarillo : (estiloHorizonte ? horizonte.acento : tema.acento)) : (estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficieSecundaria.opacity(0.55) : tema.fondo)),
-                        in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12))
+            .foregroundStyle(estiloPlumon ? (seleccionada ? plumon.azul : plumon.tinta) : (seleccionada ? (estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento)) : texto))
+            .background(estiloPlumon ? plumon.fondo : (seleccionada ? (estiloRetro ? paleta.amarillo : (estiloHorizonte ? horizonte.acento : tema.acento)) : (estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficieSecundaria.opacity(0.55) : tema.fondo))),
+                        in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12)
-                    .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: estiloRetro ? 1.2 : 1)
+                if estiloPlumon {
+                    PlumonCajaForma(
+                        semilla: semillaPlumonEstable(id, salto: 9),
+                        grosor: seleccionada ? 2.8 : 1.9,
+                        radio: 12,
+                        irregularidad: 1.9
+                    )
+                    .fill(seleccionada ? plumon.azul : plumon.trazoMedio)
+                    .allowsHitTesting(false)
+                } else {
+                    RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12)
+                        .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: estiloRetro ? 1.2 : 1)
+                }
             }
         }
         .buttonStyle(.plain)
@@ -213,31 +343,40 @@ struct AjustesSalaView: View {
 }
 
 private extension View {
-    func tarjetaAjustesSala(diseno: DisenoApp) -> some View {
-        modifier(TarjetaAjustesSala(diseno: diseno))
+    func tarjetaAjustesSala(diseno: DisenoApp, semilla: Int = 1901) -> some View {
+        modifier(TarjetaAjustesSala(diseno: diseno, semilla: semilla))
     }
 }
 
 private struct TarjetaAjustesSala: ViewModifier {
     let diseno: DisenoApp
+    let semilla: Int
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
 
     func body(content: Content) -> some View {
         let retro = diseno == .retro
         let esHorizonte = diseno == .horizonte
+        let esPlumon = diseno == .plumon
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                RoundedRectangle(cornerRadius: retro ? 12 : 20)
-                    .fill(retro ? paleta.papel : (esHorizonte ? horizonte.superficie : tema.superficie))
-                    .shadow(color: retro ? paleta.sombra : (esHorizonte ? .clear : tema.linea.opacity(0.08)),
+                RoundedRectangle(cornerRadius: retro ? 12 : (esPlumon ? 18 : 20), style: .continuous)
+                    .fill(retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie)))
+                    .shadow(color: retro ? paleta.sombra : ((esHorizonte || esPlumon) ? .clear : tema.linea.opacity(0.08)),
                             radius: retro ? 0 : 8, x: retro ? 3 : 0, y: retro ? 3 : 4)
             }
             .overlay {
-                RoundedRectangle(cornerRadius: retro ? 12 : 20)
-                    .strokeBorder(retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: retro ? 1.6 : 1)
+                if esPlumon {
+                    PlumonMarcoSeccionForma(semilla: semilla, grosor: 3.4, radio: 18)
+                        .fill(plumon.tinta)
+                        .allowsHitTesting(false)
+                } else {
+                    RoundedRectangle(cornerRadius: retro ? 12 : 20)
+                        .strokeBorder(retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: retro ? 1.6 : 1)
+                }
             }
     }
 }

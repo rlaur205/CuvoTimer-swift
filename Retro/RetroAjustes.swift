@@ -12,6 +12,7 @@ struct RetroAjustes: View {
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
     @AppStorage(AparienciaDiseno.claveRetroSistema) private var retroDelSistema = true
     @AppStorage(AparienciaDiseno.claveVarianteHorizonte) private var varianteHorizonte: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVariantePlumon) private var variantePlumon: VariantePlumon = .sistema
     @AppStorage(AjustesInicioCronometro.claveInspeccion) private var inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
     @AppStorage(AjustesInicioCronometro.claveAvisosInspeccion) private var avisosInspeccion = AjustesInicioCronometro.avisosInspeccionPredeterminados
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo) private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
@@ -77,6 +78,7 @@ struct RetroAjustes: View {
                 esquemaClasico: temaDelSistema ? colorScheme : temaElegido.colorScheme,
                 esquemaRetro: paleta.oscura ? .dark : .light,
                 esquemaHorizonte: varianteHorizonte.colorScheme ?? colorScheme,
+                esquemaPlumon: variantePlumon.colorScheme ?? colorScheme,
                 texto: paleta.texto,
                 linea: paleta.linea,
                 seleccion: paleta.oscura ? paleta.lima : paleta.tinta

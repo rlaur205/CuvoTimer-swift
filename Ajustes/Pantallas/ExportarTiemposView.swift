@@ -8,6 +8,7 @@ struct ExportarTiemposView: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var retro
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     @State private var mostrarExportador = false
     @State private var documento: DocumentoExportacion?
     @State private var formatoElegido = FormatoExportacion.csTimer
@@ -69,8 +70,9 @@ struct ExportarTiemposView: View {
                     Button("Cerrar") { cerrar() }
                 }
             }
-            .tint(diseno == .retro ? (retro.oscura ? retro.lima : retro.tinta) : (diseno == .horizonte ? horizonte.acento : tema.acento))
+            .tint(diseno == .retro ? (retro.oscura ? retro.lima : retro.tinta) : (diseno == .horizonte ? horizonte.acento : (diseno == .plumon ? plumon.azul : tema.acento)))
         }
+        .presentationBackground(diseno == .plumon ? plumon.fondo : tema.fondo)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .fileExporter(

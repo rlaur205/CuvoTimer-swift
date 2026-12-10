@@ -87,8 +87,16 @@ struct HorizonteCronometro: View {
         return VStack(spacing: 0) {
             VStack(spacing: compacto ? 8 : 10) {
                 encabezado
-                if mostrarScramble || !vm.scrambleListo {
+                if mostrarScramble {
                     bloqueScramble(compacto: compacto)
+                } else {
+                    if !tiempos.isEmpty {
+                        recientes
+                            .padding(.top, compacto ? 16 : 20)
+                    }
+                    if !vm.scrambleListo {
+                        bloqueScramble(compacto: compacto)
+                    }
                 }
             }
             .opacity(intentoActivo ? 0 : 1)
@@ -99,7 +107,9 @@ struct HorizonteCronometro: View {
 
             VStack(spacing: compacto ? 7 : 8) {
                 if !tiempos.isEmpty {
-                    recientes
+                    if mostrarScramble {
+                        recientes
+                    }
                     resumen
                 }
             }
@@ -324,11 +334,9 @@ struct HorizonteCronometro: View {
                     case .normal: paleta.texto
                     }
                 }
-                let esUltimo = idx == 0
-
                 VStack(spacing: 2) {
                     Text(tiempo.texto(largo: false))
-                        .font(HorizonteTipografia.cifra(muestraMinutos ? .footnote : .subheadline, peso: esUltimo ? .bold : .semibold))
+                        .font(HorizonteTipografia.cifra(muestraMinutos ? .footnote : .subheadline, peso: .semibold))
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.68)
@@ -337,12 +345,7 @@ struct HorizonteCronometro: View {
                 .frame(maxWidth: .infinity, minHeight: 34)
                 .padding(.horizontal, 4)
                 .overlay(alignment: .bottom) {
-                    if esUltimo {
-                        Rectangle()
-                            .fill(paleta.acento)
-                            .frame(width: 16, height: 2)
-                            .padding(.bottom, 3)
-                    } else if estado == .mejor && tiempo.penalizacion == .ninguna {
+                    if estado == .mejor && tiempo.penalizacion == .ninguna {
                         Circle()
                             .fill(paleta.positivo)
                             .frame(width: 3, height: 3)
@@ -350,7 +353,7 @@ struct HorizonteCronometro: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityValue(esUltimo ? "Último" : (estado == .mejor ? "Mejor" : ""))
+                .accessibilityValue(estado == .mejor ? "Mejor" : (estado == .peor ? "Peor" : ""))
             }
         }
         .fixedSize(horizontal: false, vertical: true)

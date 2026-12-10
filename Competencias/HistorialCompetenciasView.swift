@@ -9,6 +9,7 @@ struct HistorialCompetenciasView: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     @State private var porEliminar: UUID?
 
     private var estiloRetro: Bool { diseno == .retro }
@@ -18,6 +19,7 @@ struct HistorialCompetenciasView: View {
             switch diseno {
             case .retro: listaRetro
             case .horizonte: listaHorizonte
+            case .plumon: listaPlumon
             case .clasico: listaClasica
             }
         }
@@ -148,6 +150,44 @@ struct HistorialCompetenciasView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    // MARK: Plumón
+
+    private var listaPlumon: some View {
+        List {
+            Group {
+                if historial.isEmpty {
+                    VacioPlumon(
+                        icono: "trophy",
+                        titulo: "Sin competencias",
+                        mensaje: "Inicia una competencia para verla aquí.",
+                        semilla: 1401
+                    )
+                } else {
+                    ForEach(Array(historial.enumerated()), id: \.element.id) { idx, competencia in
+                        VStack(spacing: 0) {
+                            if idx > 0 {
+                                PlumonDivisorCorto(semilla: semillaPlumonEstable(competencia.id, salto: 41))
+                            }
+                            enlace(competencia)
+                        }
+                    }
+                }
+            }
+            .listRowInsets(EdgeInsets(top: 4, leading: 18, bottom: 4, trailing: 18))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(plumon.fondo)
+        .foregroundStyle(plumon.tinta)
+        .tint(plumon.azul)
+        .navigationTitle("Historial")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(plumon.fondo, for: .navigationBar)
+        .toolbarColorScheme(plumon.oscura ? .dark : .light, for: .navigationBar)
+    }
+
     private func enlace(_ competencia: CompetenciaSimulada) -> some View {
         NavigationLink {
             DetalleCompetenciaView(
@@ -159,6 +199,7 @@ struct HistorialCompetenciasView: View {
             switch diseno {
             case .retro: filaRetro(competencia)
             case .horizonte: filaHorizonte(competencia)
+            case .plumon: filaPlumon(competencia)
             case .clasico: filaClasica(competencia)
             }
         }
@@ -230,6 +271,36 @@ struct HistorialCompetenciasView: View {
         .cajaRetro()
         .accessibilityElement(children: .combine)
     }
+
+    private func filaPlumon(_ competencia: CompetenciaSimulada) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 10) {
+                Text(competencia.configuracion.categoria)
+                    .font(PlumonTipografia.titulo(.title3, peso: .bold))
+                    .foregroundStyle(plumon.tinta)
+                Spacer(minLength: 8)
+                MarcaEstadoCompetenciaPlumon(
+                    estado: .desde(competencia.resultado),
+                    semilla: semillaPlumonEstable(competencia.id, salto: 43)
+                )
+            }
+            HStack {
+                Text(competencia.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
+                    .font(PlumonTipografia.cifra(.caption, peso: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(plumon.secundario)
+                Spacer(minLength: 8)
+                Text(rondasTexto(competencia.rondas.count))
+                    .font(PlumonTipografia.etiqueta(.caption, peso: .semibold))
+                    .foregroundStyle(plumon.secundario)
+            }
+        }
+        .padding(.horizontal, 2)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
 }
 
 // MARK: - Detalle
@@ -242,6 +313,7 @@ private struct DetalleCompetenciaView: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     @Environment(\.locale) private var locale
     @State private var errorRepetir = false
 
@@ -250,6 +322,7 @@ private struct DetalleCompetenciaView: View {
             switch diseno {
             case .retro: detalleRetro
             case .horizonte: detalleHorizonte
+            case .plumon: detallePlumon
             case .clasico: detalleClasico
             }
         }
@@ -315,6 +388,151 @@ private struct DetalleCompetenciaView: View {
         .tint(tema.acento)
         .navigationTitle("Detalle")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: Plumón
+
+    private var detallePlumon: some View {
+        PlumonPantalla {
+            PlumonSeccion(titulo: "Competencia", semilla: 1411) {
+                filaPlumonDato("Categoría", valor: competencia.configuracion.categoria)
+                PlumonDivisorTrazo(semilla: 1413, grosor: 2.0, corto: false)
+                filaPlumonDato("Formato", valor: competencia.configuracion.formato.rawValue)
+                PlumonDivisorTrazo(semilla: 1415, grosor: 2.0, corto: false)
+                filaPlumonDato("Fecha", valor: fechaTexto)
+                PlumonDivisorTrazo(semilla: 1417, grosor: 2.0, corto: false)
+                HStack {
+                    Text("Estado")
+                        .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                        .foregroundStyle(plumon.secundario)
+                    Spacer(minLength: 8)
+                    MarcaEstadoCompetenciaPlumon(
+                        estado: .desde(competencia.resultado),
+                        semilla: 1419
+                    )
+                }
+            }
+
+            PlumonSeccion(titulo: "Resumen", semilla: 1421, paddingInterno: 6) {
+                MarcasCompetenciaView(competencia: competencia, diseno: .plumon)
+            }
+
+            ForEach(competencia.rondas.indices, id: \.self) { indice in
+                let ronda = competencia.rondas[indice]
+                let promedio = ronda.promedio(formato: competencia.configuracion.formato)
+                let clasifica = competencia.clasifica(ronda: ronda)
+                let colorProm: Color = promedio == .dnf ? plumon.rojo : (clasifica ? plumon.verde : plumon.tinta)
+
+                PlumonSeccion(
+                    titulo: LocalizedStringKey(nombreRonda(competencia, indice: indice)),
+                    semilla: 1431 &+ indice * 29
+                ) {
+                    if ronda.confirmada {
+                        HStack(spacing: 5) {
+                            PlumonCheckForma(semilla: 1433 &+ indice * 7, grosor: 2.1)
+                                .fill(plumon.verde)
+                                .frame(width: 13, height: 13)
+                                .accessibilityHidden(true)
+                            Text("Confirmada")
+                                .font(PlumonTipografia.etiqueta(.caption, peso: .bold))
+                                .foregroundStyle(plumon.verde)
+                        }
+                    }
+
+                    if ronda.intentos.isEmpty {
+                        Text("Sin intentos registrados")
+                            .font(PlumonTipografia.etiqueta(.subheadline, peso: .regular))
+                            .foregroundStyle(plumon.secundario)
+                    } else {
+                        VStack(spacing: 0) {
+                            ForEach(ronda.intentos.indices, id: \.self) { intento in
+                                if intento > 0 {
+                                    PlumonDivisorTrazo(
+                                        semilla: 1440 &+ indice * 31 &+ intento * 7,
+                                        grosor: 1.6,
+                                        corto: false
+                                    )
+                                }
+                                let item = ronda.intentos[intento]
+                                let colorIntento: Color = item.penalizacion == .dnf
+                                    ? plumon.rojo
+                                    : (item.penalizacion == .masDos ? plumon.amarilloTexto : plumon.tinta)
+                                DisclosureGroup {
+                                    Text(item.scramble)
+                                        .font(.footnote.monospaced())
+                                        .foregroundStyle(plumon.secundario)
+                                        .textSelection(.enabled)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(.top, 4)
+                                } label: {
+                                    HStack {
+                                        Text("Intento \(intento + 1)")
+                                            .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                                            .foregroundStyle(plumon.secundario)
+                                        Spacer(minLength: 8)
+                                        Text(RondaCompetencia.textoIntento(item, locale: locale))
+                                            .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
+                                            .monospacedDigit()
+                                            .foregroundStyle(colorIntento)
+                                    }
+                                }
+                                .tint(plumon.azul)
+                                .padding(.vertical, 6)
+                            }
+                        }
+                    }
+
+                    PlumonDivisorTrazo(semilla: 1470 &+ indice * 13, grosor: 2.0, corto: false)
+
+                    HStack {
+                        Text(competencia.configuracion.formato.rawValue)
+                            .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                            .foregroundStyle(plumon.secundario)
+                        Spacer(minLength: 8)
+                        Text(promedio.texto(locale: locale))
+                            .font(PlumonTipografia.cifra(.headline, peso: .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(colorProm)
+                    }
+
+                    if let corte = corteEn(competencia.configuracion, indice: indice) {
+                        filaPlumonDato("Meta", valor: "\(ConfiguracionCompetencia.texto(corte, locale: locale)) s")
+                    }
+                }
+            }
+
+            Button(action: repetirConfiguracion) {
+                Label("Repetir configuración", systemImage: "arrow.counterclockwise")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1491))
+
+            if errorRepetir {
+                Text("No se pudo cargar la configuración.")
+                    .font(PlumonTipografia.etiqueta(.footnote, peso: .semibold))
+                    .foregroundStyle(plumon.rojo)
+            }
+        }
+        .foregroundStyle(plumon.tinta)
+        .tint(plumon.azul)
+        .navigationTitle("Detalle")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(plumon.fondo, for: .navigationBar)
+        .toolbarColorScheme(plumon.oscura ? .dark : .light, for: .navigationBar)
+    }
+
+    private func filaPlumonDato(_ titulo: LocalizedStringKey, valor: String) -> some View {
+        HStack {
+            Text(titulo)
+                .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                .foregroundStyle(plumon.secundario)
+            Spacer(minLength: 8)
+            Text(valor)
+                .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
+                .monospacedDigit()
+                .foregroundStyle(plumon.tinta)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Retro

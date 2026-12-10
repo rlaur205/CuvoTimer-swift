@@ -5,18 +5,12 @@ struct SelectorDiseno: View {
     let esquemaClasico: ColorScheme
     let esquemaRetro: ColorScheme
     let esquemaHorizonte: ColorScheme
+    let esquemaPlumon: ColorScheme
     let texto: Color
     let linea: Color
     let seleccion: Color
 
     @Environment(\.dynamicTypeSize) private var tamanoTexto
-
-    private var distribucion: AnyLayout {
-        if tamanoTexto.isAccessibilitySize {
-            return AnyLayout(VStackLayout(spacing: 10))
-        }
-        return AnyLayout(HStackLayout(spacing: 8))
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -24,10 +18,24 @@ struct SelectorDiseno: View {
                 .font(.subheadline.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
 
-            distribucion {
-                tarjeta(.clasico, esquema: esquemaClasico)
-                tarjeta(.retro, esquema: esquemaRetro)
-                tarjeta(.horizonte, esquema: esquemaHorizonte)
+            if tamanoTexto.isAccessibilitySize {
+                VStack(spacing: 10) {
+                    tarjeta(.clasico, esquema: esquemaClasico)
+                    tarjeta(.retro, esquema: esquemaRetro)
+                    tarjeta(.horizonte, esquema: esquemaHorizonte)
+                    tarjeta(.plumon, esquema: esquemaPlumon)
+                }
+            } else {
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        tarjeta(.clasico, esquema: esquemaClasico)
+                        tarjeta(.retro, esquema: esquemaRetro)
+                    }
+                    HStack(spacing: 8) {
+                        tarjeta(.horizonte, esquema: esquemaHorizonte)
+                        tarjeta(.plumon, esquema: esquemaPlumon)
+                    }
+                }
             }
         }
         .foregroundStyle(texto)
@@ -64,9 +72,19 @@ struct SelectorDiseno: View {
                 .padding(.bottom, 2)
             }
             .padding(5)
-            .background(activa ? seleccion.opacity(0.10) : .clear, in: forma)
+            .background((activa && diseno != .plumon) ? seleccion.opacity(0.10) : .clear, in: forma)
             .overlay {
-                forma.strokeBorder(activa ? seleccion : linea, lineWidth: activa ? 2 : 1)
+                if diseno == .plumon {
+                    PlumonCajaForma(
+                        semilla: 61 + opcion.hashValue,
+                        grosor: activa ? 2.4 : 1.3,
+                        radio: radioExterior,
+                        irregularidad: 1.0
+                    )
+                    .fill(activa ? seleccion : linea)
+                } else {
+                    forma.strokeBorder(activa ? seleccion : linea, lineWidth: activa ? 2 : 1)
+                }
             }
             .contentShape(forma)
         }
@@ -138,6 +156,52 @@ private struct IlustracionDiseno: View {
                     .monospacedDigit()
                     .foregroundStyle(paleta.texto)
                     .offset(y: -14)
+            }
+        case .plumon:
+            let paleta = PaletaPlumon(oscura: oscura)
+            ZStack {
+                paleta.fondo
+
+                VStack(spacing: 5) {
+                    PlumonCajaForma(semilla: 77, grosor: 2.2, radio: 8, irregularidad: 1.0)
+                        .fill(paleta.tinta)
+                        .frame(height: 16)
+                        .padding(.horizontal, 16)
+
+                    HStack(spacing: 4) {
+                        Text("8.42")
+                            .font(PlumonTipografia.digito(tamano: 17))
+                            .monospacedDigit()
+                            .foregroundStyle(paleta.verde)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .overlay {
+                                PlumonCirculoForma(semilla: 91, grosor: 1.8, vueltasExtra: 0.08)
+                                    .fill(paleta.verde)
+                            }
+
+                        VStack(spacing: 1) {
+                            Text("9.15")
+                                .font(PlumonTipografia.cifra(.caption2, peso: .bold))
+                                .foregroundStyle(paleta.rojo)
+                            PlumonSubrayadoForma(semilla: 83, grosor: 1.8)
+                                .fill(paleta.rojo)
+                                .frame(width: 22, height: 2)
+                        }
+                    }
+
+                    ZStack(alignment: .leading) {
+                        PlumonCajaForma(semilla: 97, grosor: 2.0, radio: 8, irregularidad: 0.9)
+                            .fill(paleta.tinta)
+                        PlumonCirculoForma(semilla: 99, grosor: 1.6, vueltasExtra: 0.08)
+                            .fill(paleta.azul)
+                            .frame(width: 14, height: 11)
+                            .padding(.leading, 8)
+                    }
+                    .frame(height: 16)
+                    .padding(.horizontal, 18)
+                }
+                .padding(.vertical, 6)
             }
         }
     }

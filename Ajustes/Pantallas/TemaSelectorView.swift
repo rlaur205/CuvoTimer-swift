@@ -7,6 +7,7 @@ struct TemaSelectorView: View {
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
     @AppStorage(AparienciaDiseno.claveRetroSistema) private var retroDelSistema = true
     @AppStorage(AparienciaDiseno.claveVarianteHorizonte) private var varianteHorizonte: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVariantePlumon) private var variantePlumon: VariantePlumon = .sistema
     @Environment(\.temaApp) private var temaApp
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
@@ -26,6 +27,12 @@ struct TemaSelectorView: View {
             case .claro: return .claro
             case .oscuro: return .oscuro
             }
+        case .plumon:
+            switch variantePlumon {
+            case .sistema: return nil
+            case .claro: return .claro
+            case .oscuro: return .oscuro
+            }
         }
     }
 
@@ -35,6 +42,7 @@ struct TemaSelectorView: View {
         case .clasico: return temaApp
         case .retro: return paleta.oscura ? .oscuro : .claro
         case .horizonte: return colorScheme == .dark ? .oscuro : .claro
+        case .plumon: return colorScheme == .dark ? .oscuro : .claro
         }
     }
 
@@ -43,6 +51,7 @@ struct TemaSelectorView: View {
         case .clasico: temaVisible.superficie
         case .retro: PaletaRetro(oscura: temaVisible == .oscuro).papel
         case .horizonte: PaletaHorizonte(oscura: temaVisible == .oscuro).fondo
+        case .plumon: PaletaPlumon(oscura: temaVisible == .oscuro).fondo
         }
     }
 
@@ -51,6 +60,7 @@ struct TemaSelectorView: View {
         case .clasico: temaVisible.acento
         case .retro: PaletaRetro(oscura: temaVisible == .oscuro).tinta
         case .horizonte: PaletaHorizonte(oscura: temaVisible == .oscuro).acento
+        case .plumon: PaletaPlumon(oscura: temaVisible == .oscuro).azul
         }
     }
 
@@ -61,6 +71,13 @@ struct TemaSelectorView: View {
                     LazyVGrid(columns: columnas, spacing: 12) {
                         ForEach(VarianteHorizonte.allCases) { variante in
                             tarjetaHorizonte(variante)
+                        }
+                    }
+                    .padding()
+                } else if diseno == .plumon {
+                    LazyVGrid(columns: columnas, spacing: 12) {
+                        ForEach(VariantePlumon.allCases) { variante in
+                            tarjetaPlumon(variante)
                         }
                     }
                     .padding()
@@ -109,6 +126,7 @@ struct TemaSelectorView: View {
         .environment(\.temaApp, temaVisible)
         .environment(\.colorScheme, temaVisible.colorScheme)
         .environment(\.horizonte, PaletaHorizonte(oscura: temaVisible == .oscuro))
+        .environment(\.plumon, PaletaPlumon(oscura: temaVisible == .oscuro))
         .preferredColorScheme(temaSeleccionado?.colorScheme)
         .presentationDetents(detentes)
         .presentationDragIndicator(.visible)
@@ -162,6 +180,81 @@ struct TemaSelectorView: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(activa ? .isSelected : [])
         .accessibilityIdentifier("tema-\(variante.rawValue)")
+    }
+
+    private func tarjetaPlumon(_ variante: VariantePlumon) -> some View {
+        let activa = variantePlumon == variante
+        let paletaActiva = PaletaPlumon(oscura: temaVisible == .oscuro)
+        let forma = RoundedRectangle(cornerRadius: 14, style: .continuous)
+
+        return Button {
+            variantePlumon = variante
+        } label: {
+            VStack(spacing: 8) {
+                Group {
+                    switch variante {
+                    case .claro:
+                        miniaturaPlumon(oscura: false)
+                    case .oscuro:
+                        miniaturaPlumon(oscura: true)
+                    case .sistema:
+                        miniaturaPlumon(oscura: false)
+                            .overlay {
+                                miniaturaPlumon(oscura: true)
+                                    .mask { MitadDiagonalHorizonte() }
+                            }
+                    }
+                }
+                .frame(height: 76)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay {
+                    PlumonCajaForma(
+                        semilla: 125 + variante.hashValue,
+                        grosor: activa ? 2.6 : 1.8,
+                        radio: 10,
+                        irregularidad: 1.0
+                    )
+                    .fill(activa ? paletaActiva.azul : paletaActiva.trazoMedio)
+                }
+
+                HStack(spacing: 4) {
+                    Text(variante.nombre)
+                        .font(.footnote.weight(activa ? .bold : .medium))
+                        .foregroundStyle(activa ? paletaActiva.azul : paletaActiva.tinta)
+                    if activa {
+                        PlumonCheckForma(semilla: 131 + variante.hashValue, grosor: 2.2)
+                            .fill(paletaActiva.verde)
+                            .frame(width: 12, height: 12)
+                    }
+                }
+            }
+            .padding(6)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(activa ? .isSelected : [])
+        .accessibilityIdentifier("tema-\(variante.rawValue)")
+    }
+
+    private func miniaturaPlumon(oscura: Bool) -> some View {
+        let p = PaletaPlumon(oscura: oscura)
+        return ZStack {
+            p.fondo
+            VStack(spacing: 6) {
+                PlumonCajaForma(semilla: 121, grosor: 2.0, radio: 8, irregularidad: 1.0)
+                    .fill(p.tinta)
+                    .frame(height: 16)
+                    .padding(.horizontal, 14)
+
+                PlumonCirculoForma(semilla: 127, grosor: 1.8, vueltasExtra: 0.08)
+                    .fill(p.verde)
+                    .frame(width: 26, height: 14)
+
+                PlumonCajaForma(semilla: 129, grosor: 1.8, radio: 7, irregularidad: 0.9)
+                    .fill(p.tinta)
+                    .frame(height: 12)
+                    .padding(.horizontal, 16)
+            }
+        }
     }
 
     private var columnas: [GridItem] {

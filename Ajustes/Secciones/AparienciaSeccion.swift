@@ -12,6 +12,7 @@ struct AparienciaSeccion: View {
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
     @AppStorage(AparienciaDiseno.claveRetroSistema) private var retroDelSistema = true
     @AppStorage(AparienciaDiseno.claveVarianteHorizonte) private var varianteHorizonte: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVariantePlumon) private var variantePlumon: VariantePlumon = .sistema
 
     var body: some View {
         Section {
@@ -34,16 +35,56 @@ struct AparienciaSeccion: View {
                 esquemaClasico: temaApp.colorScheme,
                 esquemaRetro: retroDelSistema ? colorScheme : (retroOscuro ? .dark : .light),
                 esquemaHorizonte: varianteHorizonte.colorScheme ?? colorScheme,
+                esquemaPlumon: variantePlumon.colorScheme ?? colorScheme,
                 texto: temaApp.texto,
                 linea: temaApp.linea,
                 seleccion: temaApp.acento
             )
             .filaTema(temaApp)
 
+            if disenoApp == .plumon {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Apariencia de Plumón")
+                        .font(.subheadline.weight(.semibold))
+                    HStack(spacing: 8) {
+                        ForEach(VariantePlumon.allCases) { variante in
+                            let activa = variantePlumon == variante
+                            Button {
+                                variantePlumon = variante
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: variante.icono)
+                                        .font(.caption)
+                                    Text(variante.nombre)
+                                        .font(.caption.weight(.semibold))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.75)
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 38)
+                                .foregroundStyle(activa ? temaApp.textoSobreAcento : temaApp.texto)
+                                .background(
+                                    activa ? temaApp.acento : temaApp.fondo,
+                                    in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                )
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .strokeBorder(activa ? temaApp.acento : temaApp.linea, lineWidth: 1)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(activa ? .isSelected : [])
+                            .accessibilityIdentifier("plumon-variante-\(variante.rawValue)")
+                        }
+                    }
+                }
+                .padding(.vertical, 2)
+                .filaTema(temaApp)
+            }
+
             Button(action: abrirSelectorTema) {
                 AjustesFilaValor(
                     titulo: "Tema de la app",
-                    valor: temaDelSistema ? "Sistema" : LocalizedStringKey(temaElegido.nombre),
+                    valor: disenoApp == .plumon ? variantePlumon.nombre : (temaDelSistema ? "Sistema" : LocalizedStringKey(temaElegido.nombre)),
                     muestraIndicador: true
                 )
                 .contentShape(Rectangle())

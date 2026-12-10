@@ -156,6 +156,14 @@ struct TarjetaCompartirPromedioView: View {
                     paleta: paleta,
                     fuenteTimer: fuenteTimer
                 )
+            case .plumon(let paleta):
+                TarjetaPromedioPlumon(
+                    datos: datos,
+                    categoria: categoria,
+                    esRecord: esRecord,
+                    paleta: paleta,
+                    fuenteTimer: fuenteTimer
+                )
             }
         }
         .frame(width: 420)
@@ -883,6 +891,97 @@ private struct TarjetaPromedioHorizonte: View {
     }
 }
 
+// MARK: - Diseño Plumón
+
+private struct TarjetaPromedioPlumon: View {
+    let datos: DatosPromedioCompartido
+    let categoria: String
+    let esRecord: Bool
+    let paleta: PaletaPlumon
+    let fuenteTimer: FuenteTimerAjuste
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text(categoria)
+                    .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
+                    .foregroundStyle(paleta.tinta)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .overlay {
+                        PlumonCajaForma(semilla: 671, grosor: 2.6, radio: 11, irregularidad: 1.7)
+                            .fill(paleta.tinta)
+                    }
+
+                Spacer()
+
+                if esRecord {
+                    HStack(spacing: 4) {
+                        PlumonEstrellaForma(semilla: 673, grosor: 1.6)
+                            .fill(paleta.amarillo)
+                            .frame(width: 12, height: 12)
+                        Text("Récord personal")
+                            .font(PlumonTipografia.etiqueta(.caption, peso: .bold))
+                            .foregroundStyle(paleta.verde)
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(datos.tituloMetrica)
+                    .font(PlumonTipografia.etiqueta(.caption, peso: .bold))
+                    .foregroundStyle(paleta.secundario)
+                Text(datos.textoResultado)
+                    .font(PlumonTipografia.digito(tamano: 48, fuente: fuenteTimer))
+                    .monospacedDigit()
+                    .foregroundStyle(datos.esDNF ? paleta.rojo : paleta.tinta)
+                PlumonSubrayadoForma(semilla: 675, grosor: 2.8)
+                    .fill(esRecord ? paleta.verde : paleta.azul)
+                    .frame(width: 68, height: 4)
+            }
+
+            VStack(spacing: 8) {
+                ForEach(datos.filas) { fila in
+                    HStack(spacing: 8) {
+                        Text("\(fila.numero).")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(paleta.terciario)
+                            .frame(width: 24, alignment: .trailing)
+                        Text(fila.textoTiempo)
+                            .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
+                            .monospacedDigit()
+                            .strikethrough(fila.descartado)
+                            .foregroundStyle(fila.esDNF ? paleta.rojo : (fila.descartado ? paleta.secundario : paleta.tinta))
+                        Spacer()
+                    }
+                }
+            }
+            .padding(14)
+            .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                PlumonMarcoSeccionForma(semilla: 679, grosor: 3.0, radio: 16)
+                    .fill(paleta.tinta)
+            }
+
+            HStack(spacing: 10) {
+                LogoCuvoTimerSlot(estilo: .plumon(paleta), tamano: 34)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Generado por")
+                        .font(.caption2)
+                        .foregroundStyle(paleta.secundario)
+                    Text("CuvoTimer")
+                        .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
+                        .foregroundStyle(paleta.tinta)
+                }
+                Spacer()
+            }
+        }
+        .padding(22)
+        .background(paleta.fondo)
+    }
+}
+
 // MARK: - Generador de imagen HD
 
 @MainActor
@@ -913,6 +1012,10 @@ enum GeneradorImagenPromedio {
             esquema = paletaHorizonte.oscura ? .dark : .light
             tema = esquema == .dark ? .oscuro : .claro
             paleta = PaletaRetro(oscura: esquema == .dark)
+        case .plumon(let paletaPlumon):
+            esquema = paletaPlumon.oscura ? .dark : .light
+            tema = esquema == .dark ? .oscuro : .claro
+            paleta = PaletaRetro(oscura: esquema == .dark)
         }
 
         let tarjeta = TarjetaCompartirPromedioView(
@@ -930,6 +1033,10 @@ enum GeneradorImagenPromedio {
         .environment(\.horizonte, {
             if case .horizonte(let h) = estilo { return h }
             return PaletaHorizonte(oscura: esquema == .dark)
+        }())
+        .environment(\.plumon, {
+            if case .plumon(let p) = estilo { return p }
+            return PaletaPlumon(oscura: esquema == .dark)
         }())
 
         let renderizador = ImageRenderer(content: tarjeta)

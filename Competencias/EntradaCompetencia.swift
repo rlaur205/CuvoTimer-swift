@@ -5,6 +5,7 @@ struct BotonCompetencia: View {
     let abrir: () -> Void
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
 
     var body: some View {
         Group {
@@ -13,6 +14,8 @@ struct BotonCompetencia: View {
                 IconoBotonRetro(titulo: "Competir", icono: "trophy", relleno: paleta.coral, accion: abrir)
             case .horizonte:
                 IconoBotonHorizonte(titulo: "Competir", icono: "trophy", colorAcento: horizonte.dorado, accion: abrir)
+            case .plumon:
+                IconoBotonPlumon(titulo: "Competir", icono: "trophy", colorAcento: plumon.tinta, semilla: 19, accion: abrir)
             case .clasico:
                 Button("Competir", systemImage: "trophy", action: abrir)
                     .labelStyle(.iconOnly)
@@ -31,9 +34,11 @@ struct MenuCompetirView: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     @State private var mostrarSalas = false
     @State private var confirmarSimulador = false
     private var estiloHorizonte: Bool { diseno == .horizonte }
+    private var estiloPlumon: Bool { diseno == .plumon }
 
     private var pregunta: LocalizedStringKey {
         simulador.activa == nil ? "¿Quieres iniciar una competencia simulada?" : "¿Qué hacemos con la competencia en curso?"
@@ -47,11 +52,11 @@ struct MenuCompetirView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    opcion("Jugar con amigos", detalle: "Crear o unirse a una sala", icono: "person.2.fill", color: paleta.naranja) {
+                    opcion("Jugar con amigos", detalle: "Crear o unirse a una sala", icono: "person.2.fill", color: paleta.naranja, semilla: 1011, destacadoPlumon: false) {
                         mostrarSalas = true
                     }
                     .accessibilityIdentifier("competir-salas")
-                    opcion("Simular torneo", detalle: "Competencia individual", icono: "trophy.fill", color: paleta.lavanda) {
+                    opcion("Simular torneo", detalle: "Competencia individual", icono: "trophy.fill", color: paleta.lavanda, semilla: 1021, destacadoPlumon: true) {
                         confirmarSimulador = true
                     }
                     .accessibilityIdentifier("competir-simulador")
@@ -63,14 +68,18 @@ struct MenuCompetirView: View {
             .background {
                 if estiloHorizonte {
                     HorizontePaisajeView(modo: .sutil(altura: 120))
+                } else if estiloPlumon {
+                    plumon.fondo.ignoresSafeArea()
                 } else {
                     (estiloRetro ? paleta.fondo : tema.fondo).ignoresSafeArea()
                 }
             }
-            .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto))
-            .tint(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : tema.acento))
+            .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)))
+            .tint(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
             .navigationTitle("Competir")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(estiloPlumon ? plumon.fondo : .clear, for: .navigationBar)
+            .toolbarColorScheme(estiloPlumon ? (plumon.oscura ? .dark : .light) : nil, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cerrar") { cerrar() }
@@ -90,36 +99,58 @@ struct MenuCompetirView: View {
                 Button("Cancelar", role: .cancel) {}
             }
         }
-        .presentationBackground(estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.fondo : tema.fondo))
+        .presentationBackground(estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.fondo : (estiloPlumon ? plumon.fondo : tema.fondo)))
     }
 
-    private func opcion(_ titulo: LocalizedStringKey, detalle: LocalizedStringKey, icono: String, color: Color, accion: @escaping () -> Void) -> some View {
+    private func opcion(_ titulo: LocalizedStringKey, detalle: LocalizedStringKey, icono: String, color: Color, semilla: Int = 1011, destacadoPlumon: Bool = false, accion: @escaping () -> Void) -> some View {
         Button(action: accion) {
             HStack(spacing: 14) {
                 Image(systemName: icono)
                     .font(.title3.weight(.semibold))
                     .frame(width: 46, height: 46)
-                    .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
-                    .background(estiloRetro ? color : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.12)), in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
+                    .background(estiloRetro ? color : (estiloHorizonte ? horizonte.acento.opacity(0.14) : (estiloPlumon ? plumon.fondo : tema.acento.opacity(0.12))), in: RoundedRectangle(cornerRadius: 12))
+                    .overlay {
+                        if estiloPlumon {
+                            PlumonCajaForma(semilla: semilla &+ 3, grosor: 2.5, radio: 12, irregularidad: 1.8)
+                                .fill(plumon.azul)
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(titulo)
-                        .font(estiloHorizonte ? HorizonteTipografia.titulo(.headline, peso: .bold) : .headline)
-                    Text(detalle).font(.subheadline).foregroundStyle(estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : tema.texto.opacity(0.72)))
+                    HStack(spacing: 6) {
+                        Text(titulo)
+                            .font(estiloHorizonte ? HorizonteTipografia.titulo(.headline, peso: .bold) : (estiloPlumon ? PlumonTipografia.titulo(.headline, peso: .bold) : .headline))
+                        if estiloPlumon && destacadoPlumon {
+                            PlumonEstrellaForma(semilla: semilla &+ 7, grosor: 1.7)
+                                .fill(plumon.amarillo)
+                                .frame(width: 13, height: 13)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    Text(detalle).font(estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .regular) : .subheadline)
+                        .foregroundStyle(estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : (estiloPlumon ? plumon.secundario : tema.texto.opacity(0.72))))
                 }
                 Spacer(minLength: 4)
                 Image(systemName: estiloRetro ? "arrow.up.right" : "chevron.right")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(estiloHorizonte ? horizonte.terciario : .primary)
+                    .foregroundStyle(estiloHorizonte ? horizonte.terciario : (estiloPlumon ? plumon.terciario : .primary))
                     .accessibilityHidden(true)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto))
-            .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : tema.superficie), in: RoundedRectangle(cornerRadius: estiloRetro ? 12 : 18))
+            .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)))
+            .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : (estiloPlumon ? plumon.fondo : tema.superficie)), in: RoundedRectangle(cornerRadius: estiloRetro ? 12 : 18, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: estiloRetro ? 12 : 18)
-                    .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.texto.opacity(0.08)), lineWidth: estiloRetro ? 1.6 : 1)
+                if estiloPlumon {
+                    PlumonMarcoSeccionForma(semilla: semilla, grosor: 3.4, radio: 18)
+                        .fill(plumon.tinta)
+                        .allowsHitTesting(false)
+                } else {
+                    RoundedRectangle(cornerRadius: estiloRetro ? 12 : 18)
+                        .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.texto.opacity(0.08)), lineWidth: estiloRetro ? 1.6 : 1)
+                }
             }
         }
         .buttonStyle(.plain)

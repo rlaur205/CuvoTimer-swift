@@ -851,6 +851,9 @@
     "8.42" : {
 
     },
+    "9.15" : {
+
+    },
     "A ciegas" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1238,6 +1241,9 @@
           }
         }
       }
+    },
+    "Apariencia de Plumón" : {
+
     },
     "Apariencia Retro" : {
       "extractionState" : "stale",
@@ -7564,6 +7570,40 @@
         }
       }
     },
+    "Plumón" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marker"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feutre"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcador"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "马克笔"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "馬克筆"
+          }
+        }
+      }
+    },
     "Português" : {
       "shouldTranslate" : false
     },
@@ -8625,6 +8665,9 @@
           }
         }
       }
+    },
+    "s" : {
+
     },
     "Sakura" : {
       "extractionState" : "manual",
@@ -9976,6 +10019,9 @@
           }
         }
       }
+    },
+    "solves" : {
+
     },
     "Solves" : {
       "localizations" : {

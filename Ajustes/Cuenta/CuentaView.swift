@@ -8,6 +8,7 @@ struct CuentaView: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     @State private var nombre = ""
     @State private var editandoNombre = false
     @State private var proveedorVinculado = false
@@ -16,6 +17,7 @@ struct CuentaView: View {
 
     private var estiloRetro: Bool { diseno == .retro }
     private var estiloHorizonte: Bool { diseno == .horizonte }
+    private var estiloPlumon: Bool { diseno == .plumon }
 
     var body: some View {
         Group {
@@ -26,6 +28,10 @@ struct CuentaView: View {
                 }
             case .horizonte:
                 HorizontePanel(titulo: "Cuenta", conPaisaje: true) {
+                    contenido
+                }
+            case .plumon:
+                PlumonPanel(titulo: "Cuenta") {
                     contenido
                 }
             case .clasico:
@@ -70,21 +76,28 @@ struct CuentaView: View {
             if let error {
                 Text(error)
                     .font(.footnote)
-                    .foregroundStyle(estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : .red))
+                    .foregroundStyle(estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : (estiloPlumon ? plumon.rojo : .red)))
                     .accessibilityIdentifier("cuenta-error")
             }
             if trabajando {
                 ProgressView()
+                    .tint(estiloPlumon ? plumon.azul : nil)
                     .accessibilityLabel("Cargando")
                     .frame(maxWidth: .infinity)
             }
         }
         .padding(estiloRetro ? 18 : 22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : tema.superficie), in: RoundedRectangle(cornerRadius: estiloRetro ? 14 : 20, style: .continuous))
+        .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : (estiloPlumon ? plumon.fondo : tema.superficie)), in: RoundedRectangle(cornerRadius: estiloRetro ? 14 : (estiloPlumon ? 18 : 20), style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: estiloRetro ? 14 : 20, style: .continuous)
-                .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.texto.opacity(0.09)), lineWidth: estiloRetro ? 2 : 1)
+            if estiloPlumon {
+                PlumonMarcoSeccionForma(semilla: 901, grosor: 3.4, radio: 18)
+                    .fill(plumon.tinta)
+                    .allowsHitTesting(false)
+            } else {
+                RoundedRectangle(cornerRadius: estiloRetro ? 14 : 20, style: .continuous)
+                    .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.texto.opacity(0.09)), lineWidth: estiloRetro ? 2 : 1)
+            }
         }
         .disabled(trabajando)
     }
@@ -93,14 +106,28 @@ struct CuentaView: View {
         HStack(spacing: 12) {
             Image(systemName: icono)
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
+                .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
                 .frame(width: 46, height: 46)
-                .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.13)), in: RoundedRectangle(cornerRadius: 14))
+                .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : (estiloPlumon ? plumon.fondo : tema.acento.opacity(0.13))), in: RoundedRectangle(cornerRadius: 14))
+                .overlay {
+                    if estiloPlumon {
+                        PlumonCajaForma(semilla: 905, grosor: 2.5, radio: 12, irregularidad: 1.8)
+                            .fill(plumon.azul)
+                    }
+                }
                 .accessibilityHidden(true)
-            Text(titulo)
-                .font(estiloHorizonte ? HorizonteTipografia.titulo(.title2, peso: .bold) : .title2.bold())
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titulo)
+                    .font(estiloHorizonte ? HorizonteTipografia.titulo(.title2, peso: .bold) : (estiloPlumon ? PlumonTipografia.titulo(.title2, peso: .bold) : .title2.bold()))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                if estiloPlumon {
+                    PlumonSubrayadoForma(semilla: 907, grosor: 2.4)
+                        .fill(plumon.azul)
+                        .frame(width: 56, height: 4)
+                        .accessibilityHidden(true)
+                }
+            }
         }
     }
 
@@ -149,7 +176,7 @@ struct CuentaView: View {
         .background(proveedor == .apple ? Color.black : Color.white, in: RoundedRectangle(cornerRadius: 12))
         .overlay {
             RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.texto.opacity(0.3)), lineWidth: estiloRetro ? 1.6 : 1)
+                .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : (estiloPlumon ? plumon.tinta.opacity(0.65) : tema.texto.opacity(0.3))), lineWidth: (estiloRetro || estiloPlumon) ? 1.6 : 1)
         }
         .accessibilityIdentifier(proveedor == .apple ? "cuenta-apple" : "cuenta-google")
     }
@@ -196,7 +223,7 @@ struct CuentaView: View {
                 avatar(usuario.username ?? "")
 
                 Text(usuario.username ?? "")
-                    .font(estiloHorizonte ? HorizonteTipografia.titulo(.title, peso: .bold) : .title.bold())
+                    .font(estiloHorizonte ? HorizonteTipografia.titulo(.title, peso: .bold) : (estiloPlumon ? PlumonTipografia.titulo(.title, peso: .bold) : .title.bold()))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -209,14 +236,17 @@ struct CuentaView: View {
                 } label: {
                     Label("Editar usuario", systemImage: "pencil")
                         .font(estiloRetro ? .system(.subheadline, design: .monospaced, weight: .bold) : .subheadline.weight(.semibold))
-                        .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : tema.acento))
+                        .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
                         .padding(.horizontal, 16)
                         .frame(minHeight: 44)
-                        .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.acento.opacity(0.12) : tema.acento.opacity(0.10)), in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12))
+                        .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.acento.opacity(0.12) : (estiloPlumon ? plumon.fondo : tema.acento.opacity(0.10))), in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12))
                         .overlay {
                             if estiloRetro {
                                 RoundedRectangle(cornerRadius: 8)
                                     .strokeBorder(paleta.linea, lineWidth: 1.5)
+                            } else if estiloPlumon {
+                                PlumonCajaForma(semilla: 915, grosor: 2.5, radio: 12, irregularidad: 1.9)
+                                    .fill(plumon.azul)
                             }
                         }
                 }
@@ -225,16 +255,20 @@ struct CuentaView: View {
             }
             .frame(maxWidth: .infinity)
 
-            Rectangle()
-                .fill(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.texto.opacity(0.14)))
-                .frame(height: estiloRetro ? 1.5 : 1)
-                .accessibilityHidden(true)
+            if estiloPlumon {
+                PlumonDivisorTrazo(semilla: 919, grosor: 2.0, corto: false)
+            } else {
+                Rectangle()
+                    .fill(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.texto.opacity(0.14)))
+                    .frame(height: estiloRetro ? 1.5 : 1)
+                    .accessibilityHidden(true)
+            }
 
             if let correo = usuario.email, !correo.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Correo electrónico")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : tema.texto.opacity(0.65)))
+                        .foregroundStyle(estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : (estiloPlumon ? plumon.secundario : tema.texto.opacity(0.65))))
                     Text(correo)
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
@@ -245,13 +279,24 @@ struct CuentaView: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 Text("Vincular otra cuenta")
-                    .font(estiloRetro ? .system(.headline, design: .monospaced, weight: .bold) : .headline)
+                    .font(estiloRetro ? .system(.headline, design: .monospaced, weight: .bold) : (estiloPlumon ? PlumonTipografia.titulo(.headline, peso: .bold) : .headline))
                     .accessibilityAddTraits(.isHeader)
                 botonProveedor(.apple, vincular: true)
                 botonProveedor(.google, vincular: true)
                 if proveedorVinculado {
-                    Text("Cuenta vinculada correctamente.")
-                        .font(.footnote)
+                    if estiloPlumon {
+                        HStack(spacing: 6) {
+                            PlumonCheckForma(semilla: 921, grosor: 2.3)
+                                .fill(plumon.verde)
+                                .frame(width: 14, height: 14)
+                            Text("Cuenta vinculada correctamente.")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(plumon.verde)
+                        }
+                    } else {
+                        Text("Cuenta vinculada correctamente.")
+                            .font(.footnote)
+                    }
                 }
             }
 
@@ -280,6 +325,14 @@ struct CuentaView: View {
                 .foregroundStyle(horizonte.acento)
                 .background(horizonte.acento.opacity(0.14), in: Circle())
                 .overlay { Circle().strokeBorder(horizonte.acento.opacity(0.35), lineWidth: 1) }
+        case .plumon:
+            texto
+                .foregroundStyle(plumon.azul)
+                .background(plumon.fondo, in: Circle())
+                .overlay {
+                    PlumonCirculoForma(semilla: 911, grosor: 3.2, vueltasExtra: 0.10)
+                        .fill(plumon.azul)
+                }
         case .clasico:
             texto
                 .foregroundStyle(tema.acento)
@@ -299,16 +352,21 @@ struct CuentaView: View {
             }
         } label: {
             if perfil {
-                Label("Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.peligro : tema.texto))
-                    .padding(.horizontal, 14)
-                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .center)
-                    .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : tema.superficie), in: RoundedRectangle(cornerRadius: estiloRetro ? 10 : 12))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: estiloRetro ? 10 : 12)
-                            .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.peligro.opacity(0.45) : tema.texto.opacity(0.35)), lineWidth: estiloRetro ? 1.6 : 1)
-                    }
+                    Label("Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.peligro : (estiloPlumon ? plumon.rojo : tema.texto)))
+                        .padding(.horizontal, 14)
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .center)
+                        .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : (estiloPlumon ? plumon.fondo : tema.superficie)), in: RoundedRectangle(cornerRadius: estiloRetro ? 10 : 12))
+                        .overlay {
+                            if estiloPlumon {
+                                PlumonCajaForma(semilla: 929, grosor: 2.6, radio: 12, irregularidad: 1.9)
+                                    .fill(plumon.rojo)
+                            } else {
+                                RoundedRectangle(cornerRadius: estiloRetro ? 10 : 12)
+                                    .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.peligro.opacity(0.45) : tema.texto.opacity(0.35)), lineWidth: estiloRetro ? 1.6 : 1)
+                            }
+                        }
                     .contentShape(Rectangle())
             } else {
                 Text("Cerrar sesión")
@@ -350,6 +408,7 @@ private struct BotonCuentaStyle: ButtonStyle {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     @Environment(\.isEnabled) private var habilitado
 
     @ViewBuilder
@@ -375,6 +434,18 @@ private struct BotonCuentaStyle: ButtonStyle {
                 .foregroundStyle(texto)
                 .background(fondo, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .opacity(configuration.isPressed ? 0.78 : 1)
+        case .plumon:
+            let trazo = habilitado ? plumon.azul : plumon.trazoMedio
+            let texto = habilitado ? plumon.azul : plumon.secundario
+            configuration.label
+                .foregroundStyle(texto)
+                .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay {
+                    PlumonCajaForma(semilla: 927, grosor: 3.0, radio: 14, irregularidad: 2.0)
+                        .fill(trazo)
+                        .allowsHitTesting(false)
+                }
+                .opacity(habilitado && configuration.isPressed ? 0.68 : 1)
         case .clasico:
             let fondo = habilitado ? tema.acento : tema.texto.opacity(0.12)
             let texto = habilitado ? tema.textoSobreAcento : tema.texto.opacity(0.68)
@@ -399,12 +470,13 @@ private struct CampoCuentaStyle: ViewModifier {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
 
     func body(content: Content) -> some View {
         let forma = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        let textoColor = diseno == .retro ? paleta.texto : (diseno == .horizonte ? horizonte.texto : tema.texto)
-        let tinte = diseno == .retro ? paleta.texto : (diseno == .horizonte ? horizonte.acento : tema.acento)
-        let fondo = diseno == .retro ? paleta.fondo : (diseno == .horizonte ? horizonte.fondo : tema.fondo)
+        let textoColor = diseno == .retro ? paleta.texto : (diseno == .horizonte ? horizonte.texto : (diseno == .plumon ? plumon.tinta : tema.texto))
+        let tinte = diseno == .retro ? paleta.texto : (diseno == .horizonte ? horizonte.acento : (diseno == .plumon ? plumon.azul : tema.acento))
+        let fondo = diseno == .retro ? paleta.fondo : (diseno == .horizonte ? horizonte.fondo : (diseno == .plumon ? plumon.fondo : tema.fondo))
         let borde = diseno == .retro ? paleta.linea : (diseno == .horizonte ? horizonte.borde : tema.texto.opacity(0.25))
 
         content
@@ -414,6 +486,14 @@ private struct CampoCuentaStyle: ViewModifier {
             .padding(.horizontal, 14)
             .frame(minHeight: 50)
             .background(fondo, in: forma)
-            .overlay { forma.strokeBorder(borde, lineWidth: diseno == .retro ? 1.6 : 1) }
+            .overlay {
+                if diseno == .plumon {
+                    PlumonCajaForma(semilla: 923, grosor: 2.5, radio: 12, irregularidad: 1.9)
+                        .fill(plumon.tinta)
+                        .allowsHitTesting(false)
+                } else {
+                    forma.strokeBorder(borde, lineWidth: diseno == .retro ? 1.6 : 1)
+                }
+            }
     }
 }

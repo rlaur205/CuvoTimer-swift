@@ -14,12 +14,14 @@ struct TarjetaRondaCompetencia: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     @Environment(\.locale) private var locale
     @ScaledMetric(relativeTo: .caption) private var anchoNumero = 18.0
     @ScaledMetric(relativeTo: .caption) private var anchoPenalizacion = 92.0
 
     private var estiloRetro: Bool { diseno == .retro }
     private var estiloHorizonte: Bool { diseno == .horizonte }
+    private var estiloPlumon: Bool { diseno == .plumon }
 
     private var formato: FormatoCompetencia {
         competencia.configuracion.formato
@@ -84,11 +86,11 @@ struct TarjetaRondaCompetencia: View {
     }
 
     private var colorTexto: Color {
-        estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto)
+        estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto))
     }
 
     private var colorSecundario: Color {
-        estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : tema.texto.opacity(0.65))
+        estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : (estiloPlumon ? plumon.secundario : tema.texto.opacity(0.65)))
     }
 
     var body: some View {
@@ -140,43 +142,123 @@ struct TarjetaRondaCompetencia: View {
         }
     }
 
+    @ViewBuilder
     private var distintivo: some View {
-        DistintivoCompetencia(
-            texto: textoEstado,
-            tono: clasifica ? .positivo : .negativo,
-            diseno: diseno,
-            destacado: true
-        )
+        if estiloPlumon {
+            let estado: EstadoMarcaPlumon = clasifica
+                ? (esUltimaRonda ? .victoria : .clasifica)
+                : (esUltimaRonda ? .finalista : .noClasifica)
+            MarcaEstadoCompetenciaPlumon(estado: estado, semilla: 1307)
+        } else {
+            DistintivoCompetencia(
+                texto: textoEstado,
+                tono: clasifica ? .positivo : .negativo,
+                diseno: diseno,
+                destacado: true
+            )
+        }
     }
 
     private var tituloRonda: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(LocalizedStringKey(nombreRonda))
-                .font(.system(.headline, design: estiloRetro ? .monospaced : (estiloHorizonte ? .serif : .rounded), weight: estiloRetro ? .black : .bold))
+                .font(estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) : .system(.headline, design: estiloRetro ? .monospaced : (estiloHorizonte ? .serif : .rounded), weight: estiloRetro ? .black : .bold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
 
+            if estiloPlumon {
+                PlumonSubrayadoForma(semilla: 1305, grosor: 2.5)
+                    .fill(plumon.azul)
+                    .frame(width: 64, height: 4)
+                    .accessibilityHidden(true)
+            }
+
             Text("\(formato.rawValue) · \(totalIntentos) intentos")
-                .font(.system(.caption2, design: estiloRetro ? .monospaced : .default, weight: .medium))
+                .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption2, peso: .semibold) : .system(.caption2, design: estiloRetro ? .monospaced : .default, weight: .medium))
                 .foregroundStyle(colorSecundario)
         }
     }
 
+    @ViewBuilder
     private var metricas: some View {
-        HStack(spacing: 7) {
-            MetricaCompetencia(
-                titulo: "Promedio",
-                valor: textoPromedio,
-                diseno: diseno,
-                tono: tonoPromedio
-            )
+        if estiloPlumon {
+            let colorPromedio: Color = clasifica ? plumon.verde : (promedio == .dnf || !clasifica ? plumon.rojo : plumon.tinta)
+            VStack(spacing: 6) {
+                PlumonDivisorTrazo(semilla: 1309, grosor: 1.9, corto: false)
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Promedio")
+                            .font(PlumonTipografia.etiqueta(.caption2, peso: .bold))
+                            .foregroundStyle(plumon.secundario)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(textoPromedio)
+                                .font(PlumonTipografia.digito(tamano: 26))
+                                .monospacedDigit()
+                                .foregroundStyle(colorPromedio)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.65)
+                                .padding(.horizontal, clasifica ? 10 : 0)
+                                .padding(.vertical, clasifica ? 3 : 0)
+                                .overlay {
+                                    if clasifica {
+                                        PlumonCirculoForma(semilla: 1311, grosor: 2.4, vueltasExtra: 0.08)
+                                            .fill(plumon.verde)
+                                            .allowsHitTesting(false)
+                                            .accessibilityHidden(true)
+                                    }
+                                }
+                            if !clasifica || promedio == .dnf {
+                                PlumonSubrayadoForma(semilla: 1312, grosor: 2.4)
+                                    .fill(plumon.rojo)
+                                    .frame(width: 52, height: 3)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 6)
+                    .accessibilityElement(children: .combine)
 
-            MetricaCompetencia(
-                titulo: "Meta",
-                valor: textoMeta,
-                diseno: diseno
-            )
+                    PlumonLineaForma(semilla: 1313, grosor: 1.8, vertical: true, curvatura: 2.0)
+                        .fill(plumon.trazoMedio)
+                        .frame(width: 9)
+                        .padding(.vertical, 4)
+                        .accessibilityHidden(true)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Meta")
+                            .font(PlumonTipografia.etiqueta(.caption2, peso: .bold))
+                            .foregroundStyle(plumon.secundario)
+                        Text(textoMeta)
+                            .font(PlumonTipografia.cifra(.title3, peso: .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(plumon.tinta)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .accessibilityElement(children: .combine)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                PlumonDivisorTrazo(semilla: 1315, grosor: 1.9, corto: false)
+            }
+        } else {
+            HStack(spacing: 7) {
+                MetricaCompetencia(
+                    titulo: "Promedio",
+                    valor: textoPromedio,
+                    diseno: diseno,
+                    tono: tonoPromedio
+                )
+
+                MetricaCompetencia(
+                    titulo: "Meta",
+                    valor: textoMeta,
+                    diseno: diseno
+                )
+            }
         }
     }
 
@@ -199,10 +281,13 @@ struct TarjetaRondaCompetencia: View {
             .accessibilityHidden(true)
 
             ForEach(0..<totalIntentos, id: \.self) { indice in
+                if estiloPlumon && indice > 0 {
+                    PlumonDivisorTrazo(semilla: 1320 &+ indice * 11, grosor: 1.5, corto: false)
+                }
                 filaIntento(indice)
                     .padding(.vertical, 2)
                     .background {
-                        if indice.isMultiple(of: 2) {
+                        if !estiloPlumon && indice.isMultiple(of: 2) {
                             RoundedRectangle(cornerRadius: 6, style: .continuous)
                                 .fill(colorSecundario.opacity(0.06))
                         }
@@ -269,9 +354,9 @@ struct TarjetaRondaCompetencia: View {
         case .ninguna:
             return colorTexto
         case .masDos:
-            return estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.advertencia : .orange)
+            return estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.advertencia : (estiloPlumon ? plumon.amarilloTexto : .orange))
         case .dnf:
-            return estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : .red)
+            return estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : (estiloPlumon ? plumon.rojo : .red))
         }
     }
 
@@ -304,6 +389,7 @@ struct TarjetaRondaCompetencia: View {
         }
         .pickerStyle(.menu)
         .labelsHidden()
+        .tint(estiloPlumon ? (intento.penalizacion == .dnf ? plumon.rojo : (intento.penalizacion == .masDos ? plumon.amarilloTexto : plumon.azul)) : nil)
         .disabled(bloqueado)
         .accessibilityLabel(Text("Penalización del intento \(numero)"))
         .accessibilityHint(Text(pista))
@@ -321,11 +407,13 @@ struct TarjetaResumenCompetencia: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var tipoDinamico
 
     private var estiloRetro: Bool { diseno == .retro }
     private var estiloHorizonte: Bool { diseno == .horizonte }
+    private var estiloPlumon: Bool { diseno == .plumon }
 
     private var formato: FormatoCompetencia {
         competencia.configuracion.formato
@@ -342,11 +430,11 @@ struct TarjetaResumenCompetencia: View {
     }
 
     private var colorTexto: Color {
-        estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto)
+        estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto))
     }
 
     private var colorSecundario: Color {
-        estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : tema.texto.opacity(0.65))
+        estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : (estiloPlumon ? plumon.secundario : tema.texto.opacity(0.65)))
     }
 
     var body: some View {
@@ -366,6 +454,9 @@ struct TarjetaResumenCompetencia: View {
             }
             encabezado
             promedios
+            if estiloPlumon {
+                PlumonDivisorTrazo(semilla: 1359, grosor: 1.9, corto: false)
+            }
             MarcasCompetenciaView(competencia: competencia, diseno: diseno)
             botones
         }
@@ -392,14 +483,27 @@ struct TarjetaResumenCompetencia: View {
     }
 
     private var titulo: some View {
-        Text("Resultado")
-            .font(.system(.headline, design: estiloRetro ? .monospaced : (estiloHorizonte ? .serif : .rounded), weight: estiloRetro ? .black : .bold))
-            .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Resultado")
+                .font(estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) : .system(.headline, design: estiloRetro ? .monospaced : (estiloHorizonte ? .serif : .rounded), weight: estiloRetro ? .black : .bold))
+                .accessibilityAddTraits(.isHeader)
+            if estiloPlumon {
+                PlumonSubrayadoForma(semilla: 1341, grosor: 2.4)
+                    .fill(plumon.azul)
+                    .frame(width: 56, height: 4)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 
     @ViewBuilder
     private var estadoFinal: some View {
-        if let resultado = competencia.resultado {
+        if estiloPlumon {
+            MarcaEstadoCompetenciaPlumon(
+                estado: .desde(competencia.resultado, textoVacio: .sinResultado),
+                semilla: 1343
+            )
+        } else if let resultado = competencia.resultado {
             switch resultado {
             case .campeon:
                 DistintivoCompetencia(
@@ -441,6 +545,8 @@ struct TarjetaResumenCompetencia: View {
                 Text("Sin rondas")
                     .font(.system(.footnote, design: estiloRetro ? .monospaced : .default, weight: .medium))
                     .foregroundStyle(colorSecundario)
+            } else if estiloPlumon {
+                promediosPlumon
             } else {
                 LazyVGrid(columns: columnas, alignment: .leading, spacing: 7) {
                     ForEach(competencia.rondas.indices, id: \.self) { indice in
@@ -449,6 +555,78 @@ struct TarjetaResumenCompetencia: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var promediosPlumon: some View {
+        if tipoDinamico.isAccessibilitySize {
+            VStack(spacing: 0) {
+                ForEach(competencia.rondas.indices, id: \.self) { indice in
+                    if indice > 0 {
+                        PlumonDivisorTrazo(semilla: 1345 &+ indice * 13, grosor: 1.7, corto: false)
+                    }
+                    celdaRondaPlumon(indice)
+                }
+            }
+        } else {
+            let filas = stride(from: 0, to: competencia.rondas.count, by: 2).map { i in
+                Array(i..<min(i + 2, competencia.rondas.count))
+            }
+            VStack(spacing: 0) {
+                ForEach(Array(filas.enumerated()), id: \.offset) { filaIdx, fila in
+                    if filaIdx > 0 {
+                        PlumonDivisorTrazo(semilla: 1345 &+ filaIdx * 17, grosor: 1.7, corto: false)
+                    }
+                    HStack(spacing: 0) {
+                        celdaRondaPlumon(fila[0])
+                        PlumonLineaForma(semilla: 1351 &+ filaIdx * 19, grosor: 1.7, vertical: true, curvatura: 2.0)
+                            .fill(plumon.trazoMedio)
+                            .frame(width: 9)
+                            .padding(.vertical, 6)
+                            .accessibilityHidden(true)
+                        if fila.count > 1 {
+                            celdaRondaPlumon(fila[1])
+                        } else {
+                            Color.clear.frame(maxWidth: .infinity)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private func celdaRondaPlumon(_ indice: Int) -> some View {
+        let ronda = competencia.rondas[indice]
+        let nombre = nombreRondaCompetencia(ronda.indice, nombres: competencia.configuracion.nombresRondas)
+        let promedio = ronda.promedio(formato: formato)
+        let clasifica = competencia.clasifica(ronda: ronda)
+        let valorColor: Color = promedio == .dnf ? plumon.rojo : (clasifica ? plumon.verde : plumon.tinta)
+
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(LocalizedStringKey(nombre))
+                .font(PlumonTipografia.etiqueta(.caption2, peso: .semibold))
+                .foregroundStyle(plumon.secundario)
+                .lineLimit(1)
+            HStack(spacing: 5) {
+                Text(textoPromedioCompetencia(promedio, locale: locale))
+                    .font(PlumonTipografia.cifra(.headline, peso: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(valorColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                if clasifica {
+                    PlumonCheckForma(semilla: 1361 &+ indice * 7, grosor: 2.0)
+                        .fill(plumon.verde)
+                        .frame(width: 11, height: 11)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
     }
 
     private func metricaRonda(_ indice: Int) -> some View {
@@ -500,36 +678,127 @@ struct MarcasCompetenciaView: View {
     @Environment(\.dynamicTypeSize) private var tipoDinamico
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     private var estiloRetro: Bool { diseno == .retro }
     private var estiloHorizonte: Bool { diseno == .horizonte }
 
     var body: some View {
-        let columnas = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 7), count: tipoDinamico.isAccessibilitySize ? 1 : 2)
-        LazyVGrid(columns: columnas, alignment: .leading, spacing: 7) {
-            MetricaCompetencia(
-                titulo: "Mejor tiempo",
-                valor: competencia.mejorTiempo.map { RondaCompetencia.textoIntento($0, locale: locale) } ?? "—",
-                diseno: diseno,
-                acento: estiloHorizonte ? horizonte.lavanda : .blue
-            )
-            MetricaCompetencia(
-                titulo: "Peor tiempo",
-                valor: competencia.peorTiempo.map { RondaCompetencia.textoIntento($0, locale: locale) } ?? "—",
-                diseno: diseno,
-                acento: estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : .red)
-            )
-            MetricaCompetencia(
-                titulo: competencia.configuracion.formato == .ao5 ? "Mejor Ao5" : "Mejor Mo3",
-                valor: competencia.mejorPromedio.map { ConfiguracionCompetencia.texto($0, locale: locale) } ?? "—",
-                diseno: diseno,
-                acento: estiloRetro ? paleta.menta : (estiloHorizonte ? horizonte.positivo : .green)
-            )
-            MetricaCompetencia(
-                titulo: "DNF",
-                valor: "\(competencia.cantidadDNF)",
-                diseno: diseno
-            )
+        if diseno == .plumon {
+            marcasPlumon
+        } else {
+            let columnas = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 7), count: tipoDinamico.isAccessibilitySize ? 1 : 2)
+            LazyVGrid(columns: columnas, alignment: .leading, spacing: 7) {
+                MetricaCompetencia(
+                    titulo: "Mejor tiempo",
+                    valor: competencia.mejorTiempo.map { RondaCompetencia.textoIntento($0, locale: locale) } ?? "—",
+                    diseno: diseno,
+                    acento: estiloHorizonte ? horizonte.lavanda : .blue
+                )
+                MetricaCompetencia(
+                    titulo: "Peor tiempo",
+                    valor: competencia.peorTiempo.map { RondaCompetencia.textoIntento($0, locale: locale) } ?? "—",
+                    diseno: diseno,
+                    acento: estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : .red)
+                )
+                MetricaCompetencia(
+                    titulo: competencia.configuracion.formato == .ao5 ? "Mejor Ao5" : "Mejor Mo3",
+                    valor: competencia.mejorPromedio.map { ConfiguracionCompetencia.texto($0, locale: locale) } ?? "—",
+                    diseno: diseno,
+                    acento: estiloRetro ? paleta.menta : (estiloHorizonte ? horizonte.positivo : .green)
+                )
+                MetricaCompetencia(
+                    titulo: "DNF",
+                    valor: "\(competencia.cantidadDNF)",
+                    diseno: diseno
+                )
+            }
         }
+    }
+
+    @ViewBuilder
+    private var marcasPlumon: some View {
+        let mejor = competencia.mejorTiempo.map { RondaCompetencia.textoIntento($0, locale: locale) } ?? "—"
+        let peor = competencia.peorTiempo.map { RondaCompetencia.textoIntento($0, locale: locale) } ?? "—"
+        let mejorProm = competencia.mejorPromedio.map { ConfiguracionCompetencia.texto($0, locale: locale) } ?? "—"
+        let tituloProm: LocalizedStringKey = competencia.configuracion.formato == .ao5 ? "Mejor Ao5" : "Mejor Mo3"
+
+        if tipoDinamico.isAccessibilitySize {
+            VStack(spacing: 0) {
+                marcaPlumon("Mejor tiempo", valor: mejor, color: mejor == "—" ? plumon.terciario : plumon.verde, subrayar: mejor != "—", semilla: 1373)
+                PlumonDivisorTrazo(semilla: 1375, grosor: 1.7, corto: false)
+                marcaPlumon("Peor tiempo", valor: peor, color: peor == "—" ? plumon.terciario : plumon.rojo, subrayar: peor != "—", semilla: 1377)
+                PlumonDivisorTrazo(semilla: 1379, grosor: 1.7, corto: false)
+                marcaPlumon(tituloProm, valor: mejorProm, color: mejorProm == "—" ? plumon.terciario : plumon.verde, estrella: mejorProm != "—", semilla: 1381)
+                PlumonDivisorTrazo(semilla: 1383, grosor: 1.7, corto: false)
+                marcaPlumon("DNF", valor: "\(competencia.cantidadDNF)", color: competencia.cantidadDNF > 0 ? plumon.rojo : plumon.tinta, semilla: 1385)
+            }
+        } else {
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    marcaPlumon("Mejor tiempo", valor: mejor, color: mejor == "—" ? plumon.terciario : plumon.verde, subrayar: mejor != "—", semilla: 1373)
+                    PlumonLineaForma(semilla: 1374, grosor: 1.7, vertical: true, curvatura: 2.0)
+                        .fill(plumon.trazoMedio)
+                        .frame(width: 9)
+                        .padding(.vertical, 6)
+                        .accessibilityHidden(true)
+                    marcaPlumon("Peor tiempo", valor: peor, color: peor == "—" ? plumon.terciario : plumon.rojo, subrayar: peor != "—", semilla: 1377)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+
+                PlumonDivisorTrazo(semilla: 1375, grosor: 1.8, corto: false)
+
+                HStack(spacing: 0) {
+                    marcaPlumon(tituloProm, valor: mejorProm, color: mejorProm == "—" ? plumon.terciario : plumon.verde, estrella: mejorProm != "—", semilla: 1381)
+                    PlumonLineaForma(semilla: 1382, grosor: 1.7, vertical: true, curvatura: 2.0)
+                        .fill(plumon.trazoMedio)
+                        .frame(width: 9)
+                        .padding(.vertical, 6)
+                        .accessibilityHidden(true)
+                    marcaPlumon("DNF", valor: "\(competencia.cantidadDNF)", color: competencia.cantidadDNF > 0 ? plumon.rojo : plumon.tinta, semilla: 1385)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func marcaPlumon(
+        _ titulo: LocalizedStringKey,
+        valor: String,
+        color: Color,
+        subrayar: Bool = false,
+        estrella: Bool = false,
+        semilla: Int
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(titulo)
+                .font(PlumonTipografia.etiqueta(.caption2, peso: .semibold))
+                .foregroundStyle(plumon.secundario)
+                .lineLimit(1)
+            HStack(spacing: 5) {
+                Text(valor)
+                    .font(PlumonTipografia.cifra(.headline, peso: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(color)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                if estrella {
+                    PlumonEstrellaForma(semilla: semilla &+ 1, grosor: 1.7)
+                        .fill(plumon.amarillo)
+                        .frame(width: 13, height: 13)
+                        .accessibilityHidden(true)
+                }
+            }
+            if subrayar {
+                PlumonSubrayadoForma(semilla: semilla, grosor: 2.0)
+                    .fill(color)
+                    .frame(width: 42, height: 3)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -556,7 +825,7 @@ private extension TonoCompetencia {
             case .neutral: return horizonte.acento
             case .negativo: return horizonte.peligro
             }
-        case .clasico:
+        case .clasico, .plumon:
             switch self {
             case .positivo: return .green
             case .neutral: return tema.acento
@@ -570,6 +839,7 @@ private struct FondoTarjetaCompetencia: ViewModifier {
     let diseno: DisenoApp
 
     @Environment(\.temaApp) private var tema
+    @Environment(\.plumon) private var plumon
 
     func body(content: Content) -> some View {
         switch diseno {
@@ -577,6 +847,10 @@ private struct FondoTarjetaCompetencia: ViewModifier {
             content.cajaRetro(radio: 14, desplazamiento: 2)
         case .horizonte:
             content.superficieHorizonte(radio: 18)
+        case .plumon:
+            content
+                .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .marcoPlumon(color: plumon.tinta, semilla: 1301, grosor: 3.5, radio: 20)
         case .clasico:
             let forma = RoundedRectangle(cornerRadius: 16, style: .continuous)
             content
@@ -694,6 +968,7 @@ private struct BotonTarjetaCompetencia: View {
     let accion: () -> Void
 
     @Environment(\.temaApp) private var tema
+    @Environment(\.plumon) private var plumon
 
     var body: some View {
         switch diseno {
@@ -703,6 +978,9 @@ private struct BotonTarjetaCompetencia: View {
         case .horizonte:
             Button(action: accion) { etiqueta }
                 .buttonStyle(BotonHorizonte(estilo: primario ? .primario : .secundario))
+        case .plumon:
+            Button(action: accion) { etiqueta }
+                .buttonStyle(BotonPlumon(color: primario ? plumon.azul : plumon.tinta, semilla: primario ? 1331 : 1333))
         case .clasico:
             if primario {
                 Button(action: accion) { etiqueta }

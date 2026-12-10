@@ -10,8 +10,10 @@ struct CompetenciasView: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
 
     private var estiloHorizonte: Bool { diseno == .horizonte }
+    private var estiloPlumon: Bool { diseno == .plumon }
     private var rondaPendiente: RondaCompetencia? {
         guard simulador.activa?.rondaListaParaConfirmar == true else { return nil }
         return simulador.activa?.rondaActual
@@ -23,6 +25,7 @@ struct CompetenciasView: View {
         case .clasico: tema.fondo
         case .retro: paleta.fondo
         case .horizonte: horizonte.fondo
+        case .plumon: plumon.fondo
         }
     }
 
@@ -38,7 +41,7 @@ struct CompetenciasView: View {
                         if estiloHorizonte {
                             HorizontePaisajeView(modo: .completo(atenuado: true))
                         }
-                        Color.black.opacity(estiloHorizonte ? 0.25 : 0.46).ignoresSafeArea()
+                        Color.black.opacity(estiloHorizonte ? 0.25 : (estiloPlumon ? (plumon.oscura ? 0.72 : 0.42) : 0.46)).ignoresSafeArea()
                         ViewThatFits(in: .vertical) {
                             tarjeta.fixedSize(horizontal: false, vertical: true)
                             ScrollView { tarjeta }
@@ -51,8 +54,8 @@ struct CompetenciasView: View {
                 }
             }
             .background(fondo.ignoresSafeArea())
-            .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto))
-            .tint(estiloRetro ? (paleta.oscura ? paleta.lima : paleta.tinta) : (estiloHorizonte ? horizonte.acento : tema.acento))
+            .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)))
+            .tint(estiloRetro ? (paleta.oscura ? paleta.lima : paleta.tinta) : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
             .navigationDestination(isPresented: $mostrarHistorial) {
                 HistorialCompetenciasView(
                     historial: simulador.historial,
@@ -62,6 +65,8 @@ struct CompetenciasView: View {
                 )
                 .background(fondo.ignoresSafeArea())
                 .toolbar(.visible, for: .navigationBar)
+                .toolbarBackground(estiloPlumon ? plumon.fondo : .clear, for: .navigationBar)
+                .toolbarColorScheme(estiloPlumon ? (plumon.oscura ? .dark : .light) : nil, for: .navigationBar)
             }
         }
         .onDisappear { simulador.cancelarIntentoEnCurso() }
@@ -94,6 +99,8 @@ struct CompetenciasView: View {
                 .navigationTitle("Competencia")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(mostrarTarjeta ? .hidden : .visible, for: .navigationBar)
+                .toolbarBackground(estiloPlumon ? plumon.fondo : .clear, for: .navigationBar)
+                .toolbarColorScheme(estiloPlumon ? (plumon.oscura ? .dark : .light) : nil, for: .navigationBar)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { cerrar() } }
                     ToolbarItem(placement: .primaryAction) {
@@ -127,10 +134,16 @@ struct CompetenciasView: View {
                     tituloAccion: esFinal || !activa.clasifica(ronda: ronda) ? "Ver resumen" : "Continuar",
                     accion: { resumen = simulador.confirmarRonda() }
                 )
-                Button("Pausar competencia") { cerrar() }
-                    .buttonStyle(.bordered)
-                    .tint(.white)
-                    .accessibilityIdentifier("pausar-competencia-ronda")
+                if estiloPlumon {
+                    Button("Pausar competencia") { cerrar() }
+                        .buttonStyle(BotonPlumon(color: plumon.tinta, semilla: 1191))
+                        .accessibilityIdentifier("pausar-competencia-ronda")
+                } else {
+                    Button("Pausar competencia") { cerrar() }
+                        .buttonStyle(.bordered)
+                        .tint(.white)
+                        .accessibilityIdentifier("pausar-competencia-ronda")
+                }
             }
         }
     }

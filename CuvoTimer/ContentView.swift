@@ -2,6 +2,7 @@ import SwiftUI
 
 enum PestanaCuvoTimer: CaseIterable {
     case cronometro, tiempos, estadisticas, sesiones, ajustes
+    
 }
 
 struct ContentView: View {
@@ -14,6 +15,7 @@ struct ContentView: View {
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
     @AppStorage(AparienciaDiseno.claveRetroSistema) private var retroDelSistema = true
     @AppStorage(AparienciaDiseno.claveVarianteHorizonte) private var varianteHorizonte: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVariantePlumon) private var variantePlumon: VariantePlumon = .sistema
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     @State private var pestana: PestanaCuvoTimer = .cronometro
     @State private var mostrarCompetencia = false
@@ -30,6 +32,7 @@ struct ContentView: View {
         case .clasico: temaDelSistema
         case .retro: retroDelSistema
         case .horizonte: varianteHorizonte == .sistema
+        case .plumon: variantePlumon == .sistema
         }
     }
 
@@ -38,6 +41,7 @@ struct ContentView: View {
         case .clasico: temaElegido.colorScheme
         case .retro: retroOscuro ? .dark : .light
         case .horizonte: varianteHorizonte.colorScheme ?? colorScheme
+        case .plumon: variantePlumon.colorScheme ?? colorScheme
         }
     }
 
@@ -46,6 +50,7 @@ struct ContentView: View {
         case .clasico: temaEfectivo.colorScheme
         case .retro: retroDelSistema ? colorScheme : (retroOscuro ? .dark : .light)
         case .horizonte: varianteHorizonte.colorScheme ?? colorScheme
+        case .plumon: variantePlumon.colorScheme ?? colorScheme
         }
     }
 
@@ -58,6 +63,8 @@ struct ContentView: View {
                 RetroContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
             case .horizonte:
                 HorizonteContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+            case .plumon:
+                PlumonContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
             }
         }
         .environmentObject(cuenta)
@@ -82,6 +89,7 @@ struct ContentView: View {
             .environment(\.colorScheme, esquema)
             .environment(\.retro, PaletaRetro(oscura: esquema == .dark))
             .environment(\.horizonte, PaletaHorizonte(oscura: esquema == .dark))
+            .environment(\.plumon, PaletaPlumon(oscura: esquema == .dark))
         }
         .fullScreenCover(isPresented: $mostrarCompetencia) {
             let esquema = esquemaActivo
@@ -91,6 +99,7 @@ struct ContentView: View {
                 .environment(\.colorScheme, esquema)
                 .environment(\.retro, PaletaRetro(oscura: esquema == .dark))
                 .environment(\.horizonte, PaletaHorizonte(oscura: esquema == .dark))
+                .environment(\.plumon, PaletaPlumon(oscura: esquema == .dark))
         }
     }
 

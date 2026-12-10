@@ -9,6 +9,7 @@ struct ImportarTiemposView: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var retro
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     @State private var mostrarArchivos = false
     @State private var fuente: FuenteImportacion = .csTimer
     @State private var archivo: URL?
@@ -62,8 +63,9 @@ struct ImportarTiemposView: View {
                     Button("Cerrar") { cerrar() }
                 }
             }
-            .tint(diseno == .retro ? (retro.oscura ? retro.lima : retro.tinta) : (diseno == .horizonte ? horizonte.acento : tema.acento))
+            .tint(diseno == .retro ? (retro.oscura ? retro.lima : retro.tinta) : (diseno == .horizonte ? horizonte.acento : (diseno == .plumon ? plumon.azul : tema.acento)))
         }
+        .presentationBackground(diseno == .plumon ? plumon.fondo : tema.fondo)
         .presentationDetents([alturaPanel])
         .presentationDragIndicator(.visible)
         .fileImporter(

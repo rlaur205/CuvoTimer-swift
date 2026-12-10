@@ -5,6 +5,7 @@ struct AjustesView: View {
     @EnvironmentObject private var cuenta: CuentaViewModel
     @State private var mostrarCuenta = false
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
+    @AppStorage(AparienciaDiseno.claveDiseno) private var disenoApp: DisenoApp = .clasico
     @State private var mostrarSelectorTema = false
     @State private var mostrarExportador = false
     @State private var mostrarImportador = false
@@ -128,7 +129,7 @@ struct AjustesView: View {
             .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
         }
         .sheet(isPresented: $mostrarSelectorTema) {
-            TemaSelectorView()
+            TemaSelectorView(diseno: disenoApp)
         }
         .sheet(isPresented: $mostrarCuenta) {
             CuentaView()

@@ -7,8 +7,10 @@ struct ConfiguracionCompetenciaView: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     private var estiloRetro: Bool { diseno == .retro }
     private var estiloHorizonte: Bool { diseno == .horizonte }
+    private var estiloPlumon: Bool { diseno == .plumon }
     @Environment(\.locale) private var locale
     @FocusState private var campo: Int?
     @State private var categoria = "3x3"
@@ -38,6 +40,26 @@ struct ConfiguracionCompetenciaView: View {
                     error
                     iniciarBoton.buttonStyle(BotonHorizonte(estilo: .primario))
                 }
+            case .plumon:
+                PlumonPantalla {
+                    PlumonSeccion(titulo: "Categoría", semilla: 1101) { selectorCategoriaPlumon }
+                    PlumonSeccion(titulo: "Rondas", semilla: 1111) { selectorRondasPlumon }
+                    PlumonSeccion(titulo: "Metas en segundos", semilla: 1121) { camposPlumon }
+                    if mostrarError {
+                        HStack(spacing: 6) {
+                            PlumonTacheForma(semilla: 1139, grosor: 1.8)
+                                .fill(plumon.rojo)
+                                .frame(width: 11, height: 11)
+                                .accessibilityHidden(true)
+                            Text("Escribe una meta positiva por ronda con hasta dos decimales.")
+                                .font(PlumonTipografia.etiqueta(.footnote, peso: .semibold))
+                                .foregroundStyle(plumon.rojo)
+                        }
+                    }
+                    iniciarBoton.buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1141))
+                }
+                .foregroundStyle(plumon.tinta)
+                .tint(plumon.azul)
             case .clasico:
                 Form {
                     Section("Categoría") { selectorCategoria.filaTema(tema) }
@@ -135,9 +157,146 @@ struct ConfiguracionCompetenciaView: View {
         } label: {
             Label("Iniciar competencia", systemImage: "play.fill")
                 .frame(maxWidth: .infinity)
-                .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
+                .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : (estiloPlumon ? plumon.azul : tema.textoSobreAcento)))
         }
         .accessibilityIdentifier("competencia-iniciar")
+    }
+
+    // MARK: - Vistas Plumón
+
+    private var selectorCategoriaPlumon: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Text("Categoría")
+                    .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                Spacer(minLength: 8)
+                Picker("Categoría", selection: $categoria) {
+                    ForEach(ConfiguracionCompetencia.categorias, id: \.self) { Text($0).tag($0) }
+                }
+                .labelsHidden()
+                .tint(plumon.azul)
+                .accessibilityIdentifier("competencia-categoria")
+            }
+            .frame(minHeight: 36)
+
+            PlumonDivisorTrazo(semilla: 1103, grosor: 2.0, corto: false)
+
+            HStack(spacing: 10) {
+                Text("Formato")
+                    .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                Spacer(minLength: 8)
+                VStack(spacing: 2) {
+                    Text(formato.rawValue)
+                        .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
+                        .foregroundStyle(plumon.tinta)
+                    PlumonSubrayadoForma(semilla: 1105, grosor: 2.2)
+                        .fill(plumon.azul)
+                        .frame(width: 30, height: 3)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(minHeight: 32)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var selectorRondasPlumon: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                ForEach(1...4, id: \.self) { numero in
+                    let activo = cantidad == numero
+                    Button {
+                        cantidad = numero
+                    } label: {
+                        VStack(spacing: 2) {
+                            Text("\(numero)")
+                                .font(PlumonTipografia.cifra(.subheadline, peso: activo ? .heavy : .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(activo ? plumon.azul : plumon.tinta)
+                            if activo {
+                                PlumonSubrayadoForma(semilla: 1110 &+ numero, grosor: 2.0)
+                                    .fill(plumon.azul)
+                                    .frame(width: 18, height: 3)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .overlay {
+                            PlumonCajaForma(
+                                semilla: 1112 &+ numero * 19,
+                                grosor: activo ? 2.8 : 1.9,
+                                radio: 11,
+                                irregularidad: 1.9
+                            )
+                            .fill(activo ? plumon.azul : plumon.trazoMedio)
+                            .allowsHitTesting(false)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(numero)")
+                    .accessibilityAddTraits(activo ? .isSelected : [])
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("competencia-rondas")
+
+            PlumonDivisorTrazo(semilla: 1119, grosor: 2.0, corto: false)
+
+            Text(nombres.map { String(localized: String.LocalizationValue($0), locale: locale) }.joined(separator: " · "))
+                .font(PlumonTipografia.etiqueta(.footnote, peso: .medium))
+                .foregroundStyle(plumon.secundario)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var camposPlumon: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(nombres.indices, id: \.self) { indice in
+                if indice > 0 {
+                    PlumonDivisorTrazo(semilla: 1123 &+ indice * 19, grosor: 2.0, corto: false)
+                }
+                let titulo = tituloCorte(indice)
+                let entrada = bindingCorte(indice)
+                let enfocado = campo == indice
+                HStack(spacing: 12) {
+                    Text(titulo)
+                        .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    HStack(spacing: 5) {
+                        TextField(ConfiguracionCompetencia.texto(0, locale: locale), text: entrada)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .monospacedDigit()
+                            .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
+                            .foregroundStyle(plumon.tinta)
+                            .tint(plumon.azul)
+                            .padding(.horizontal, 10)
+                            .frame(width: 96, height: 42)
+                            .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            .overlay {
+                                PlumonCajaForma(
+                                    semilla: 1130 &+ indice * 23,
+                                    grosor: enfocado ? 2.8 : 2.0,
+                                    radio: 11,
+                                    irregularidad: 1.9
+                                )
+                                .fill(enfocado ? plumon.azul : plumon.trazoMedio)
+                                .allowsHitTesting(false)
+                            }
+                            .focused($campo, equals: indice)
+                            .accessibilityLabel(titulo)
+                            .accessibilityIdentifier("competencia-corte-\(indice)")
+
+                        Text("s")
+                            .font(PlumonTipografia.etiqueta(.caption, peso: .semibold))
+                            .foregroundStyle(plumon.secundario)
+                    }
+                }
+                .frame(minHeight: 44)
+            }
+        }
     }
 
     private func claveCorte(_ indice: Int) -> String {
