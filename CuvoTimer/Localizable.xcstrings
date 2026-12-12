@@ -244,6 +244,9 @@
     "·" : {
 
     },
+    "((tiempoBase))" : {
+
+    },
     "(%@)" : {
 
     },
@@ -785,9 +788,6 @@
           }
         }
       }
-    },
-    "%lld." : {
-
     },
     "%lld/10" : {
       "shouldTranslate" : false
@@ -1833,6 +1833,7 @@
       }
     },
     "Base: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

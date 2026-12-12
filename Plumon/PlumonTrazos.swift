@@ -239,7 +239,7 @@ enum PlumonTrazoMotor {
         return CGVector(dx: dy / len, dy: -dx / len)
     }
 
-    fileprivate static func muestrearSegmento(
+    static func muestrearSegmento(
         de inicio: CGPoint,
         a fin: CGPoint,
         curvatura: CGFloat,
@@ -383,6 +383,7 @@ struct PlumonMarcoSeccionForma: Shape {
     var grosor: CGFloat = 3.4
     var radio: CGFloat = 18
     var intensidad: CGFloat = 0.75
+    var relleno = false
 
     func path(in rect: CGRect) -> Path {
         guard rect.width > 16, rect.height > 16 else { return Path() }
@@ -460,6 +461,13 @@ struct PlumonMarcoSeccionForma: Shape {
         agregarArco(centro: cBL, r: rBL, inicio: .pi / 2, fin: .pi)
         agregarLadoLargo(de: CGPoint(x: cBL.x - rBL, y: cBL.y), a: CGPoint(x: cTL.x - rTL, y: cTL.y))
         agregarArco(centro: cTL, r: rTL, inicio: .pi, fin: .pi * 1.5)
+
+        if relleno {
+            return Path { perfil in
+                perfil.addLines(base)
+                perfil.closeSubpath()
+            }
+        }
 
         return PlumonTrazoMotor.cintaCerrada(
             puntos: base,

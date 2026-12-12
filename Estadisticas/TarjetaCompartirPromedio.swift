@@ -48,6 +48,15 @@ enum ExportadorTextoPromedio {
 
 // MARK: - Datos estructurados para la tarjeta visual (Mo3 y Ao5)
 
+struct FilaTarjetaCompartida {
+    let numero: Int
+    let valor: String
+    let mejor: Bool
+    let peor: Bool
+    let penalizada: Bool
+    let dnf: Bool
+}
+
 private struct FilaPromedio: Identifiable {
     let numero: Int
     let tiempo: Tiempo
@@ -68,6 +77,15 @@ private struct DatosPromedioCompartido {
     let esDNF: Bool
     let fecha: Date
     let filas: [FilaPromedio]
+
+    var filasMarcadas: [FilaTarjetaCompartida] {
+        filas.map {
+            FilaTarjetaCompartida(
+                numero: $0.numero, valor: $0.textoTiempo, mejor: $0.esMejor,
+                peor: $0.esPeor, penalizada: $0.tieneMasDos, dnf: $0.esDNF
+            )
+        }
+    }
 
     init(promedio: TipoPromedioEstadistico, tiempos: [Tiempo]) {
         let esAo: Bool
@@ -149,20 +167,19 @@ struct TarjetaCompartirPromedioView: View {
                     paleta: paleta
                 )
             case .horizonte(let paleta):
-                TarjetaPromedioHorizonte(
-                    datos: datos,
-                    categoria: categoria,
-                    esRecord: esRecord,
-                    paleta: paleta,
-                    fuenteTimer: fuenteTimer
+                TarjetaHorizonte(
+                    categoria: categoria, fecha: datos.fecha, valor: datos.textoResultado,
+                    metrica: datos.tituloMetrica, esRecord: esRecord, dnf: datos.esDNF,
+                    penalizacion: nil, tiempoBase: nil,
+                    detalle: .tiempos(datos.filasMarcadas),
+                    paleta: paleta, fuenteTimer: fuenteTimer
                 )
             case .plumon(let paleta):
-                TarjetaPromedioPlumon(
-                    datos: datos,
-                    categoria: categoria,
-                    esRecord: esRecord,
-                    paleta: paleta,
-                    fuenteTimer: fuenteTimer
+                TarjetaPlumon(
+                    categoria: categoria, fecha: datos.fecha, valor: datos.textoResultado,
+                    metrica: datos.tituloMetrica, esRecord: esRecord, dnf: datos.esDNF,
+                    penalizacion: nil, tiempoBase: nil, detalle: .tiempos(datos.filasMarcadas),
+                    paleta: paleta, fuenteTimer: fuenteTimer
                 )
             }
         }
@@ -802,183 +819,6 @@ private struct TarjetaPromedioRetro: View {
         .stroke(paleta.linea.opacity(0.65), style: StrokeStyle(lineWidth: 1.4, dash: [5, 4]))
         .frame(height: 1.4)
         .clipped()
-    }
-}
-
-// MARK: - Diseño Horizonte
-
-private struct TarjetaPromedioHorizonte: View {
-    let datos: DatosPromedioCompartido
-    let categoria: String
-    let esRecord: Bool
-    let paleta: PaletaHorizonte
-    let fuenteTimer: FuenteTimerAjuste
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ZStack(alignment: .bottomLeading) {
-                HorizontePaisajeView(modo: .miniatura, oscuraOverride: paleta.oscura)
-                    .frame(height: 112)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                HStack {
-                    Text(categoria)
-                        .font(.system(.subheadline, design: .serif, weight: .bold))
-                        .foregroundStyle(paleta.texto)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 5)
-                        .background(paleta.superficieTranslucida, in: Capsule())
-                    Spacer()
-                    if esRecord {
-                        Text("Récord personal")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(paleta.textoSobreAcento)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(paleta.acento, in: Capsule())
-                    }
-                }
-                .padding(12)
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(datos.tituloMetrica)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(paleta.secundario)
-                Text(datos.textoResultado)
-                    .font(HorizonteTipografia.digito(tamano: 48, fuente: fuenteTimer))
-                    .monospacedDigit()
-                    .foregroundStyle(datos.esDNF ? paleta.peligro : paleta.texto)
-            }
-
-            VStack(spacing: 8) {
-                ForEach(datos.filas) { fila in
-                    HStack(spacing: 8) {
-                        Text("\(fila.numero).")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(paleta.terciario)
-                            .frame(width: 24, alignment: .trailing)
-                        Text(fila.textoTiempo)
-                            .font(.system(.subheadline, design: .serif, weight: .semibold))
-                            .monospacedDigit()
-                            .strikethrough(fila.descartado)
-                            .foregroundStyle(fila.esDNF ? paleta.peligro : (fila.descartado ? paleta.secundario : paleta.texto))
-                        Spacer()
-                    }
-                }
-            }
-            .padding(14)
-            .background(paleta.superficie, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(paleta.borde, lineWidth: 1)
-            }
-
-            HStack(spacing: 10) {
-                LogoCuvoTimerSlot(estilo: .horizonte(paleta), tamano: 34)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Generado por")
-                        .font(.caption2)
-                        .foregroundStyle(paleta.secundario)
-                    Text("CuvoTimer")
-                        .font(.system(.subheadline, design: .serif, weight: .bold))
-                        .foregroundStyle(paleta.texto)
-                }
-                Spacer()
-            }
-        }
-        .padding(22)
-        .background(paleta.fondo)
-    }
-}
-
-// MARK: - Diseño Plumón
-
-private struct TarjetaPromedioPlumon: View {
-    let datos: DatosPromedioCompartido
-    let categoria: String
-    let esRecord: Bool
-    let paleta: PaletaPlumon
-    let fuenteTimer: FuenteTimerAjuste
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text(categoria)
-                    .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
-                    .foregroundStyle(paleta.tinta)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    .overlay {
-                        PlumonCajaForma(semilla: 671, grosor: 2.6, radio: 11, irregularidad: 1.7)
-                            .fill(paleta.tinta)
-                    }
-
-                Spacer()
-
-                if esRecord {
-                    HStack(spacing: 4) {
-                        PlumonEstrellaForma(semilla: 673, grosor: 1.6)
-                            .fill(paleta.amarillo)
-                            .frame(width: 12, height: 12)
-                        Text("Récord personal")
-                            .font(PlumonTipografia.etiqueta(.caption, peso: .bold))
-                            .foregroundStyle(paleta.verde)
-                    }
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(datos.tituloMetrica)
-                    .font(PlumonTipografia.etiqueta(.caption, peso: .bold))
-                    .foregroundStyle(paleta.secundario)
-                Text(datos.textoResultado)
-                    .font(PlumonTipografia.digito(tamano: 48, fuente: fuenteTimer))
-                    .monospacedDigit()
-                    .foregroundStyle(datos.esDNF ? paleta.rojo : paleta.tinta)
-                PlumonSubrayadoForma(semilla: 675, grosor: 2.8)
-                    .fill(esRecord ? paleta.verde : paleta.azul)
-                    .frame(width: 68, height: 4)
-            }
-
-            VStack(spacing: 8) {
-                ForEach(datos.filas) { fila in
-                    HStack(spacing: 8) {
-                        Text("\(fila.numero).")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(paleta.terciario)
-                            .frame(width: 24, alignment: .trailing)
-                        Text(fila.textoTiempo)
-                            .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
-                            .monospacedDigit()
-                            .strikethrough(fila.descartado)
-                            .foregroundStyle(fila.esDNF ? paleta.rojo : (fila.descartado ? paleta.secundario : paleta.tinta))
-                        Spacer()
-                    }
-                }
-            }
-            .padding(14)
-            .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay {
-                PlumonMarcoSeccionForma(semilla: 679, grosor: 3.0, radio: 16)
-                    .fill(paleta.tinta)
-            }
-
-            HStack(spacing: 10) {
-                LogoCuvoTimerSlot(estilo: .plumon(paleta), tamano: 34)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Generado por")
-                        .font(.caption2)
-                        .foregroundStyle(paleta.secundario)
-                    Text("CuvoTimer")
-                        .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
-                        .foregroundStyle(paleta.tinta)
-                }
-                Spacer()
-            }
-        }
-        .padding(22)
-        .background(paleta.fondo)
     }
 }
 

@@ -55,25 +55,30 @@ final class CapturadorDiagrama: ObservableObject {
             return nil
         }
 
-        try? await Task.sleep(for: .milliseconds(80))
-
         let config = WKSnapshotConfiguration()
         config.afterScreenUpdates = true
         config.rect = webView.bounds
         config.snapshotWidth = NSNumber(value: Double(max(webView.bounds.width * 2.0, 720.0)))
 
-        guard let cruda = try? await webView.takeSnapshot(configuration: config) else {
-            return nil
+        // WebKit puede devolver una captura completamente transparente mientras compone el visor.
+        for retraso in [80, 160, 300] {
+            do {
+                try await Task.sleep(for: .milliseconds(retraso))
+            } catch {
+                return nil
+            }
+            if let cruda = try? await webView.takeSnapshot(configuration: config),
+               let recortada = cruda.recortandoTransparencia(margen: 4) {
+                imagenCache = recortada
+                return recortada
+            }
         }
-
-        let recortada = cruda.recortandoTransparencia(margen: 4)
-        imagenCache = recortada
-        return recortada
+        return nil
     }
 }
 
 private extension UIImage {
-    func recortandoTransparencia(margen: Int = 4) -> UIImage {
+    func recortandoTransparencia(margen: Int = 4) -> UIImage? {
         guard let cgImage else { return self }
         let ancho = cgImage.width
         let alto = cgImage.height
@@ -105,7 +110,7 @@ private extension UIImage {
                 break bucleArriba
             }
         }
-        guard minY < alto else { return self }
+        guard minY < alto else { return nil }
 
         var maxY = minY
         bucleAbajo: for y in stride(from: alto - 1, through: minY, by: -1) {
