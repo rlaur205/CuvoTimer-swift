@@ -150,7 +150,7 @@ struct CronometroView: View {
             .layoutPriority(1)
 
             if !vm.timerState.intentoActivo {
-                VStack(spacing: 18) {
+                VStack(spacing: 10.8) {
                     if mostrarScramble && !vm.sesionActual.tiempos.isEmpty {
                         TiemposRecientesCronometro(tiempos: vm.sesionActual.tiempos)
                     }
@@ -183,7 +183,7 @@ struct CronometroView: View {
         } else if !vm.sesionActual.tiempos.isEmpty || !vm.scrambleListo {
             VStack(spacing: 10) {
                 if !vm.sesionActual.tiempos.isEmpty {
-                    TiemposRecientesCronometro(tiempos: vm.sesionActual.tiempos, agrupados: true)
+                    TiemposRecientesCronometro(tiempos: vm.sesionActual.tiempos)
                 }
                 if !vm.scrambleListo { avisoScramble }
             }

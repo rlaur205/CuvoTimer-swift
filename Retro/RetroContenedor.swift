@@ -35,19 +35,22 @@ struct RetroContenedor: View {
     var body: some View {
         GeometryReader { espacio in
             let zonaInferior = espacio.safeAreaInsets.bottom
-            VStack(spacing: 0) {
-                ZStack {
-                    pantalla
-                        .id(pestana)
-                        .transition(.opacity.combined(with: .offset(y: 9)))
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                if !vm.timerState.intentoActivo {
+            ZStack {
+                pantalla
+                    .id(pestana)
+                    .transition(.opacity.combined(with: .offset(y: 9)))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if vm.timerState.intentoActivo {
+                    Color.clear
+                        .frame(height: zonaInferiorRetro(zonaInferior))
+                        .allowsHitTesting(false)
+                } else {
                     barra
+                        .padding(.bottom, zonaInferiorRetro(zonaInferior))
                 }
             }
-            .padding(.bottom, zonaInferiorRetro(zonaInferior))
             .ignoresSafeArea(.container, edges: .bottom)
         }
         .ignoresSafeArea(.container, edges: vm.timerState.estaCorriendo ? .all : [])

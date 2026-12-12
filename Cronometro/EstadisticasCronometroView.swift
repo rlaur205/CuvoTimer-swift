@@ -62,25 +62,19 @@ struct EstadisticasCronometroView: View {
 
 struct TiemposRecientesCronometro: View {
     let tiempos: [Tiempo]
-    var agrupados = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.temaApp) private var temaApp
+    @ScaledMetric(relativeTo: .title3) private var tamanoTexto: CGFloat = 20 * 0.85
 
     var body: some View {
-        Group {
-            if agrupados {
-                fila
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 12)
-                    .background(FondoBloqueEstadistico(estilo: temaApp.estilo(.resumen), radio: 20))
-            } else {
-                fila
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Últimos tiempos")
-        .accessibilityIdentifier("cronometro-tiempos-recientes")
+        fila
+            .padding(12)
+            .background(FondoBloqueEstadistico(estilo: temaApp.estilo(.resumen), radio: 20))
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Últimos tiempos")
+            .accessibilityIdentifier("cronometro-tiempos-recientes")
     }
 
     @ViewBuilder
@@ -95,15 +89,23 @@ struct TiemposRecientesCronometro: View {
     private var ultimosTiempos: some View {
         let ultimos = Array(tiempos.suffix(5))
 
-        return HStack(spacing: 8) {
-            ForEach(ultimos.reversed()) { tiempo in
+        return HStack(spacing: 3.5) {
+            ForEach(Array(ultimos.reversed().enumerated()), id: \.element.id) { indice, tiempo in
+                if indice > 0 {
+                    Rectangle()
+                        .fill(temaApp.texto.opacity(0.18))
+                        .frame(width: 1, height: tamanoTexto * 1.12)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+
                 Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
-                    .font(.system(.title3, design: .rounded, weight: .bold).monospacedDigit())
+                    .font(.system(size: tamanoTexto, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(
                         colorUltimoTiempo(tiempo, entre: ultimos)
                     )
                     .lineLimit(1)
-                    .minimumScaleFactor(agrupados ? 0.6 : 0.7)
+                    .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)
             }
         }

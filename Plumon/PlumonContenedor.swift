@@ -41,16 +41,19 @@ struct PlumonContenedor: View {
         GeometryReader { espacio in
             let zonaSegura = espacio.safeAreaInsets.bottom
 
-            VStack(spacing: 0) {
-                pantalla
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                if !vm.timerState.intentoActivo {
-                    barraPlumon
+            pantalla
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if vm.timerState.intentoActivo {
+                        Color.clear
+                            .frame(height: zonaInferior(zonaSegura))
+                            .allowsHitTesting(false)
+                    } else {
+                        barraPlumon
+                            .padding(.bottom, zonaInferior(zonaSegura))
+                    }
                 }
-            }
-            .padding(.bottom, zonaInferior(zonaSegura))
-            .ignoresSafeArea(.container, edges: .bottom)
+                .ignoresSafeArea(.container, edges: .bottom)
         }
         .ignoresSafeArea(.container, edges: vm.timerState.estaCorriendo ? .all : [])
         .background(paleta.fondo.ignoresSafeArea())
@@ -134,7 +137,11 @@ struct PlumonContenedor: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
-        .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background {
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .fill(paleta.fondo)
+                .shadow(color: .black.opacity(paleta.oscura ? 0.40 : 0.22), radius: 8, x: 0, y: 4)
+        }
         .marcoPlumon(color: paleta.tinta, semilla: 701, grosor: 3.4, radio: 26)
         .padding(.horizontal, 18)
         .padding(.top, 4)

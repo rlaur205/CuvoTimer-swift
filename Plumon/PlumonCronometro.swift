@@ -426,8 +426,17 @@ struct PlumonCronometro: View {
     }
 
     private func filaRecientes(_ invertidos: [Tiempo], base: [Tiempo]) -> some View {
-        HStack(alignment: .top, spacing: 4) {
+        HStack(alignment: .top, spacing: 0.5) {
             ForEach(Array(invertidos.enumerated()), id: \.element.id) { idx, tiempo in
+                if idx > 0 {
+                    PlumonLineaForma(semilla: 480 + idx, grosor: 1.15, vertical: true, curvatura: 0.45)
+                        .fill(paleta.trazoMedio.opacity(0.975))
+                        .frame(width: 3, height: tamanoReciente * 1.06)
+                        .padding(.top, 7)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+
                 let estado = estadoTiempoReciente(tiempo, entre: base)
                 let esMejor = estado == .mejor && tiempo.segundosValidos != nil
                 let esPeorRojo = estado == .peor && tiempo.penalizacion != .masDos
