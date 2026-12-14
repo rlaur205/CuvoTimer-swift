@@ -3,7 +3,7 @@ import SwiftUI
 struct HistorialCompetenciasView: View {
     let historial: [CompetenciaSimulada]
     let diseno: DisenoApp
-    let repetir: (ConfiguracionCompetencia) -> Bool
+    let repetir: (ConfiguracionCompetencia) async -> Bool
     let eliminar: (UUID) -> Void
 
     @Environment(\.temaApp) private var tema
@@ -308,7 +308,7 @@ struct HistorialCompetenciasView: View {
 private struct DetalleCompetenciaView: View {
     let competencia: CompetenciaSimulada
     let diseno: DisenoApp
-    let repetir: (ConfiguracionCompetencia) -> Bool
+    let repetir: (ConfiguracionCompetencia) async -> Bool
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
@@ -682,8 +682,10 @@ private struct DetalleCompetenciaView: View {
 
     private func repetirConfiguracion() {
         errorRepetir = false
-        if !repetir(competencia.configuracion) {
-            errorRepetir = true
+        Task {
+            if !(await repetir(competencia.configuracion)) {
+                errorRepetir = true
+            }
         }
     }
 }

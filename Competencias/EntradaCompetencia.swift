@@ -57,9 +57,14 @@ struct MenuCompetirView: View {
                     }
                     .accessibilityIdentifier("competir-salas")
                     opcion("Simular torneo", detalle: "Competencia individual", icono: "trophy.fill", color: paleta.lavanda, semilla: 1021, destacadoPlumon: true) {
-                        confirmarSimulador = true
+                        if simulador.cargaHistorial == .listo {
+                            confirmarSimulador = true
+                        } else {
+                            abrirSimulador()
+                        }
                     }
                     .accessibilityIdentifier("competir-simulador")
+                    .disabled(simulador.guardando)
                 }
                 .padding(20)
                 .frame(maxWidth: 580)
@@ -92,8 +97,10 @@ struct MenuCompetirView: View {
                 Button(accion) { abrirSimulador() }
                 if let activa = simulador.activa {
                     Button("Empezar de cero", role: .destructive) {
-                        simulador.descartarActiva(activa.id)
-                        abrirSimulador()
+                        Task {
+                            await simulador.descartarActiva(activa.id)
+                            abrirSimulador()
+                        }
                     }
                 }
                 Button("Cancelar", role: .cancel) {}

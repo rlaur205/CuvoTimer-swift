@@ -1,6 +1,6 @@
 import Foundation
 
-class Sesion: Codable, Identifiable, Equatable {
+struct Sesion: Codable, Identifiable, Equatable, Sendable {
     var id: UUID
     var tiempos: [Tiempo]
     var nombre: String
@@ -13,15 +13,6 @@ class Sesion: Codable, Identifiable, Equatable {
         self.nombre = nombre
         self.categoria = categoria
         self.fechaCreacion = fechaCreacion
-    }
-    
-    // Implementación de Equatable
-    static func == (lhs: Sesion, rhs: Sesion) -> Bool {
-        return lhs.id == rhs.id &&
-               lhs.nombre == rhs.nombre &&
-               lhs.categoria == rhs.categoria &&
-               lhs.fechaCreacion == rhs.fechaCreacion &&
-               lhs.tiempos == rhs.tiempos
     }
 }
 
@@ -41,7 +32,7 @@ enum PenalizacionTiempo: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
-struct Tiempo: Codable, Identifiable, Equatable {
+struct Tiempo: Codable, Identifiable, Equatable, Sendable {
     var id: UUID
     var tiempo: Double
     var scramble: String

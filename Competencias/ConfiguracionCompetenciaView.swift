@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ConfiguracionCompetenciaView: View {
     let diseno: DisenoApp
-    let iniciar: (ConfiguracionCompetencia) -> Bool
+    let iniciar: (ConfiguracionCompetencia) async -> Bool
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
@@ -153,7 +153,7 @@ struct ConfiguracionCompetenciaView: View {
                 return
             }
             mostrarError = false
-            _ = iniciar(configuracion)
+            Task { _ = await iniciar(configuracion) }
         } label: {
             Label("Iniciar competencia", systemImage: "play.fill")
                 .frame(maxWidth: .infinity)

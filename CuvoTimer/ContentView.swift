@@ -6,8 +6,8 @@ enum PestanaCuvoTimer: CaseIterable {
 }
 
 struct ContentView: View {
-    @StateObject var vm = RubikViewModel()
-    @StateObject private var simulador = SimuladorCompetencia()
+    @ObservedObject var vm: RubikViewModel
+    @ObservedObject private var simulador: SimuladorCompetencia
     @StateObject private var cuenta = CuentaViewModel()
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
     @AppStorage("temaDelSistema") private var temaDelSistema = true
@@ -22,6 +22,12 @@ struct ContentView: View {
     @State private var mostrarMenuCompetir = false
     @State private var abrirSimuladorAlCerrar = false
     @Environment(\.colorScheme) private var colorScheme
+
+    init(vm: RubikViewModel = RubikViewModel(), simulador: SimuladorCompetencia = SimuladorCompetencia()) {
+        self.vm = vm
+        self.simulador = simulador
+    }
+
     private var temaEfectivo: TemaApp {
         guard temaDelSistema else { return temaElegido }
         return colorScheme == .dark ? .oscuro : .claro
@@ -56,22 +62,40 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            switch disenoApp {
-            case .clasico:
-                interfazOriginal
-            case .retro:
-                RetroContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
-            case .horizonte:
-                HorizonteContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
-            case .plumon:
-                PlumonContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+            switch vm.cargaHistorial {
+            case .pendiente, .cargando:
+                ProgressView("Abriendo historial…")
+            case .error:
+                ContentUnavailableView {
+                    Label("No se pudo abrir el historial de práctica.", systemImage: "tray")
+                } actions: {
+                    Button("Reintentar") { Task { await vm.cargarHistorial() } }
+                }
+            case .listo:
+                interfazDiseno
             }
         }
+        .task { await vm.cargarHistorial() }
+        .task { await simulador.cargarHistorial() }
         .environmentObject(cuenta)
         .task { await cuenta.restaurarSesion() }
         .onOpenURL { InicioProveedorCuenta.manejarURL($0) }
         .environment(\.locale, idiomaElegido.locale)
         .preferredColorScheme(sigueSistema ? nil : esquemaManual)
+        .alert("Historial de práctica", isPresented: Binding(
+            get: { vm.avisoHistorial != nil },
+            set: { if !$0 { vm.avisoHistorial = nil } }
+        ), presenting: vm.avisoHistorial) { aviso in
+            if aviso == .guardado {
+                Button("Reintentar") { vm.reintentarGuardado() }
+            }
+            Button("Aceptar", role: .cancel) { vm.avisoHistorial = nil }
+        } message: { aviso in
+            switch aviso {
+            case .recuperado: Text("El historial estaba dañado. Se conservó una copia y se abrió un historial nuevo.")
+            case .guardado: Text("No se pudieron guardar los cambios del historial de práctica.")
+            }
+        }
         .sheet(isPresented: $mostrarMenuCompetir, onDismiss: {
             if abrirSimuladorAlCerrar {
                 abrirSimuladorAlCerrar = false
@@ -105,6 +129,19 @@ struct ContentView: View {
 
     private func abrirCompetencia() {
         mostrarMenuCompetir = true
+    }
+
+    @ViewBuilder private var interfazDiseno: some View {
+        switch disenoApp {
+        case .clasico:
+            interfazOriginal
+        case .retro:
+            RetroContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+        case .horizonte:
+            HorizonteContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+        case .plumon:
+            PlumonContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+        }
     }
 
     private var interfazOriginal: some View {

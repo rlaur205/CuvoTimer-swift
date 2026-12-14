@@ -22,9 +22,8 @@ enum TNoodlePuzzle: Int32, Sendable {
 
     /// Traduce una categoría de la app al puzzle de TNoodle.
     ///
-    /// TNoodle no tiene eventos separados para OH ni BLD: OH usa el 3x3 normal,
-    /// 3x3 BLD usa el 3x3 sin inspección y 4x4/5x5 BLD usan el scramble normal de
-    /// su puzzle, igual que en la WCA.
+    /// OH usa el 3x3 normal y 3x3 BLD usa el 3x3 sin inspección.
+    /// Para 4x4 y 5x5 BLD, ScrambleEngine orienta la mezcla base que devuelve TNoodle.
     static func paraCategoria(_ categoria: String) -> TNoodlePuzzle? {
         switch categoria {
         case "2x2": return .twoByTwo

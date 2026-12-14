@@ -2,35 +2,22 @@ import Foundation
 import Combine
 
 enum AvisoCompetencia: String {
-    case historial = "No se pudo abrir el historial de competencias."
+    case recuperado = "El historial de competencias estaba dañado. Se conservó una copia y se abrió un historial nuevo."
     case activa = "Ya tienes una competencia en curso."
     case guardado = "No se pudo guardar la competencia. Vuelve a intentarlo."
 }
 
-struct ArchivoCompetencias: Codable {
+struct ArchivoCompetencias: Codable, Sendable {
     var activa: CompetenciaSimulada?
     var historial: [CompetenciaSimulada] = []
 
-    static func leer(de url: URL) throws -> Self {
-        let datos: Data
-        do {
-            datos = try Data(contentsOf: url)
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-            return Self()
-        }
-
+    static func decodificar(_ datos: Data) throws -> Self {
         let archivo = try JSONDecoder().decode(Self.self, from: datos)
         guard archivo.activa.map({ $0.esValida && $0.resultado == nil }) ?? true,
               archivo.historial.allSatisfy({ $0.esValida && $0.resultado != nil }) else {
             throw CocoaError(.fileReadCorruptFile)
         }
         return archivo
-    }
-
-    func guardar(en url: URL) throws {
-        let datos = try JSONEncoder().encode(self)
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try datos.write(to: url, options: .atomic)
     }
 }
 
@@ -41,59 +28,66 @@ final class SimuladorCompetencia: FuenteSuperficieCronometro {
     @Published private(set) var preparandoScramble = false
     @Published private(set) var errorScramble = false
     @Published private(set) var intentoPendiente: Tiempo?
+    @Published private(set) var cargaHistorial = EstadoCargaHistorial.pendiente
+    @Published private var guardadoEnCurso: Task<Bool, Never>?
     @Published var aviso: AvisoCompetencia?
 
-    private let url: URL
-    private var falloLectura = false
+    private let archivoHistorial: ArchivoHistorial<ArchivoCompetencias>
     private var vencimientoInspeccion: Task<Void, Never>?
 
     init(url: URL = URL.applicationSupportDirectory.appending(path: "CuvoTimer/competencias.json")) {
-        self.url = url
-        cargarArchivo()
+        archivoHistorial = ArchivoHistorial(
+            url: url, decodificar: ArchivoCompetencias.decodificar,
+            codificar: { try JSONEncoder().encode($0) }
+        )
     }
 
     var activa: CompetenciaSimulada? { archivo.activa }
     var historial: [CompetenciaSimulada] { archivo.historial }
-    var scrambleListo: Bool { activa?.scramblePendiente != nil && intentoPendiente == nil }
+    var guardando: Bool { guardadoEnCurso != nil }
+    var scrambleListo: Bool { activa?.scramblePendiente != nil && intentoPendiente == nil && !guardando }
     var resultadoCronometro: Tiempo? {
         intentoPendiente ?? activa?.rondaActual?.intentos.last
     }
 
-    private func cargarArchivo() {
+    func cargarHistorial() async {
+        guard cargaHistorial == .pendiente || cargaHistorial == .error else { return }
+        cargaHistorial = .cargando
         do {
-            archivo = try ArchivoCompetencias.leer(de: url)
-            falloLectura = false
+            let resultado = try await archivoHistorial.abrir(inicial: ArchivoCompetencias())
+            archivo = resultado.contenido
+            aviso = resultado.recuperado ? .recuperado : nil
+            cargaHistorial = .listo
         } catch {
-            falloLectura = true
-            aviso = .historial
+            cargaHistorial = .error
         }
     }
 
     @discardableResult
-    func iniciar(_ configuracion: ConfiguracionCompetencia) -> Bool {
+    func iniciar(_ configuracion: ConfiguracionCompetencia) async -> Bool {
         guard activa == nil else {
             aviso = .activa
             return false
         }
-        guard guardar(ArchivoCompetencias(activa: CompetenciaSimulada(configuracion: configuracion), historial: historial)) else { return false }
+        guard await guardar(ArchivoCompetencias(activa: CompetenciaSimulada(configuracion: configuracion), historial: historial)) else { return false }
         timerState = TimerState()
         errorScramble = false
         return true
     }
 
-    func descartarActiva(_ id: UUID) {
-        guard activa?.id == id, guardar(ArchivoCompetencias(activa: nil, historial: historial)) else { return }
+    func descartarActiva(_ id: UUID) async {
+        guard activa?.id == id, await guardar(ArchivoCompetencias(activa: nil, historial: historial)) else { return }
         intentoPendiente = nil
         preparandoScramble = false
         errorScramble = false
         cancelarIntentoEnCurso()
     }
 
-    func eliminarDelHistorial(_ id: UUID) {
+    func eliminarDelHistorial(_ id: UUID) async {
         var cambios = archivo
         guard let indice = cambios.historial.firstIndex(where: { $0.id == id }) else { return }
         cambios.historial.remove(at: indice)
-        _ = guardar(cambios)
+        _ = await guardar(cambios)
     }
 
     func prepararScramble() {
@@ -115,9 +109,10 @@ final class SimuladorCompetencia: FuenteSuperficieCronometro {
 
         do {
             let scramble = try await ScrambleEngine.shared.scramble(puzzle: puzzle)
+            _ = await guardadoEnCurso?.value
             guard var actual = activa, actual.id == competenciaID,
                   actual.preparar(scramble: scramble) else { return }
-            if !guardar(ArchivoCompetencias(activa: actual, historial: historial)) {
+            if !(await guardar(ArchivoCompetencias(activa: actual, historial: historial))) {
                 errorScramble = true
             }
         } catch {
@@ -186,39 +181,46 @@ final class SimuladorCompetencia: FuenteSuperficieCronometro {
     }
 
     func reintentarGuardado() {
+        Task { await guardarIntentoPendiente() }
+    }
+
+    private func guardarIntentoPendiente() async {
+        _ = await guardadoEnCurso?.value
         guard let intentoPendiente, var torneo = activa, torneo.registrar(intentoPendiente) else { return }
-        if guardar(ArchivoCompetencias(activa: torneo, historial: historial)) {
-            self.intentoPendiente = nil
-        }
+        _ = await guardar(ArchivoCompetencias(activa: torneo, historial: historial), confirmaIntento: true)
     }
 
-    func cambiarPenalizacion(_ id: UUID, _ penalizacion: PenalizacionTiempo) {
+    func cambiarPenalizacion(_ id: UUID, _ penalizacion: PenalizacionTiempo) async {
         guard var torneo = activa, torneo.penalizar(id, penalizacion: penalizacion) else { return }
-        _ = guardar(ArchivoCompetencias(activa: torneo, historial: historial))
+        _ = await guardar(ArchivoCompetencias(activa: torneo, historial: historial))
     }
 
-    func confirmarRonda() -> CompetenciaSimulada? {
+    func confirmarRonda() async -> CompetenciaSimulada? {
         guard var torneo = activa, torneo.confirmarRonda() else { return nil }
         let final = torneo.resultado != nil
         let cambios = final ? ArchivoCompetencias(activa: nil, historial: [torneo] + historial)
             : ArchivoCompetencias(activa: torneo, historial: historial)
-        guard guardar(cambios) else { return nil }
+        guard await guardar(cambios) else { return nil }
         timerState = TimerState()
         return final ? torneo : nil
     }
 
-    private func guardar(_ siguiente: ArchivoCompetencias) -> Bool {
-        guard !falloLectura else {
-            aviso = .historial
-            return false
+    private func guardar(_ siguiente: ArchivoCompetencias, confirmaIntento: Bool = false) async -> Bool {
+        guard cargaHistorial == .listo, !guardando else { return false }
+        let tarea = Task {
+            defer { guardadoEnCurso = nil }
+            do {
+                try await archivoHistorial.guardar(siguiente)
+                archivo = siguiente
+                if confirmaIntento { intentoPendiente = nil }
+                if aviso == .guardado { aviso = nil }
+                return true
+            } catch {
+                aviso = .guardado
+                return false
+            }
         }
-        do {
-            try siguiente.guardar(en: url)
-            archivo = siguiente
-            return true
-        } catch {
-            aviso = .guardado
-            return false
-        }
+        guardadoEnCurso = tarea
+        return await tarea.value
     }
 }

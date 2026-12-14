@@ -39,14 +39,14 @@ final class ScrambleEngine {
     // MARK: - Scrambles
 
     enum Puzzle {
-        case tnoodle(TNoodlePuzzle)
+        case tnoodle(TNoodlePuzzle, orientacionAleatoria: Bool)
         case fto
 
         init?(categoria: String) {
             if categoria == "FTO" {
                 self = .fto
             } else if let puzzle = TNoodlePuzzle.paraCategoria(categoria) {
-                self = .tnoodle(puzzle)
+                self = .tnoodle(puzzle, orientacionAleatoria: categoria == "4x4 BLD" || categoria == "5x5 BLD")
             } else {
                 return nil
             }
@@ -62,16 +62,27 @@ final class ScrambleEngine {
 
     /// Genera un scramble en segundo plano (TNoodle tarda sobre todo en 3x3 y 4x4).
     func scramble(puzzle: Puzzle) async throws -> String {
-        guard case .tnoodle(let puzzleNativo) = puzzle else {
+        guard case .tnoodle(let puzzleNativo, let orientacionAleatoria) = puzzle else {
             return try await FTOScrambler.shared.scramble()
         }
         do {
             return try await Task.detached(priority: .userInitiated) {
-                try TNoodleScrambler.shared.scramble(puzzleNativo)
+                let scramble = try TNoodleScrambler.shared.scramble(puzzleNativo)
+                return orientacionAleatoria ? Self.orientarCubo(scramble) : scramble
             }.value
         } catch {
             throw ScrambleEngineError.generacion(error.localizedDescription)
         }
+    }
+
+    private nonisolated static func orientarCubo(_ scramble: String) -> String {
+        // Las seis caras superiores y los cuatro giros alrededor del eje vertical
+        // forman 24 orientaciones distintas, incluida la orientación original.
+        let carasSuperiores = ["", "x", "x2", "x'", "z", "z'"]
+        let girosEjeVertical = ["", "y", "y2", "y'"]
+        let caraSuperior = carasSuperiores[Int.random(in: carasSuperiores.indices)]
+        let giroVertical = girosEjeVertical[Int.random(in: girosEjeVertical.indices)]
+        return [scramble, caraSuperior, giroVertical].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     // MARK: - Diagrama 2D

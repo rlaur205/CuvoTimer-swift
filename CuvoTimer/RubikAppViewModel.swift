@@ -1,6 +1,11 @@
 import Foundation
 import SwiftUI
 
+enum AvisoHistorialPractica {
+    case recuperado
+    case guardado
+}
+
 @MainActor
 class RubikViewModel: ObservableObject {
     private static let claveHistorial = "savedSesiones"
@@ -13,6 +18,15 @@ class RubikViewModel: ObservableObject {
     @Published private(set) var ordenTiempos = OrdenLista(criterio: OrdenTiempos.fecha, direccion: .descendente)
     @Published private(set) var ordenSesiones = OrdenLista(criterio: OrdenSesiones.fecha, direccion: .ascendente)
     @Published private var idTiempoMostrado: UUID?
+    @Published private(set) var cargaHistorial = EstadoCargaHistorial.pendiente
+    @Published var avisoHistorial: AvisoHistorialPractica?
+
+    private let preferencias: UserDefaults
+    private let archivoHistorial: ArchivoHistorial<[Sesion]>
+    private var ultimoGuardado: Task<Void, Error>?
+    private var importando = false
+
+    private var puedeEditarHistorial: Bool { cargaHistorial == .listo && !importando }
 
     var sesionesOrdenadas: [Sesion] {
         ordenarSesiones(tiemposPrincipal, por: ordenSesiones)
@@ -24,7 +38,7 @@ class RubikViewModel: ObservableObject {
     }
 
     var scrambleListo: Bool {
-        if case .listo = estadoScramble { return true }
+        if puedeEditarHistorial, case .listo = estadoScramble { return true }
         return false
     }
 
@@ -36,18 +50,36 @@ class RubikViewModel: ObservableObject {
     @Published private(set) var timerState = TimerState()
     private var vencimientoInspeccion: Task<Void, Never>?
 
-    init() {
-        let sesionesGuardadas = Self.cargarSesiones()
-        let sesiones = sesionesGuardadas.flatMap { $0.isEmpty ? nil : $0 } ?? Self.sesionesIniciales()
+    init(
+        urlHistorial: URL = URL.applicationSupportDirectory.appending(path: "CuvoTimer/sesiones.json"),
+        preferencias: UserDefaults = .standard
+    ) {
+        self.preferencias = preferencias
+        archivoHistorial = ArchivoHistorial(url: urlHistorial, decodificar: Self.decodificarSesiones, codificar: Self.codificarSesiones)
+        let sesiones = Self.sesionesIniciales()
         tiemposPrincipal = sesiones
-        sesionActual = Self.recuperarSeleccion(en: sesiones) ?? sesiones[0]
+        sesionActual = sesiones[0]
+    }
 
-        // Los UUID de las sesiones nuevas deben sobrevivir aunque aún no tengan tiempos.
-        if UserDefaults.standard.object(forKey: Self.claveHistorial) == nil || sesionesGuardadas?.isEmpty == true {
-            guardarSesiones()
+    func cargarHistorial() async {
+        guard cargaHistorial == .pendiente || cargaHistorial == .error else { return }
+        cargaHistorial = .cargando
+        let resultado: (contenido: [Sesion], recuperado: Bool)
+        do {
+            resultado = try await archivoHistorial.abrir(
+                inicial: tiemposPrincipal,
+                legado: preferencias.data(forKey: Self.claveHistorial)
+            )
+        } catch {
+            cargaHistorial = .error
+            return
         }
+        tiemposPrincipal = resultado.contenido
+        sesionActual = recuperarSeleccion(en: resultado.contenido) ?? resultado.contenido[0]
         guardarSeleccion()
         actualizarVista()
+        avisoHistorial = resultado.recuperado ? .recuperado : nil
+        cargaHistorial = .listo
 
         ScrambleService.shared.alPrimerScramble = { [weak self] categoria in
             guard let self, self.estadoScramble == .preparando,
@@ -62,8 +94,7 @@ class RubikViewModel: ObservableObject {
         estadoScramble = ScrambleService.shared.iniciar(categoria: sesionActual.categoria)
     }
 
-    private static func cargarSesiones() -> [Sesion]? {
-        guard let datos = UserDefaults.standard.data(forKey: claveHistorial) else { return nil }
+    private nonisolated static func decodificarSesiones(_ datos: Data) throws -> [Sesion] {
         let decodificador = JSONDecoder()
         decodificador.dateDecodingStrategy = .custom { decoder in
             let valor = try decoder.singleValueContainer()
@@ -72,7 +103,9 @@ class RubikViewModel: ObservableObject {
             }
             return try Date.ISO8601FormatStyle().parse(valor.decode(String.self))
         }
-        return try? decodificador.decode([Sesion].self, from: datos)
+        let sesiones = try decodificador.decode([Sesion].self, from: datos)
+        guard !sesiones.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+        return sesiones
     }
 
     private static func sesionesIniciales() -> [Sesion] {
@@ -85,9 +118,8 @@ class RubikViewModel: ObservableObject {
         ]
     }
 
-    private static func recuperarSeleccion(en sesiones: [Sesion]) -> Sesion? {
-        let preferencias = UserDefaults.standard
-        if let valor = preferencias.string(forKey: claveSesionSeleccionada),
+    private func recuperarSeleccion(en sesiones: [Sesion]) -> Sesion? {
+        if let valor = preferencias.string(forKey: Self.claveSesionSeleccionada),
            let id = UUID(uuidString: valor) {
             return sesiones.first { $0.id == id }
         }
@@ -99,18 +131,37 @@ class RubikViewModel: ObservableObject {
     }
 
     private func guardarSeleccion() {
-        UserDefaults.standard.set(sesionActual.id.uuidString, forKey: Self.claveSesionSeleccionada)
+        preferencias.set(sesionActual.id.uuidString, forKey: Self.claveSesionSeleccionada)
     }
 
     private func guardarSesiones() {
-        do {
-            try persistirSesiones(tiemposPrincipal)
-        } catch {
-            print("Error al guardar sesiones: \(error)")
-        }
+        _ = encolarGuardado(tiemposPrincipal, avisarError: true)
     }
 
-    private func persistirSesiones(_ sesiones: [Sesion]) throws {
+    private func encolarGuardado(_ sesiones: [Sesion], avisarError: Bool) -> Task<Void, Error> {
+        let anterior = ultimoGuardado
+        let archivo = archivoHistorial
+        let tarea = Task { [weak self] in
+            _ = await anterior?.result
+            do {
+                try await archivo.guardar(sesiones)
+                if self?.avisoHistorial == .guardado { self?.avisoHistorial = nil }
+            } catch {
+                if avisarError { self?.avisoHistorial = .guardado }
+                throw error
+            }
+        }
+        ultimoGuardado = tarea
+        return tarea
+    }
+
+    func reintentarGuardado() {
+        guard puedeEditarHistorial else { return }
+        avisoHistorial = nil
+        guardarSesiones()
+    }
+
+    private nonisolated static func codificarSesiones(_ sesiones: [Sesion]) throws -> Data {
         let codificador = JSONEncoder()
         codificador.dateEncodingStrategy = .custom { fecha, encoder in
             var valor = encoder.singleValueContainer()
@@ -122,8 +173,7 @@ class RubikViewModel: ObservableObject {
                 try valor.encode(segundos)
             }
         }
-        let datos = try codificador.encode(sesiones)
-        UserDefaults.standard.set(datos, forKey: Self.claveHistorial)
+        return try codificador.encode(sesiones)
     }
 
     private func actualizarTiempos() {
@@ -131,6 +181,9 @@ class RubikViewModel: ObservableObject {
     }
 
     private func guardarCambiosSesionActual() {
+        if let indice = tiemposPrincipal.firstIndex(where: { $0.id == sesionActual.id }) {
+            tiemposPrincipal[indice] = sesionActual
+        }
         actualizarTiempos()
         guardarSesiones()
     }
@@ -140,7 +193,8 @@ class RubikViewModel: ObservableObject {
     }
 
     func eliminarTiempoSeleccionado(tiempo: Tiempo) {
-        guard let indice = sesionActual.tiempos.firstIndex(where: { $0.id == tiempo.id }) else { return }
+        guard puedeEditarHistorial,
+              let indice = sesionActual.tiempos.firstIndex(where: { $0.id == tiempo.id }) else { return }
         sesionActual.tiempos.remove(at: indice)
         if idTiempoMostrado == tiempo.id {
             limpiarResultadoCronometro()
@@ -149,13 +203,14 @@ class RubikViewModel: ObservableObject {
     }
 
     func eliminarTodosTiempos() {
+        guard puedeEditarHistorial else { return }
         sesionActual.tiempos.removeAll()
         limpiarResultadoCronometro()
         guardarCambiosSesionActual()
     }
 
     func establecerPenalizacion(_ penalizacion: PenalizacionTiempo, tiempoID: UUID) {
-        guard let indice = sesionActual.tiempos.firstIndex(where: { $0.id == tiempoID }),
+        guard puedeEditarHistorial, let indice = sesionActual.tiempos.firstIndex(where: { $0.id == tiempoID }),
               !sesionActual.tiempos[indice].esDNFDeInspeccion else { return }
 
         if sesionActual.tiempos.last?.id == tiempoID {
@@ -249,7 +304,7 @@ class RubikViewModel: ObservableObject {
     }
 
     func borrarUltimoTiempo(id: UUID) {
-        guard !timerState.intentoActivo, sesionActual.tiempos.last?.id == id else { return }
+        guard puedeEditarHistorial, !timerState.intentoActivo, sesionActual.tiempos.last?.id == id else { return }
         sesionActual.tiempos.removeLast()
         limpiarResultadoCronometro()
         guardarCambiosSesionActual()
@@ -262,7 +317,8 @@ class RubikViewModel: ObservableObject {
     }
 
     func seleccionarSesion(_ sesion: Sesion) {
-        guard !timerState.intentoActivo, let guardada = tiemposPrincipal.first(where: { $0.id == sesion.id }) else { return }
+        guard puedeEditarHistorial, !timerState.intentoActivo,
+              let guardada = tiemposPrincipal.first(where: { $0.id == sesion.id }) else { return }
         sesionActual = guardada
         guardarSeleccion()
         actualizarTiempos()
@@ -271,13 +327,14 @@ class RubikViewModel: ObservableObject {
 
     func crearSesion(nombre: String, categoria: String) -> Bool {
         let nombreLimpio = nombre.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !nombreLimpio.isEmpty, nombreLimpio.count <= 10 else { return false }
+        guard puedeEditarHistorial, !nombreLimpio.isEmpty, nombreLimpio.count <= 10 else { return false }
         tiemposPrincipal.append(Sesion(tiempos: [], nombre: nombreLimpio, categoria: categoria))
         guardarSesiones()
         return true
     }
 
-    func importarSesiones(_ sesiones: [ImportacionTiempos.Sesion]) throws -> Int {
+    func importarSesiones(_ sesiones: [ImportacionTiempos.Sesion]) async throws -> Int {
+        guard puedeEditarHistorial, !timerState.intentoActivo else { throw CocoaError(.fileWriteUnknown) }
         var ids = Set(tiemposPrincipal.map(\.id))
         let nuevas = sesiones.filter { ids.insert($0.id).inserted }.map { sesion in
             let tiempos = sesion.tiempos.map { registro in
@@ -292,14 +349,16 @@ class RubikViewModel: ObservableObject {
             return Sesion(id: sesion.id, tiempos: tiempos, nombre: sesion.nombre, categoria: sesion.categoria)
         }
         guard !nuevas.isEmpty else { return 0 }
+        importando = true
+        defer { importando = false }
         let historial = tiemposPrincipal + nuevas
-        try persistirSesiones(historial)
+        try await encolarGuardado(historial, avisarError: false).value
         tiemposPrincipal = historial
         return nuevas.count
     }
 
     func borrarCategoria(sesionAEliminar: Sesion) {
-        guard !timerState.intentoActivo, tiemposPrincipal.count > 1,
+        guard puedeEditarHistorial, !timerState.intentoActivo, tiemposPrincipal.count > 1,
               let index = tiemposPrincipal.firstIndex(where: { $0.id == sesionAEliminar.id }) else { return }
         tiemposPrincipal.remove(at: index)
         if sesionActual.id == sesionAEliminar.id, let primeraSesion = tiemposPrincipal.first {

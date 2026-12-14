@@ -86,7 +86,7 @@ enum ExportadorTiempos {
     }
 
     private static func respaldoTwistyTimer(_ sesiones: [Sesion]) throws -> Data {
-        var filas = ["Puzzle,Category,Time(millis),Date(millis),Scramble,Penalty,Comment"]
+        var filas = [RespaldoTwistyTimer.cabecera]
         var nombresPorPuzzle: [String: Set<String>] = [:]
         for sesion in sesiones where !sesion.tiempos.isEmpty {
             guard let puzzle = puzzlesTwistyTimer[sesion.categoria] else { continue }
@@ -110,7 +110,10 @@ enum ExportadorTiempos {
                 }
                 let segundos = tiempo.segundosValidos ?? tiempo.tiempo
                 let duracion = try entero((segundos * 1000).rounded(), maximo: Int(Int32.max))
-                let fecha = try entero((tiempo.fecha.timeIntervalSince1970 * 1000).rounded(), maximo: Int.max)
+                let fecha = try entero(
+                    (tiempo.fecha.timeIntervalSince1970 * 1000).rounded(),
+                    maximo: RespaldoTwistyTimer.fechaMaximaEnMilisegundos
+                )
                 let campos = [puzzle, nombre, String(duracion), String(fecha), tiempo.scramble, String(penalizacion), ""]
                 // El lector de Twisty Timer usa la barra invertida como carácter de escape.
                 let camposEscapados = campos.map { $0.replacingOccurrences(of: "\\", with: "\\\\") }

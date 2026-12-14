@@ -3496,6 +3496,40 @@
     "El código de recuperación es incorrecto o ya fue utilizado." : {
 
     },
+    "El archivo supera el límite de %lld MiB." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file exceeds the %lld MiB limit."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier dépasse la limite de %lld Mio."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O arquivo excede o limite de %lld MiB."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件超过 %lld MiB 的大小上限。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案超過 %lld MiB 的大小上限。"
+          }
+        }
+      }
+    },
     "El historial incluye datos que el formato elegido no admite." : {
 
     },
@@ -3746,24 +3780,24 @@
     "Elige tu usuario" : {
 
     },
-    "Elige una exportación de una sesión de Twisty Timer con tiempos." : {
+    "Elige un archivo de Twisty Timer con tiempos." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose an exported Twisty Timer session that contains times."
+            "value" : "Choose a Twisty Timer file that contains times."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez une session exportée de Twisty Timer qui contient des temps."
+            "value" : "Choisissez un fichier Twisty Timer qui contient des temps."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha uma sessão exportada do Twisty Timer que contenha tempos."
+            "value" : "Escolha um arquivo do Twisty Timer que contenha tempos."
           }
         },
         "zh-Hans" : {
@@ -5527,6 +5561,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未完成的選手將被記為 DNF。"
+          }
+        }
+      }
+    },
+    "Los +2 se conservan si el archivo identifica la penalización." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+2 penalties are preserved when the file identifies them."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pénalités de +2 sont conservées si le fichier les indique."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As penalidades de +2 são preservadas quando identificadas no arquivo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果文件标明 +2 罚时，导入时会保留该罚时。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果檔案標明 +2 罰時，匯入時會保留該罰時。"
           }
         }
       }
@@ -10902,40 +10970,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完成第一次復原後，成績將顯示在這裡。"
-          }
-        }
-      }
-    },
-    "Twisty Timer exporta los +2 incluidos en el tiempo final." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twisty Timer exports times with +2 penalties already included."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twisty Timer exporte les temps en incluant déjà les pénalités de +2."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Twisty Timer exporta os tempos com as penalidades de +2 já incluídas."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twisty Timer 导出的最终成绩已包含 +2 罚时。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twisty Timer 匯出的最終成績已包含 +2 罰時。"
           }
         }
       }

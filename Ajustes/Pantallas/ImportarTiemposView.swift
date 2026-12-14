@@ -17,6 +17,7 @@ struct ImportarTiemposView: View {
     @State private var archivo: URL?
     @State private var importacion: ImportacionTiempos?
     @State private var leyendo = false
+    @State private var guardando = false
     @State private var error: LocalizedStringResource?
     @State private var sesionesCreadas: Int?
 
@@ -40,6 +41,8 @@ struct ImportarTiemposView: View {
                         Text("Sesiones creadas: \(sesionesCreadas.formatted())")
                         Button("Listo") { cerrar() }
                     }
+                } else if guardando {
+                    ProgressView("Guardando sesiones…")
                 } else if let importacion {
                     vistaPrevia(importacion)
                 } else if leyendo {
@@ -63,6 +66,7 @@ struct ImportarTiemposView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cerrar") { cerrar() }
+                        .disabled(guardando)
                 }
             }
             .tint(diseno == .retro ? (retro.oscura ? retro.lima : retro.tinta) : (diseno == .horizonte ? horizonte.acento : (diseno == .plumon ? plumon.azul : tema.acento)))
@@ -70,6 +74,7 @@ struct ImportarTiemposView: View {
         .presentationBackground(diseno == .plumon ? plumon.fondo : tema.fondo)
         .presentationDetents([alturaPanel])
         .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled(guardando)
         .fileImporter(
             isPresented: $mostrarArchivos,
             allowedContentTypes: fuente == .twistyTimer ? [.plainText, .commaSeparatedText] : [.plainText, .json]
@@ -125,11 +130,15 @@ struct ImportarTiemposView: View {
                     LabeledContent("Sesiones ya importadas", value: repetidas.formatted())
                 }
                 Button("Importar sesiones") {
-                    do {
-                        sesionesCreadas = try vm.importarSesiones(nuevas)
-                        error = nil
-                    } catch {
-                        self.error = "No se pudieron guardar las sesiones. \(error.localizedDescription)"
+                    guardando = true
+                    error = nil
+                    Task {
+                        defer { guardando = false }
+                        do {
+                            sesionesCreadas = try await vm.importarSesiones(nuevas)
+                        } catch {
+                            self.error = "No se pudieron guardar las sesiones. \(error.localizedDescription)"
+                        }
                     }
                 }
                 .disabled(nuevas.isEmpty)
@@ -138,7 +147,7 @@ struct ImportarTiemposView: View {
                 Text("Archivo de \(fuente.rawValue)")
             } footer: {
                 if fuente == .twistyTimer && !nuevas.isEmpty {
-                    Text("Twisty Timer exporta los +2 incluidos en el tiempo final.")
+                    Text("Los +2 se conservan si el archivo identifica la penalización.")
                 }
             }
             if !nuevas.isEmpty {
@@ -174,6 +183,8 @@ struct ImportarTiemposView: View {
             importacion = resultado
         } catch is CancellationError {
             return
+        } catch let fallo as LectorArchivoImportacion.ErrorLectura {
+            error = fallo.mensaje
         } catch let fallo as ImportadorCSTimer.ErrorLectura {
             error = fallo.mensaje
         } catch let fallo as ImportadorTwistyTimer.ErrorLectura {

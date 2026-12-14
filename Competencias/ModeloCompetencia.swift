@@ -40,7 +40,7 @@ enum FormatoCompetencia: String {
     }
 }
 
-struct ConfiguracionCompetencia: Codable, Equatable {
+struct ConfiguracionCompetencia: Codable, Equatable, Sendable {
     let categoria: String
     let cortes: [Int]
 
@@ -125,7 +125,7 @@ struct ConfiguracionCompetencia: Codable, Equatable {
     }
 }
 
-struct RondaCompetencia: Codable, Identifiable {
+struct RondaCompetencia: Codable, Identifiable, Sendable {
     let indice: Int
     fileprivate(set) var intentos: [Tiempo] = []
     fileprivate(set) var confirmada = false
@@ -176,7 +176,7 @@ enum MetaUltimoIntento: Equatable {
     case tiempo(Int)
 }
 
-struct CompetenciaSimulada: Codable, Identifiable {
+struct CompetenciaSimulada: Codable, Identifiable, Sendable {
     let id: UUID
     let fecha: Date
     let configuracion: ConfiguracionCompetencia

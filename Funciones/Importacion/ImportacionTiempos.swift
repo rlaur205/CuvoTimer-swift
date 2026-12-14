@@ -9,12 +9,50 @@ enum FuenteImportacion: String, Sendable {
     func leer(_ url: URL) throws -> ImportacionTiempos {
         let acceso = url.startAccessingSecurityScopedResource()
         defer { if acceso { url.stopAccessingSecurityScopedResource() } }
-        let datos = try Data(contentsOf: url)
+        let datos = try LectorArchivoImportacion.leer(url)
+        try Task.checkCancellation()
         switch self {
         case .csTimer, .cubeTime:
             return try ImportadorCSTimer.interpretar(datos)
         case .twistyTimer:
             return try ImportadorTwistyTimer.interpretar(datos, nombreArchivo: url.deletingPathExtension().lastPathComponent)
+        }
+    }
+}
+
+enum LectorArchivoImportacion {
+    private static let maximoMiB = 16
+    private static let maximoBytes = maximoMiB * 1024 * 1024
+    private static let tamanoBloque = 64 * 1024
+
+    enum ErrorLectura: LocalizedError {
+        case demasiadoGrande
+
+        var errorDescription: String? { String(localized: mensaje) }
+
+        var mensaje: LocalizedStringResource {
+            "El archivo supera el límite de \(LectorArchivoImportacion.maximoMiB) MiB."
+        }
+    }
+
+    static func leer(_ url: URL) throws -> Data {
+        try Task.checkCancellation()
+        if let tamano = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, tamano > maximoBytes {
+            throw ErrorLectura.demasiadoGrande
+        }
+
+        let archivo = try FileHandle(forReadingFrom: url)
+        defer { try? archivo.close() }
+
+        var datos = Data()
+        while true {
+            try Task.checkCancellation()
+            let restantes = maximoBytes - datos.count
+            // Un byte adicional distingue el límite exacto de un archivo demasiado grande.
+            guard let bloque = try archivo.read(upToCount: min(tamanoBloque, restantes + 1)),
+                  !bloque.isEmpty else { return datos }
+            guard bloque.count <= restantes else { throw ErrorLectura.demasiadoGrande }
+            datos.append(bloque)
         }
     }
 }

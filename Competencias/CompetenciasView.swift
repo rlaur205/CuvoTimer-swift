@@ -53,6 +53,7 @@ struct CompetenciasView: View {
                     }
                 }
             }
+            .disabled(simulador.guardando)
             .background(fondo.ignoresSafeArea())
             .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)))
             .tint(estiloRetro ? (paleta.oscura ? paleta.lima : paleta.tinta) : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
@@ -61,14 +62,16 @@ struct CompetenciasView: View {
                     historial: simulador.historial,
                     diseno: diseno,
                     repetir: iniciar,
-                    eliminar: simulador.eliminarDelHistorial
+                    eliminar: { id in Task { await simulador.eliminarDelHistorial(id) } }
                 )
+                .disabled(simulador.guardando)
                 .background(fondo.ignoresSafeArea())
                 .toolbar(.visible, for: .navigationBar)
                 .toolbarBackground(estiloPlumon ? plumon.fondo : .clear, for: .navigationBar)
                 .toolbarColorScheme(estiloPlumon ? (plumon.oscura ? .dark : .light) : nil, for: .navigationBar)
             }
         }
+        .task { await simulador.cargarHistorial() }
         .onDisappear { simulador.cancelarIntentoEnCurso() }
         .alert("Competencias", isPresented: Binding(
             get: { simulador.aviso != nil },
@@ -88,7 +91,23 @@ struct CompetenciasView: View {
 
     @ViewBuilder
     private var pantalla: some View {
-        if let torneo = simulador.activa, let ronda = torneo.rondaActual {
+        if simulador.cargaHistorial != .listo {
+            Group {
+                if simulador.cargaHistorial == .error {
+                    ContentUnavailableView {
+                        Label("No se pudo abrir el historial de competencias.", systemImage: "tray")
+                    } actions: {
+                        Button("Reintentar") { Task { await simulador.cargarHistorial() } }
+                    }
+                } else {
+                    ProgressView("Abriendo historial…")
+                }
+            }
+            .navigationTitle("Competencia")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { cerrar() } }
+            }
+        } else if let torneo = simulador.activa, let ronda = torneo.rondaActual {
             CronometroCompetenciaView(
                 simulador: simulador, competencia: torneo, ronda: ronda, diseno: diseno,
                 cerrar: { cerrar() }, mostrarHistorial: { mostrarHistorial = true }
@@ -110,8 +129,8 @@ struct CompetenciasView: View {
         }
     }
 
-    private func iniciar(_ configuracion: ConfiguracionCompetencia) -> Bool {
-        guard simulador.iniciar(configuracion) else { return false }
+    private func iniciar(_ configuracion: ConfiguracionCompetencia) async -> Bool {
+        guard await simulador.iniciar(configuracion) else { return false }
         resumen = nil
         mostrarHistorial = false
         return true
@@ -123,16 +142,18 @@ struct CompetenciasView: View {
             TarjetaResumenCompetencia(
                 competencia: resumen, diseno: diseno,
                 cerrar: { self.resumen = nil },
-                repetir: { _ = iniciar(resumen.configuracion) }
+                repetir: { Task { _ = await iniciar(resumen.configuracion) } }
             )
         } else if let activa = simulador.activa, let ronda = rondaPendiente {
             let esFinal = ronda.indice == activa.configuracion.cortes.count - 1
             VStack(spacing: 6) {
                 TarjetaRondaCompetencia(
                     competencia: activa, ronda: ronda, diseno: diseno,
-                    cambiarPenalizacion: simulador.cambiarPenalizacion,
+                    cambiarPenalizacion: { id, penalizacion in
+                        Task { await simulador.cambiarPenalizacion(id, penalizacion) }
+                    },
                     tituloAccion: esFinal || !activa.clasifica(ronda: ronda) ? "Ver resumen" : "Continuar",
-                    accion: { resumen = simulador.confirmarRonda() }
+                    accion: { Task { resumen = await simulador.confirmarRonda() } }
                 )
                 if estiloPlumon {
                     Button("Pausar competencia") { cerrar() }
