@@ -5,8 +5,13 @@ struct TiemposActualesView: View {
     let categoria: String
     @State private var promedioSeleccionado: TipoPromedioEstadistico?
 
+    @Environment(\.temaApp) private var temaApp
+    private var columnas: [GridItem] {
+        temaApp.esTerminal ? Array(repeating: GridItem(.flexible(minimum: 0), spacing: 0), count: 2) : EstiloVisual.columnas
+    }
+
     var body: some View {
-        LazyVGrid(columns: EstiloVisual.columnas, alignment: .leading, spacing: 22) {
+        LazyVGrid(columns: columnas, alignment: .leading, spacing: temaApp.esTerminal ? 0 : 22) {
             MetricaView(
                 titulo: "Último",
                 valor: actual.last?.texto(largo: false) ?? "—"
@@ -21,7 +26,7 @@ struct TiemposActualesView: View {
             }
             ForEach([5, 12, 25, 50, 100, 200, 500, 1000], id: \.self) { cantidad in
                 MetricaConDetalle(
-                    titulo: LocalizedStringKey("Ao\(cantidad)"),
+                    titulo: LocalizedStringKey("Ao" + String(cantidad)),
                     tiempo: EstiloVisual.promedio(avg(tiempos: actual, cantidad: cantidad)),
                     disponible: actual.count >= cantidad,
                     hintDisponible: "Muestra los tiempos de este promedio"
@@ -30,8 +35,8 @@ struct TiemposActualesView: View {
                 }
             }
         }
-        .padding(.vertical, 8)
-        .sheet(item: $promedioSeleccionado) { promedio in
+        .padding(.vertical, temaApp.esTerminal ? 0 : 8)
+        .hojaTerminal(item: $promedioSeleccionado, tema: temaApp) { promedio in
             DetalleTiemposSheet(
                 promedio: promedio,
                 categoria: categoria,

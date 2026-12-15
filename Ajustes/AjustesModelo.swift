@@ -107,6 +107,57 @@ where RawValue == String, AllCases: RandomAccessCollection {
 extension FuenteAjuste {
     var id: String { rawValue }
 
+    var nombreTerminal: LocalizedStringKey {
+        let nombresTimer: [String: String] = [
+            "sanFrancisco": "Sans Moderna",
+            "sfLigera": "Sans Ligera",
+            "sfRedondeadaMedia": "Sans Media",
+            "sfMono": "Mono Negrita",
+            "newYork": "Serif Editorial",
+            "dinAlternate": "Geométrica Fuerte",
+            "dinCondensed": "Condensada",
+            "avenirNext": "Avenir Bold",
+            "avenirNextMedia": "Avenir Media",
+            "avenirCondensed": "Avenir Compacta",
+            "futura": "Futura",
+            "helveticaNeue": "Helvetica Bold",
+            "helveticaFina": "Helvetica Fina",
+            "menlo": "Menlo Mono",
+        ]
+        let nombresScramble: [String: String] = [
+            "sfMonoRegular": "Mono Regular",
+            "sfMonoMedia": "Mono Media",
+            "sfMonoSeminegrita": "Mono Seminegrita",
+            "menlo": "Menlo",
+            "menloNegrita": "Menlo Negrita",
+            "courierNew": "Courier",
+            "courierNewNegrita": "Courier Negrita",
+            "typewriter": "Typewriter",
+            "typewriterCompacta": "Typewriter Compacta",
+            "sanFrancisco": "Sans Limpia",
+            "sfRedondeada": "Sans Suave",
+            "avenirNext": "Avenir Next",
+            "avenirCompacta": "Avenir Compacta",
+            "helveticaNeue": "Helvetica",
+        ]
+        let nombres = self is FuenteTimerAjuste ? nombresTimer : nombresScramble
+        return LocalizedStringKey(nombres[id] ?? nombre)
+    }
+
+    func fuenteTerminal(tamano: CGFloat, pesoPredeterminado: Font.Weight = .medium) -> Font {
+        if let scramble = self as? FuenteScrambleAjuste {
+            switch scramble {
+            case .predeterminado: return TerminalFuente.negrita.font(tamano)
+            case .sfMonoRegular, .sfMonoMedia: return TerminalFuente.media.font(tamano)
+            case .sfMonoSeminegrita: return TerminalFuente.seminegrita.font(tamano)
+            default: break
+            }
+        } else if esPredeterminado {
+            return TerminalFuente.negrita.cifras(tamano)
+        }
+        return fontLista(tamano: tamano, pesoPredeterminado: pesoPredeterminado)
+    }
+
     func font(tamano: CGFloat, pesoPredeterminado: Font.Weight? = nil) -> Font {
         especificacion.font(
             tamano: tamano,

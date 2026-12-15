@@ -38,6 +38,7 @@
 		8C9F12162F3B6B1500BC5C97 /* Cronometro */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Cronometro; sourceTree = "<group>"; };
 		8CA1F7E32F5A100100ABCD01 /* Horizonte */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Horizonte; sourceTree = "<group>"; };
 		8CA1F7E32F5A100100ABCD02 /* Plumon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Plumon; sourceTree = "<group>"; };
+		8CA1F7E32F5A100100ABCD03 /* Terminal */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Terminal; sourceTree = "<group>"; };
 		8CA1F7E32F5A100100ABCDE0 /* Retro */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Retro; sourceTree = "<group>"; };
 		8CA1F7E32F5A100100ABCDEF /* Ajustes */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Ajustes; sourceTree = "<group>"; };
 		AD84236F30E73BF1000638F2 /* Competencias */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Competencias; sourceTree = "<group>"; };
@@ -68,6 +69,7 @@
 				8CA1F7E32F5A100100ABCDE0 /* Retro */,
 				8CA1F7E32F5A100100ABCD01 /* Horizonte */,
 				8CA1F7E32F5A100100ABCD02 /* Plumon */,
+				8CA1F7E32F5A100100ABCD03 /* Terminal */,
 				B61584F82B92C6B200C20F12 /* CuvoTimer */,
 				B61584F72B92C6B200C20F12 /* Products */,
 			);
@@ -127,6 +129,7 @@
 				8C9F12162F3B6B1500BC5C97 /* Cronometro */,
 				8CA1F7E32F5A100100ABCD01 /* Horizonte */,
 				8CA1F7E32F5A100100ABCD02 /* Plumon */,
+				8CA1F7E32F5A100100ABCD03 /* Terminal */,
 				8CA1F7E32F5A100100ABCDE0 /* Retro */,
 				8CA1F7E32F5A100100ABCDEF /* Ajustes */,
 				AD84236F30E73BF1000638F2 /* Competencias */,

@@ -17,6 +17,14 @@
 
         /* Sin `display` a propósito: TwistyPlayer usa `display: grid` en su `:host`
            y si lo sobreescribimos el diagrama colapsa a 0 de alto. */
+        svg.terminal {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            max-height: none;
+        }
+        svg.terminal .hint-facelet { display: none; }
+
         twisty-player {
             width: 100%;
             height: 100%;
@@ -33,10 +41,15 @@
 
     window.__aplicarScramble = null;
 
-    window.__setScramble = async function (puzzle, alg) {
+    window.__setScramble = async function (puzzle, alg, terminal) {
         await window.__listo;
         if (!window.__aplicarScramble) {
             throw new Error(window.__errorVisor || "El visor no está disponible.");
+        }
+
+        if (terminal && (puzzle === "pyraminx" || puzzle === "square1")) {
+            await window.__aplicarScrambleSVG(puzzle, alg);
+            return true;
         }
 
         window.__aplicarScramble(puzzle, alg);

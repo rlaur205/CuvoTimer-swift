@@ -32,12 +32,19 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
     case cobalto
     case pizarra
     case oliva
+    case terminalClaro
+    case terminalOscuro
     case terracota
 
     var id: String { rawValue }
 
+    static var temasClasicos: [Self] { allCases.filter { !$0.esTerminal } }
+    var esTerminal: Bool { self == .terminalClaro || self == .terminalOscuro }
+    var paletaTerminal: PaletaTerminal { PaletaTerminal(oscura: self == .terminalOscuro) }
+
     var nombre: String {
         switch self {
+        case .terminalClaro, .terminalOscuro: "Terminal"
         case .claro: "Claro"
         case .titanio: "Titanio"
         case .arena: "Arena"
@@ -70,6 +77,7 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
 
     var fondo: Color {
         switch self {
+        case .terminalClaro, .terminalOscuro: paletaTerminal.fondo
         case .claro: Color(hex: 0xF2F2F7)
         case .titanio: Color(hex: 0xD1DAE5)
         case .arena: Color(hex: 0xF6EFE3)
@@ -102,6 +110,7 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
 
     var superficie: Color {
         switch self {
+        case .terminalClaro, .terminalOscuro: paletaTerminal.superficie
         case .claro: Color(hex: 0xFFFFFF)
         case .titanio: Color(hex: 0xE5EBF3)
         case .arena: Color(hex: 0xFFFBF3)
@@ -141,6 +150,7 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
 
     var linea: Color {
         switch self {
+        case .terminalClaro, .terminalOscuro: paletaTerminal.borde
         case .claro: Color(hex: 0xD1D1D6)
         case .titanio: Color(hex: 0x929FB2)
         case .arena: Color(hex: 0xDCCBB0)
@@ -173,6 +183,7 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
 
     var acento: Color {
         switch self {
+        case .terminalClaro, .terminalOscuro: paletaTerminal.azul
         case .claro, .oscuro: Color(hex: 0x32ADE6)
         case .titanio: Color(hex: 0x3E506B)
         case .arena: Color(hex: 0xC2703A)
@@ -204,6 +215,7 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
 
     var texto: Color {
         switch self {
+        case .terminalClaro, .terminalOscuro: paletaTerminal.texto
         case .claro: Color(hex: 0x000000)
         case .titanio: Color(hex: 0x101722)
         case .arena: Color(hex: 0x2B2118)
@@ -236,6 +248,8 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
 
     var colorScheme: ColorScheme {
         switch self {
+        case .terminalClaro: .light
+        case .terminalOscuro: .dark
         case .claro, .titanio, .arena, .glaciar, .lavanda, .sakura, .menta, .limon, .melocoton, .salvia, .jacinto: .light
         case .oscuro, .carbon, .azulNoche, .oceano, .bosque, .neon, .cosmico, .aurora, .cereza, .eclipse, .atardecer, .volcan, .cobalto, .pizarra, .oliva, .terracota: .dark
         }
@@ -250,6 +264,8 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
 
     private var paletaBloques: [(superficie: UInt32, acento: UInt32)] {
         switch self {
+        case .terminalClaro: [(0xEAEAEB, 0x4078F2), (0xEAEAEB, 0x4078F2), (0xEAEAEB, 0xC18401), (0xEAEAEB, 0x0184BC)]
+        case .terminalOscuro: [(0x21252B, 0x61AFEF), (0x21252B, 0x61AFEF), (0x21252B, 0xE5C07B), (0x21252B, 0x56B6C2)]
         case .claro:
             [(0xEAF4FC, 0x2F6F9C), (0xEAF5F0, 0x2E7163), (0xF2EDF9, 0x78589D), (0xFCF3E7, 0x94642C)]
         case .titanio:

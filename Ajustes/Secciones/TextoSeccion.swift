@@ -7,9 +7,9 @@ struct TextoSeccion: View {
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
-        Section {
+        SeccionAjustes(titulo: "TEXTO", acento: temaApp.paletaTerminal.purpura) {
             AjustesToggleFila(titulo: "Mostrar scramble", estaActivo: $mostrarScramble)
-                .filaTema(temaApp)
+                .filaAjustes(temaApp)
 
             FuenteSelectorFila(
                 titulo: "Fuente del scramble",
@@ -18,12 +18,12 @@ struct TextoSeccion: View {
                 identificador: "fuente-scramble",
                 seleccion: $fuenteScramble
             )
-            .filaTema(temaApp)
+            .filaAjustes(temaApp)
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("Tamaño del scramble")
 
-                Slider(value: indiceTamano, in: 0...2, step: 1)
+                AjustesDeslizador(value: indiceTamano, range: 0...2, step: 1)
                     .tint(temaApp.acento)
                     .accessibilityLabel("Tamaño del scramble")
                     .accessibilityValue(LocalizedStringKey(tamanoScramble.nombre))
@@ -42,9 +42,7 @@ struct TextoSeccion: View {
                 AjustesVistaPreviaScramble(tamano: tamanoScramble, fuente: fuenteScramble)
             }
             .padding(.vertical, 4)
-            .filaTema(temaApp)
-        } header: {
-            Text("TEXTO")
+            .filaAjustes(temaApp)
         }
     }
 

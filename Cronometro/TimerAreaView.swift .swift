@@ -18,7 +18,9 @@ struct TimerAreaView: View {
             colorListo: colorListo
         ) { texto, color in
             Text(texto)
-                .font(fuenteTimer.font(tamano: CGFloat(tamanoTimer), pesoPredeterminado: .bold))
+                .font(temaApp.esTerminal && fuenteTimer == .predeterminado
+                      ? TerminalFuente.negrita.cifras(CGFloat(tamanoTimer))
+                      : fuenteTimer.font(tamano: CGFloat(tamanoTimer), pesoPredeterminado: .bold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.45)

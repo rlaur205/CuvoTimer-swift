@@ -6,7 +6,7 @@ struct DatosSeccion: View {
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
-        Section {
+        SeccionAjustes(titulo: "DATOS", acento: temaApp.paletaTerminal.cian) {
             Button(action: abrirExportador) {
                 HStack(spacing: 12) {
                     Text("Exportar tiempos")
@@ -22,7 +22,7 @@ struct DatosSeccion: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .filaTema(temaApp)
+            .filaAjustes(temaApp)
 
             Button(action: abrirImportador) {
                 HStack(spacing: 12) {
@@ -37,9 +37,7 @@ struct DatosSeccion: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .filaTema(temaApp)
-        } header: {
-            Text("DATOS")
+            .filaAjustes(temaApp)
         }
     }
 }

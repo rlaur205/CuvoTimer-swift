@@ -10,6 +10,7 @@ struct CrearCategoriaView: View {
     @Binding var mostrarAlertaNombreInvalido: Bool
 
     @State private var nuevoNombre = ""
+    @State private var alturaTerminal: CGFloat = 0
     @State private var puzzleIdx: Int = 1          // 3×3 por defecto
     @State private var eventoId: String = "3x3"    // Normal por defecto
     // Puzzle cuyo popover de eventos está abierto (nil = ninguno)
@@ -26,6 +27,31 @@ struct CrearCategoriaView: View {
 
     // MARK: Body
     var body: some View {
+        Group {
+            if temaApp.esTerminal {
+                contenidoTerminal
+            } else {
+                contenidoClasico
+            }
+        }
+        .onChange(of: nuevoNombre) { _, nombre in
+            if nombre.count > 10 { nuevoNombre = String(nombre.prefix(10)) }
+        }
+        .tint(temaApp.acento)
+        .foregroundStyle(temaApp.texto)
+        .background(temaApp.fondo)
+        .alert("Nombre inválido", isPresented: $mostrarAlertaNombreInvalido) {
+            Button("Aceptar") {}
+        } message: {
+            Text("El nombre no puede estar vacío y tiene un máximo de 10 caracteres.")
+        }
+        .presentationDetents([.height(480)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(temaApp.fondo)
+        .fondoHojaTerminal(temaApp, altura: alturaTerminal)
+    }
+
+    private var contenidoClasico: some View {
         VStack(spacing: 0) {
 
             // ── Contenido ────────────────────────────────────────────
@@ -45,9 +71,6 @@ struct CrearCategoriaView: View {
                                 .foregroundStyle(nuevoNombre.count >= 10 ? Color.red : temaApp.texto.opacity(0.65))
                         }
                         TextField("Nombre de la sesión", text: $nuevoNombre)
-                            .onChange(of: nuevoNombre) { _, new in
-                                if new.count > 10 { nuevoNombre = String(new.prefix(10)) }
-                            }
                             .padding(12)
                             .background(temaApp.superficie)
                             .foregroundStyle(temaApp.texto)
@@ -98,20 +121,93 @@ struct CrearCategoriaView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
         }
-        .tint(temaApp.acento)
-        .foregroundStyle(temaApp.texto)
-        .background(temaApp.fondo)
-        // Alerta de nombre inválido
-        .alert("Nombre inválido", isPresented: $mostrarAlertaNombreInvalido) {
-            Button("Aceptar") {}
-        } message: {
-            Text("El nombre no puede estar vacío y tiene un máximo de 10 caracteres.")
+    }
+
+    private var contenidoTerminal: some View {
+        let paleta = temaApp.paletaTerminal
+        let puedeCrear = !nuevoNombre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return ScrollView {
+            VStack(spacing: 0) {
+                TiradorTerminal()
+                PestanaTerminal(titulo: Text("Nueva sesión"), marcoPestana: false) {
+                    BotonTerminal("Cerrar", icono: "xmark", color: paleta.texto) { mostrarFormulario = false }
+                }
+                EncabezadoPanelTerminal(titulo: "Nombre", acento: paleta.oro)
+                VStack(alignment: .trailing, spacing: 8) {
+                    TextField("Nombre de la sesión", text: $nuevoNombre,
+                              prompt: Text("Nombre de la sesión").foregroundStyle(paleta.terciario))
+                        .font(TerminalFuente.negrita.font(14))
+                        .padding(12)
+                        .background(paleta.fondo)
+                        .overlay { Rectangle().strokeBorder(paleta.borde, lineWidth: 1) }
+                    Text("\(nuevoNombre.count)/10")
+                        .font(TerminalFuente.media.font(11, relativa: .caption))
+                        .foregroundStyle(nuevoNombre.count >= 10 ? paleta.rojo : paleta.secundario)
+                }
+                .padding(14)
+                .background(paleta.superficie)
+                paleta.borde.frame(height: 1)
+                EncabezadoPanelTerminal(titulo: "Puzzle", acento: paleta.azul)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 1), count: 4), spacing: 1) {
+                    ForEach(puzzleList.indices, id: \.self) { indice in
+                        let opcion = puzzleList[indice]
+                        let activa = puzzleIdx == indice
+                        CeldaSelectorTerminal(activa: activa, acento: paleta.azul, alto: 66) {
+                            guard indice != puzzleIdx else { return }
+                            puzzleIdx = indice
+                            eventoId = opcion.eventos[0].id
+                        } contenido: {
+                            VStack(spacing: 4) {
+                                IconoPuzzle(categoria: opcion.id, size: 22)
+                                Text(verbatim: opcion.display)
+                                    .font((activa ? TerminalFuente.negrita : .media).font(10, relativa: .caption))
+                                    .lineLimit(1)
+                            }
+                            .padding(.horizontal, 4)
+                            .foregroundStyle(activa ? paleta.azul : paleta.texto)
+                        }
+                    }
+                    ForEach(0..<((4 - puzzleList.count % 4) % 4), id: \.self) { _ in
+                        paleta.superficie.frame(height: 66)
+                    }
+                }
+                .background(paleta.divisor)
+                paleta.borde.frame(height: 1)
+                if puzzle.eventos.count > 1 {
+                    HStack(spacing: 1) {
+                        ForEach(puzzle.eventos) { evento in
+                            let activo = eventoId == evento.id
+                            CeldaSelectorTerminal(activa: activo, acento: paleta.oro, alto: 44) {
+                                eventoId = evento.id
+                            } contenido: {
+                                Text(LocalizedStringKey(evento.nombre))
+                                    .font((activo ? TerminalFuente.negrita : .media).font(12))
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+                    .background(paleta.borde)
+                    paleta.borde.frame(height: 1)
+                }
+                Button(action: crearSesion) {
+                    Text("Crear sesión")
+                        .textCase(.uppercase)
+                        .tracking(0.7)
+                        .font(TerminalFuente.negrita.font(12.5))
+                        .foregroundStyle(puedeCrear ? temaApp.textoSobreAcento : paleta.secundario)
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .background(puedeCrear ? paleta.azul : paleta.azul.opacity(0.58))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!puedeCrear)
+                .padding(.horizontal, 14)
+                .padding(.top, 16)
+            }
+            .padding(.bottom, 24)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { alturaTerminal = $0 }
         }
-        // Sheet compacto, con el material nativo de iOS en todo el sheet y el
-        // indicador de arrastre para cerrarlo (ya no hay botón ✕).
-        .presentationDetents([.height(480)])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(temaApp.fondo)
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     // MARK: - Subvistas

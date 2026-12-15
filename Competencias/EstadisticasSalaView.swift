@@ -51,6 +51,7 @@ struct ContenedorSalaView: View {
     }
 
     private var temaSala: TemaApp {
+        if diseno == .terminal { return PaletaTerminal(oscura: esquemaSala == .dark).tema }
         if case .personalizado(let seleccionado) = temaSeleccionado { return seleccionado }
         guard temaSeleccionado != nil else { return tema }
         return esquemaSala == .dark ? .oscuro : .claro
@@ -73,7 +74,7 @@ struct ContenedorSalaView: View {
 
     var body: some View {
         Group {
-            if estiloRetro || estiloHorizonte || estiloPlumon {
+            if estiloRetro || estiloHorizonte || estiloPlumon || diseno == .terminal {
                 VStack(spacing: 0) {
                     ZStack {
                         cronometro
@@ -87,7 +88,9 @@ struct ContenedorSalaView: View {
                             ajustes
                         }
                     }
-                    if estiloPlumon {
+                    if diseno == .terminal {
+                        barraTerminal
+                    } else if estiloPlumon {
                         barraPlumon
                     } else {
                         barraRetro
@@ -121,6 +124,7 @@ struct ContenedorSalaView: View {
             }
         }
         .background((estiloRetro ? paletaSala.fondo : (estiloHorizonte ? horizonteSala.fondo : (estiloPlumon ? plumonSala.fondo : temaSala.fondo))).ignoresSafeArea())
+        .aparienciaTerminal(temaSala)
         .environment(\.temaApp, temaSala)
         .environment(\.retro, paletaSala)
         .environment(\.horizonte, horizonteSala)
@@ -137,13 +141,35 @@ struct ContenedorSalaView: View {
     }
 
     private var estadisticas: some View {
-        EstadisticasSalaView(modelo: modelo, diseno: diseno, salir: salir)
+        EstadisticasSalaView(modelo: modelo, diseno: diseno, salir: {
+            if diseno == .terminal { pestanaSeleccionada = .cronometro } else { salir() }
+        })
     }
 
     private var ajustes: some View {
         AjustesSalaView(codigo: modelo.sala?.codigo ?? "", diseno: diseno, modelo: modelo,
                         temaSeleccionado: $temaSeleccionado, mostrarScramble: $mostrarScramble,
                         salir: salir)
+    }
+
+    private var barraTerminal: some View {
+        let paleta = temaSala.paletaTerminal
+        let opciones: [(PestanaSala, LocalizedStringKey, String)] = [
+            (.cronometro, "Cronómetro", "stopwatch"),
+            (.estadisticas, "Estadísticas", "chart.bar.xaxis"),
+            (.ajustes, "Ajustes", "slider.horizontal.3")
+        ]
+        return BarraTerminal(paleta: paleta) {
+            ForEach(opciones.indices, id: \.self) { indice in
+                let (pestana, titulo, icono) = opciones[indice]
+                BotonPestanaTerminal(titulo: titulo, icono: icono, activa: pestanaSeleccionada == pestana, paleta: paleta) {
+                    pestanaSeleccionada = pestana
+                }
+                .accessibilityIdentifier("salas-tab-\(pestana)")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
     }
 
     private var barraRetro: some View {
@@ -265,7 +291,7 @@ private struct EstadisticasSalaView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            encabezado
+            if diseno != .terminal { encabezado }
             if let id = jugadorSeleccionado, let jugador = jugadores.first(where: { $0.id == id }) {
                 DetalleJugadorSalaView(jugador: jugador, numeroRonda: modelo.sala?.ronda?.numero ?? 1,
                                        modelo: modelo, diseno: diseno)
@@ -275,6 +301,18 @@ private struct EstadisticasSalaView: View {
             }
         }
         .padding(.horizontal, 16)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if diseno == .terminal {
+                let detalle = jugadorSeleccionado != nil
+                PestanaTerminal(titulo: Text(detalle ? "Jugador" : "Estadísticas"),
+                                volver: detalle ? { jugadorSeleccionado = nil } : nil) {
+                    if !detalle {
+                        BotonTerminal("Volver al cronómetro", icono: "xmark", color: tema.texto, accion: salir)
+                            .accessibilityIdentifier("salas-salir")
+                    }
+                }
+            }
+        }
         .frame(maxWidth: 650)
         .frame(maxWidth: .infinity)
         .background {
@@ -353,7 +391,7 @@ private struct EstadisticasSalaView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: estiloPlumon ? 10 : 14) {
                 HStack(spacing: 10) {
-                    if !estiloPlumon {
+                    if !estiloPlumon && diseno != .terminal {
                         Image(systemName: "chart.bar.fill")
                             .font(.headline)
                             .frame(width: 40, height: 40)
@@ -366,7 +404,7 @@ private struct EstadisticasSalaView: View {
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Clasificación")
-                            .font(estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) : .title3.bold())
+                            .font(diseno == .terminal ? TerminalFuente.negrita.font(20) : estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) : .title3.bold())
                             .accessibilityIdentifier("salas-estadisticas-clasificacion")
                         if estiloPlumon {
                             PlumonSubrayadoForma(semilla: 1812, grosor: 2.2)
@@ -376,28 +414,41 @@ private struct EstadisticasSalaView: View {
                         }
                     }
                     Spacer()
-                    Menu {
-                        Button("Puntos") { ordenarPorPuntos = true }
-                        Button("Media") { ordenarPorPuntos = false }
-                    } label: {
-                        if estiloPlumon {
-                            Label(ordenarPorPuntos ? "Puntos" : "Media", systemImage: "chevron.up.chevron.down")
-                                .font(PlumonTipografia.etiqueta(.caption, peso: .bold))
-                                .foregroundStyle(plumon.azul)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                .overlay {
-                                    PlumonCajaForma(semilla: 1813, grosor: 2.0, radio: 10, irregularidad: 1.8)
-                                        .fill(plumon.azul)
-                                        .allowsHitTesting(false)
-                                }
-                        } else {
-                            Label(ordenarPorPuntos ? "Puntos" : "Media", systemImage: "chevron.up.chevron.down")
-                                .font(.caption.weight(.bold))
+                    if diseno == .terminal {
+                        Button { ordenarPorPuntos.toggle() } label: {
+                            Text(ordenarPorPuntos ? "Orden: Puntos" : "Orden: Media")
+                                .font(TerminalFuente.media.font(14))
+                                .foregroundStyle(tema.paletaTerminal.secundario)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("salas-estadisticas-orden")
+                    } else {
+                        Menu {
+                            Button("Puntos") { ordenarPorPuntos = true }
+                            Button("Media") { ordenarPorPuntos = false }
+                        } label: {
+                            if estiloPlumon {
+                                Label(ordenarPorPuntos ? "Puntos" : "Media", systemImage: "chevron.up.chevron.down")
+                                    .font(PlumonTipografia.etiqueta(.caption, peso: .bold))
+                                    .foregroundStyle(plumon.azul)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .overlay {
+                                        PlumonCajaForma(semilla: 1813, grosor: 2.0, radio: 10, irregularidad: 1.8)
+                                            .fill(plumon.azul)
+                                            .allowsHitTesting(false)
+                                    }
+                            } else {
+                                Label(ordenarPorPuntos ? "Puntos" : "Media", systemImage: "chevron.up.chevron.down")
+                                    .font(.caption.weight(.bold))
+                            }
+                        }
+                        .accessibilityIdentifier("salas-estadisticas-orden")
                     }
-                    .accessibilityIdentifier("salas-estadisticas-orden")
                 }
                 ForEach(Array(jugadores.enumerated()), id: \.element.id) { posicion, jugador in
                     if estiloPlumon {
@@ -408,7 +459,14 @@ private struct EstadisticasSalaView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 10) {
-                                if estiloPlumon {
+                                if diseno == .terminal {
+                                    Text("\(posicion + 1)")
+                                        .font(TerminalFuente.negrita.font(17))
+                                        .frame(width: 40, height: 40)
+                                        .foregroundStyle(tema.acento)
+                                        .background(tema.fondo)
+                                        .overlay { Rectangle().strokeBorder(posicion == 0 ? tema.paletaTerminal.oro : tema.linea) }
+                                } else if estiloPlumon {
                                     Text("\(posicion + 1)")
                                         .font(PlumonTipografia.cifra(.subheadline, peso: .heavy))
                                         .monospacedDigit()
@@ -433,9 +491,11 @@ private struct EstadisticasSalaView: View {
                                         }
                                 }
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(jugador.nombre)
-                                    .font(estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .bold) : .subheadline.bold())
-                                    .lineLimit(1)
+                                (diseno == .terminal && jugador.id == modelo.jugadorLocalID
+                                 ? Text("\(Text(jugador.nombre)) · \(Text("Tú"))") : Text(jugador.nombre))
+                                    .font(diseno == .terminal ? TerminalFuente.negrita.font(16)
+                                          : estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .bold) : .subheadline.bold())
+                                    .lineLimit(diseno == .terminal ? 2 : 1)
                                 HStack(spacing: 5) {
                                     contadorSolves(jugador.solves)
                                     Text("·")
@@ -467,16 +527,20 @@ private struct EstadisticasSalaView: View {
                             }
                             resultadosRecientes(jugador)
                         }
-                        .padding(estiloPlumon ? 6 : 12)
+                        .padding(diseno == .terminal ? 16 : estiloPlumon ? 6 : 12)
                         .frame(maxWidth: .infinity)
                         .background {
-                            if !estiloPlumon {
+                            if diseno == .terminal {
+                                tema.superficie
+                            } else if !estiloPlumon {
                                 RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
                                     .fill(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.amarillo.opacity(0.13)) : (estiloHorizonte ? horizonte.superficieSecundaria.opacity(0.55) : tema.acento.opacity(0.045)))
                             }
                         }
                         .overlay {
-                            if !estiloPlumon {
+                            if diseno == .terminal {
+                                Rectangle().strokeBorder(tema.linea, lineWidth: 1)
+                            } else if !estiloPlumon {
                                 RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
                                     .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.linea.opacity(0.18)), lineWidth: estiloRetro ? 1.2 : 0.8)
                             }
@@ -498,8 +562,13 @@ private struct EstadisticasSalaView: View {
                     }
                 }
             }
-            .padding(14)
-            .tarjetaEstadisticasSala(diseno: diseno)
+            .padding(diseno == .terminal ? 0 : 14)
+            .padding(.top, diseno == .terminal ? 10 : 0)
+            .background {
+                if diseno != .terminal {
+                    Color.clear.tarjetaEstadisticasSala(diseno: diseno)
+                }
+            }
             .padding(.bottom, 8)
         }
     }
@@ -521,8 +590,8 @@ private struct EstadisticasSalaView: View {
                 .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.65))
 
             if recientes.isEmpty && !tieneUltimoAnterior {
-                Text("Aún no hay tiempos")
-                    .font(.caption)
+                Text(diseno == .terminal ? "—" : "Aún no hay tiempos")
+                    .font(diseno == .terminal ? TerminalFuente.media.font(14) : .caption)
                     .foregroundStyle(texto.opacity(0.65))
                     .frame(minHeight: 34, alignment: .leading)
             } else {
@@ -563,6 +632,16 @@ private struct EstadisticasSalaView: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 30)
+        } else if diseno == .terminal {
+            let paleta = tema.paletaTerminal
+            Text(valor)
+                .font(TerminalFuente.seminegrita.font(12))
+                .foregroundStyle(valor == "DNF" ? paleta.rojo : reciente ? paleta.azul : paleta.texto)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, minHeight: 34)
+                .background(paleta.fondo)
+                .overlay { Rectangle().strokeBorder(reciente ? paleta.azul : paleta.borde) }
         } else {
             Text(valor)
                 .font(.caption.monospacedDigit().weight(reciente ? .heavy : .semibold))
@@ -617,28 +696,48 @@ private struct DetalleJugadorSalaView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    Image(systemName: "person.fill")
-                        .font(.title3.bold())
-                        .frame(width: 46, height: 46)
-                        .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : (estiloPlumon ? plumon.fondo : tema.acento.opacity(0.12))),
-                                    in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : (estiloPlumon ? 12 : 14)))
-                        .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
-                        .overlay {
-                            if estiloRetro { RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.3) }
-                            else if estiloPlumon { PlumonCajaForma(semilla: 1833, grosor: 2.4, radio: 12, irregularidad: 1.8).fill(plumon.azul) }
-                        }
+                    if diseno == .terminal {
+                        GlifoTerminal(sistema: "person.crop.circle", tamano: 24)
+                            .foregroundStyle(tema.acento)
+                            .frame(width: 48, height: 48)
+                            .background(tema.fondo)
+                            .overlay { Rectangle().strokeBorder(tema.acento) }
+                            .accessibilityHidden(true)
+                    } else {
+                        Image(systemName: "person.fill")
+                            .font(.title3.bold())
+                            .frame(width: 46, height: 46)
+                            .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : (estiloPlumon ? plumon.fondo : tema.acento.opacity(0.12))),
+                                        in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : (estiloPlumon ? 12 : 14)))
+                            .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
+                            .overlay {
+                                if estiloRetro { RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.3) }
+                                else if estiloPlumon { PlumonCajaForma(semilla: 1833, grosor: 2.4, radio: 12, irregularidad: 1.8).fill(plumon.azul) }
+                            }
+                    }
                     VStack(alignment: .leading, spacing: 4) {
                         Text(jugador.nombre)
-                            .font(estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) : .title3.bold())
+                            .font(diseno == .terminal ? TerminalFuente.negrita.font(22) : estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) : .title3.bold())
                             .lineLimit(1)
                             .accessibilityIdentifier("salas-estadisticas-detalle")
-                        contadorSolves(jugador.solves)
-                            .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .semibold) : .caption.weight(.medium))
-                            .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
+                        if diseno == .terminal {
+                            HStack(spacing: 5) {
+                                contadorSolves(jugador.solves)
+                                Text("·")
+                                Text("\(jugador.puntos) puntos")
+                            }
+                            .font(TerminalFuente.media.font(14))
+                            .foregroundStyle(tema.paletaTerminal.secundario)
+                        } else {
+                            contadorSolves(jugador.solves)
+                                .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .semibold) : .caption.weight(.medium))
+                                .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
+                        }
                     }
                     Spacer()
                 }
-                .padding(14)
+                .padding(diseno == .terminal ? 18 : 14)
+                .frame(maxWidth: .infinity)
                 .tarjetaEstadisticasSala(diseno: diseno, semilla: 1831)
 
                 if estiloPlumon {
@@ -661,8 +760,12 @@ private struct DetalleJugadorSalaView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Label("Historial", systemImage: "clock.arrow.circlepath")
-                        .font(estiloPlumon ? PlumonTipografia.titulo(.headline, peso: .bold) : .headline)
+                    if diseno == .terminal {
+                        Text("Historial").font(TerminalFuente.negrita.font(20))
+                    } else {
+                        Label("Historial", systemImage: "clock.arrow.circlepath")
+                            .font(estiloPlumon ? PlumonTipografia.titulo(.headline, peso: .bold) : .headline)
+                    }
                     if cargando {
                         ProgressView("Cargando")
                             .tint(estiloPlumon ? plumon.azul : nil)
@@ -680,10 +783,16 @@ private struct DetalleJugadorSalaView: View {
                         }
                         .frame(maxWidth: .infinity, minHeight: 80)
                     } else if historial.isEmpty {
-                        Text("Aún no hay tiempos")
-                            .font(estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .regular) : .subheadline)
-                            .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
-                            .frame(maxWidth: .infinity, minHeight: 80)
+                        if diseno == .terminal {
+                            Text("Aún no hay resultados.")
+                                .font(TerminalFuente.media.font(14))
+                                .foregroundStyle(tema.paletaTerminal.secundario)
+                        } else {
+                            Text("Aún no hay tiempos")
+                                .font(estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .regular) : .subheadline)
+                                .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
+                                .frame(maxWidth: .infinity, minHeight: 80)
+                        }
                     } else {
                         LazyVStack(spacing: estiloPlumon ? 0 : 6) {
                             ForEach(Array(historial.enumerated()), id: \.element.id) { idx, resultado in
@@ -695,7 +804,7 @@ private struct DetalleJugadorSalaView: View {
                                     VStack(alignment: .leading) {
                                         Text("Solve \(resultado.numeroRonda)")
                                             .font(estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .semibold) : .subheadline.weight(.semibold))
-                                        if resultado.categoria != categoriaActual {
+                                        if diseno == .terminal || resultado.categoria != categoriaActual {
                                             Text(resultado.categoria)
                                                 .font(.caption)
                                                 .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
@@ -739,7 +848,11 @@ private struct DetalleJugadorSalaView: View {
                     }
                 }
                 .padding(14)
-                .tarjetaEstadisticasSala(diseno: diseno, semilla: 1851)
+                .background {
+                    if diseno != .terminal {
+                        Color.clear.tarjetaEstadisticasSala(diseno: diseno, semilla: 1851)
+                    }
+                }
             }
             .padding(.bottom, 8)
         }
@@ -827,19 +940,37 @@ private struct DetalleJugadorSalaView: View {
         .padding(.horizontal, 4)
     }
 
+    @ViewBuilder
     private func cifra(_ titulo: LocalizedStringKey, valor: String, color: Color, id: String) -> some View {
-        VStack(spacing: 6) {
-            Text(titulo).font(.caption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
-            Text(valor).font(.caption.monospacedDigit().weight(.black)).lineLimit(1).minimumScaleFactor(0.6)
-                .accessibilityIdentifier(id)
-        }
-        .frame(maxWidth: .infinity, minHeight: 65)
-        .foregroundStyle(estiloRetro ? paleta.tinta : texto)
-        .background(estiloRetro ? color : (estiloHorizonte ? horizonte.superficie : tema.superficie),
-                    in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
-        .overlay {
-            RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
-                .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.linea.opacity(0.25)), lineWidth: estiloRetro ? 1.3 : 1)
+        if diseno == .terminal {
+            let paleta = tema.paletaTerminal
+            VStack(spacing: 5) {
+                Text(titulo)
+                    .font(TerminalFuente.media.font(12))
+                    .foregroundStyle(paleta.secundario)
+                    .lineLimit(1)
+                Text(valor)
+                    .font(TerminalFuente.negrita.font(18))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityIdentifier(id)
+            }
+            .frame(maxWidth: .infinity, minHeight: 65)
+            .panelTerminal(paleta)
+        } else {
+            VStack(spacing: 6) {
+                Text(titulo).font(.caption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(valor).font(.caption.monospacedDigit().weight(.black)).lineLimit(1).minimumScaleFactor(0.6)
+                    .accessibilityIdentifier(id)
+            }
+            .frame(maxWidth: .infinity, minHeight: 65)
+            .foregroundStyle(estiloRetro ? paleta.tinta : texto)
+            .background(estiloRetro ? color : (estiloHorizonte ? horizonte.superficie : tema.superficie),
+                        in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
+            .overlay {
+                RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
+                    .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.linea.opacity(0.25)), lineWidth: estiloRetro ? 1.3 : 1)
+            }
         }
     }
 }
@@ -872,9 +1003,9 @@ private struct TarjetaEstadisticasSala: ViewModifier {
         let esPlumon = diseno == .plumon
         content
             .background {
-                RoundedRectangle(cornerRadius: retro ? 12 : (esPlumon ? 18 : 20), style: .continuous)
+                RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : (esPlumon ? 18 : 20), style: .continuous)
                     .fill(retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie)))
-                    .shadow(color: retro ? paleta.sombra : ((esHorizonte || esPlumon) ? .clear : tema.linea.opacity(0.08)),
+                    .shadow(color: retro ? paleta.sombra : ((esHorizonte || esPlumon || diseno == .terminal) ? .clear : tema.linea.opacity(0.08)),
                             radius: retro ? 0 : 8, x: retro ? 3 : 0, y: retro ? 3 : 4)
             }
             .overlay {
@@ -883,8 +1014,8 @@ private struct TarjetaEstadisticasSala: ViewModifier {
                         .fill(plumon.tinta)
                         .allowsHitTesting(false)
                 } else {
-                    RoundedRectangle(cornerRadius: retro ? 12 : 20)
-                        .strokeBorder(retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: retro ? 1.6 : 1)
+                    RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : 20)
+                        .strokeBorder(diseno == .terminal ? tema.linea : retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: retro ? 1.6 : 1)
                 }
             }
     }

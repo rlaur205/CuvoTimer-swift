@@ -18,52 +18,153 @@ struct EstadisticasView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                if actual.isEmpty {
-                    ContentUnavailableView("Aún no hay estadísticas", systemImage: "chart.xyaxis.line", description: Text("Registra tu primer tiempo en el cronómetro para ver tu progreso."))
-                        .foregroundStyle(temaApp.texto)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
+            Group {
+                if temaApp.esTerminal {
+                    if actual.isEmpty { vacioTerminal } else { contenidoTerminal }
                 } else {
-                    Section {
-                        TiemposBasicosView(actual: actual)
-                            .listRowBackground(FondoBloqueEstadistico(estilo: estiloResumen))
-                            .listRowSeparator(.hidden)
-                    } header: {
-                        EncabezadoBloqueEstadistico(titulo: "Resumen", sistema: "square.grid.2x2.fill", estilo: estiloResumen)
-                    }
-                    Section {
-                        TiemposActualesView(actual: actual, categoria: vm.sesionActual.categoria)
-                            .listRowBackground(FondoBloqueEstadistico(estilo: estiloPromedios))
-                            .listRowSeparator(.hidden)
-                    } header: {
-                        EncabezadoBloqueEstadistico(titulo: "Promedios actuales", sistema: "chart.line.uptrend.xyaxis", estilo: estiloPromedios)
-                    }
-                    Section {
-                        TiemposPBView(actual: actual, categoria: vm.sesionActual.categoria)
-                            .listRowBackground(FondoBloqueEstadistico(estilo: estiloRecords))
-                            .listRowSeparator(.hidden)
-                    } header: {
-                        EncabezadoBloqueEstadistico(titulo: "Récords personales", sistema: "trophy.fill", estilo: estiloRecords)
-                    }
-                    Section {
-                        GraficoProgresoEstadistico(actual: actual, estilo: estiloProgreso)
-                            .listRowBackground(FondoBloqueEstadistico(estilo: estiloProgreso))
-                            .listRowSeparator(.hidden)
-                    } header: {
-                        EncabezadoBloqueEstadistico(titulo: "Progreso", sistema: "chart.xyaxis.line", estilo: estiloProgreso)
-                    }
+                    lista
                 }
             }
-            .listStyle(.insetGrouped)
-            .id(temaApp)
-            .scrollContentBackground(.hidden)
             .background(temaApp.fondo)
             .foregroundStyle(temaApp.texto)
             .navigationTitle("Estadísticas")
+            .toolbar(temaApp.esTerminal ? .hidden : .automatic, for: .navigationBar)
             .toolbarBackground(temaApp.fondo, for: .navigationBar)
             .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if temaApp.esTerminal {
+                    let paleta = temaApp.paletaTerminal
+                    let puzzle = Text(vm.sesionActual.categoria)
+                        .foregroundColor(paleta.oro).font(TerminalFuente.negrita.font(12.5))
+                    let nombre = Text(vm.sesionActual.categoria.caseInsensitiveCompare(vm.sesionActual.nombre) == .orderedSame
+                                      ? "" : " / " + vm.sesionActual.nombre)
+                        .foregroundColor(paleta.secundario).font(TerminalFuente.media.font(11.5))
+                    PestanaTerminal(titulo: Text("Estadísticas")) {
+                        Text("\(puzzle)\(nombre)")
+                            .font(TerminalFuente.seminegrita.font(12, relativa: .caption))
+                            .lineLimit(1)
+                            .padding(.horizontal, 14)
+                    }
+                }
+            }
         }
+    }
+
+    private var lista: some View {
+        List {
+            if actual.isEmpty {
+                ContentUnavailableView("Aún no hay estadísticas", systemImage: "chart.xyaxis.line", description: Text("Registra tu primer tiempo en el cronómetro para ver tu progreso."))
+                    .foregroundStyle(temaApp.texto)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            } else {
+                Section {
+                    TiemposBasicosView(actual: actual)
+                        .listRowBackground(FondoBloqueEstadistico(estilo: estiloResumen))
+                        .listRowSeparator(.hidden)
+                } header: {
+                    EncabezadoBloqueEstadistico(titulo: "Resumen", sistema: "square.grid.2x2.fill", estilo: estiloResumen)
+                }
+                Section {
+                    TiemposActualesView(actual: actual, categoria: vm.sesionActual.categoria)
+                        .listRowBackground(FondoBloqueEstadistico(estilo: estiloPromedios))
+                        .listRowSeparator(.hidden)
+                } header: {
+                    EncabezadoBloqueEstadistico(titulo: "Promedios actuales", sistema: "chart.line.uptrend.xyaxis", estilo: estiloPromedios)
+                }
+                Section {
+                    TiemposPBView(actual: actual, categoria: vm.sesionActual.categoria)
+                        .listRowBackground(FondoBloqueEstadistico(estilo: estiloRecords))
+                        .listRowSeparator(.hidden)
+                } header: {
+                    EncabezadoBloqueEstadistico(titulo: "Récords personales", sistema: "trophy.fill", estilo: estiloRecords)
+                }
+                Section {
+                    GraficoProgresoEstadistico(actual: actual, estilo: estiloProgreso)
+                        .listRowBackground(FondoBloqueEstadistico(estilo: estiloProgreso))
+                        .listRowSeparator(.hidden)
+                } header: {
+                    EncabezadoBloqueEstadistico(titulo: "Progreso", sistema: "chart.xyaxis.line", estilo: estiloProgreso)
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .id(temaApp)
+        .scrollContentBackground(.hidden)
+    }
+
+    private var vacioTerminal: some View {
+        let paleta = temaApp.paletaTerminal
+        return VStack(spacing: 8) {
+            Text("Aún no hay estadísticas")
+                .font(TerminalFuente.negrita.font(15))
+            Text("Registra tu primer tiempo en el cronómetro para ver tu progreso.")
+                .font(TerminalFuente.media.font(12))
+                .lineSpacing(3)
+                .foregroundStyle(paleta.secundario)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 28)
+        .frame(maxWidth: .infinity)
+        .panelTerminal(paleta)
+        .padding(.horizontal, 16)
+        .frame(maxHeight: .infinity)
+        .padding(.bottom, 72)
+    }
+
+    private var contenidoTerminal: some View {
+        let paleta = temaApp.paletaTerminal
+        return ScrollView {
+            VStack(spacing: 14) {
+                Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+                    GridRow {
+                        MetricaView(titulo: "Mejor", valor: mejorTiempo(tiempos: actual)?.texto(largo: false) ?? "—", color: paleta.verde, destacadaTerminal: true)
+                        MetricaView(titulo: "Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: actual)), destacadaTerminal: true)
+                    }
+                    GridRow {
+                        MetricaView(titulo: "Solves", valor: "\(actual.count)", miniTerminal: true)
+                        MetricaView(titulo: "Peor", valor: peorTiempo(tiempos: actual)?.texto(largo: false) ?? "—", color: paleta.rojo, miniTerminal: true)
+                    }
+                }
+                .panelTerminal(paleta)
+
+                panelTerminal("Promedios actuales", acento: paleta.azul) {
+                    TiemposActualesView(actual: actual, categoria: vm.sesionActual.categoria)
+                }
+                panelTerminal("Récords personales", acento: paleta.oro) {
+                    TiemposPBView(actual: actual, categoria: vm.sesionActual.categoria)
+                }
+                panelTerminal("Progreso", acento: paleta.verde) {
+                    GraficoTerminal(tiempos: actual)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+        }
+        .contentMargins(.bottom, 72, for: .scrollContent)
+        .scrollIndicators(.hidden)
+    }
+
+    private func panelTerminal<Contenido: View>(_ titulo: LocalizedStringKey, acento: Color, @ViewBuilder contenido: () -> Contenido) -> some View {
+        let paleta = temaApp.paletaTerminal
+        return VStack(spacing: 0) {
+            Text(titulo)
+                .textCase(.uppercase)
+                .font(TerminalFuente.negrita.font(11, relativa: .caption))
+                .tracking(0.9)
+                .foregroundStyle(paleta.secundario)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(paleta.elevada)
+                .overlay(alignment: .leading) { acento.frame(width: 2.5) }
+                .accessibilityAddTraits(.isHeader)
+            paleta.borde.frame(height: 1)
+            contenido()
+        }
+        .panelTerminal(paleta)
     }
 }
 

@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>jetbrains_mono_medium.ttf</string>
+		<string>jetbrains_mono_semibold.ttf</string>
+		<string>jetbrains_mono_bold.ttf</string>
+	</array>
 	<key>GIDClientID</key>
 	<string>914320610911-60rs07jf9etm2sa8jvc1kechmmnd2dn7.apps.googleusercontent.com</string>
 	<key>GIDServerClientID</key>

@@ -16,10 +16,12 @@ struct ContentView: View {
     @AppStorage(AparienciaDiseno.claveRetroSistema) private var retroDelSistema = true
     @AppStorage(AparienciaDiseno.claveVarianteHorizonte) private var varianteHorizonte: VarianteHorizonte = .sistema
     @AppStorage(AparienciaDiseno.claveVariantePlumon) private var variantePlumon: VariantePlumon = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteTerminal) private var varianteTerminal: VarianteHorizonte = .sistema
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     @State private var pestana: PestanaCuvoTimer = .cronometro
     @State private var mostrarCompetencia = false
     @State private var mostrarMenuCompetir = false
+    @State private var simuladorTerminalAbierto = false
     @State private var abrirSimuladorAlCerrar = false
     @Environment(\.colorScheme) private var colorScheme
 
@@ -29,6 +31,7 @@ struct ContentView: View {
     }
 
     private var temaEfectivo: TemaApp {
+        if disenoApp == .terminal { return PaletaTerminal(oscura: esquemaActivo == .dark).tema }
         guard temaDelSistema else { return temaElegido }
         return colorScheme == .dark ? .oscuro : .claro
     }
@@ -39,6 +42,7 @@ struct ContentView: View {
         case .retro: retroDelSistema
         case .horizonte: varianteHorizonte == .sistema
         case .plumon: variantePlumon == .sistema
+        case .terminal: varianteTerminal == .sistema
         }
     }
 
@@ -48,6 +52,7 @@ struct ContentView: View {
         case .retro: retroOscuro ? .dark : .light
         case .horizonte: varianteHorizonte.colorScheme ?? colorScheme
         case .plumon: variantePlumon.colorScheme ?? colorScheme
+        case .terminal: varianteTerminal.colorScheme ?? colorScheme
         }
     }
 
@@ -57,6 +62,7 @@ struct ContentView: View {
         case .retro: retroDelSistema ? colorScheme : (retroOscuro ? .dark : .light)
         case .horizonte: varianteHorizonte.colorScheme ?? colorScheme
         case .plumon: variantePlumon.colorScheme ?? colorScheme
+        case .terminal: varianteTerminal.colorScheme ?? colorScheme
         }
     }
 
@@ -96,16 +102,27 @@ struct ContentView: View {
             case .guardado: Text("No se pudieron guardar los cambios del historial de práctica.")
             }
         }
-        .sheet(isPresented: $mostrarMenuCompetir, onDismiss: {
+        .pantallaOHoja(presentada: $mostrarMenuCompetir, pantallaCompleta: disenoApp == .terminal, alCerrar: {
+            simuladorTerminalAbierto = false
             if abrirSimuladorAlCerrar {
                 abrirSimuladorAlCerrar = false
                 mostrarCompetencia = true
             }
         }) {
             let esquema = esquemaActivo
-            MenuCompetirView(simulador: simulador, diseno: disenoApp) {
-                abrirSimuladorAlCerrar = true
-                mostrarMenuCompetir = false
+            Group {
+                if disenoApp == .terminal && simuladorTerminalAbierto {
+                    CompetenciasView(simulador: simulador, diseno: disenoApp)
+                } else {
+                    MenuCompetirView(simulador: simulador, diseno: disenoApp) {
+                        if disenoApp == .terminal {
+                            simuladorTerminalAbierto = true
+                        } else {
+                            abrirSimuladorAlCerrar = true
+                            mostrarMenuCompetir = false
+                        }
+                    }
+                }
             }
             .environmentObject(cuenta)
             .environment(\.locale, idiomaElegido.locale)
@@ -114,6 +131,7 @@ struct ContentView: View {
             .environment(\.retro, PaletaRetro(oscura: esquema == .dark))
             .environment(\.horizonte, PaletaHorizonte(oscura: esquema == .dark))
             .environment(\.plumon, PaletaPlumon(oscura: esquema == .dark))
+            .aparienciaTerminal(temaEfectivo)
         }
         .fullScreenCover(isPresented: $mostrarCompetencia) {
             let esquema = esquemaActivo
@@ -124,6 +142,7 @@ struct ContentView: View {
                 .environment(\.retro, PaletaRetro(oscura: esquema == .dark))
                 .environment(\.horizonte, PaletaHorizonte(oscura: esquema == .dark))
                 .environment(\.plumon, PaletaPlumon(oscura: esquema == .dark))
+            .aparienciaTerminal(temaEfectivo)
         }
     }
 
@@ -141,6 +160,8 @@ struct ContentView: View {
             HorizonteContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
         case .plumon:
             PlumonContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+        case .terminal:
+            TerminalContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana, paleta: temaEfectivo.paletaTerminal)
         }
     }
 

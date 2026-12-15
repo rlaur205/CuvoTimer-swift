@@ -7,19 +7,36 @@ struct FuenteSelectorFila<Fuente: FuenteAjuste>: View {
     let identificador: String
     @Binding var seleccion: Fuente
     @State private var mostrarSelector = false
+    @Environment(\.temaApp) private var tema
 
     var body: some View {
         Button { mostrarSelector = true } label: {
-            AjustesFilaValor(titulo: titulo, valor: LocalizedStringKey(seleccion.nombre), muestraIndicador: true)
+            AjustesFilaValor(titulo: titulo, valor: tema.esTerminal ? seleccion.nombreTerminal : LocalizedStringKey(seleccion.nombre),
+                            muestraIndicador: true)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("selector-\(identificador)")
-        .popover(isPresented: $mostrarSelector) {
+        .popover(isPresented: Binding(
+            get: { !tema.esTerminal && mostrarSelector },
+            set: { if !tema.esTerminal { mostrarSelector = $0 } }
+        )) {
             FuenteSelectorView(
                 ejemplo: ejemplo,
                 pesoPredeterminado: pesoPredeterminado,
                 identificadorLista: identificador,
+                seleccion: $seleccion
+            )
+        }
+        .hojaTerminal(presentada: Binding(
+            get: { tema.esTerminal && mostrarSelector },
+            set: { if tema.esTerminal { mostrarSelector = $0 } }
+        ), tema: tema) {
+            FuenteSelectorTerminal(
+                titulo: titulo,
+                ejemplo: ejemplo,
+                pesoPredeterminado: pesoPredeterminado,
+                identificador: identificador,
                 seleccion: $seleccion
             )
         }
@@ -78,5 +95,69 @@ private struct FuenteSelectorView<Fuente: FuenteAjuste>: View {
         .frame(idealWidth: 320, maxWidth: 320, idealHeight: 420, maxHeight: 420)
         .presentationBackground(temaApp.superficie)
         .presentationCompactAdaptation(.popover)
+    }
+}
+
+
+private struct FuenteSelectorTerminal<Fuente: FuenteAjuste>: View {
+    let titulo: LocalizedStringKey
+    let ejemplo: String
+    let pesoPredeterminado: Font.Weight
+    let identificador: String
+    @Binding var seleccion: Fuente
+    @Environment(\.temaApp) private var tema
+    @Environment(\.cerrarHojaTerminal) private var cerrar
+
+    var body: some View {
+        let paleta = tema.paletaTerminal
+        VStack(spacing: 0) {
+            TiradorTerminal()
+            VStack(spacing: 12) {
+                EncabezadoHojaAjustesTerminal(titulo: titulo, cerrar: cerrar, textoCerrar: "Cerrar", tamanoTitulo: 22)
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(Fuente.allCases) { opcion in
+                            let activa = seleccion == opcion
+                            Button {
+                                seleccion = opcion
+                                cerrar()
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Text(opcion.nombreTerminal)
+                                        .font(opcion.fuenteTerminal(tamano: 15, pesoPredeterminado: pesoPredeterminado))
+                                        .lineLimit(1)
+                                    Spacer(minLength: 0)
+                                    Text(ejemplo)
+                                        .font(opcion.fuenteTerminal(tamano: identificador == "fuente-timer" ? 20 : 14,
+                                                                   pesoPredeterminado: pesoPredeterminado))
+                                        .monospacedDigit()
+                                        .foregroundStyle(paleta.secundario)
+                                        .lineLimit(1)
+                                    if activa {
+                                        GlifoTerminal(sistema: "checkmark", tamano: 16)
+                                            .foregroundStyle(paleta.azul)
+                                    }
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 13)
+                                .background(activa ? paleta.elevada : paleta.superficie)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(activa ? .isSelected : [])
+                            .accessibilityIdentifier("\(identificador)-\(opcion.id)")
+                            if opcion != Fuente.allCases.last { paleta.divisor.frame(height: 1) }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+                .scrollIndicators(.hidden)
+                .panelTerminal(paleta)
+            }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 24)
+        }
+        .foregroundStyle(paleta.texto)
+        .fondoHojaTerminal(tema, altura: 528)
     }
 }

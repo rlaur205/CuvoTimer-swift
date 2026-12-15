@@ -60,6 +60,22 @@ struct ConfiguracionCompetenciaView: View {
                 }
                 .foregroundStyle(plumon.tinta)
                 .tint(plumon.azul)
+            case .terminal:
+                ScrollView {
+                    VStack(spacing: 12) {
+                        seccionTerminal("Categoría") { selectorCategoriaTerminal }
+                        seccionTerminal("Rondas") { rondasTerminal }
+                        seccionTerminal("Metas en segundos") { campos }
+                        error
+                        iniciarBoton
+                            .font(TerminalFuente.negrita.font(13))
+                            .frame(minHeight: 48)
+                            .background(tema.acento)
+                            .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                }
             case .clasico:
                 Form {
                     Section("Categoría") { selectorCategoria.filaTema(tema) }
@@ -86,6 +102,73 @@ struct ConfiguracionCompetenciaView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: cantidad) { campo = nil }
+    }
+
+    private func seccionTerminal<Contenido: View>(_ titulo: LocalizedStringKey, @ViewBuilder contenido: () -> Contenido) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            EncabezadoPanelTerminal(titulo: titulo, acento: tema.paletaTerminal.oro)
+            VStack(alignment: .leading, spacing: 7, content: contenido)
+                .padding(12)
+        }
+        .panelTerminal(tema.paletaTerminal)
+    }
+
+    private var rondasTerminal: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 0) {
+                ForEach(1...4, id: \.self) { numero in
+                    let activa = cantidad == numero
+                    Button { cantidad = numero } label: {
+                        Text("\(numero)")
+                            .font(TerminalFuente.negrita.font(14))
+                            .foregroundStyle(activa ? tema.acento : tema.paletaTerminal.secundario)
+                            .frame(maxWidth: .infinity, minHeight: 37)
+                            .background(activa ? tema.fondo : tema.superficie)
+                            .overlay { Rectangle().strokeBorder(tema.paletaTerminal.divisor, lineWidth: 1) }
+                            .overlay(alignment: .top) {
+                                if activa { tema.acento.frame(height: 1) }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(activa ? .isSelected : [])
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Cantidad de rondas")
+            .accessibilityIdentifier("competencia-rondas")
+            Text(nombres.map { String(localized: String.LocalizationValue($0), locale: locale) }.joined(separator: " · "))
+                .font(TerminalFuente.media.font(11, relativa: .caption))
+                .foregroundStyle(tema.paletaTerminal.secundario)
+        }
+    }
+
+    private var selectorCategoriaTerminal: some View {
+        VStack(spacing: 4) {
+            HStack {
+                Text("Categoría")
+                Spacer(minLength: 8)
+                Menu {
+                    ForEach(ConfiguracionCompetencia.categorias, id: \.self) { opcion in
+                        Button(opcion) { categoria = opcion }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(categoria)
+                        Image(systemName: "arrowtriangle.down.fill")
+                            .font(.system(size: 8))
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(tema.acento)
+                    .padding(.horizontal, 8)
+                    .frame(minHeight: 30)
+                }
+                .accessibilityIdentifier("competencia-categoria")
+            }
+            LabeledContent("Formato", value: formato.rawValue)
+                .foregroundStyle(tema.texto)
+        }
+        .font(TerminalFuente.media.font(16))
+        .padding(.horizontal, 8)
     }
 
     private var selectorCategoria: some View {
@@ -118,13 +201,20 @@ struct ConfiguracionCompetenciaView: View {
             let entrada = bindingCorte(indice)
             HStack(spacing: 12) {
                 Text(titulo)
+                    .font(diseno == .terminal ? TerminalFuente.media.font(16) : .body)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 TextField(ConfiguracionCompetencia.texto(0, locale: locale), text: entrada)
                     .keyboardType(.decimalPad)
+                    .font(diseno == .terminal ? TerminalFuente.media.font(16) : .body)
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
-                    .frame(width: 88)
+                    .padding(.trailing, diseno == .terminal ? 8 : 0)
+                    .frame(width: 88, height: diseno == .terminal ? 40 : nil)
+                    .background(diseno == .terminal ? tema.fondo : .clear)
+                    .overlay {
+                        if diseno == .terminal { Rectangle().strokeBorder(tema.linea, lineWidth: 1) }
+                    }
                     .focused($campo, equals: indice)
                     .accessibilityLabel(titulo)
                     .accessibilityIdentifier("competencia-corte-\(indice)")
@@ -155,9 +245,18 @@ struct ConfiguracionCompetenciaView: View {
             mostrarError = false
             Task { _ = await iniciar(configuracion) }
         } label: {
-            Label("Iniciar competencia", systemImage: "play.fill")
-                .frame(maxWidth: .infinity)
-                .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : (estiloPlumon ? plumon.azul : tema.textoSobreAcento)))
+            if diseno == .terminal {
+                Text("Iniciar competencia")
+                    .textCase(.uppercase)
+                    .tracking(0.8)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .foregroundStyle(tema.textoSobreAcento)
+                    .contentShape(Rectangle())
+            } else {
+                Label("Iniciar competencia", systemImage: "play.fill")
+                    .frame(maxWidth: .infinity)
+                    .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : (estiloPlumon ? plumon.azul : tema.textoSobreAcento)))
+            }
         }
         .accessibilityIdentifier("competencia-iniciar")
     }

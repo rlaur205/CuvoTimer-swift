@@ -30,21 +30,64 @@ struct CuadriculaTiempos: View {
         if tipoDinamico.isAccessibilitySize {
             return [GridItem(.adaptive(minimum: anchoAccesible), spacing: 10)]
         }
-        return Array(repeating: GridItem(.flexible(minimum: 0), spacing: 10), count: 3)
+        return Array(repeating: GridItem(.flexible(minimum: 0), spacing: separacion), count: 3)
     }
 
+    private var separacion: CGFloat { diseno == .terminal ? 8 : 10 }
+
     var body: some View {
-        LazyVGrid(columns: columnas, spacing: 10) {
+        LazyVGrid(columns: columnas, spacing: separacion) {
             ForEach(tiempos) { tiempo in
                 Button {
                     abrirDetalle(tiempo)
                 } label: {
-                    tarjeta(tiempo)
+                    if diseno == .terminal {
+                        tarjetaTerminal(tiempo)
+                    } else {
+                        tarjeta(tiempo)
+                    }
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(tiempo.texto(largo: true)), \(Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute()))")
             }
         }
+    }
+
+    private func tarjetaTerminal(_ tiempo: Tiempo) -> some View {
+        let paleta = tema.paletaTerminal
+        let valor = tiempo.texto(largo: false)
+        let color: Color = switch tiempo.penalizacion {
+        case .ninguna: paleta.texto
+        case .masDos: paleta.oro
+        case .dnf: paleta.rojo
+        }
+        return VStack(spacing: 0) {
+            HStack {
+                Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits))
+                    .font(TerminalFuente.media.font(10))
+                    .foregroundStyle(paleta.secundario)
+                    .lineLimit(1)
+                Spacer(minLength: 2)
+                if tiempo.penalizacion == .masDos {
+                    Text(verbatim: "+2")
+                        .font(TerminalFuente.negrita.font(9.5))
+                        .foregroundStyle(color)
+                }
+            }
+            Spacer(minLength: 2)
+            Text(valor)
+                .font(TerminalFuente.negrita.cifras(valor.count >= 7 ? 15 : 18))
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 2)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 82)
+        .background(paleta.superficie)
+        .overlay { Rectangle().strokeBorder(paleta.borde, lineWidth: 1) }
+        .contentShape(Rectangle())
     }
 
     private func tarjeta(_ tiempo: Tiempo) -> some View {
@@ -56,7 +99,7 @@ struct CuadriculaTiempos: View {
         case .dnf: paleta.coral
         }
         let texto: Color = switch diseno {
-        case .clasico: tema.texto
+        case .clasico, .terminal: tema.texto
         case .retro: rellenoRetro == nil ? paleta.texto : paleta.tinta
         case .horizonte:
             switch tiempo.penalizacion {
@@ -72,13 +115,13 @@ struct CuadriculaTiempos: View {
             }
         }
         let fecha: Color = switch diseno {
-        case .clasico: tema.texto.opacity(0.75)
+        case .clasico, .terminal: tema.texto.opacity(0.75)
         case .retro: rellenoRetro == nil ? paleta.secundario : paleta.tinta
         case .horizonte: horizonte.secundario
         case .plumon: plumon.secundario
         }
         let disenoFuente: Font.Design = switch diseno {
-        case .clasico, .plumon: .rounded
+        case .clasico, .plumon, .terminal: .rounded
         case .retro: .monospaced
         case .horizonte: .serif
         }
@@ -153,6 +196,8 @@ private struct FondoTarjetaTiempo: ViewModifier {
             content
                 .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .bordePlumon(color: plumon.tinta, semilla: semillaPlumon, grosor: 2.9, radio: 14, irregularidad: 2.0)
+        case .terminal:
+            content.panelTerminal(tema.paletaTerminal)
         case .clasico:
             let forma = RoundedRectangle(cornerRadius: 14)
             content

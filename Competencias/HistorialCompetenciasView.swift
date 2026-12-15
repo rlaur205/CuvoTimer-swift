@@ -11,6 +11,8 @@ struct HistorialCompetenciasView: View {
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
     @State private var porEliminar: UUID?
+    @State private var detalleTerminal: CompetenciaSimulada?
+    @Environment(\.dismiss) private var cerrar
 
     private var estiloRetro: Bool { diseno == .retro }
 
@@ -20,18 +22,111 @@ struct HistorialCompetenciasView: View {
             case .retro: listaRetro
             case .horizonte: listaHorizonte
             case .plumon: listaPlumon
+            case .terminal: listaTerminal
             case .clasico: listaClasica
             }
         }
         .alert("¿Eliminar competencia?", isPresented: Binding(
-            get: { porEliminar != nil },
-            set: { if !$0 { porEliminar = nil } }
+            get: { diseno != .terminal && porEliminar != nil },
+            set: { if diseno != .terminal && !$0 { porEliminar = nil } }
         ), presenting: porEliminar) { id in
             Button("Eliminar", role: .destructive) { eliminar(id) }
             Button("Cancelar", role: .cancel) {}
         } message: { _ in
             Text("Se eliminará esta competencia del historial.")
         }
+    }
+
+    private var listaTerminal: some View {
+        let paleta = tema.paletaTerminal
+        return Group {
+            if historial.isEmpty {
+                ScrollView {
+                    VacioTerminal(icono: "trophy", titulo: "Sin competencias",
+                                  descripcion: "Inicia una competencia para verla aquí.")
+                        .padding(.horizontal, 32)
+                        .padding(.vertical, 44)
+                }
+            } else {
+                List(historial) { competencia in
+                    Button { detalleTerminal = competencia } label: { filaTerminal(competencia) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("competencia-historial-fila")
+                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button("Eliminar", systemImage: "trash") { porEliminar = competencia.id }
+                                .tint(paleta.rojo)
+                                .accessibilityIdentifier("competencia-historial-borrar")
+                        }
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+            }
+        }
+        .background(paleta.fondo)
+        .foregroundStyle(paleta.texto)
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            PestanaTerminal(titulo: Text("Historial"), volver: { cerrar() }) {}
+        }
+        .hojaTerminal(item: $detalleTerminal, tema: tema) { competencia in
+            DialogoHistorialTerminal(competencia: competencia, repetir: repetir)
+        }
+        .hojaTerminal(presentada: Binding(
+            get: { porEliminar != nil }, set: { if !$0 { porEliminar = nil } }
+        ), tema: tema) {
+            if let porEliminar {
+                DialogoTerminal(titulo: "Eliminar competencia",
+                                mensaje: "¿Eliminar esta competencia del historial?",
+                                accion: "Eliminar", destructiva: true, superficie: true) {
+                    self.porEliminar = nil
+                } confirmar: {
+                    eliminar(porEliminar)
+                    self.porEliminar = nil
+                }
+            }
+        }
+    }
+
+    private func filaTerminal(_ competencia: CompetenciaSimulada) -> some View {
+        let paleta = tema.paletaTerminal
+        let color = switch competencia.resultado {
+        case .campeon: paleta.verde
+        case .eliminado: paleta.rojo
+        case .finalista, nil: paleta.oro
+        }
+        return HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(competencia.configuracion.categoria)
+                        .font(TerminalFuente.negrita.font(16))
+                    Spacer(minLength: 6)
+                    Text(estadoTexto(competencia))
+                        .font(TerminalFuente.negrita.font(11))
+                        .foregroundStyle(color)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(color.opacity(0.16))
+                        .overlay { Rectangle().strokeBorder(color.opacity(0.6), lineWidth: 1) }
+                        .lineLimit(1)
+                }
+                HStack {
+                    Text(competencia.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
+                    Spacer(minLength: 8)
+                    Text(rondasTexto(competencia.rondas.count))
+                }
+                .font(TerminalFuente.media.font(12))
+                .foregroundStyle(paleta.secundario)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .panelTerminal(paleta)
+            GlifoTerminal(sistema: "chevron.right", tamano: 20)
+                .foregroundStyle(paleta.secundario)
+        }
+        .contentShape(Rectangle())
     }
 
     // MARK: Clásico
@@ -200,7 +295,7 @@ struct HistorialCompetenciasView: View {
             case .retro: filaRetro(competencia)
             case .horizonte: filaHorizonte(competencia)
             case .plumon: filaPlumon(competencia)
-            case .clasico: filaClasica(competencia)
+            case .clasico, .terminal: filaClasica(competencia)
             }
         }
         .accessibilityIdentifier("competencia-historial-fila")
@@ -323,7 +418,7 @@ private struct DetalleCompetenciaView: View {
             case .retro: detalleRetro
             case .horizonte: detalleHorizonte
             case .plumon: detallePlumon
-            case .clasico: detalleClasico
+            case .clasico, .terminal: detalleClasico
             }
         }
     }
@@ -743,5 +838,72 @@ private func colorEstadoHorizonte(_ resultado: ResultadoCompetencia?, paleta: Pa
     case .finalista: paleta.advertencia
     case .eliminado: paleta.peligro
     case nil: paleta.secundario
+    }
+}
+
+
+private struct DialogoHistorialTerminal: View {
+    let competencia: CompetenciaSimulada
+    let repetir: (ConfiguracionCompetencia) async -> Bool
+    @Environment(\.temaApp) private var tema
+    @Environment(\.cerrarHojaTerminal) private var cerrar
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        let paleta = tema.paletaTerminal
+        GeometryReader { espacio in
+            ZStack {
+                Color.black.opacity(0.60)
+                    .ignoresSafeArea()
+                    .onTapGesture(perform: cerrar)
+                    .accessibilityHidden(true)
+                    .aparicionHojaTerminal()
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Detalle de competencia")
+                        .font(.system(size: 24, weight: .semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(competencia.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
+                                .font(TerminalFuente.media.font(14))
+                            MarcasCompetenciaView(competencia: competencia, diseno: .terminal)
+                            ForEach(competencia.rondas.indices, id: \.self) { indice in
+                                let ronda = competencia.rondas[indice]
+                                VStack(alignment: .leading, spacing: 6) {
+                                    EncabezadoPanelTerminal(titulo: LocalizedStringKey(nombreRonda(competencia, indice: indice)),
+                                                            acento: paleta.oro)
+                                    Text(ronda.promedio(formato: competencia.configuracion.formato).texto(locale: locale))
+                                        .font(TerminalFuente.negrita.font(18))
+                                        .padding(.horizontal, 12)
+                                        .padding(.bottom, 8)
+                                }
+                                .panelTerminal(paleta)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(maxHeight: espacio.size.height * 0.56)
+                    HStack(spacing: 24) {
+                        Spacer(minLength: 0)
+                        Button("Cerrar", action: cerrar)
+                        Button("Repetir") {
+                            cerrar()
+                            Task { _ = await repetir(competencia.configuracion) }
+                        }
+                    }
+                    .font(.system(size: 14, weight: .semibold))
+                    .buttonStyle(.plain)
+                    .frame(minHeight: 44)
+                }
+                .padding(24)
+                .frame(maxWidth: 344)
+                .background(paleta.superficie)
+                .padding(.horizontal, 24)
+                .aparicionHojaTerminal(escala: 0.94)
+                .accessibilityAction(.escape, cerrar)
+            }
+        }
+        .foregroundStyle(tema.texto)
     }
 }

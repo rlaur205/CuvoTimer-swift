@@ -34,11 +34,12 @@ struct CuentaView: View {
                 PlumonPanel(titulo: "Cuenta") {
                     contenido
                 }
-            case .clasico:
+            case .clasico, .terminal:
                 NavigationStack {
                     ScrollView {
                         contenido
-                            .padding(20)
+                            .padding(.horizontal, diseno == .terminal ? 16 : 20)
+                            .padding(.vertical, 20)
                             .frame(maxWidth: 550)
                             .frame(maxWidth: .infinity)
                     }
@@ -46,6 +47,21 @@ struct CuentaView: View {
                     .foregroundStyle(tema.texto)
                     .navigationTitle("Cuenta")
                     .navigationBarTitleDisplayMode(.inline)
+                    .toolbar(diseno == .terminal ? .hidden : .automatic, for: .navigationBar)
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        if diseno == .terminal {
+                            PestanaTerminal(titulo: Text("Cuenta")) {
+                                Button("Cerrar") { cerrar() }
+                                    .font(TerminalFuente.media.font(12))
+                                    .padding(.horizontal, 14)
+                                    .frame(minHeight: 46)
+                                    .foregroundStyle(tema.acento)
+                                    .buttonStyle(.plain)
+                                    .overlay(alignment: .leading) { tema.linea.frame(width: 1) }
+                                    .accessibilityIdentifier("cuenta-cerrar")
+                            }
+                        }
+                    }
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
                             Button("Cerrar") { cerrar() }
@@ -66,7 +82,9 @@ struct CuentaView: View {
         VStack(alignment: .leading, spacing: 18) {
             if let usuario = cuenta.usuario {
                 if usuario.username == nil || editandoNombre {
-                    formularioNombre
+                    if diseno == .terminal { formularioNombreTerminal(usuario) } else { formularioNombre }
+                } else if diseno == .terminal {
+                    perfilTerminal(usuario)
                 } else {
                     perfil(usuario)
                 }
@@ -86,16 +104,16 @@ struct CuentaView: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .padding(estiloRetro ? 18 : 22)
+        .padding(diseno == .terminal ? 16 : estiloRetro ? 18 : 22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : (estiloPlumon ? plumon.fondo : tema.superficie)), in: RoundedRectangle(cornerRadius: estiloRetro ? 14 : (estiloPlumon ? 18 : 20), style: .continuous))
+        .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : (estiloPlumon ? plumon.fondo : tema.superficie)), in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : estiloRetro ? 14 : (estiloPlumon ? 18 : 20), style: .continuous))
         .overlay {
             if estiloPlumon {
                 PlumonMarcoSeccionForma(semilla: 901, grosor: 3.4, radio: 18)
                     .fill(plumon.tinta)
                     .allowsHitTesting(false)
             } else {
-                RoundedRectangle(cornerRadius: estiloRetro ? 14 : 20, style: .continuous)
+                RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : estiloRetro ? 14 : 20, style: .continuous)
                     .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.texto.opacity(0.09)), lineWidth: estiloRetro ? 2 : 1)
             }
         }
@@ -104,13 +122,20 @@ struct CuentaView: View {
 
     private func encabezado(_ titulo: LocalizedStringKey, icono: String) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icono)
-                .font(.title3.weight(.semibold))
+            Group {
+                if diseno == .terminal {
+                    GlifoTerminal(sistema: icono, tamano: 22)
+                } else {
+                    Image(systemName: icono).font(.title3.weight(.semibold))
+                }
+            }
                 .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
                 .frame(width: 46, height: 46)
-                .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : (estiloPlumon ? plumon.fondo : tema.acento.opacity(0.13))), in: RoundedRectangle(cornerRadius: 14))
+                .background(diseno == .terminal ? tema.fondo : estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : (estiloPlumon ? plumon.fondo : tema.acento.opacity(0.13))), in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : 14))
                 .overlay {
-                    if estiloPlumon {
+                    if diseno == .terminal {
+                        Rectangle().strokeBorder(tema.acento, lineWidth: 1)
+                    } else if estiloPlumon {
                         PlumonCajaForma(semilla: 905, grosor: 2.5, radio: 12, irregularidad: 1.8)
                             .fill(plumon.azul)
                     }
@@ -118,7 +143,7 @@ struct CuentaView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(titulo)
-                    .font(estiloHorizonte ? HorizonteTipografia.titulo(.title2, peso: .bold) : (estiloPlumon ? PlumonTipografia.titulo(.title2, peso: .bold) : .title2.bold()))
+                    .font(diseno == .terminal ? .system(size: 18, weight: .bold) : estiloHorizonte ? HorizonteTipografia.titulo(.title2, peso: .bold) : (estiloPlumon ? PlumonTipografia.titulo(.title2, peso: .bold) : .title2.bold()))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 if estiloPlumon {
@@ -138,10 +163,11 @@ struct CuentaView: View {
     }
 
     private var inicioSesion: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: diseno == .terminal ? 12 : 16) {
             encabezado("Iniciar sesión", icono: "person.crop.circle")
             Text("Usa tu cuenta de Apple o Google para entrar o crear tu cuenta.")
-                .font(.subheadline)
+                .font(diseno == .terminal ? TerminalFuente.media.font(16) : .subheadline)
+                .foregroundStyle(diseno == .terminal ? tema.paletaTerminal.secundario : tema.texto)
             botonProveedor(.apple, vincular: false)
             botonProveedor(.google, vincular: false)
         }
@@ -164,18 +190,24 @@ struct CuentaView: View {
                     Image(systemName: "apple.logo")
                         .font(.title3.weight(.semibold))
                         .accessibilityHidden(true)
+                } else if diseno == .terminal {
+                    Image("MarcaGoogle")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 19, height: 19)
+                        .accessibilityHidden(true)
                 }
                 Text(tituloProveedor(proveedor, vincular: vincular))
-                    .font(.headline)
+                    .font(diseno == .terminal ? (proveedor == .apple ? TerminalFuente.seminegrita.font(14) : .system(size: 14, weight: .medium)) : .headline)
             }
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .frame(maxWidth: .infinity, minHeight: diseno == .terminal ? 48 : 50)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(proveedor == .apple ? Color.white : Color.black)
-        .background(proveedor == .apple ? Color.black : Color.white, in: RoundedRectangle(cornerRadius: 12))
+        .background(proveedor == .apple ? Color.black : Color.white, in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : 12))
         .overlay {
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : 12)
                 .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : (estiloPlumon ? plumon.tinta.opacity(0.65) : tema.texto.opacity(0.3))), lineWidth: (estiloRetro || estiloPlumon) ? 1.6 : 1)
         }
         .accessibilityIdentifier(proveedor == .apple ? "cuenta-apple" : "cuenta-google")
@@ -186,7 +218,76 @@ struct CuentaView: View {
         case (.apple, false): return "Continuar con Apple"
         case (.google, false): return "Continuar con Google"
         case (.apple, true): return "Vincular Apple"
-        case (.google, true): return "Vincular Google"
+        case (.google, true): return diseno == .terminal ? "Vincular con Google" : "Vincular Google"
+        }
+    }
+
+    private func formularioNombreTerminal(_ usuario: UsuarioCuvo) -> some View {
+        let paleta = tema.paletaTerminal
+        let limpio = nombre.trimmingCharacters(in: .whitespacesAndNewlines)
+        let controles = nombre.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
+        let largo = limpio.count > 30
+        return VStack(alignment: .leading, spacing: 12) {
+            tituloCuentaTerminal
+            Text(editandoNombre ? "Editar nombre público" : "Elige un nombre público para tu cuenta.")
+                .font(TerminalFuente.media.font(16))
+                .foregroundStyle(paleta.secundario)
+            TextField("Nombre público", text: $nombre)
+                .font(TerminalFuente.media.font(16))
+                .textInputAutocapitalization(.words)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 56)
+                .overlay {
+                    Rectangle().strokeBorder(controles || largo ? paleta.rojo : paleta.borde)
+                        .overlay(alignment: .topLeading) {
+                            if !nombre.isEmpty {
+                                Text("Nombre público")
+                                    .font(TerminalFuente.media.font(12))
+                                    .foregroundStyle(controles || largo ? paleta.rojo : paleta.secundario)
+                                    .padding(.horizontal, 4)
+                                    .background(paleta.superficie)
+                                    .padding(.leading, 12)
+                                    .offset(y: -8)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .allowsHitTesting(false)
+                }
+                .accessibilityIdentifier("cuenta-usuario")
+            Text(controles ? "El nombre no puede contener caracteres de control."
+                 : largo ? "El nombre puede tener hasta 30 caracteres." : "Hasta 30 caracteres")
+                .font(TerminalFuente.media.font(12))
+                .foregroundStyle(controles || largo ? paleta.rojo : paleta.secundario)
+                .padding(.horizontal, 16)
+            let habilitado = !limpio.isEmpty && limpio != usuario.username && !controles && !largo
+            Button {
+                ejecutar {
+                    try await cuenta.guardarUsuario(limpio)
+                    editandoNombre = false
+                }
+            } label: {
+                Text("Guardar nombre")
+                    .font(TerminalFuente.seminegrita.font(14))
+                    .foregroundStyle(habilitado ? tema.textoSobreAcento : paleta.secundario.opacity(0.55))
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(habilitado ? paleta.azul : paleta.texto.opacity(0.12), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(!habilitado)
+            .accessibilityIdentifier("cuenta-guardar-usuario")
+            if editandoNombre {
+                Button("Cancelar") {
+                    nombre = usuario.username ?? ""
+                    editandoNombre = false
+                    error = nil
+                }
+                .buttonStyle(.plain)
+                .font(TerminalFuente.seminegrita.font(14))
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .overlay { Rectangle().strokeBorder(paleta.borde).allowsHitTesting(false) }
+            } else {
+                botonCerrarSesion
+            }
         }
     }
 
@@ -217,9 +318,81 @@ struct CuentaView: View {
         }
     }
 
+    private var tituloCuentaTerminal: some View {
+        Text("Tu cuenta")
+            .font(.system(size: 18, weight: .bold))
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func perfilTerminal(_ usuario: UsuarioCuvo) -> some View {
+        let paleta = tema.paletaTerminal
+        let usuarioVisible = usuario.username ?? ""
+        return VStack(alignment: .leading, spacing: 12) {
+            tituloCuentaTerminal
+            VStack(spacing: 8) {
+                avatar(usuarioVisible)
+                Text(usuarioVisible)
+                    .font(.system(size: 20, weight: .bold))
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("cuenta-nombre-actual")
+                Button {
+                    nombre = usuarioVisible
+                    error = nil
+                    editandoNombre = true
+                } label: {
+                    Text("Editar nombre")
+                        .font(TerminalFuente.media.font(14))
+                        .foregroundStyle(paleta.azul)
+                        .padding(.horizontal, 24)
+                        .frame(minHeight: 40)
+                        .overlay { Rectangle().strokeBorder(paleta.azul, lineWidth: 1) }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("cuenta-editar-usuario")
+            }
+            .frame(maxWidth: .infinity)
+            paleta.texto.opacity(0.15).frame(height: 1)
+            if let correo = usuario.email?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !correo.isEmpty, !correo.lowercased().hasSuffix("@identity.invalid") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Correo electrónico")
+                        .font(TerminalFuente.media.font(12))
+                        .foregroundStyle(paleta.secundario)
+                    Text(correo)
+                        .font(TerminalFuente.media.font(14))
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("cuenta-correo-actual")
+                }
+            }
+            Menu {
+                Button("Vincular Apple") { vincularAppleTerminal() }
+            } label: {
+                Text("Vincular otra cuenta")
+                    .font(TerminalFuente.negrita.font(16))
+                    .foregroundStyle(paleta.texto)
+            }
+            .buttonStyle(.plain)
+            botonProveedor(.google, vincular: true)
+            if proveedorVinculado {
+                Text("Cuenta vinculada correctamente.")
+                    .font(TerminalFuente.media.font(12))
+                    .foregroundStyle(paleta.verde)
+            }
+            botonCerrarSesion(perfil: true)
+        }
+    }
+
+    private func vincularAppleTerminal() {
+        ejecutar {
+            try await cuenta.vincular(.apple)
+            proveedorVinculado = true
+        }
+    }
+
     private func perfil(_ usuario: UsuarioCuvo) -> some View {
-        VStack(alignment: .leading, spacing: 24) {
-            VStack(spacing: 14) {
+        VStack(alignment: .leading, spacing: diseno == .terminal ? 12 : 24) {
+            VStack(spacing: diseno == .terminal ? 8 : 14) {
                 avatar(usuario.username ?? "")
 
                 Text(usuario.username ?? "")
@@ -234,14 +407,19 @@ struct CuentaView: View {
                     error = nil
                     editandoNombre = true
                 } label: {
-                    Label("Editar usuario", systemImage: "pencil")
+                    Group {
+                        if diseno == .terminal { Text("Editar nombre") }
+                        else { Label("Editar usuario", systemImage: "pencil") }
+                    }
                         .font(estiloRetro ? .system(.subheadline, design: .monospaced, weight: .bold) : .subheadline.weight(.semibold))
                         .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
                         .padding(.horizontal, 16)
                         .frame(minHeight: 44)
-                        .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.acento.opacity(0.12) : (estiloPlumon ? plumon.fondo : tema.acento.opacity(0.10))), in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12))
+                        .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.acento.opacity(0.12) : (estiloPlumon ? plumon.fondo : tema.acento.opacity(diseno == .terminal ? 0 : 0.10))), in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : estiloRetro ? 8 : 12))
                         .overlay {
-                            if estiloRetro {
+                            if diseno == .terminal {
+                                Rectangle().strokeBorder(tema.acento)
+                            } else if estiloRetro {
                                 RoundedRectangle(cornerRadius: 8)
                                     .strokeBorder(paleta.linea, lineWidth: 1.5)
                             } else if estiloPlumon {
@@ -333,6 +511,11 @@ struct CuentaView: View {
                     PlumonCirculoForma(semilla: 911, grosor: 3.2, vueltasExtra: 0.10)
                         .fill(plumon.azul)
                 }
+        case .terminal:
+            texto
+                .foregroundStyle(tema.acento)
+                .background(tema.fondo)
+                .overlay { Rectangle().strokeBorder(tema.acento) }
         case .clasico:
             texto
                 .foregroundStyle(tema.acento)
@@ -351,7 +534,14 @@ struct CuentaView: View {
                 nombre = ""
             }
         } label: {
-            if perfil {
+            if diseno == .terminal {
+                Text("Cerrar sesión")
+                    .font(TerminalFuente.seminegrita.font(14))
+                    .foregroundStyle(tema.texto)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .overlay { Rectangle().strokeBorder(tema.linea).allowsHitTesting(false) }
+                    .contentShape(Rectangle())
+            } else if perfil {
                     Label("Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.peligro : (estiloPlumon ? plumon.rojo : tema.texto)))
@@ -446,7 +636,7 @@ private struct BotonCuentaStyle: ButtonStyle {
                         .allowsHitTesting(false)
                 }
                 .opacity(habilitado && configuration.isPressed ? 0.68 : 1)
-        case .clasico:
+        case .clasico, .terminal:
             let fondo = habilitado ? tema.acento : tema.texto.opacity(0.12)
             let texto = habilitado ? tema.textoSobreAcento : tema.texto.opacity(0.68)
             configuration.label

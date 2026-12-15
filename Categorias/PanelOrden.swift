@@ -17,7 +17,7 @@ struct PanelOrden: View {
 
     private var fondo: Color {
         switch diseno {
-        case .clasico: tema.superficie
+        case .clasico, .terminal: tema.superficie
         case .retro: paleta.fondo
         case .horizonte: horizonte.superficie
         case .plumon: plumon.superficie
@@ -26,7 +26,7 @@ struct PanelOrden: View {
 
     private var texto: Color {
         switch diseno {
-        case .clasico: tema.texto
+        case .clasico, .terminal: tema.texto
         case .retro: paleta.texto
         case .horizonte: horizonte.texto
         case .plumon: plumon.tinta
@@ -34,13 +34,17 @@ struct PanelOrden: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: diseno == .terminal ? 0 : 6) {
             opciones
         }
-        .padding(9)
-        .frame(width: min(ancho, 280))
+        .padding(diseno == .terminal ? 8 : 9)
+        .frame(width: diseno == .terminal ? min(ancho, 112) : min(ancho, 280))
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(texto)
+        .background(fondo)
+        .overlay {
+            if diseno == .terminal { Rectangle().strokeBorder(tema.linea, lineWidth: 1) }
+        }
         .presentationBackground(fondo)
         .presentationCompactAdaptation(.popover)
     }
@@ -76,7 +80,11 @@ struct PanelOrden: View {
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, diseno == .retro ? 0 : 9)
-                .frame(minHeight: diseno == .retro ? nil : 44)
+                .frame(minHeight: diseno == .retro ? nil : diseno == .terminal ? 32 : 44)
+                .background(diseno == .terminal && activo ? tema.paletaTerminal.elevada : .clear)
+                .overlay {
+                    if diseno == .terminal && activo { Rectangle().strokeBorder(tema.acento, lineWidth: 1) }
+                }
                 .contentShape(Rectangle())
             }
             .accessibilityAddTraits(activo ? .isSelected : [])
@@ -102,6 +110,13 @@ struct PanelOrden: View {
                                 .allowsHitTesting(false)
                         }
                     }
+            case .terminal:
+                boton
+                    .font((activo ? TerminalFuente.negrita : .seminegrita).font(12))
+                    .foregroundStyle(activo ? tema.acento : tema.texto)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 8)
+                    .buttonStyle(.plain)
             case .clasico:
                 boton.buttonStyle(.plain)
                     .background(activo ? tema.acento.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 8))

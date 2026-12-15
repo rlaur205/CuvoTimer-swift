@@ -140,17 +140,21 @@ struct CronometroSalaView: View {
                     HorizontePaisajeView(modo: .sutil(altura: 115))
                         .opacity(cronometro.timerState.intentoActivo ? 0.35 : 1)
                 }
-                VStack(spacing: 0) {
-                    encabezado
-                    clasificacion
-                        .frame(height: max(150, espacio.size.height * 0.34))
-                    instrumento
-                        .frame(maxHeight: .infinity)
+                if diseno == .terminal {
+                    pantallaTerminal
+                } else {
+                    VStack(spacing: 0) {
+                        encabezado
+                        clasificacion
+                            .frame(height: max(150, espacio.size.height * 0.34))
+                        instrumento
+                            .frame(maxHeight: .infinity)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 4)
+                    .frame(maxWidth: 650)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, 12)
-                .padding(.bottom, 4)
-                .frame(maxWidth: 650)
-                .frame(maxWidth: .infinity)
             }
         }
         .background(fondo.ignoresSafeArea())
@@ -168,6 +172,113 @@ struct CronometroSalaView: View {
                 Task { await modelo.avisarInicio(rondaID: ronda.id) }
             }
         }
+    }
+
+    private var pantallaTerminal: some View {
+        let paleta = tema.paletaTerminal
+        let todos = terminados > 0 && terminados == rondaActual.jugadores.count
+        return VStack(spacing: 0) {
+            if !cronometro.timerState.intentoActivo {
+                PestanaTerminal(titulo: Text("Sala privada"), subtitulo: "Solve \(rondaActual.numero) · \(rondaActual.categoria)") {
+                    BotonTerminal("Salir de la sala", icono: "xmark", color: paleta.texto, accion: salir)
+                        .accessibilityIdentifier("salas-salir")
+                }
+                VStack(spacing: 0) {
+                    HStack {
+                        Text("Clasificación")
+                            .textCase(.uppercase)
+                            .tracking(0.8)
+                            .foregroundStyle(paleta.secundario)
+                            .accessibilityIdentifier("salas-clasificacion")
+                        Spacer(minLength: 4)
+                        Text("\(terminados) de \(rondaActual.jugadores.count) terminaron")
+                            .foregroundStyle(todos ? paleta.verde : paleta.azul)
+                            .accessibilityIdentifier("salas-progreso-ronda")
+                    }
+                    .font(TerminalFuente.negrita.font(11))
+                    .padding(.vertical, 8)
+                    clasificacionTerminal
+                }
+                .padding(.horizontal, 14)
+            }
+            instrumento
+                .padding(.horizontal, 14)
+                .frame(maxHeight: .infinity)
+        }
+    }
+
+    private var clasificacionTerminal: some View {
+        let paleta = tema.paletaTerminal
+        let lideres = Array(rondaActual.jugadoresPorPuntos.prefix(5))
+        return HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Puntos")
+                    .font(TerminalFuente.media.font(11))
+                    .foregroundStyle(paleta.secundario)
+                    .accessibilityIdentifier("salas-top-puntos")
+                ScrollView {
+                    LazyVStack(spacing: 4) {
+                        ForEach(lideres) { jugador in
+                            HStack(spacing: 3) {
+                                Text(jugador.nombre).lineLimit(1)
+                                Spacer(minLength: 0)
+                                Text("\(jugador.puntos)")
+                                    .font(TerminalFuente.negrita.font(11.5))
+                                    .foregroundStyle(paleta.oro)
+                            }
+                            .font(TerminalFuente.media.font(11.5))
+                            .padding(6)
+                            .panelTerminal(paleta)
+                            .accessibilityIdentifier("salas-puntos-jugador-\(jugador.id)")
+                        }
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
+            }
+            .frame(maxWidth: 114)
+            VStack(spacing: 4) {
+                HStack(spacing: 4) {
+                    Text("Jugador").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Último").frame(width: 64, alignment: .trailing)
+                    Text("Media").frame(width: 52, alignment: .trailing)
+                }
+                .font(TerminalFuente.media.font(11))
+                .foregroundStyle(paleta.secundario)
+                ScrollView {
+                    LazyVStack(spacing: 4) {
+                        ForEach(Array(participantesOrdenados.enumerated()), id: \.element.id) { indice, jugador in
+                            HStack(spacing: 4) {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    HStack(spacing: 2) {
+                                        Text("\(indice + 1).").foregroundStyle(paleta.secundario)
+                                        Text(jugador.nombre).lineLimit(1)
+                                        Text("(\(jugador.solves))").foregroundStyle(paleta.secundario)
+                                        if jugador.id == modelo.jugadorLocalID {
+                                            Text("Tú").foregroundStyle(paleta.azul)
+                                        }
+                                    }
+                                    Text(estado(jugador.estado)).foregroundStyle(paleta.secundario).lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                Text(jugador.ultimoEsDNF ? "DNF" : tiempo(jugador.ultimoEnMilisegundos))
+                                    .foregroundStyle(jugador.ultimoEsDNF ? paleta.rojo : paleta.texto)
+                                    .frame(width: 60, alignment: .trailing)
+                                Text(tiempo(jugador.mediaEnMilisegundos))
+                                    .frame(width: 50, alignment: .trailing)
+                            }
+                            .font(TerminalFuente.seminegrita.font(11))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 5)
+                            .panelTerminal(paleta)
+                        }
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
+            }
+        }
+        .frame(height: min(174, max(58, CGFloat(max(lideres.count, participantesOrdenados.count)) * 39 + 20)), alignment: .top)
     }
 
     private var encabezado: some View {
@@ -205,7 +316,7 @@ struct CronometroSalaView: View {
                     Image(systemName: "xmark")
                         .font(.headline)
                         .frame(width: 44, height: 44)
-                        .background(estiloRetro ? paleta.amarillo : (estiloHorizonte ? horizonte.superficieTranslucida : tema.superficie), in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
+                        .background(estiloRetro ? paleta.amarillo : (estiloHorizonte ? horizonte.superficieTranslucida : tema.superficie), in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : estiloRetro ? 9 : 14))
                         .foregroundStyle(estiloRetro ? paleta.tinta : texto)
                         .overlay {
                             if estiloRetro {
@@ -528,7 +639,9 @@ struct CronometroSalaView: View {
                     textoScramble
                 }
             }
-                .font(fuenteScramble.font(tamano: tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria), pesoPredeterminado: .semibold))
+                .font(diseno == .terminal
+                      ? fuenteScramble.fuenteTerminal(tamano: tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria))
+                      : fuenteScramble.font(tamano: tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria), pesoPredeterminado: .semibold))
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 4)
@@ -547,7 +660,9 @@ struct CronometroSalaView: View {
             ) { lectura, color in
                 VStack(spacing: 8) {
                     Text(cronometro.finalizadoSinTiempo ? "DNF" : lectura)
-                        .font(fuenteTimer == .predeterminado && estiloRetro
+                        .font(fuenteTimer == .predeterminado && diseno == .terminal
+                          ? TerminalFuente.negrita.cifras(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
+                          : fuenteTimer == .predeterminado && estiloRetro
                               ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
                               : (estiloHorizonte
                                  ? HorizonteTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
@@ -559,7 +674,7 @@ struct CronometroSalaView: View {
                         .minimumScaleFactor(0.45)
                         .foregroundStyle(color ?? (estiloPlumon && cronometro.finalizadoSinTiempo ? plumon.rojo : texto))
                         .accessibilityIdentifier("salas-cronometro-ronda")
-                    if !cronometro.timerState.estaCorriendo {
+                    if diseno != .terminal && !cronometro.timerState.estaCorriendo {
                         let observando = cronometro.resultadoCronometro == nil && !cronometro.finalizadoSinTiempo && !cronometro.scrambleListo
                         let etiqueta = Group {
                             if cronometro.resultadoCronometro != nil || cronometro.finalizadoSinTiempo {
@@ -608,14 +723,29 @@ struct CronometroSalaView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(maxHeight: .infinity)
+            if diseno == .terminal && !cronometro.timerState.estaCorriendo && !modelo.resultadoPendiente {
+                Text(indicacionTerminal)
+                    .font(TerminalFuente.seminegrita.font(14))
+                    .foregroundStyle(tema.acento)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .panelTerminal(tema.paletaTerminal)
+                    .padding(.bottom, 12)
+            }
             controlesRonda
         }
+    }
+
+    private var indicacionTerminal: LocalizedStringKey {
+        if cronometro.resultadoCronometro != nil || cronometro.finalizadoSinTiempo { return "Resultado enviado" }
+        if !cronometro.scrambleListo { return "Observando" }
+        return mantener ? "Mantén para iniciar" : "Toca para iniciar"
     }
 
     @ViewBuilder
     private var textoScramble: some View {
         if mostrarScramble {
-            Text(rondaActual.scramble)
+            Text(tema.esTerminal ? tema.paletaTerminal.mezcla(rondaActual.scramble) : AttributedString(rondaActual.scramble))
                 .textSelection(.enabled)
                 .accessibilityIdentifier("salas-scramble-ronda")
         } else {
@@ -703,7 +833,7 @@ struct CronometroSalaView: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
                         .background {
-                            RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
+                            RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : estiloRetro ? 9 : 14)
                                 .fill(estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.acento : tema.acento))
                                 .shadow(color: estiloRetro ? paleta.sombra : .clear, radius: 0, x: 3, y: 3)
                         }

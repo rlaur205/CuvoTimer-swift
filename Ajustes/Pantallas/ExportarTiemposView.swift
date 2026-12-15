@@ -7,6 +7,7 @@ struct ExportarTiemposView: View {
     @ObservedObject var vm: RubikViewModel
     var diseno: DisenoApp = .clasico
     @Environment(\.dismiss) private var cerrar
+    @Environment(\.cerrarHojaTerminal) private var cerrarTerminal
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var retro
     @Environment(\.horizonte) private var horizonte
@@ -27,6 +28,30 @@ struct ExportarTiemposView: View {
 
     var body: some View {
         let destino = destino(para: formatoElegido)
+        Group {
+            if diseno == .terminal {
+                contenidoTerminal
+            } else {
+                contenidoClasico
+            }
+        }
+        .fileExporter(
+            isPresented: $mostrarExportador,
+            document: documento,
+            contentType: destino.tipo,
+            defaultFilename: destino.nombre
+        ) { resultado in
+            documento = nil
+            switch resultado {
+            case .success(let url):
+                confirmacion = "Se guardó \(url.lastPathComponent)"
+            case .failure(let fallo):
+                error = "No se pudo guardar el archivo. \(fallo.localizedDescription)"
+            }
+        }
+    }
+
+    private var contenidoClasico: some View {
         NavigationStack {
             List {
                 Section {
@@ -77,20 +102,58 @@ struct ExportarTiemposView: View {
         .presentationBackground(diseno == .plumon ? plumon.fondo : tema.fondo)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .fileExporter(
-            isPresented: $mostrarExportador,
-            document: documento,
-            contentType: destino.tipo,
-            defaultFilename: destino.nombre
-        ) { resultado in
-            documento = nil
-            switch resultado {
-            case .success(let url):
-                confirmacion = "Se guardó \(url.lastPathComponent)"
-            case .failure(let fallo):
-                error = "No se pudo guardar el archivo. \(fallo.localizedDescription)"
+    }
+
+    private var contenidoTerminal: some View {
+        let paleta = tema.paletaTerminal
+        return VStack(spacing: 0) {
+            TiradorTerminal()
+            PestanaTerminal(titulo: Text("Exportar tiempos"), marcoPestana: false) {
+                Button("Cerrar", action: cerrarTerminal)
+                    .font(TerminalFuente.media.font(12))
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 46)
+                    .foregroundStyle(paleta.azul)
+                    .buttonStyle(.plain)
+                    .overlay(alignment: .leading) { paleta.borde.frame(width: 1) }
             }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Group {
+                        if totalTiempos == 0 {
+                            Text("No hay tiempos para exportar.")
+                        } else {
+                            Text("Historial completo de \(totalTiempos.formatted()) tiempos")
+                        }
+                    }
+                    .font(TerminalFuente.media.font(12))
+                    .foregroundStyle(paleta.secundario)
+
+                    VStack(spacing: 0) {
+                        FilaArchivoTerminal(titulo: "csTimer · JSON (.txt)", icono: "chevron.right") { exportar(.csTimer) }
+                        paleta.divisor.frame(height: 1)
+                        FilaArchivoTerminal(titulo: "Hoja de cálculo · CSV", icono: "chevron.right") { exportar(.csv) }
+                        paleta.divisor.frame(height: 1)
+                        FilaArchivoTerminal(titulo: "Respaldo Twisty Timer · CSV (.txt)", icono: "chevron.right") { exportar(.twistyTimer) }
+                            .disabled(tiemposOmitidosTwisty == totalTiempos)
+                    }
+                    .panelTerminal(paleta)
+                    .disabled(totalTiempos == 0)
+                    if tiemposOmitidosTwisty > 0 {
+                        Text("El respaldo de Twisty Timer omite \(tiemposOmitidosTwisty.formatted()) tiempos de puzzles incompatibles.")
+                            .foregroundStyle(paleta.secundario)
+                    }
+                    if let error { Text(error).foregroundStyle(paleta.rojo) }
+                    if let confirmacion { Text(confirmacion).foregroundStyle(paleta.secundario) }
+                }
+                .font(TerminalFuente.media.font(12))
+                .padding(14)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
         }
+        .foregroundStyle(paleta.texto)
+        .fondoHojaTerminal(tema, altura: error != nil || confirmacion != nil || tiemposOmitidosTwisty > 0 ? 352 : 285)
     }
 
     private func botonFormato(
@@ -155,5 +218,31 @@ private struct DocumentoExportacion: FileDocument {
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
         FileWrapper(regularFileWithContents: datos)
+    }
+}
+
+
+struct FilaArchivoTerminal: View {
+    let titulo: LocalizedStringKey
+    let icono: String
+    let accion: () -> Void
+    @Environment(\.temaApp) private var tema
+    @Environment(\.isEnabled) private var habilitada
+
+    var body: some View {
+        Button(action: accion) {
+            HStack(spacing: 8) {
+                Text(titulo)
+                Spacer(minLength: 0)
+                GlifoTerminal(sistema: icono, tamano: 16)
+                    .foregroundStyle(tema.acento)
+            }
+            .font(TerminalFuente.media.font(14))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 51)
+            .contentShape(Rectangle())
+            .opacity(habilitada ? 1 : 0.45)
+        }
+        .buttonStyle(.plain)
     }
 }

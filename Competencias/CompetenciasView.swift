@@ -22,7 +22,7 @@ struct CompetenciasView: View {
     private var mostrarTarjeta: Bool { rondaPendiente != nil || resumen != nil }
     private var fondo: Color {
         switch diseno {
-        case .clasico: tema.fondo
+        case .clasico, .terminal: tema.fondo
         case .retro: paleta.fondo
         case .horizonte: horizonte.fondo
         case .plumon: plumon.fondo
@@ -41,13 +41,13 @@ struct CompetenciasView: View {
                         if estiloHorizonte {
                             HorizontePaisajeView(modo: .completo(atenuado: true))
                         }
-                        Color.black.opacity(estiloHorizonte ? 0.25 : (estiloPlumon ? (plumon.oscura ? 0.72 : 0.42) : 0.46)).ignoresSafeArea()
+                        Color.black.opacity(diseno == .terminal ? 0.60 : estiloHorizonte ? 0.25 : (estiloPlumon ? (plumon.oscura ? 0.72 : 0.42) : 0.46)).ignoresSafeArea()
                         ViewThatFits(in: .vertical) {
                             tarjeta.fixedSize(horizontal: false, vertical: true)
                             ScrollView { tarjeta }
                                 .scrollBounceBehavior(.basedOnSize)
                         }
-                            .frame(maxWidth: 390)
+                            .frame(maxWidth: diseno == .terminal ? 500 : 390)
                             .frame(maxHeight: max(0, geometria.size.height - 32))
                             .padding(.horizontal, 18)
                     }
@@ -66,7 +66,7 @@ struct CompetenciasView: View {
                 )
                 .disabled(simulador.guardando)
                 .background(fondo.ignoresSafeArea())
-                .toolbar(.visible, for: .navigationBar)
+                .toolbar(diseno == .terminal ? .hidden : .visible, for: .navigationBar)
                 .toolbarBackground(estiloPlumon ? plumon.fondo : .clear, for: .navigationBar)
                 .toolbarColorScheme(estiloPlumon ? (plumon.oscura ? .dark : .light) : nil, for: .navigationBar)
             }
@@ -114,10 +114,29 @@ struct CompetenciasView: View {
             )
             .toolbar(.hidden, for: .navigationBar)
         } else {
-            ConfiguracionCompetenciaView(diseno: diseno, iniciar: iniciar)
+            Group {
+                if diseno == .terminal, resumen != nil {
+                    tema.fondo
+                } else {
+                    ConfiguracionCompetenciaView(diseno: diseno, iniciar: iniciar)
+                }
+            }
                 .navigationTitle("Competencia")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar(mostrarTarjeta ? .hidden : .visible, for: .navigationBar)
+                .toolbar(mostrarTarjeta || diseno == .terminal ? .hidden : .visible, for: .navigationBar)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if diseno == .terminal {
+                        PestanaTerminal(titulo: Text("Competencia")) {
+                            BotonTerminal("Historial", icono: "clock.arrow.circlepath", color: tema.paletaTerminal.oro) { mostrarHistorial = true }
+                            Button("Cerrar") { cerrar() }
+                                .font(TerminalFuente.media.font(12))
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 46)
+                                .buttonStyle(.plain)
+                                .overlay(alignment: .leading) { tema.linea.frame(width: 1) }
+                        }
+                    }
+                }
                 .toolbarBackground(estiloPlumon ? plumon.fondo : .clear, for: .navigationBar)
                 .toolbarColorScheme(estiloPlumon ? (plumon.oscura ? .dark : .light) : nil, for: .navigationBar)
                 .toolbar {
@@ -153,13 +172,14 @@ struct CompetenciasView: View {
                         Task { await simulador.cambiarPenalizacion(id, penalizacion) }
                     },
                     tituloAccion: esFinal || !activa.clasifica(ronda: ronda) ? "Ver resumen" : "Continuar",
-                    accion: { Task { resumen = await simulador.confirmarRonda() } }
+                    accion: { Task { resumen = await simulador.confirmarRonda() } },
+                    pausar: diseno == .terminal ? { cerrar() } : nil
                 )
                 if estiloPlumon {
                     Button("Pausar competencia") { cerrar() }
                         .buttonStyle(BotonPlumon(color: plumon.tinta, semilla: 1191))
                         .accessibilityIdentifier("pausar-competencia-ronda")
-                } else {
+                } else if diseno != .terminal {
                     Button("Pausar competencia") { cerrar() }
                         .buttonStyle(.bordered)
                         .tint(.white)

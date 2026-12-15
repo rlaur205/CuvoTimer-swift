@@ -7,6 +7,7 @@ struct ImportarTiemposView: View {
     @ObservedObject var vm: RubikViewModel
     var diseno: DisenoApp = .clasico
     @Environment(\.dismiss) private var cerrar
+    @Environment(\.cerrarHojaTerminal) private var cerrarTerminal
     @Environment(\.dynamicTypeSize) private var tipoDinamico
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var retro
@@ -34,6 +35,34 @@ struct ImportarTiemposView: View {
     }
 
     var body: some View {
+        Group {
+            if diseno == .terminal {
+                contenidoTerminal
+            } else {
+                contenidoClasico
+            }
+        }
+        .fileImporter(
+            isPresented: $mostrarArchivos,
+            allowedContentTypes: fuente == .twistyTimer ? [.plainText, .commaSeparatedText] : [.plainText, .json]
+        ) { resultado in
+            switch resultado {
+            case .success(let url):
+                error = nil
+                importacion = nil
+                leyendo = true
+                archivo = url
+            case .failure(let fallo):
+                error = "No se pudo abrir el archivo. \(fallo.localizedDescription)"
+            }
+        }
+        .task(id: archivo) {
+            guard let archivo else { return }
+            await leer(archivo, desde: fuente)
+        }
+    }
+
+    private var contenidoClasico: some View {
         NavigationStack {
             List {
                 if let sesionesCreadas {
@@ -75,23 +104,55 @@ struct ImportarTiemposView: View {
         .presentationDetents([alturaPanel])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(guardando)
-        .fileImporter(
-            isPresented: $mostrarArchivos,
-            allowedContentTypes: fuente == .twistyTimer ? [.plainText, .commaSeparatedText] : [.plainText, .json]
-        ) { resultado in
-            switch resultado {
-            case .success(let url):
-                error = nil
-                importacion = nil
-                leyendo = true
-                archivo = url
-            case .failure(let fallo):
-                error = "No se pudo abrir el archivo. \(fallo.localizedDescription)"
+    }
+
+    private var contenidoTerminal: some View {
+        let paleta = tema.paletaTerminal
+        return VStack(spacing: 0) {
+            TiradorTerminal()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    EncabezadoHojaAjustesTerminal(titulo: "Importar tiempos", cerrar: cerrarTerminal, textoCerrar: "Cerrar", tamanoTitulo: 20)
+                        .disabled(guardando)
+                    if let sesionesCreadas {
+                        Text("Sesiones creadas: \(sesionesCreadas.formatted())")
+                        FilaArchivoTerminal(titulo: "Listo", icono: "checkmark", accion: cerrarTerminal)
+                            .panelTerminal(paleta)
+                    } else if guardando {
+                        ProgressView("Guardando sesiones…")
+                    } else if let importacion {
+                        vistaPrevia(importacion)
+                    } else if leyendo {
+                        ProgressView("Leyendo respaldo…")
+                    } else {
+                        EncabezadoPanelTerminal(titulo: "Importar desde", acento: paleta.azul)
+                        VStack(spacing: 0) {
+                            fuenteTerminal(.csTimer)
+                            paleta.divisor.frame(height: 1)
+                            fuenteTerminal(.cubeTime)
+                            paleta.divisor.frame(height: 1)
+                            fuenteTerminal(.twistyTimer)
+                        }
+                        .panelTerminal(paleta)
+                    }
+                    if let error { Text(error).foregroundStyle(paleta.rojo) }
+                }
+                .font(TerminalFuente.media.font(14))
+                .padding(.horizontal, 18)
+                .padding(.bottom, 22)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
         }
-        .task(id: archivo) {
-            guard let archivo else { return }
-            await leer(archivo, desde: fuente)
+        .foregroundStyle(paleta.texto)
+        .fondoHojaTerminal(tema, altura: importacion != nil ? .greatestFiniteMagnitude : error != nil ? 380 : 315,
+                          permiteCerrar: !guardando)
+    }
+
+    private func fuenteTerminal(_ opcion: FuenteImportacion) -> some View {
+        FilaArchivoTerminal(titulo: LocalizedStringKey(opcion.rawValue), icono: "folder") {
+            fuente = opcion
+            mostrarArchivos = true
         }
     }
 

@@ -12,39 +12,37 @@ struct TemporizadorSeccion: View {
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
-        Section {
+        SeccionAjustes(titulo: "TEMPORIZADOR", acento: temaApp.paletaTerminal.verde) {
             filaTamano
-                .filaTema(temaApp)
+                .filaAjustes(temaApp)
 
             filaFuenteTimer
-                .filaTema(temaApp)
+                .filaAjustes(temaApp)
 
             AjustesToggleFila(
                 titulo: "Inspección de 15 s",
                 estaActivo: $inspeccionActivada
             )
-            .filaTema(temaApp)
+            .filaAjustes(temaApp)
 
             if inspeccionActivada {
                 AjustesToggleFila(titulo: "Avisos visuales a los 8 y 12 s", estaActivo: $avisosInspeccion)
-                    .filaTema(temaApp)
+                    .filaAjustes(temaApp)
             }
 
             AjustesToggleFila(titulo: "Ocultar tiempo en curso", estaActivo: $ocultarTiempo)
-                .filaTema(temaApp)
+                .filaAjustes(temaApp)
 
             AjustesToggleFila(
                 titulo: "Mantener para iniciar",
                 estaActivo: $mantenerParaIniciar
             )
-            .filaTema(temaApp)
+            .filaAjustes(temaApp)
 
             filaEspera
-                .filaTema(temaApp)
+                .filaAjustes(temaApp)
             filaColorListo
-                .filaTema(temaApp)
-        } header: {
-            Text("TEMPORIZADOR")
+                .filaAjustes(temaApp)
         }
     }
 
@@ -60,7 +58,7 @@ struct TemporizadorSeccion: View {
                     .foregroundStyle(temaApp.texto.opacity(0.65))
             }
 
-            Slider(value: $tamanoTimer, in: AjustesInicioCronometro.rangoTamanoTimer, step: 1)
+            AjustesDeslizador(value: $tamanoTimer, range: AjustesInicioCronometro.rangoTamanoTimer, step: 1)
                 .tint(temaApp.acento)
                 .accessibilityLabel("Tamaño del timer")
                 .accessibilityValue("\(Int(tamanoTimer)) puntos")
@@ -92,7 +90,7 @@ struct TemporizadorSeccion: View {
                     .foregroundStyle(temaApp.texto.opacity(0.65))
             }
 
-            Slider(value: $tiempoEspera, in: AjustesInicioCronometro.rangoEspera, step: 0.1)
+            AjustesDeslizador(value: $tiempoEspera, range: AjustesInicioCronometro.rangoEspera, step: 0.1)
                 .tint(temaApp.acento)
                 .disabled(!mantenerParaIniciar)
                 .accessibilityLabel("Tiempo de espera")
@@ -113,13 +111,15 @@ struct TemporizadorSeccion: View {
             HStack(spacing: 12) {
                 Text("Color al estar listo")
                 Spacer(minLength: 8)
-                Circle()
-                    .fill(colorListo.color)
-                    .frame(width: 22, height: 22)
-                    .overlay {
-                        Circle().strokeBorder(Color.black.opacity(0.08), lineWidth: 1)
-                    }
-                    .accessibilityHidden(true)
+                if !temaApp.esTerminal {
+                    Circle()
+                        .fill(colorListo.color)
+                        .frame(width: 22, height: 22)
+                        .overlay {
+                            Circle().strokeBorder(Color.black.opacity(0.08), lineWidth: 1)
+                        }
+                        .accessibilityHidden(true)
+                }
             }
 
             HStack(spacing: 0) {

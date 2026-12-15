@@ -47,10 +47,14 @@ struct AjustesFilaValor: View {
                     .accessibilityHidden(true)
             }
             if muestraIndicador {
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(temaApp.texto.opacity(0.35))
-                    .accessibilityHidden(true)
+                if temaApp.esTerminal {
+                    GlifoTerminal(sistema: "chevron.right", tamano: 16).foregroundStyle(temaApp.paletaTerminal.secundario)
+                } else {
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(temaApp.texto.opacity(0.35))
+                        .accessibilityHidden(true)
+                }
             }
         }
         .opacity(bloqueada ? 0.5 : 1)
@@ -71,7 +75,33 @@ struct AjustesCirculoColor: View {
 
     var body: some View {
         Button(action: accion) {
-            ZStack {
+            if temaApp.esTerminal {
+                ZStack {
+                    Rectangle()
+                        .strokeBorder(seleccionado ? temaApp.texto : .clear, lineWidth: 2)
+                        .frame(width: 34, height: 34)
+                    Rectangle()
+                        .fill(opcion.color)
+                        .frame(width: 26, height: 26)
+                        .overlay { Rectangle().strokeBorder(temaApp.linea, lineWidth: 1) }
+                }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+            } else {
+                colorCircular
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Circle())
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Color \(Text(LocalizedStringKey(opcion.nombre)))")
+        .accessibilityValue(seleccionado ? "Seleccionado" : "No seleccionado")
+        .accessibilityHint("Selecciona este color para cuando el temporizador esté listo")
+        .accessibilityAddTraits(seleccionado ? .isSelected : AccessibilityTraits())
+    }
+
+    private var colorCircular: some View {
+        ZStack {
                 Circle()
                     .strokeBorder(seleccionado ? temaApp.acento : .clear, lineWidth: 2.5)
                     .frame(width: diametro + 8, height: diametro + 8)
@@ -82,14 +112,6 @@ struct AjustesCirculoColor: View {
                         Circle().strokeBorder(Color.black.opacity(0.08), lineWidth: 1)
                     }
             }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Color \(Text(LocalizedStringKey(opcion.nombre)))")
-        .accessibilityValue(seleccionado ? "Seleccionado" : "No seleccionado")
-        .accessibilityHint("Selecciona este color para cuando el temporizador esté listo")
-        .accessibilityAddTraits(seleccionado ? .isSelected : AccessibilityTraits())
     }
 }
 
@@ -201,19 +223,32 @@ struct AjustesVistaPreviaScramble: View {
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
-        Text("R U2 F′ D L2 B R′ U")
-            // 3x3 es la categoría inicial; usa la misma escala que el cronómetro.
-            .font(fuente.font(tamano: tamano.tamanoFuenteAjustado(para: "3x3"), pesoPredeterminado: .medium))
+        let ejemplo = "R U2 F' D L2 B R' U"
+        let tamanoFuente = tamano.tamanoFuenteAjustado(para: "3x3")
+        Group {
+            if temaApp.esTerminal {
+                Text(temaApp.paletaTerminal.mezcla(ejemplo))
+                    .font(fuente.esPredeterminado ? TerminalFuente.negrita.font(tamanoFuente)
+                          : fuente.font(tamano: tamanoFuente))
+            } else {
+                Text("R U2 F′ D L2 B R′ U")
+                    .font(fuente.font(tamano: tamanoFuente, pesoPredeterminado: .medium))
+            }
+        }
             .monospacedDigit()
             .foregroundStyle(temaApp.texto)
             .minimumScaleFactor(0.6)
             .lineLimit(2)
             .frame(maxWidth: .infinity)
             .padding(12)
-            .background(
-                temaApp.superficie,
-                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-            )
+            .background {
+                if temaApp.esTerminal {
+                    Rectangle().fill(temaApp.fondo)
+                        .overlay { Rectangle().strokeBorder(temaApp.linea, lineWidth: 1) }
+                } else {
+                    RoundedRectangle(cornerRadius: 10).fill(temaApp.superficie)
+                }
+            }
             .animation(.easeInOut(duration: 0.2), value: tamano)
             .animation(.easeInOut(duration: 0.2), value: fuente)
             .accessibilityLabel("Vista previa del scramble: R U2 F prima D L2 B R prima U")
@@ -264,5 +299,73 @@ extension View {
         } message: { aviso in
             Text(aviso.mensaje)
         }
+    }
+}
+
+struct AjustesDeslizador: View {
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    @Environment(\.temaApp) private var tema
+    @Environment(\.isEnabled) private var habilitado
+
+    var body: some View {
+        if tema.esTerminal {
+            GeometryReader { espacio in
+                let ancho = max(espacio.size.width - 12, 1)
+                let avance = (value - range.lowerBound) / (range.upperBound - range.lowerBound)
+                let posicion = min(1, max(0, avance)) * ancho
+                let paleta = tema.paletaTerminal
+                let pasos = Int(((range.upperBound - range.lowerBound) / step).rounded())
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(paleta.azul.opacity(0.18))
+                        .frame(height: 12)
+                    Capsule()
+                        .fill(paleta.azul)
+                        .frame(width: max(0, posicion - 4), height: 12)
+                    if pasos <= 20 {
+                        ForEach(0...pasos, id: \.self) { i in
+                            let x = 6 + CGFloat(i) / CGFloat(max(1, pasos)) * ancho
+                            if abs(x - posicion - 6) > 6 {
+                                Circle()
+                                    .fill(x < posicion ? paleta.fondo : paleta.azul)
+                                    .frame(width: 3, height: 3)
+                                    .offset(x: x - 1.5)
+                            }
+                        }
+                    }
+                    Capsule()
+                        .fill(paleta.azul)
+                        .frame(width: 4, height: 34)
+                        .offset(x: posicion + 4)
+                }
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .opacity(habilitado ? 1 : 0.42)
+                .gesture(DragGesture(minimumDistance: 0).onChanged { toque in
+                    guard habilitado else { return }
+                    let progreso = min(1, max(0, (toque.location.x - 6) / ancho))
+                    ajustar(range.lowerBound + progreso * (range.upperBound - range.lowerBound))
+                })
+            }
+            .frame(height: 44)
+            .accessibilityElement()
+            .accessibilityAdjustableAction { direccion in
+                switch direccion {
+                case .increment: ajustar(value + step)
+                case .decrement: ajustar(value - step)
+                @unknown default: break
+                }
+            }
+        } else {
+            Slider(value: $value, in: range, step: step)
+        }
+    }
+
+    private func ajustar(_ valor: Double) {
+        guard habilitado else { return }
+        let pasos = ((valor - range.lowerBound) / step).rounded()
+        value = min(range.upperBound, max(range.lowerBound, range.lowerBound + pasos * step))
     }
 }

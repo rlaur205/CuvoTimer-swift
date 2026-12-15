@@ -7,6 +7,7 @@ struct SalasOnlineView: View {
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
+    @Environment(\.dismiss) private var volver
     @StateObject private var modelo = SalasOnlineViewModel()
     @State private var nombre = ""
     @State private var codigo = ""
@@ -28,7 +29,11 @@ struct SalasOnlineView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if let sala = modelo.sala {
-                    salaView(sala)
+                    if diseno == .terminal {
+                        salaTerminal(sala)
+                    } else {
+                        salaView(sala)
+                    }
                 } else {
                     entrada
                 }
@@ -52,7 +57,7 @@ struct SalasOnlineView: View {
                     }
                 }
             }
-            .padding(20)
+            .padding(diseno == .terminal ? 16 : 20)
             .frame(maxWidth: 580)
             .frame(maxWidth: .infinity, alignment: .top)
         }
@@ -69,6 +74,13 @@ struct SalasOnlineView: View {
         .tint(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
         .navigationTitle(Text(modelo.sala == nil ? LocalizedStringKey("Jugar con amigos") : LocalizedStringKey("Sala privada")))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(diseno == .terminal ? .hidden : .automatic, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if diseno == .terminal {
+                PestanaTerminal(titulo: Text(modelo.sala == nil ? LocalizedStringKey("Jugar con amigos") : LocalizedStringKey("Sala privada")),
+                               volver: { volver() }) {}
+            }
+        }
         .toolbarBackground(estiloPlumon ? plumon.fondo : .clear, for: .navigationBar)
         .toolbarColorScheme(estiloPlumon ? (plumon.oscura ? .dark : .light) : nil, for: .navigationBar)
         .onAppear {
@@ -95,10 +107,12 @@ struct SalasOnlineView: View {
 
     @ViewBuilder
     private var entrada: some View {
-        if unir {
+        if diseno == .terminal {
+            entradaTerminal
+        } else if unir {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Unirse a sala").font(estiloHorizonte ? HorizonteTipografia.titulo(.title2, peso: .bold) : (estiloPlumon ? PlumonTipografia.titulo(.title2, peso: .bold) : .title2.bold()))
+                    Text("Unirse a sala").font(diseno == .terminal ? TerminalFuente.negrita.font(20) : estiloHorizonte ? HorizonteTipografia.titulo(.title2, peso: .bold) : (estiloPlumon ? PlumonTipografia.titulo(.title2, peso: .bold) : .title2.bold()))
                     if estiloPlumon {
                         PlumonSubrayadoForma(semilla: 1511, grosor: 2.5)
                             .fill(plumon.azul)
@@ -137,7 +151,7 @@ struct SalasOnlineView: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
                     Label("Jugar con amigos", systemImage: "person.2.fill")
-                        .font(estiloHorizonte ? HorizonteTipografia.titulo(.title2, peso: .bold) : (estiloPlumon ? PlumonTipografia.titulo(.title2, peso: .bold) : .title2.bold()))
+                        .font(diseno == .terminal ? TerminalFuente.negrita.font(20) : estiloHorizonte ? HorizonteTipografia.titulo(.title2, peso: .bold) : (estiloPlumon ? PlumonTipografia.titulo(.title2, peso: .bold) : .title2.bold()))
                     if estiloPlumon {
                         PlumonSubrayadoForma(semilla: 1502, grosor: 2.5)
                             .fill(plumon.azul)
@@ -191,6 +205,81 @@ struct SalasOnlineView: View {
         }
     }
 
+    private var entradaTerminal: some View {
+        let paleta = tema.paletaTerminal
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                GlifoTerminal(sistema: "person.crop.circle", tamano: 21)
+                    .foregroundStyle(paleta.azul)
+                    .frame(width: 44, height: 44)
+                    .background(paleta.fondo)
+                    .overlay { Rectangle().strokeBorder(paleta.borde, lineWidth: 1) }
+                    .accessibilityHidden(true)
+                Text(unir ? "Unirse a sala" : "Jugar con amigos")
+                    .font(TerminalFuente.negrita.font(21))
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Text("Comparte una sala con tus amigos.")
+                .font(TerminalFuente.media.font(16))
+                .foregroundStyle(paleta.secundario)
+
+            VStack(alignment: .leading, spacing: 4) {
+                campoTerminal("Tu nombre", valor: $nombre, id: "salas-nombre")
+                    .textInputAutocapitalization(.words)
+                Text(nombre.isEmpty || nombreValido ? "Hasta 30 caracteres" : "Introduce un nombre válido de hasta 30 caracteres.")
+                    .font(TerminalFuente.media.font(12))
+                    .foregroundStyle(nombre.isEmpty || nombreValido ? paleta.secundario : paleta.rojo)
+                    .padding(.horizontal, 16)
+            }
+            if unir {
+                campoTerminal("Código de sala", valor: $codigo, id: "salas-codigo-entrada")
+                    .textInputAutocapitalization(.characters)
+                accion("Unirse", id: "salas-confirmar-union", destacado: true,
+                       deshabilitado: !nombreValido || codigo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || modelo.conectando) {
+                    Task { await modelo.unirse(codigo: codigo, nombre: nombre) }
+                }
+                accion("Cancelar", id: "salas-cancelar-union", destacado: false, deshabilitado: modelo.conectando) {
+                    unir = false
+                    modelo.limpiarError()
+                }
+            } else {
+                Menu {
+                    ForEach(puzzleList.flatMap(\.eventos).filter { ScrambleEngine.Puzzle(categoria: $0.id) != nil }) { evento in
+                        Button(evento.id) { categoria = evento.id }
+                    }
+                } label: {
+                    Text("Categoría: \(categoria)")
+                        .font(TerminalFuente.seminegrita.font(14))
+                        .foregroundStyle(paleta.secundario)
+                        .padding(.horizontal, 24)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("salas-categoria-crear")
+                accion("Crear sala", id: "salas-crear", destacado: true, deshabilitado: !nombreValido || modelo.conectando) {
+                    Task { await modelo.crearSala(nombre: nombre, categoria: categoria) }
+                }
+                accion("Unirse con código", id: "salas-unirse", destacado: false, deshabilitado: modelo.conectando) {
+                    modelo.limpiarError()
+                    unir = true
+                }
+            }
+        }
+        .tarjetaSala(diseno: diseno)
+    }
+
+    private func campoTerminal(_ etiqueta: LocalizedStringKey, valor: Binding<String>, id: String) -> some View {
+        let paleta = tema.paletaTerminal
+        return TextField(etiqueta, text: valor, prompt: Text(etiqueta).foregroundStyle(paleta.secundario))
+            .font(TerminalFuente.media.font(16))
+            .autocorrectionDisabled()
+            .padding(.horizontal, 16)
+            .frame(minHeight: 56)
+            .background(paleta.superficie)
+            .overlay { Rectangle().strokeBorder(paleta.borde, lineWidth: 1) }
+            .accessibilityIdentifier(id)
+    }
+
     private var campoNombre: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text("Tu nombre").font(estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .semibold) : .subheadline.weight(.semibold))
@@ -199,6 +288,78 @@ struct SalasOnlineView: View {
                 .autocorrectionDisabled()
                 .estiloCampoSala(diseno: diseno, semilla: 1503)
                 .accessibilityIdentifier("salas-nombre")
+        }
+    }
+
+    private func salaTerminal(_ sala: SalaOnline) -> some View {
+        let paleta = tema.paletaTerminal
+        return VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Código de sala").font(TerminalFuente.negrita.font(16))
+                HStack {
+                    Text(sala.codigo)
+                        .font(TerminalFuente.negrita.font(26))
+                        .tracking(2)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("salas-codigo")
+                    Spacer(minLength: 6)
+                    ShareLink(item: sala.codigo) {
+                        Text("Compartir")
+                            .font(TerminalFuente.seminegrita.font(14))
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .tarjetaSala(diseno: diseno)
+
+            HStack(spacing: 10) {
+                GlifoTerminal(sistema: "cube.transparent", tamano: 24)
+                Text(sala.categoria).font(TerminalFuente.seminegrita.font(16))
+            }
+            .tarjetaSala(diseno: diseno)
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Jugadores").font(TerminalFuente.negrita.font(18))
+                ForEach(sala.participantes) { jugador in
+                    HStack(spacing: 12) {
+                        GlifoTerminal(sistema: "person.crop.circle", tamano: 21)
+                            .foregroundStyle(paleta.azul)
+                            .frame(width: 44, height: 44)
+                            .background(paleta.fondo)
+                            .overlay { Rectangle().strokeBorder(paleta.borde, lineWidth: 1) }
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(jugador.nombre).font(TerminalFuente.seminegrita.font(16))
+                            Text(jugador.rol == .anfitrion ? "Anfitrión" : "Invitado")
+                                .font(TerminalFuente.media.font(12))
+                                .foregroundStyle(paleta.secundario)
+                        }
+                    }
+                }
+            }
+            .tarjetaSala(diseno: diseno)
+            .accessibilityIdentifier("salas-participantes")
+
+            Text(modelo.desconectada ? "Desconectado" : modelo.conectando ? "Conectando" : "Conectado")
+                .font(TerminalFuente.media.font(16))
+                .foregroundStyle(paleta.secundario)
+            if modelo.desconectada {
+                accion("Reconectar", id: "salas-reconectar", destacado: false, deshabilitado: modelo.conectando) {
+                    Task { await modelo.reconectar() }
+                }
+            }
+            if sala.esAnfitrion {
+                accion("Empezar ronda", id: "salas-empezar-ronda", destacado: true,
+                       deshabilitado: modelo.iniciandoRonda || modelo.desconectada || modelo.conectando) {
+                    Task { await modelo.iniciarRonda() }
+                }
+                if modelo.iniciandoRonda {
+                    ProgressView("Preparando scramble…").frame(maxWidth: .infinity)
+                }
+            }
+            accion("Salir de la sala", id: "salas-salir", destacado: false, accion: modelo.salir)
         }
     }
 
@@ -382,6 +543,17 @@ struct SalasOnlineView: View {
             .buttonStyle(BotonPlumon(color: color, semilla: semillaPlumonEstable(id, salto: 7)))
             .disabled(deshabilitado)
             .accessibilityIdentifier(id)
+        case .terminal:
+            Button(action: accion) {
+                Text(titulo)
+                    .font(TerminalFuente.seminegrita.font(14))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .foregroundStyle(deshabilitado ? tema.paletaTerminal.secundario : destacado ? tema.textoSobreAcento : tema.paletaTerminal.codigo)
+                    .background(destacado ? (deshabilitado ? tema.texto.opacity(0.12) : tema.acento) : .clear)
+            }
+            .buttonStyle(.plain)
+            .disabled(deshabilitado)
+            .accessibilityIdentifier(id)
         case .clasico:
             Button(action: accion) {
                 Text(titulo).frame(maxWidth: .infinity, minHeight: 44)
@@ -421,15 +593,15 @@ private struct TarjetaSala: ViewModifier {
         content
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie)), in: RoundedRectangle(cornerRadius: retro ? 12 : 18, style: .continuous))
+            .background(retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie)), in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : 18, style: .continuous))
             .overlay {
                 if esPlumon {
                     PlumonMarcoSeccionForma(semilla: semilla, grosor: 3.4, radio: 18)
                         .fill(plumon.tinta)
                         .allowsHitTesting(false)
                 } else {
-                    RoundedRectangle(cornerRadius: retro ? 12 : 18)
-                        .strokeBorder(retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.texto.opacity(0.08)), lineWidth: retro ? 1.6 : 1)
+                    RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : 18)
+                        .strokeBorder(diseno == .terminal ? tema.linea : retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.texto.opacity(0.08)), lineWidth: retro ? 1.6 : 1)
                 }
             }
     }
@@ -453,15 +625,15 @@ private struct CampoSala: ViewModifier {
             .tint(esPlumon ? plumon.azul : nil)
             .padding(.horizontal, 14)
             .frame(minHeight: 48)
-            .background(retro ? paleta.fondo : (esHorizonte ? horizonte.fondo : (esPlumon ? plumon.fondo : tema.fondo)), in: RoundedRectangle(cornerRadius: esPlumon ? 12 : 10, style: .continuous))
+            .background(retro ? paleta.fondo : (esHorizonte ? horizonte.fondo : (esPlumon ? plumon.fondo : tema.fondo)), in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : esPlumon ? 12 : 10, style: .continuous))
             .overlay {
                 if esPlumon {
                     PlumonCajaForma(semilla: semilla, grosor: 2.3, radio: 12, irregularidad: 1.9)
                         .fill(plumon.tinta)
                         .allowsHitTesting(false)
                 } else {
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.texto.opacity(0.25)), lineWidth: retro ? 1.5 : 1)
+                    RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : 10)
+                        .strokeBorder(diseno == .terminal ? tema.linea : retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.texto.opacity(0.25)), lineWidth: retro ? 1.5 : 1)
                 }
             }
     }

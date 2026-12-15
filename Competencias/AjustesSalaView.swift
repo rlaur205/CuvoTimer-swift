@@ -27,6 +27,21 @@ struct AjustesSalaView: View {
     private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)) }
 
     var body: some View {
+        Group {
+            if diseno == .terminal {
+                ajustesTerminal
+            } else {
+                ajustesClasicos
+            }
+        }
+        .foregroundStyle(texto)
+        .alert("¿Salir de la sala?", isPresented: $confirmarSalida) {
+            Button("Cancelar", role: .cancel) {}
+            Button("Salir", role: .destructive, action: salir)
+        }
+    }
+
+    private var ajustesClasicos: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if estiloPlumon {
@@ -80,9 +95,9 @@ struct AjustesSalaView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("salas-ajustes-tema-cronometro")
-                    if !estiloRetro && !estiloHorizonte && !estiloPlumon {
+                    if diseno == .clasico {
                         Menu {
-                            ForEach(TemaApp.allCases) { opcion in
+                            ForEach(TemaApp.temasClasicos) { opcion in
                                 Button {
                                     temaSeleccionado = .personalizado(opcion)
                                 } label: {
@@ -296,11 +311,124 @@ struct AjustesSalaView: View {
             .frame(maxWidth: 650)
             .frame(maxWidth: .infinity)
         }
-        .foregroundStyle(texto)
-        .alert("¿Salir de la sala?", isPresented: $confirmarSalida) {
-            Button("Cancelar", role: .cancel) {}
-            Button("Salir", role: .destructive, action: salir)
+    }
+
+    private var ajustesTerminal: some View {
+        let paleta = tema.paletaTerminal
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                tarjetaTerminal("Apariencia", icono: "slider.horizontal.3") {
+                    Text("Tema de la sala")
+                    HStack(spacing: 4) {
+                        temaTerminal(.claro, titulo: "Claro", id: "salas-ajustes-tema-claro")
+                        temaTerminal(.oscuro, titulo: "Oscuro", id: "salas-ajustes-tema-oscuro")
+                        temaTerminal(.sistema, titulo: "Sistema", id: "salas-ajustes-tema-sistema")
+                    }
+                    Button { temaSeleccionado = nil } label: {
+                        HStack(spacing: 6) {
+                            if temaSeleccionado == nil { Text("✓").accessibilityHidden(true) }
+                            Text("Tema del cronómetro")
+                        }
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(temaSeleccionado == nil ? .isSelected : [])
+                    .accessibilityIdentifier("salas-ajustes-tema-cronometro")
+                }
+
+                tarjetaTerminal("Cronómetro", icono: "stopwatch") {
+                    Toggle("Mostrar scramble", isOn: $mostrarScramble)
+                        .accessibilityIdentifier("salas-ajustes-scramble")
+                }
+
+                tarjetaTerminal("Reglas de la sala", icono: "cube.transparent") {
+                    if let categoria = modelo.sala?.categoria ?? modelo.sala?.ronda?.categoria {
+                        Text("Categoría · \(categoria)")
+                    } else {
+                        Text("Categoría · Pendiente de confirmar")
+                    }
+                    Toggle("Inspección", isOn: Binding(
+                        get: { modelo.inspeccionSiguiente ?? modelo.sala?.ronda?.inspeccion ?? false },
+                        set: { modelo.inspeccionSiguiente = $0 }
+                    ))
+                    .disabled(modelo.sala?.esAnfitrion != true)
+                    .accessibilityIdentifier("salas-ajustes-inspeccion")
+                    Text("Los cambios se aplican en la siguiente ronda.")
+                        .font(TerminalFuente.media.font(12))
+                        .foregroundStyle(paleta.secundario)
+                }
+
+                tarjetaTerminal("Invitar amigos", icono: "person.crop.circle") {
+                    Text("Código de sala").foregroundStyle(paleta.secundario)
+                    Text(codigo)
+                        .font(TerminalFuente.negrita.font(22))
+                        .textSelection(.enabled)
+                    HStack {
+                        Button(codigoCopiado ? "Código copiado" : "Copiar código") {
+                            UIPasteboard.general.string = codigo
+                            codigoCopiado = true
+                        }
+                        .accessibilityIdentifier("salas-ajustes-copiar")
+                        ShareLink(item: codigo) { Text("Compartir") }
+                            .accessibilityIdentifier("salas-ajustes-compartir")
+                    }
+                    .buttonStyle(.plain)
+                    .font(TerminalFuente.seminegrita.font(14))
+                    .frame(minHeight: 42)
+                }
+
+                Button("Salir de la sala") { confirmarSalida = true }
+                    .buttonStyle(.plain)
+                    .font(TerminalFuente.seminegrita.font(14))
+                    .foregroundStyle(paleta.secundario)
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .contentShape(Rectangle())
+                    .accessibilityIdentifier("salas-ajustes-salir")
+            }
+            .padding(16)
+            .font(TerminalFuente.media.font(16))
         }
+        .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            PestanaTerminal(titulo: Text("Ajustes")) {}
+        }
+    }
+
+    private func tarjetaTerminal<Contenido: View>(_ titulo: LocalizedStringKey, icono: String,
+                                                   @ViewBuilder contenido: () -> Contenido) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                GlifoTerminal(sistema: icono, tamano: 22).foregroundStyle(tema.acento)
+                Text(titulo)
+                    .font(TerminalFuente.negrita.font(19))
+                    .accessibilityAddTraits(.isHeader)
+            }
+            contenido()
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panelTerminal(tema.paletaTerminal)
+    }
+
+    private func temaTerminal(_ opcion: TemaTemporalSala, titulo: LocalizedStringKey, id: String) -> some View {
+        let seleccionada = temaSeleccionado == opcion
+        return Button { temaSeleccionado = opcion } label: {
+            HStack(spacing: 4) {
+                if seleccionada { Text("✓").accessibilityHidden(true) }
+                Text(titulo).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .font(TerminalFuente.media.font(12))
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .foregroundStyle(seleccionada ? tema.textoSobreAcento : tema.texto)
+            .background(seleccionada ? tema.acento : tema.fondo)
+            .overlay { Rectangle().strokeBorder(tema.linea, lineWidth: 1) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(seleccionada ? .isSelected : [])
+        .accessibilityIdentifier(id)
     }
 
     private func opcionTema(_ opcion: TemaTemporalSala, titulo: LocalizedStringKey, icono: String, id: String) -> some View {

@@ -13,3 +13,7 @@ El visor incluye Three.js (MIT). El motor incluye Twips (MPL 2.0), el generador 
 FTO de Chen Shuang (MIT), random-uint-below (Unlicense) y Comlink (Apache 2.0).
 La versión de Twips se identifica en
 [el registro de cubing.js](https://github.com/cubing/cubing.js/blob/v0.66.1/src/cubing/vendor/mpl/twips/vendored-twips-git-version.txt).
+
+## JetBrains Mono
+
+El diseño Terminal incluye JetBrains Mono. El [texto de la SIL Open Font License 1.1](Terminal/JetBrainsMono-OFL.txt) se incluye en la app y se puede consultar en Ajustes → Licencias de terceros.

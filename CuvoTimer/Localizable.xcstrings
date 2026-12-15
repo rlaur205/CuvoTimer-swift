@@ -4,6 +4,9 @@
     "" : {
       "shouldTranslate" : false
     },
+    " %lld" : {
+
+    },
     "—" : {
 
     },
@@ -13,6 +16,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete competition?"
+          }
+        }
+      }
+    },
+    "¿Eliminar esta competencia del historial?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this competition from the history?"
           }
         }
       }
@@ -173,6 +186,16 @@
         }
       }
     },
+    "¿Seguro que deseas eliminar «%@» (%@)?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "¿Seguro que deseas eliminar «%1$@» (%2$@)?"
+          }
+        }
+      }
+    },
     "¿Seguro que deseas eliminar esta categoría?" : {
       "localizations" : {
         "en" : {
@@ -203,6 +226,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "確定要刪除此練習嗎？"
+          }
+        }
+      }
+    },
+    "¿Seguro que quieres eliminar TODOS los tiempos de esta sesión?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete ALL times in this session?"
           }
         }
       }
@@ -255,6 +288,16 @@
     },
     "#" : {
 
+    },
+    "%@  ·  %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@  ·  %2$@"
+          }
+        }
+      }
     },
     "%@ · %@" : {
       "localizations" : {
@@ -503,6 +546,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@。由系統主題控制"
+          }
+        }
+      }
+    },
+    "%@%@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@%2$@"
+          }
+        }
+      }
+    },
+    "%@s" : {
+
+    },
+    "%@s – %@s" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@s – %2$@s"
           }
         }
       }
@@ -789,10 +855,22 @@
         }
       }
     },
+    "%lld." : {
+
+    },
     "%lld/10" : {
       "shouldTranslate" : false
     },
+    "+" : {
+
+    },
     "+2" : {
+
+    },
+    "−" : {
+
+    },
+    "─" : {
 
     },
     "✓" : {
@@ -847,12 +925,6 @@
           }
         }
       }
-    },
-    "8.42" : {
-
-    },
-    "9.15" : {
-
     },
     "A ciegas" : {
       "extractionState" : "manual",
@@ -922,6 +994,9 @@
           }
         }
       }
+    },
+    "Abriendo historial…" : {
+
     },
     "Aceptar" : {
       "localizations" : {
@@ -1168,10 +1243,13 @@
         }
       }
     },
-    "Ao%lld" : {
-      "shouldTranslate" : false
-    },
     "Ao5" : {
+
+    },
+    "Ao12" : {
+
+    },
+    "Ao50" : {
 
     },
     "Apariencia" : {
@@ -1487,6 +1565,16 @@
         }
       }
     },
+    "Aún no hay resultados." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no results yet."
+          }
+        }
+      }
+    },
     "Aún no hay suficientes tiempos" : {
       "localizations" : {
         "en" : {
@@ -1694,6 +1782,41 @@
         }
       }
     },
+    "Avenir Media" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avenir Medium"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avenir moyenne"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avenir média"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avenir 中等"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avenir 中等"
+          }
+        }
+      }
+    },
     "Avenir Next Media" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1728,6 +1851,9 @@
           }
         }
       }
+    },
+    "AVG" : {
+
     },
     "Avisos de los generadores y diagramas" : {
       "localizations" : {
@@ -2132,6 +2258,19 @@
         }
       }
     },
+    "Categoría · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category · %@"
+          }
+        }
+      }
+    },
+    "Categoría · Pendiente de confirmar" : {
+
+    },
     "Categoría de la sala" : {
       "localizations" : {
         "en" : {
@@ -2162,6 +2301,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "房間項目"
+          }
+        }
+      }
+    },
+    "Categoría: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category: %@"
           }
         }
       }
@@ -2751,6 +2900,61 @@
     "Completar perfil" : {
 
     },
+    "Condensada" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condensed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condensée"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condensada"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窄体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窄體"
+          }
+        }
+      }
+    },
+    "Conectado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        }
+      }
+    },
+    "Conectando" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting"
+          }
+        }
+      }
+    },
     "Conectando…" : {
       "localizations" : {
         "en" : {
@@ -2918,10 +3122,24 @@
       }
     },
     "Continuar con Apple" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue with Apple"
+          }
+        }
+      }
     },
     "Continuar con Google" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue with Google"
+          }
+        }
+      }
     },
     "Contraído" : {
       "localizations" : {
@@ -2958,7 +3176,14 @@
       }
     },
     "Copiar código" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy code"
+          }
+        }
+      }
     },
     "Correo electrónico" : {
 
@@ -2994,6 +3219,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "宇宙"
+          }
+        }
+      }
+    },
+    "Courier Negrita" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Courier Bold"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Courier gras"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Courier negrito"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Courier 粗体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Courier 粗體"
           }
         }
       }
@@ -3172,14 +3432,34 @@
     "csTimer" : {
 
     },
+    "csTimer · JSON (.txt)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "csTimer · JSON (.txt)"
+          }
+        }
+      }
+    },
     "CSV" : {
 
     },
     "CSV (.txt)" : {
 
     },
-    "Cuenta" : {
+    "cubing.js 0.66.1" : {
 
+    },
+    "Cuenta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account"
+          }
+        }
+      }
     },
     "CUENTA" : {
 
@@ -3371,6 +3651,16 @@
         }
       }
     },
+    "Desconectado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected"
+          }
+        }
+      }
+    },
     "Desviación" : {
       "localizations" : {
         "en" : {
@@ -3407,6 +3697,16 @@
     },
     "Detalle" : {
 
+    },
+    "Detalle de competencia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Competition details"
+          }
+        }
+      }
     },
     "Diagrama del scramble" : {
       "localizations" : {
@@ -3558,6 +3858,74 @@
         }
       }
     },
+    "Editar nombre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit name"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le nom"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar nome"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯名稱"
+          }
+        }
+      }
+    },
+    "Editar nombre público" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit public name"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le nom public"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar nome público"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑公开名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯公開名稱"
+          }
+        }
+      }
+    },
     "Editar usuario" : {
 
     },
@@ -3595,9 +3963,6 @@
         }
       }
     },
-    "El código de recuperación es incorrecto o ya fue utilizado." : {
-
-    },
     "El archivo supera el límite de %lld MiB." : {
       "localizations" : {
         "en" : {
@@ -3631,6 +3996,12 @@
           }
         }
       }
+    },
+    "El código de recuperación es incorrecto o ya fue utilizado." : {
+
+    },
+    "El historial estaba dañado. Se conservó una copia y se abrió un historial nuevo." : {
+
     },
     "El historial incluye datos que el formato elegido no admite." : {
 
@@ -3670,6 +4041,7 @@
       }
     },
     "El listado de dependencias y sus licencias se incorporará en una próxima versión." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3737,6 +4109,40 @@
         }
       }
     },
+    "El nombre no puede contener caracteres de control." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The name cannot contain control characters."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom ne peut pas contenir de caractères de contrôle."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O nome não pode conter caracteres de controle."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称不能包含控制字符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名稱不能包含控制字元。"
+          }
+        }
+      }
+    },
     "El nombre no puede estar vacío y tiene un máximo de 10 caracteres." : {
       "localizations" : {
         "en" : {
@@ -3767,6 +4173,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請輸入 1 至 10 個字符的名稱。"
+          }
+        }
+      }
+    },
+    "El nombre puede tener hasta 30 caracteres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The name can contain up to 30 characters."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom peut contenir jusqu’à 30 caractères."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O nome pode ter até 30 caracteres."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称最多可包含 30 个字符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名稱最多可包含 30 個字元。"
           }
         }
       }
@@ -3916,6 +4356,40 @@
         }
       }
     },
+    "Elige un nombre público para tu cuenta." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a public name for your account."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un nom public pour votre compte."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha um nome público para sua conta."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择账户的公开名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請選擇帳戶的公開名稱。"
+          }
+        }
+      }
+    },
     "Eliminado en ronda %lld" : {
       "localizations" : {
         "en" : {
@@ -3959,6 +4433,9 @@
           }
         }
       }
+    },
+    "Eliminar competencia" : {
+
     },
     "Eliminar sesión" : {
       "localizations" : {
@@ -4687,6 +5164,41 @@
         }
       }
     },
+    "Geométrica Fuerte" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bold Geometric"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Géométrique forte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geométrica forte"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "几何粗体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "幾何粗體"
+          }
+        }
+      }
+    },
     "Glaciar" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4791,8 +5303,55 @@
         }
       }
     },
+    "Guardando sesiones…" : {
+
+    },
     "Guardar" : {
 
+    },
+    "Guardar nombre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save name"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le nom"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar nome"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存名稱"
+          }
+        }
+      }
+    },
+    "Hasta 30 caracteres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to 30 characters"
+          }
+        }
+      }
     },
     "Hay datos de tiempo no válidos en la sesión %lld de csTimer." : {
       "localizations" : {
@@ -4864,10 +5423,24 @@
       }
     },
     "Historial" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        }
+      }
     },
     "Historial completo de %@ tiempos" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete history of %@ solves"
+          }
+        }
+      }
     },
     "Historial de competencias" : {
       "localizations" : {
@@ -4879,8 +5452,21 @@
         }
       }
     },
+    "Historial de práctica" : {
+
+    },
     "Hoja de cálculo" : {
 
+    },
+    "Hoja de cálculo · CSV" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spreadsheet · CSV"
+          }
+        }
+      }
     },
     "Horizonte" : {
       "localizations" : {
@@ -5073,10 +5659,24 @@
       }
     },
     "Iniciar sesión" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in"
+          }
+        }
+      }
     },
     "Inspección" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspection"
+          }
+        }
+      }
     },
     "Inspección de 15 s" : {
       "localizations" : {
@@ -5273,6 +5873,16 @@
     "Introduce un nombre de usuario válido." : {
 
     },
+    "Introduce un nombre válido de hasta 30 caracteres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a valid name of up to 30 characters."
+          }
+        }
+      }
+    },
     "Invitado" : {
       "localizations" : {
         "en" : {
@@ -5340,6 +5950,9 @@
           }
         }
       }
+    },
+    "JetBrains Mono" : {
+
     },
     "JSON (.txt)" : {
 
@@ -5633,6 +6246,40 @@
         }
       }
     },
+    "Los +2 se conservan si el archivo identifica la penalización." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+2 penalties are preserved when the file identifies them."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pénalités de +2 sont conservées si le fichier les indique."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As penalidades de +2 são preservadas quando identificadas no arquivo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果文件标明 +2 罚时，导入时会保留该罚时。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果檔案標明 +2 罰時，匯入時會保留該罰時。"
+          }
+        }
+      }
+    },
     "Los cambios se aplican en la siguiente ronda." : {
       "localizations" : {
         "en" : {
@@ -5697,40 +6344,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未完成的選手將被記為 DNF。"
-          }
-        }
-      }
-    },
-    "Los +2 se conservan si el archivo identifica la penalización." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+2 penalties are preserved when the file identifies them."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les pénalités de +2 sont conservées si le fichier les indique."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As penalidades de +2 são preservadas quando identificadas no arquivo."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如果文件标明 +2 罚时，导入时会保留该罚时。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "如果檔案標明 +2 罰時，匯入時會保留該罰時。"
           }
         }
       }
@@ -6075,6 +6688,9 @@
         }
       }
     },
+    "Meta asegurada" : {
+
+    },
     "Meta de victoria" : {
       "localizations" : {
         "en" : {
@@ -6084,6 +6700,9 @@
           }
         }
       }
+    },
+    "Meta inalcanzable" : {
+
     },
     "Metas en segundos" : {
       "localizations" : {
@@ -6097,6 +6716,111 @@
     },
     "Mo3" : {
       "shouldTranslate" : false
+    },
+    "Mono Media" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium Mono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mono moyenne"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mono média"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等宽中等"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等寬中等"
+          }
+        }
+      }
+    },
+    "Mono Negrita" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bold Mono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mono gras"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mono negrito"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等宽粗体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等寬粗體"
+          }
+        }
+      }
+    },
+    "Mono Seminegrita" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semibold Mono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mono demi-gras"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mono seminegrito"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等宽半粗体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等寬半粗體"
+          }
+        }
+      }
     },
     "Morado" : {
       "extractionState" : "manual",
@@ -6475,6 +7199,9 @@
         }
       }
     },
+    "Necesitas %@ o menos" : {
+
+    },
     "Neón" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6591,6 +7318,9 @@
         }
       }
     },
+    "No se pudieron guardar los cambios del historial de práctica." : {
+
+    },
     "No se pudo abrir el archivo. %@" : {
       "localizations" : {
         "en" : {
@@ -6626,7 +7356,6 @@
       }
     },
     "No se pudo abrir el historial de competencias." : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6635,6 +7364,9 @@
           }
         }
       }
+    },
+    "No se pudo abrir el historial de práctica." : {
+
     },
     "No se pudo abrir la licencia." : {
       "localizations" : {
@@ -7152,6 +7884,40 @@
         }
       }
     },
+    "Nombre público" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public name"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom public"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome público"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公开名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公開名稱"
+          }
+        }
+      }
+    },
     "Normal" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7358,6 +8124,26 @@
         }
       }
     },
+    "Orden: Media" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order: Mean"
+          }
+        }
+      }
+    },
+    "Orden: Puntos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order: Points"
+          }
+        }
+      }
+    },
     "Ordenar" : {
       "localizations" : {
         "en" : {
@@ -7542,6 +8328,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Advancement secured"
+          }
+        }
+      }
+    },
+    "Pausar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
           }
         }
       }
@@ -8063,7 +8859,14 @@
       }
     },
     "Promedio" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average"
+          }
+        }
+      }
     },
     "Promedios actuales" : {
       "localizations" : {
@@ -8144,7 +8947,6 @@
       }
     },
     "Próximamente" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8688,6 +9490,16 @@
     "Respaldo Twisty Timer" : {
 
     },
+    "Respaldo Twisty Timer · CSV (.txt)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twisty Timer backup · CSV (.txt)"
+          }
+        }
+      }
+    },
     "Restablecer" : {
       "localizations" : {
         "en" : {
@@ -8757,7 +9569,24 @@
       }
     },
     "Resultado" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Result"
+          }
+        }
+      }
+    },
+    "Resultado enviado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Result submitted"
+          }
+        }
+      }
     },
     "Resultado pendiente de envío" : {
       "localizations" : {
@@ -9041,6 +9870,181 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "離開房間"
+          }
+        }
+      }
+    },
+    "Sans Ligera" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light Sans"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans légère"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans leve"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "细无衬线"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "細無襯線"
+          }
+        }
+      }
+    },
+    "Sans Limpia" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean Sans"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans épurée"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans limpa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "简洁无衬线"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "簡潔無襯線"
+          }
+        }
+      }
+    },
+    "Sans Media" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium Sans"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans moyenne"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans média"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中等无衬线"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中等無襯線"
+          }
+        }
+      }
+    },
+    "Sans Moderna" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modern Sans"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans moderne"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans moderna"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现代无衬线"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現代無襯線"
+          }
+        }
+      }
+    },
+    "Sans Suave" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soft Sans"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans douce"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans suave"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "柔和无衬线"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "柔和無襯線"
           }
         }
       }
@@ -9910,6 +10914,9 @@
         }
       }
     },
+    "SIL Open Font License 1.1" : {
+
+    },
     "Simular torneo" : {
       "localizations" : {
         "en" : {
@@ -10606,6 +11613,9 @@
         }
       }
     },
+    "Terminal" : {
+
+    },
     "Texto" : {
 
     },
@@ -11039,6 +12049,9 @@
         }
       }
     },
+    "Tu cuenta" : {
+
+    },
     "Tu nombre" : {
       "localizations" : {
         "en" : {
@@ -11384,8 +12397,49 @@
         }
       }
     },
+    "Usa el idioma del dispositivo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use device language"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser la langue de l’appareil"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar o idioma do dispositivo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用设备语言"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用裝置語言"
+          }
+        }
+      }
+    },
     "Usa tu cuenta de Apple o Google para entrar o crear tu cuenta." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use your Apple or Google account to sign in or create an account."
+          }
+        }
+      }
     },
     "Usando el tema de la app" : {
       "extractionState" : "stale",
@@ -11595,6 +12649,9 @@
     "Vincular Apple" : {
 
     },
+    "Vincular con Google" : {
+
+    },
     "Vincular Google" : {
 
     },
@@ -11773,6 +12830,9 @@
       }
     },
     "Volver" : {
+
+    },
+    "Volver al cronómetro" : {
 
     },
     "Ya tienes una competencia en curso." : {

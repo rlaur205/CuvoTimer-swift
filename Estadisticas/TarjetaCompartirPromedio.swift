@@ -151,6 +151,16 @@ struct TarjetaCompartirPromedioView: View {
     var body: some View {
         Group {
             switch estilo {
+            case .clasico(let tema) where tema.esTerminal:
+                let paleta = tema.paletaTerminal
+                TarjetaCompartirTerminal(
+                    categoria: categoria, fecha: datos.fecha, valor: datos.textoResultado, paleta: paleta,
+                    acentoResultado: datos.esDNF ? paleta.rojo : esRecord ? paleta.verde : nil,
+                    sello: datos.tituloMetrica, datoSello: esRecord ? String(localized: "Récord personal") : nil,
+                    fuenteTimer: fuenteTimer, esPromedio: true
+                ) {
+                    FilasTarjetaTerminal(filas: datos.filasMarcadas, paleta: paleta)
+                }
             case .clasico(let tema):
                 TarjetaPromedioClasica(
                     datos: datos,

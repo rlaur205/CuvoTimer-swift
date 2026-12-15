@@ -35,7 +35,7 @@ struct CronometroCompetenciaView: View {
     private var esFinal: Bool { ronda.indice == configuracion.cortes.count - 1 }
     private var fondo: Color {
         switch diseno {
-        case .clasico: tema.fondo
+        case .clasico, .terminal: tema.fondo
         case .retro: paleta.fondo
         case .horizonte: horizonte.fondo
         case .plumon: plumon.fondo
@@ -43,7 +43,7 @@ struct CronometroCompetenciaView: View {
     }
     private var texto: Color {
         switch diseno {
-        case .clasico: tema.texto
+        case .clasico, .terminal: tema.texto
         case .retro: paleta.texto
         case .horizonte: horizonte.texto
         case .plumon: plumon.tinta
@@ -70,7 +70,16 @@ struct CronometroCompetenciaView: View {
         }
     }
 
+    @ViewBuilder
     private var pantalla: some View {
+        if diseno == .terminal {
+            pantallaTerminal
+        } else {
+            pantallaClasica
+        }
+    }
+
+    private var pantallaClasica: some View {
         VStack(spacing: estiloPlumon ? 12 : 14) {
             if !intentoActivo {
                 encabezado
@@ -85,6 +94,93 @@ struct CronometroCompetenciaView: View {
         .padding(.horizontal, intentoActivo ? 0 : 18)
         .padding(.vertical, intentoActivo ? 0 : 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var pantallaTerminal: some View {
+        let paleta = tema.paletaTerminal
+        return VStack(spacing: 0) {
+            if !intentoActivo {
+                PestanaTerminal(titulo: Text(LocalizedStringKey(configuracion.nombresRondas[ronda.indice])),
+                                subtitulo: "\(configuracion.categoria) · \(tipo.rawValue)",
+                                insignia: "\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)") {
+                    BotonTerminal("Historial", icono: "clock.arrow.circlepath", color: paleta.oro, accion: mostrarHistorial)
+                    BotonTerminal("Ver scramble y diagrama", icono: "cube.transparent") { mostrarDiagrama = true }
+                        .disabled(competencia.scramblePendiente == nil)
+                    Button("Pausar", action: cerrar)
+                        .buttonStyle(.plain)
+                        .font(TerminalFuente.media.font(12))
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 46)
+                        .overlay(alignment: .leading) { paleta.borde.frame(width: 1) }
+                        .accessibilityIdentifier("pausar-competencia")
+                }
+                HStack(spacing: 6) {
+                    Text("Meta")
+                        .textCase(.uppercase)
+                        .font(TerminalFuente.media.font(10.5))
+                        .foregroundStyle(paleta.secundario)
+                    Text(segundos(configuracion.cortes[ronda.indice]))
+                        .font(TerminalFuente.negrita.cifras(13))
+                        .foregroundStyle(paleta.oro)
+                    Spacer(minLength: 4)
+                    if let meta = competencia.metaUltimoIntento {
+                        etiquetaMetaTerminal(meta)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(paleta.superficie)
+                paleta.borde.frame(height: 1)
+                if !ronda.intentos.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 0) {
+                            ForEach(Array(ronda.intentos.enumerated()), id: \.element.id) { indice, tiempo in
+                                if indice > 0 { paleta.divisor.frame(width: 1, height: 34) }
+                                Text("\(indice + 1): " + tiempo.texto(largo: false))
+                                    .font(TerminalFuente.seminegrita.font(12))
+                                    .foregroundStyle(tiempo.penalizacion == .dnf ? paleta.rojo
+                                                     : tiempo.penalizacion == .masDos ? paleta.oro : paleta.texto)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                            }
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                    .background(paleta.superficie)
+                    paleta.borde.frame(height: 1)
+                }
+                if mostrarScramble || simulador.intentoPendiente != nil {
+                    scramble
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                }
+            }
+            superficie
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .panelAncladoTerminal(visible: mostrarDiagrama && !intentoActivo, cerrar: { mostrarDiagrama = false }) {
+            if let mezcla = competencia.scramblePendiente {
+                VStack(spacing: 8) {
+                    if !mostrarScramble { textoScramble(mezcla) }
+                    ImagenScrambleView(scramble: mezcla, categoria: configuracion.categoria)
+                        .frame(width: 246, height: 176)
+                }
+                .padding(15)
+                .panelTerminal(paleta)
+                .padding(.top, 47)
+            }
+        }
+    }
+
+    private func etiquetaMetaTerminal(_ meta: MetaUltimoIntento) -> some View {
+        let paleta = tema.paletaTerminal
+        let etiqueta: Text
+        switch meta {
+        case .asegurada: etiqueta = Text("Meta asegurada").foregroundColor(paleta.verde)
+        case .inalcanzable: etiqueta = Text("Meta inalcanzable").foregroundColor(paleta.rojo)
+        case .tiempo(let valor): etiqueta = Text("Necesitas \(segundos(valor)) o menos").foregroundColor(paleta.azul)
+        }
+        return etiqueta.font(TerminalFuente.seminegrita.font(11.5)).lineLimit(1)
     }
 
     private var encabezado: some View {
@@ -285,7 +381,9 @@ struct CronometroCompetenciaView: View {
         ) { valor, color in
             VStack(spacing: 9) {
                 Text(valor)
-                    .font(fuenteTimer == .predeterminado && estiloRetro
+                    .font(fuenteTimer == .predeterminado && diseno == .terminal
+                          ? TerminalFuente.negrita.cifras(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
+                          : fuenteTimer == .predeterminado && estiloRetro
                         ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
                         : (estiloHorizonte
                            ? HorizonteTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
@@ -470,8 +568,11 @@ struct CronometroCompetenciaView: View {
     private func segundos(_ valor: Int) -> String { ConfiguracionCompetencia.texto(valor, locale: locale) }
 
     private func textoScramble(_ mezcla: String) -> some View {
-        Text(mezcla)
-            .font(fuenteScramble.font(tamano: tamanoScramble.tamanoFuenteAjustado(para: configuracion.categoria), pesoPredeterminado: .semibold))
+        let tamano = tamanoScramble.tamanoFuenteAjustado(para: configuracion.categoria)
+        return Text(tema.esTerminal ? tema.paletaTerminal.mezcla(mezcla) : AttributedString(mezcla))
+            .font(tema.esTerminal
+                  ? fuenteScramble.fuenteTerminal(tamano: tamano)
+                  : fuenteScramble.font(tamano: tamano, pesoPredeterminado: .semibold))
             .monospacedDigit()
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -486,6 +587,8 @@ struct CronometroCompetenciaView: View {
             IconoBotonHorizonte(titulo: titulo, icono: icono, accion: hacer)
         case .plumon:
             IconoBotonPlumon(titulo: titulo, icono: icono, colorAcento: acentoPlumon ?? plumon.tinta, semilla: semillaPlumon, accion: hacer)
+        case .terminal:
+            BotonTerminal(titulo, icono: icono, accion: hacer)
         case .clasico:
             Button(titulo, systemImage: icono, action: hacer)
                 .labelStyle(.iconOnly)
@@ -513,6 +616,8 @@ private struct SuperficieCompetencia: ViewModifier {
             content.cajaRetro(relieve: false, radio: 12)
         case .horizonte:
             content.superficieHorizonte(translucida: true, radio: 13)
+        case .terminal:
+            content.panelTerminal(tema.paletaTerminal)
         case .clasico, .plumon:
             content.background(tema.superficie, in: RoundedRectangle(cornerRadius: 12))
         }

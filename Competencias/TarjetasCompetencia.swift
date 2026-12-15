@@ -10,6 +10,7 @@ struct TarjetaRondaCompetencia: View {
     let cambiarPenalizacion: ((UUID, PenalizacionTiempo) -> Void)?
     let tituloAccion: LocalizedStringKey
     let accion: () -> Void
+    var pausar: (() -> Void)? = nil
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
@@ -94,7 +95,7 @@ struct TarjetaRondaCompetencia: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: diseno == .terminal ? 7 : 9) {
             if estiloHorizonte {
                 HorizontePaisajeView(modo: .miniatura)
                     .frame(height: 58)
@@ -112,13 +113,20 @@ struct TarjetaRondaCompetencia: View {
             metricas
             tablaIntentos
 
-            BotonTarjetaCompetencia(
-                titulo: tituloAccion,
-                diseno: diseno,
-                rellenoRetro: clasifica ? paleta.lima : paleta.amarillo,
-                primario: true,
-                accion: accion
-            )
+            HStack(spacing: 8) {
+                if diseno == .terminal, let pausar {
+                    BotonTarjetaCompetencia(titulo: "Pausar", diseno: diseno, rellenoRetro: nil,
+                                            primario: false, accion: pausar)
+                        .accessibilityIdentifier("pausar-competencia-ronda")
+                }
+                BotonTarjetaCompetencia(
+                    titulo: tituloAccion,
+                    diseno: diseno,
+                    rellenoRetro: clasifica ? paleta.lima : paleta.amarillo,
+                    primario: true,
+                    accion: accion
+                )
+            }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -288,8 +296,8 @@ struct TarjetaRondaCompetencia: View {
                     .padding(.vertical, 2)
                     .background {
                         if !estiloPlumon && indice.isMultiple(of: 2) {
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .fill(colorSecundario.opacity(0.06))
+                            RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : 6, style: .continuous)
+                                .fill(colorSecundario.opacity(diseno == .terminal ? 0.04 : 0.06))
                         }
                     }
             }
@@ -313,7 +321,7 @@ struct TarjetaRondaCompetencia: View {
 
                 if let cambiarPenalizacion {
                     selectorPenalizacion(intento, numero: numero, cambiar: cambiarPenalizacion)
-                        .frame(width: anchoPenalizacion)
+                        .frame(width: anchoPenalizacion, alignment: diseno == .terminal ? .trailing : .center)
                 }
             } else {
                 Text("—")
@@ -339,7 +347,8 @@ struct TarjetaRondaCompetencia: View {
             : "Intento \(numero): \(texto)"
 
         return Text(texto)
-            .font(.system(.subheadline, design: estiloRetro ? .monospaced : .rounded, weight: .semibold))
+            .font(diseno == .terminal ? TerminalFuente.seminegrita.font(14)
+                  : .system(.subheadline, design: estiloRetro ? .monospaced : .rounded, weight: .semibold))
             .monospacedDigit()
             .strikethrough(descartado, color: colorSecundario)
             .foregroundStyle(descartado ? colorSecundario : colorTiempo(intento))
@@ -360,6 +369,7 @@ struct TarjetaRondaCompetencia: View {
         }
     }
 
+    @ViewBuilder
     private func selectorPenalizacion(
         _ intento: Tiempo,
         numero: Int,
@@ -370,29 +380,50 @@ struct TarjetaRondaCompetencia: View {
             ? "DNF de inspección, no editable"
             : "Selecciona la penalización del intento"
 
-        return Picker(selection: Binding(
-            get: { intento.penalizacion },
-            set: { nueva in cambiar(intento.id, nueva) }
-        )) {
-            ForEach(PenalizacionTiempo.allCases) { opcion in
-                if opcion == .ninguna {
-                    Image(systemName: "checkmark")
-                        .accessibilityLabel(LocalizedStringKey(opcion.titulo))
-                        .tag(opcion)
-                } else {
-                    Text(LocalizedStringKey(opcion.titulo))
-                        .tag(opcion)
+        if diseno == .terminal {
+            Menu {
+                ForEach(PenalizacionTiempo.allCases) { opcion in
+                    Button(LocalizedStringKey(opcion.titulo)) { cambiar(intento.id, opcion) }
                 }
+            } label: {
+                Text(intento.penalizacion == .ninguna ? "✓" : LocalizedStringKey(intento.penalizacion.titulo))
+                    .font(TerminalFuente.media.font(12))
+                    .foregroundStyle(tema.texto)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(tema.fondo)
+                    .overlay { Rectangle().strokeBorder(tema.linea, lineWidth: 1) }
             }
-        } label: {
-            Text("Penalización")
+            .buttonStyle(.plain)
+            .disabled(bloqueado)
+            .accessibilityLabel("Penalización del intento \(numero)")
+            .accessibilityHint(pista)
+            .accessibilityIdentifier("competencia-penalizacion-\(numero)")
+        } else {
+            Picker(selection: Binding(
+                get: { intento.penalizacion },
+                set: { nueva in cambiar(intento.id, nueva) }
+            )) {
+                ForEach(PenalizacionTiempo.allCases) { opcion in
+                    if opcion == .ninguna {
+                        Image(systemName: "checkmark")
+                            .accessibilityLabel(LocalizedStringKey(opcion.titulo))
+                            .tag(opcion)
+                    } else {
+                        Text(LocalizedStringKey(opcion.titulo))
+                            .tag(opcion)
+                    }
+                }
+            } label: {
+                Text("Penalización")
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .tint(estiloPlumon ? (intento.penalizacion == .dnf ? plumon.rojo : (intento.penalizacion == .masDos ? plumon.amarilloTexto : plumon.azul)) : nil)
+            .disabled(bloqueado)
+            .accessibilityLabel(Text("Penalización del intento \(numero)"))
+            .accessibilityHint(Text(pista))
         }
-        .pickerStyle(.menu)
-        .labelsHidden()
-        .tint(estiloPlumon ? (intento.penalizacion == .dnf ? plumon.rojo : (intento.penalizacion == .masDos ? plumon.amarilloTexto : plumon.azul)) : nil)
-        .disabled(bloqueado)
-        .accessibilityLabel(Text("Penalización del intento \(numero)"))
-        .accessibilityHint(Text(pista))
     }
 }
 
@@ -825,7 +856,7 @@ private extension TonoCompetencia {
             case .neutral: return horizonte.acento
             case .negativo: return horizonte.peligro
             }
-        case .clasico, .plumon:
+        case .clasico, .plumon, .terminal:
             switch self {
             case .positivo: return .green
             case .neutral: return tema.acento
@@ -851,6 +882,8 @@ private struct FondoTarjetaCompetencia: ViewModifier {
             content
                 .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .marcoPlumon(color: plumon.tinta, semilla: 1301, grosor: 3.5, radio: 20)
+        case .terminal:
+            content.panelTerminal(tema.paletaTerminal)
         case .clasico:
             let forma = RoundedRectangle(cornerRadius: 16, style: .continuous)
             content
@@ -882,11 +915,13 @@ private struct DistintivoCompetencia: View {
     var body: some View {
         Text(texto)
             .font(.system(.caption2, design: estiloRetro ? .monospaced : .default, weight: .heavy))
-            .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? (destacado ? horizonte.textoSobreAcento : color) : (destacado ? .black : color)))
+            .foregroundStyle(diseno == .terminal ? color : estiloRetro ? paleta.tinta : (estiloHorizonte ? (destacado ? horizonte.textoSobreAcento : color) : (destacado ? .black : color)))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background {
-                if estiloRetro {
+                if diseno == .terminal {
+                    Rectangle().fill(color.opacity(0.14))
+                } else if estiloRetro {
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
                         .fill(color)
                 } else {
@@ -895,7 +930,9 @@ private struct DistintivoCompetencia: View {
                 }
             }
             .overlay {
-                if !estiloRetro {
+                if diseno == .terminal {
+                    Rectangle().strokeBorder(color.opacity(0.6), lineWidth: 1)
+                } else if !estiloRetro {
                     Capsule()
                         .strokeBorder(color.opacity(0.4), lineWidth: 1)
                 }
@@ -926,7 +963,7 @@ private struct MetricaCompetencia: View {
     }
 
     var body: some View {
-        let forma = RoundedRectangle(cornerRadius: estiloRetro ? 8 : 10, style: .continuous)
+        let forma = RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : estiloRetro ? 8 : 10, style: .continuous)
         VStack(alignment: .leading, spacing: 2) {
             Text(titulo)
                 .font(.system(.caption2, design: estiloRetro ? .monospaced : .default, weight: .medium))
@@ -981,6 +1018,16 @@ private struct BotonTarjetaCompetencia: View {
         case .plumon:
             Button(action: accion) { etiqueta }
                 .buttonStyle(BotonPlumon(color: primario ? plumon.azul : plumon.tinta, semilla: primario ? 1331 : 1333))
+        case .terminal:
+            Button(action: accion) {
+                Text(titulo)
+                    .font(TerminalFuente.negrita.font(14))
+                    .frame(maxWidth: .infinity, minHeight: 42)
+                    .background(primario ? tema.acento : tema.fondo)
+                    .foregroundStyle(primario ? tema.textoSobreAcento : tema.texto)
+                    .overlay { Rectangle().strokeBorder(tema.linea, lineWidth: 1) }
+            }
+            .buttonStyle(.plain)
         case .clasico:
             if primario {
                 Button(action: accion) { etiqueta }

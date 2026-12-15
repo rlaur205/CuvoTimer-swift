@@ -98,18 +98,20 @@ struct GraficoProgresoEstadistico: View {
                     .frame(maxWidth: .infinity, minHeight: 200)
             } else {
                 Chart(items) { item in
-                    AreaMark(
-                        x: .value("Resolución", item.indice),
-                        yStart: .value("Base", base),
-                        yEnd: .value("Segundos", item.value)
-                    )
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [estilo.acento.opacity(0.12), estilo.acento.opacity(0.01)],
-                            startPoint: .top,
-                            endPoint: .bottom
+                    if !temaApp.esTerminal {
+                        AreaMark(
+                            x: .value("Resolución", item.indice),
+                            yStart: .value("Base", base),
+                            yEnd: .value("Segundos", item.value)
                         )
-                    )
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [estilo.acento.opacity(0.12), estilo.acento.opacity(0.01)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                    }
 
                     LineMark(
                         x: .value("Resolución", item.indice),

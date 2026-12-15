@@ -19,6 +19,11 @@ final class CapturadorDiagrama: ObservableObject {
         estado = .cargando
     }
 
+    func registrar(laImagen: UIImage) {
+        imagenCache = laImagen
+        actualizarEstado(.listo)
+    }
+
     func registrar(webView: WKWebView) {
         self.webView = webView
     }
@@ -161,17 +166,52 @@ struct ImagenScrambleView: View {
     let scramble: String
     let categoria: String
     var capturador: CapturadorDiagrama? = nil
+    @Environment(\.temaApp) private var tema
 
     var body: some View {
-        let solicitud = SolicitudDiagrama(scramble: scramble, categoria: categoria)
-        VisorDiagrama(solicitud: solicitud, capturador: capturador)
-            .id(solicitud)
+        let solicitud = SolicitudDiagrama(scramble: scramble, categoria: categoria, terminal: tema.esTerminal)
+        if tema.esTerminal, let cubo = CuboDiagramaTerminal(categoria: categoria, scramble: scramble) {
+            mostrar(DibujoCuboTerminal(cubo: cubo, oscura: tema.paletaTerminal.oscura), solicitud: solicitud)
+        } else if tema.esTerminal, categoria == "Skewb", let skewb = SkewbDiagramaTerminal(scramble: scramble) {
+            mostrar(DibujoSkewbTerminal(skewb: skewb, borde: colorBordeTerminal), solicitud: solicitud)
+        } else if tema.esTerminal, categoria == "FTO", let fto = FTODiagramaTerminal(scramble: scramble) {
+            mostrar(DibujoFTOTerminal(fto: fto, borde: colorBordeTerminal), solicitud: solicitud)
+        } else if tema.esTerminal, categoria == "Megaminx", let megaminx = MegaminxDiagramaTerminal(scramble: scramble) {
+            mostrar(DibujoMegaminxTerminal(megaminx: megaminx, borde: colorBordeTerminal), solicitud: solicitud)
+        } else {
+            VisorDiagrama(solicitud: solicitud, capturador: capturador)
+                .id(solicitud)
+        }
+    }
+
+    private var colorBordeTerminal: Color {
+        tema.paletaTerminal.oscura
+            ? Color(red: 14 / 255, green: 14 / 255, blue: 17 / 255)
+            : Color(red: 31 / 255, green: 36 / 255, blue: 45 / 255)
+    }
+
+    private func mostrar<Contenido: View>(_ contenido: Contenido, solicitud: SolicitudDiagrama) -> some View {
+        contenido
+            .accessibilityLabel("Diagrama del scramble")
+            .accessibilityIdentifier("diagrama-scramble")
+            .task(id: solicitud) {
+                guard let capturador else { return }
+                capturador.reiniciar()
+                let renderizador = ImageRenderer(content: contenido.frame(width: 400, height: 260))
+                renderizador.scale = 2
+                if let imagen = renderizador.uiImage {
+                    capturador.registrar(laImagen: imagen)
+                } else {
+                    capturador.actualizarEstado(.error)
+                }
+            }
     }
 }
 
 private struct SolicitudDiagrama: Hashable {
     let scramble: String
     let categoria: String
+    let terminal: Bool
 }
 
 private enum EstadoDiagrama {
@@ -308,12 +348,13 @@ private struct DiagramaWeb: UIViewRepresentable {
             }
 
             let alg = solicitud.scramble
+            let terminal = solicitud.terminal
             tarea = Task { [weak self, weak webView] in
                 guard let webView else { return }
                 do {
                     let resultado = try await webView.callAsyncJavaScript(
-                        "return await window.__setScramble(puzzle, alg);",
-                        arguments: ["puzzle": puzzle, "alg": alg],
+                        "return await window.__setScramble(puzzle, alg, terminal);",
+                        arguments: ["puzzle": puzzle, "alg": alg, "terminal": terminal],
                         in: nil,
                         contentWorld: .page
                     )

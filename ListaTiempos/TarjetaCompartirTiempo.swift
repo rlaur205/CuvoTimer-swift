@@ -141,6 +141,16 @@ struct TarjetaCompartirTiempoView: View {
     var body: some View {
         Group {
             switch estilo {
+            case .clasico(let tema) where tema.esTerminal:
+                let paleta = tema.paletaTerminal
+                TarjetaCompartirTerminal(
+                    categoria: categoria, fecha: tiempo.fecha, valor: datos.textoPrincipal, paleta: paleta,
+                    acentoResultado: datos.esDNF ? paleta.rojo : datos.esMasDos ? paleta.oro : nil,
+                    sello: datos.etiquetaPenalizacion, datoSello: datos.tiempoBase, fuenteTimer: fuenteTimer
+                ) {
+                    ScrambleTarjetaTerminal(mezcla: tiempo.scramble, categoria: categoria, diagrama: diagramaConColor,
+                                           tamano: datos.tamanoFuenteScramble, paleta: paleta)
+                }
             case .clasico(let tema):
                 TarjetaCompartirClasica(
                     tiempo: tiempo,

@@ -9,6 +9,7 @@ struct TemaSelectorView: View {
     @AppStorage(AparienciaDiseno.claveRetroSistema) private var retroDelSistema = true
     @AppStorage(AparienciaDiseno.claveVarianteHorizonte) private var varianteHorizonte: VarianteHorizonte = .sistema
     @AppStorage(AparienciaDiseno.claveVariantePlumon) private var variantePlumon: VariantePlumon = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteTerminal) private var varianteTerminal: VarianteHorizonte = .sistema
     @Environment(\.temaApp) private var temaApp
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
@@ -28,6 +29,8 @@ struct TemaSelectorView: View {
             case .claro: return .claro
             case .oscuro: return .oscuro
             }
+        case .terminal:
+            return varianteTerminal.colorScheme.map { $0 == .dark ? .terminalOscuro : .terminalClaro }
         case .plumon:
             switch variantePlumon {
             case .sistema: return nil
@@ -43,6 +46,7 @@ struct TemaSelectorView: View {
         case .clasico: return temaApp
         case .retro: return paleta.oscura ? .oscuro : .claro
         case .horizonte: return colorScheme == .dark ? .oscuro : .claro
+        case .terminal: return colorScheme == .dark ? .terminalOscuro : .terminalClaro
         case .plumon: return colorScheme == .dark ? .oscuro : .claro
         }
     }
@@ -53,6 +57,7 @@ struct TemaSelectorView: View {
         case .retro: PaletaRetro(oscura: temaVisible == .oscuro).papel
         case .horizonte: PaletaHorizonte(oscura: temaVisible == .oscuro).fondo
         case .plumon: PaletaPlumon(oscura: temaVisible == .oscuro).fondo
+        case .terminal: temaVisible.fondo
         }
     }
 
@@ -62,13 +67,18 @@ struct TemaSelectorView: View {
         case .retro: PaletaRetro(oscura: temaVisible == .oscuro).tinta
         case .horizonte: PaletaHorizonte(oscura: temaVisible == .oscuro).acento
         case .plumon: PaletaPlumon(oscura: temaVisible == .oscuro).azul
+        case .terminal: temaVisible.acento
         }
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                if diseno == .horizonte {
+                if diseno == .terminal {
+                    SelectorVarianteTerminal(variante: $varianteTerminal)
+                        .padding(16)
+                        .environment(\.temaApp, temaVisible)
+                } else if diseno == .horizonte {
                     LazyVGrid(columns: columnas, spacing: 12) {
                         ForEach(VarianteHorizonte.allCases) { variante in
                             tarjetaHorizonte(variante)
@@ -91,7 +101,7 @@ struct TemaSelectorView: View {
                                 temaDelSistema = true
                             }
                         }
-                        ForEach(diseno == .retro ? [.claro, .oscuro] : TemaApp.allCases) { tema in
+                        ForEach(diseno == .retro ? [.claro, .oscuro] : TemaApp.temasClasicos) { tema in
                             AjustesTarjetaTema(
                                 tema: tema,
                                 seleccionado: temaSeleccionado == tema

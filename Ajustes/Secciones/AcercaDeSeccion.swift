@@ -2,28 +2,50 @@ import SwiftUI
 
 struct AcercaDeSeccion: View {
     let version: String
+    var abrirRestablecerTerminal: (() -> Void)? = nil
     let restablecer: () -> Void
 
     @Environment(\.temaApp) private var temaApp
     @State private var confirmarRestablecer = false
+    @State private var abrirLicencias = false
 
     var body: some View {
-        Section {
+        SeccionAjustes(titulo: "ACERCA DE", acento: temaApp.paletaTerminal.oro) {
             AjustesFilaValor(
                 titulo: "Versión",
                 valor: LocalizedStringKey(version)
             )
-            .filaTema(temaApp)
+            .filaAjustes(temaApp)
 
-            NavigationLink {
-                LicenciasView()
-            } label: {
-                Text("Licencias de terceros")
+            if temaApp.esTerminal {
+                Button {
+                    abrirLicencias = true
+                } label: {
+                    HStack {
+                        Text("Licencias de terceros")
+                        Spacer(minLength: 4)
+                        GlifoTerminal(sistema: "chevron.right", tamano: 16)
+                            .foregroundStyle(temaApp.paletaTerminal.secundario)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .filaAjustes(temaApp)
+            } else {
+                NavigationLink {
+                    LicenciasView()
+                } label: {
+                    Text("Licencias de terceros")
+                }
+                .filaAjustes(temaApp)
             }
-            .filaTema(temaApp)
 
             Button {
-                confirmarRestablecer = true
+                if temaApp.esTerminal, let abrirRestablecerTerminal {
+                    abrirRestablecerTerminal()
+                } else {
+                    confirmarRestablecer = true
+                }
             } label: {
                 HStack(spacing: 12) {
                     Text("Restablecer ajustes")
@@ -34,9 +56,10 @@ struct AcercaDeSeccion: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Pide confirmación antes de restablecer los ajustes de esta pantalla")
-            .filaTema(temaApp)
-        } header: {
-            Text("ACERCA DE")
+            .filaAjustes(temaApp)
+        }
+        .hojaTerminal(presentada: $abrirLicencias, tema: temaApp) {
+            LicenciasTerminal()
         }
         .confirmationDialog(
             "¿Restablecer los ajustes?",

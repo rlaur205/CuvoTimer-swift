@@ -21,6 +21,7 @@ struct CronometroView: View {
     private var fuenteScramble = AjustesInicioCronometro.fuenteScramblePredeterminada
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.temaApp) private var temaApp
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @State private var mostrarDiagrama = false
     @State private var mostrarPromedios = false
     @State private var confirmarBorrado = false
@@ -65,36 +66,99 @@ struct CronometroView: View {
                         mostrarDiagrama = true
                     }
                     .disabled(!vm.scrambleListo)
-                    .popover(isPresented: $mostrarDiagrama, arrowEdge: .top) {
-                        VStack(spacing: 16) {
-                            if !mostrarScramble {
-                                mezcla
-                            }
-                            ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria)
-                                .frame(width: 260, height: 180)
-                        }
-                        .frame(
-                            minWidth: 0,
-                            idealWidth: mostrarScramble ? 260 : 330,
-                            maxWidth: mostrarScramble ? 260 : 330
-                        )
-                        .padding(mostrarScramble ? 24 : 16)
-                        .background(temaApp.fondo)
-                        .presentationBackground(temaApp.fondo)
-                        .presentationCompactAdaptation(.popover)
+                    .popover(isPresented: Binding(
+                        get: { !temaApp.esTerminal && mostrarDiagrama },
+                        set: { if !temaApp.esTerminal { mostrarDiagrama = $0 } }
+                    ), arrowEdge: .top) {
+                        diagrama
                     }
                 }
             }
-            .toolbar(vm.timerState.intentoActivo ? .hidden : .visible, for: .navigationBar, .tabBar)
+            .panelAncladoTerminal(visible: temaApp.esTerminal && mostrarDiagrama, cerrar: { mostrarDiagrama = false }) {
+                diagramaTerminal
+            }
+            .toolbar(vm.timerState.intentoActivo || temaApp.esTerminal ? .hidden : .visible, for: .navigationBar, .tabBar)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if temaApp.esTerminal && !vm.timerState.intentoActivo { barraTerminal }
+            }
             .toolbarBackground(temaApp.fondo, for: .navigationBar)
             .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
-            .alert("¿Eliminar último tiempo?", isPresented: $confirmarBorrado, presenting: vm.sesionActual.tiempos.last) { tiempo in
+            .alert("¿Eliminar último tiempo?", isPresented: Binding(
+                get: { !temaApp.esTerminal && confirmarBorrado },
+                set: { if !temaApp.esTerminal { confirmarBorrado = $0 } }
+            ), presenting: vm.sesionActual.tiempos.last) { tiempo in
                 Button("Eliminar", role: .destructive) { vm.borrarUltimoTiempo(id: tiempo.id) }
                 Button("Cancelar", role: .cancel) {}
             } message: { tiempo in
                 Text("Se eliminará el tiempo \(tiempo.texto(largo: true)) de esta sesión.")
             }
+            .overlay {
+                ZStack {
+                    if temaApp.esTerminal, confirmarBorrado, let tiempo = vm.sesionActual.tiempos.last {
+                        DialogoTerminal(titulo: "Eliminar último tiempo", accion: "Eliminar", destructiva: true) {
+                            confirmarBorrado = false
+                        } confirmar: {
+                            confirmarBorrado = false
+                            vm.borrarUltimoTiempo(id: tiempo.id)
+                        }
+                        .transition(.opacity)
+                    }
+                }
+                .animation(
+                    reducirMovimiento ? nil : .easeInOut(duration: confirmarBorrado ? 0.24 : 0.20),
+                    value: confirmarBorrado
+                )
+                .allowsHitTesting(temaApp.esTerminal && confirmarBorrado)
+            }
         }
+    }
+
+    private var barraTerminal: some View {
+        let paleta = temaApp.paletaTerminal
+        let puzzle = Text(vm.sesionActual.categoria)
+            .font(TerminalFuente.negrita.font(14.5))
+            .foregroundColor(paleta.oro)
+        let nombre = vm.sesionActual.categoria.caseInsensitiveCompare(vm.sesionActual.nombre) == .orderedSame
+            ? "" : " / " + vm.sesionActual.nombre
+        let sesion = Text(nombre)
+            .font(TerminalFuente.media.font(12))
+            .foregroundColor(paleta.secundario)
+        return PestanaTerminal(titulo: Text("\(puzzle)\(sesion)"), maximoTitulo: 220) {
+            BotonTerminal("Competir", icono: "trophy", color: paleta.oro, accion: abrirCompetencia)
+            if !vm.sesionActual.tiempos.isEmpty {
+                BotonTerminal("Eliminar último tiempo", icono: "trash", color: paleta.rojo) { confirmarBorrado = true }
+            }
+            BotonTerminal(mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama", icono: "cube.transparent", color: paleta.cian) {
+                mostrarDiagrama = true
+            }
+            .disabled(!vm.scrambleListo)
+        }
+    }
+
+    private var diagramaTerminal: some View {
+        VStack(spacing: 8) {
+            if !mostrarScramble { mezcla }
+            ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria)
+                .frame(width: 246, height: 176)
+        }
+        .padding(.horizontal, 15)
+        .padding(.vertical, 16)
+        .frame(maxWidth: 276)
+        .panelTerminal(temaApp.paletaTerminal)
+        .contentShape(Rectangle())
+    }
+
+    private var diagrama: some View {
+        VStack(spacing: 16) {
+            if !mostrarScramble { mezcla }
+            ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria)
+                .frame(width: 260, height: 180)
+        }
+        .frame(minWidth: 0, idealWidth: mostrarScramble ? 260 : 330, maxWidth: mostrarScramble ? 260 : 330)
+        .padding(mostrarScramble ? 24 : 16)
+        .background(temaApp.fondo)
+        .presentationBackground(temaApp.fondo)
+        .presentationCompactAdaptation(.popover)
     }
 
     private var tituloSesion: some View {
@@ -118,9 +182,20 @@ struct CronometroView: View {
     }
 
     private var mezcla: some View {
-        textoSuperior(vm.scrambleActual)
-            .textSelection(.enabled)
-            .accessibilityIdentifier("scramble-texto")
+        Group {
+            if temaApp.esTerminal {
+                Text(temaApp.paletaTerminal.mezcla(vm.scrambleActual))
+                    .font(fuenteScramble == .predeterminado
+                          ? TerminalFuente.media.font(tamanoScrambleAjustado)
+                          : fuenteScramble.fuenteTerminal(tamano: tamanoScrambleAjustado, pesoPredeterminado: .semibold))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                textoSuperior(vm.scrambleActual)
+            }
+        }
+        .textSelection(.enabled)
+        .accessibilityIdentifier("scramble-texto")
     }
 
     private func textoSuperior(_ texto: String) -> some View {
@@ -150,15 +225,26 @@ struct CronometroView: View {
             .layoutPriority(1)
 
             if !vm.timerState.intentoActivo {
-                VStack(spacing: 10.8) {
-                    if mostrarScramble && !vm.sesionActual.tiempos.isEmpty {
-                        TiemposRecientesCronometro(tiempos: vm.sesionActual.tiempos)
+                VStack(spacing: temaApp.esTerminal ? 0 : 10.8) {
+                    if mostrarScramble && !vm.sesionActual.tiempos.isEmpty { recientes }
+                    if temaApp.esTerminal {
+                        MetricasCronometroTerminal(tiempos: vm.sesionActual.tiempos, mostrarPromedios: $mostrarPromedios)
+                    } else {
+                        EstadisticasCronometroView(vm: vm, mostrarPromedios: $mostrarPromedios)
                     }
-                    EstadisticasCronometroView(vm: vm, mostrarPromedios: $mostrarPromedios)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 16)
+                .padding(.horizontal, temaApp.esTerminal ? 16 : 20)
+                .padding(.bottom, temaApp.esTerminal ? 6 : 16)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var recientes: some View {
+        if temaApp.esTerminal {
+            RecientesTerminal(tiempos: vm.sesionActual.tiempos)
+        } else {
+            TiemposRecientesCronometro(tiempos: vm.sesionActual.tiempos)
         }
     }
 
@@ -178,18 +264,19 @@ struct CronometroView: View {
                     mezcla
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 16)
+            .modifier(CajaMezclaTerminal(tema: temaApp))
+            .padding(.horizontal, temaApp.esTerminal ? 16 : 24)
+            .padding(.top, temaApp.esTerminal ? 10 : 16)
         } else if !vm.sesionActual.tiempos.isEmpty || !vm.scrambleListo {
             VStack(spacing: 10) {
                 if !vm.sesionActual.tiempos.isEmpty {
-                    TiemposRecientesCronometro(tiempos: vm.sesionActual.tiempos)
+                    recientes
                 }
                 if !vm.scrambleListo { avisoScramble }
             }
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 20)
-            .padding(.top, 16)
+            .padding(.horizontal, temaApp.esTerminal ? 16 : 20)
+            .padding(.top, temaApp.esTerminal ? 10 : 16)
         }
     }
 
