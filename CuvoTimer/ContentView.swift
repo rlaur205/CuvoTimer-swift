@@ -16,6 +16,10 @@ struct ContentView: View {
     @AppStorage(AparienciaDiseno.claveRetroSistema) private var retroDelSistema = true
     @AppStorage(AparienciaDiseno.claveVarianteHorizonte) private var varianteHorizonte: VarianteHorizonte = .sistema
     @AppStorage(AparienciaDiseno.claveVariantePlumon) private var variantePlumon: VariantePlumon = .sistema
+    @AppStorage(AparienciaDiseno.claveVariantePlano) private var variantePlano: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteTicket) private var varianteTicket: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteArcade) private var varianteArcade: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteDiario) private var varianteDiario: VarianteHorizonte = .sistema
     @AppStorage(AparienciaDiseno.claveVarianteTerminal) private var varianteTerminal: VarianteHorizonte = .sistema
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     @State private var pestana: PestanaCuvoTimer = .cronometro
@@ -32,6 +36,10 @@ struct ContentView: View {
 
     private var temaEfectivo: TemaApp {
         if disenoApp == .terminal { return PaletaTerminal(oscura: esquemaActivo == .dark).tema }
+        if disenoApp == .plano { return PaletaPlano(oscura: esquemaActivo == .dark).tema }
+        if disenoApp == .ticket { return PaletaTicket(oscura: esquemaActivo == .dark).tema }
+        if disenoApp == .arcade { return PaletaArcade(oscura: esquemaActivo == .dark).tema }
+        if disenoApp == .diario { return PaletaDiario(oscura: esquemaActivo == .dark).tema }
         guard temaDelSistema else { return temaElegido }
         return colorScheme == .dark ? .oscuro : .claro
     }
@@ -43,6 +51,10 @@ struct ContentView: View {
         case .horizonte: varianteHorizonte == .sistema
         case .plumon: variantePlumon == .sistema
         case .terminal: varianteTerminal == .sistema
+        case .diario: varianteDiario == .sistema
+        case .plano: variantePlano == .sistema
+        case .ticket: varianteTicket == .sistema
+        case .arcade: varianteArcade == .sistema
         }
     }
 
@@ -52,12 +64,20 @@ struct ContentView: View {
         case .retro: retroOscuro ? .dark : .light
         case .horizonte: varianteHorizonte.colorScheme ?? colorScheme
         case .plumon: variantePlumon.colorScheme ?? colorScheme
+        case .diario: varianteDiario.colorScheme ?? colorScheme
+        case .plano: variantePlano.colorScheme ?? colorScheme
+        case .ticket: varianteTicket.colorScheme ?? colorScheme
+        case .arcade: varianteArcade.colorScheme ?? colorScheme
         case .terminal: varianteTerminal.colorScheme ?? colorScheme
         }
     }
 
     private var esquemaActivo: ColorScheme {
         switch disenoApp {
+        case .diario: varianteDiario.colorScheme ?? colorScheme
+        case .plano: variantePlano.colorScheme ?? colorScheme
+        case .ticket: varianteTicket.colorScheme ?? colorScheme
+        case .arcade: varianteArcade.colorScheme ?? colorScheme
         case .clasico: temaEfectivo.colorScheme
         case .retro: retroDelSistema ? colorScheme : (retroOscuro ? .dark : .light)
         case .horizonte: varianteHorizonte.colorScheme ?? colorScheme
@@ -102,7 +122,7 @@ struct ContentView: View {
             case .guardado: Text("No se pudieron guardar los cambios del historial de práctica.")
             }
         }
-        .pantallaOHoja(presentada: $mostrarMenuCompetir, pantallaCompleta: disenoApp == .terminal, alCerrar: {
+        .pantallaOHoja(presentada: $mostrarMenuCompetir, pantallaCompleta: disenoApp == .terminal || disenoApp == .diario || disenoApp == .arcade || disenoApp == .ticket || disenoApp == .plano, alCerrar: {
             simuladorTerminalAbierto = false
             if abrirSimuladorAlCerrar {
                 abrirSimuladorAlCerrar = false
@@ -111,11 +131,11 @@ struct ContentView: View {
         }) {
             let esquema = esquemaActivo
             Group {
-                if disenoApp == .terminal && simuladorTerminalAbierto {
+                if (disenoApp == .terminal || disenoApp == .diario || disenoApp == .arcade || disenoApp == .ticket || disenoApp == .plano) && simuladorTerminalAbierto {
                     CompetenciasView(simulador: simulador, diseno: disenoApp)
                 } else {
                     MenuCompetirView(simulador: simulador, diseno: disenoApp) {
-                        if disenoApp == .terminal {
+                        if disenoApp == .terminal || disenoApp == .diario || disenoApp == .arcade || disenoApp == .ticket || disenoApp == .plano {
                             simuladorTerminalAbierto = true
                         } else {
                             abrirSimuladorAlCerrar = true
@@ -147,7 +167,11 @@ struct ContentView: View {
     }
 
     private func abrirCompetencia() {
-        mostrarMenuCompetir = true
+        if disenoApp == .terminal {
+            cambiarPantallaTerminal { mostrarMenuCompetir = true }
+        } else {
+            mostrarMenuCompetir = true
+        }
     }
 
     @ViewBuilder private var interfazDiseno: some View {
@@ -160,6 +184,22 @@ struct ContentView: View {
             HorizonteContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
         case .plumon:
             PlumonContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+        case .plano:
+            PlanoContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+                .environment(\.temaApp, temaEfectivo)
+                .environment(\.colorScheme, esquemaActivo)
+        case .ticket:
+            TicketContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+                .environment(\.temaApp, temaEfectivo)
+                .environment(\.colorScheme, esquemaActivo)
+        case .arcade:
+            ArcadeContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+                .environment(\.temaApp, temaEfectivo)
+                .environment(\.colorScheme, esquemaActivo)
+        case .diario:
+            DiarioContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+                .environment(\.temaApp, temaEfectivo)
+                .environment(\.colorScheme, esquemaActivo)
         case .terminal:
             TerminalContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana, paleta: temaEfectivo.paletaTerminal)
         }

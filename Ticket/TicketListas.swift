@@ -1,0 +1,119 @@
+import SwiftUI
+
+func tintaPenalizacionTicket(_ penalizacion: PenalizacionTiempo) -> PaletaTicket.Tinta? {
+    switch penalizacion {
+    case .ninguna: nil
+    case .masDos: .oro
+    case .dnf: .coral
+    }
+}
+
+struct FilaTiempoTicket: View {
+    let tiempo: Tiempo
+    var cuadricula = false
+    @Environment(\.temaApp) private var tema
+
+    var body: some View {
+        let paleta = tema.paletaTicket
+        let tinta = tintaPenalizacionTicket(tiempo.penalizacion)
+        let valor = Text(tiempo.texto(largo: false))
+            .font(TerminalFuente.negrita.font(cuadricula ? 17 : 23))
+            .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
+            .lineLimit(1).minimumScaleFactor(0.52)
+        if cuadricula {
+            ZStack(alignment: .top) {
+                valor.frame(maxWidth: .infinity, maxHeight: .infinity)
+                HStack {
+                    Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits))
+                        .font(TerminalFuente.media.font(10)).foregroundStyle(paleta.secundario)
+                    Spacer()
+                    if tiempo.penalizacion == .masDos {
+                        Text("+2").font(TerminalFuente.negrita.font(9.5)).foregroundStyle(paleta.tinta(.oro))
+                    }
+                }
+                .padding(.horizontal, 9).padding(.top, 7)
+            }
+            .frame(height: 82)
+            .marcoTicket(paleta, corte: .esquinas, fondo: tinta.map(paleta.suave), borde: tinta.map(paleta.tinta))
+        } else {
+            GeometryReader { espacio in
+                HStack(spacing: 0) {
+                    valor.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                        .padding(.horizontal, 14)
+                    PerforacionTicket(color: (tinta.map(paleta.tinta) ?? paleta.borde).opacity(0.7), vertical: true)
+                    Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute())
+                        .font(TerminalFuente.media.font(11.5)).foregroundStyle(paleta.secundario)
+                        .lineLimit(1).minimumScaleFactor(0.58)
+                        .padding(.trailing, 12).frame(width: espacio.size.width * 0.46, height: 55, alignment: .trailing)
+                        .background(paleta.talon)
+                }
+            }
+            .frame(height: 55)
+            .marcoTicket(paleta, corte: .talon(0.54), fondo: tinta.map(paleta.suave), borde: tinta.map(paleta.tinta))
+        }
+    }
+}
+
+struct FilaSesionTicket: View {
+    let sesion: Sesion
+    let indice: Int
+    let seleccionada: Bool
+    @Environment(\.temaApp) private var tema
+
+    var body: some View {
+        let paleta = tema.paletaTicket
+        let tinta: PaletaTicket.Tinta = seleccionada ? .coral : PaletaTicket.Tinta.allCases[indice % PaletaTicket.Tinta.allCases.count]
+        GeometryReader { espacio in
+            HStack(spacing: 13) {
+                VStack(spacing: 6) {
+                    IconoPuzzle(categoria: sesion.categoria, size: 22)
+                    Text(sesion.categoria.uppercased()).font(FuenteTicket.titulo(13))
+                        .lineLimit(1).minimumScaleFactor(0.62)
+                }
+                .foregroundStyle(paleta.sobre(tinta))
+                .frame(width: espacio.size.width * 0.24, height: 74)
+                .background(paleta.tinta(tinta))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(sesion.nombre).font(FuenteTicket.titulo(21)).lineLimit(1)
+                    Text("\(sesion.tiempos.count) solves").font(TerminalFuente.media.font(13)).foregroundStyle(paleta.secundario)
+                }
+                Spacer(minLength: 3)
+                if seleccionada {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .bold)).foregroundStyle(paleta.sobre(.teal))
+                        .frame(width: 27, height: 27).background(paleta.tinta(.teal), in: Circle())
+                        .accessibilityLabel("Sesión actual")
+                        .padding(.trailing, 13)
+                }
+            }
+        }
+        .frame(height: 74)
+        .marcoTicket(paleta, corte: .talon(0.24), borde: seleccionada ? paleta.acento : nil)
+        .contentShape(Rectangle())
+    }
+}
+
+struct InterruptorTicket: ToggleStyle {
+    @Environment(\.temaApp) private var tema
+    @Environment(\.accessibilityReduceMotion) private var reducir
+    func makeBody(configuration: Configuration) -> some View {
+        let paleta = tema.paletaTicket
+        Button { configuration.isOn.toggle() } label: {
+            HStack {
+                configuration.label
+                Spacer()
+                ZStack(alignment: configuration.isOn ? .trailing : .leading) {
+                    Capsule().fill(configuration.isOn ? paleta.suave(.teal) : paleta.talon)
+                    Capsule().strokeBorder(configuration.isOn ? paleta.tinta(.teal) : paleta.borde, lineWidth: 1.2)
+                    Circle().fill(configuration.isOn ? paleta.tinta(.teal) : paleta.secundario)
+                        .frame(width: 15, height: 15).padding(3)
+                }
+                .frame(width: 40, height: 22)
+                .animation(reducir ? nil : .terminalResorteRapido, value: configuration.isOn)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
+    }
+}

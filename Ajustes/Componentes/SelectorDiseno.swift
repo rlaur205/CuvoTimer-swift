@@ -16,6 +16,10 @@ struct SelectorDiseno: View {
     @ScaledMetric(relativeTo: .caption) private var anchoMinimo: CGFloat = 88
     @State private var anchoDisponible: CGFloat?
 
+    @AppStorage(AparienciaDiseno.claveVariantePlano) private var variantePlano: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteTicket) private var varianteTicket: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteArcade) private var varianteArcade: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteDiario) private var varianteDiario: VarianteHorizonte = .sistema
     @AppStorage(AparienciaDiseno.claveVarianteTerminal) private var varianteTerminal: VarianteHorizonte = .sistema
     @Environment(\.dynamicTypeSize) private var tamanoTexto
     @Environment(\.colorScheme) private var colorScheme
@@ -51,7 +55,7 @@ struct SelectorDiseno: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             Text("Diseño de la app")
-                .font(diseno == .terminal ? TerminalFuente.seminegrita.font(15) : .system(size: tituloTamano * escalaTexto, weight: diseno == .retro ? .heavy : .semibold))
+                .font(diseno == .plano ? FuentePlano.titulo(15) : diseno == .terminal ? TerminalFuente.seminegrita.font(15) : .system(size: tituloTamano * escalaTexto, weight: diseno == .retro ? .heavy : .semibold))
                 .accessibilityAddTraits(.isHeader)
 
             cuadricula
@@ -70,12 +74,15 @@ struct SelectorDiseno: View {
 
     private func esquema(de opcion: Miniatura) -> ColorScheme {
         switch opcion {
-        case .clasico: esquemaClasico
+        case .clasico: diseno == .diario ? .light : esquemaClasico
         case .retro: esquemaRetro
         case .horizonte: esquemaHorizonte
         case .plumon: esquemaPlumon
-        case .terminal: varianteTerminal.colorScheme ?? colorScheme
-        case .diario, .ticket, .arcade, .plano: colorScheme
+        case .terminal: diseno == .diario ? .light : varianteTerminal.colorScheme ?? colorScheme
+        case .diario: varianteDiario.colorScheme ?? colorScheme
+        case .arcade: varianteArcade.colorScheme ?? colorScheme
+        case .ticket: varianteTicket.colorScheme ?? colorScheme
+        case .plano: variantePlano.colorScheme ?? colorScheme
         }
     }
 
@@ -87,6 +94,7 @@ struct SelectorDiseno: View {
                                   : Color(red: 243 / 255, green: 239 / 255, blue: 224 / 255)) : retro.papel
         case .horizonte: horizonte.superficie
         case .plumon: plumon.superficie
+        case .diario, .arcade, .ticket, .plano: temaApp.superficie
         case .terminal: activa ? temaApp.paletaTerminal.elevada : temaApp.superficie
         }
     }
@@ -94,10 +102,11 @@ struct SelectorDiseno: View {
     private func tarjeta(_ opcion: Miniatura, compacta: Bool) -> some View {
         let disponible = opcion.diseno != nil
         let activa = opcion.diseno == diseno
-        let forma = RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : (compacta ? 12 : 14))
+        let forma = RoundedRectangle(cornerRadius: diseno == .terminal || diseno == .arcade ? 0 : diseno == .diario ? 6 : (compacta ? 12 : 14))
         let nombreImagen = "Diseno-\(opcion.rawValue)"
         let rasgos = UITraitCollection(userInterfaceStyle: esquema(de: opcion) == .dark ? .dark : .light)
-        let miniatura = UIImage(named: nombreImagen, in: .main, compatibleWith: rasgos)
+        let recurso = UIImage(named: nombreImagen, in: .main, compatibleWith: rasgos)
+        let miniatura = diseno == .plano ? recurso.flatMap { $0.imageAsset?.image(with: rasgos) } ?? recurso : recurso
 
         return Button {
             if let nuevoDiseno = opcion.diseno { diseno = nuevoDiseno }
@@ -121,7 +130,7 @@ struct SelectorDiseno: View {
 
                     indicador(activo: activa, compacta: compacta)
                 }
-                .opacity(disponible ? 1 : 0.58)
+                .opacity(disponible || diseno == .diario || diseno == .arcade ? 1 : 0.58)
                 .padding(.horizontal, compacta ? 7 : 10)
                 .padding(.vertical, compacta ? 7 : 9)
             }

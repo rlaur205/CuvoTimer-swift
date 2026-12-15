@@ -19,7 +19,7 @@ struct TemaSelectorView: View {
 
     private var temaSeleccionado: TemaApp? {
         switch diseno {
-        case .clasico:
+        case .clasico, .diario, .arcade, .ticket, .plano:
             return temaDelSistema ? nil : temaElegido
         case .retro:
             return retroDelSistema ? nil : (retroOscuro ? .oscuro : .claro)
@@ -43,7 +43,7 @@ struct TemaSelectorView: View {
     private var temaVisible: TemaApp {
         if let temaSeleccionado { return temaSeleccionado }
         switch diseno {
-        case .clasico: return temaApp
+        case .clasico, .diario, .arcade, .ticket, .plano: return temaApp
         case .retro: return paleta.oscura ? .oscuro : .claro
         case .horizonte: return colorScheme == .dark ? .oscuro : .claro
         case .terminal: return colorScheme == .dark ? .terminalOscuro : .terminalClaro
@@ -53,7 +53,7 @@ struct TemaSelectorView: View {
 
     private var fondoSelector: Color {
         switch diseno {
-        case .clasico: temaVisible.superficie
+        case .clasico, .diario, .arcade, .ticket, .plano: temaVisible.superficie
         case .retro: PaletaRetro(oscura: temaVisible == .oscuro).papel
         case .horizonte: PaletaHorizonte(oscura: temaVisible == .oscuro).fondo
         case .plumon: PaletaPlumon(oscura: temaVisible == .oscuro).fondo
@@ -63,7 +63,7 @@ struct TemaSelectorView: View {
 
     private var acentoSelector: Color {
         switch diseno {
-        case .clasico: temaVisible.acento
+        case .clasico, .diario, .arcade, .ticket, .plano: temaVisible.acento
         case .retro: PaletaRetro(oscura: temaVisible == .oscuro).tinta
         case .horizonte: PaletaHorizonte(oscura: temaVisible == .oscuro).acento
         case .plumon: PaletaPlumon(oscura: temaVisible == .oscuro).azul

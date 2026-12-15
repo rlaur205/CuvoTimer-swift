@@ -1,0 +1,485 @@
+import CoreText
+import SwiftUI
+import UIKit
+
+struct PaletaDiario {
+    let oscura: Bool
+
+    enum Tinta: CaseIterable {
+        case bermellon, cobalto, esmeralda, ocre, ciruela, petroleo, terracota
+    }
+
+    var fondo: Color { color(0xE7E3D8, 0x181614) }
+    var superficie: Color { color(0xF7F5EE, 0x25211D) }
+    var borde: Color { color(0x1F1915, 0x564B41) }
+    var regla: Color { color(0xCBBBA2, 0x3E352C) }
+    var texto: Color { color(0x171310, 0xF7EFE2) }
+    var secundario: Color { texto.opacity(0.72) }
+    var tema: TemaApp { oscura ? .diarioOscuro : .diarioClaro }
+
+    func acento(_ tinta: Tinta) -> Color {
+        switch tinta {
+        case .bermellon: color(0xD93829, 0xFF6B5B)
+        case .cobalto: color(0x1E56C5, 0x6EA8FF)
+        case .esmeralda: color(0x147D54, 0x45D49B)
+        case .ocre: color(0xD98E04, 0xFFC247)
+        case .ciruela: color(0x963484, 0xEA7EC2)
+        case .petroleo: color(0x0E7C86, 0x4ED3DF)
+        case .terracota: color(0xDC5B24, 0xFF8F52)
+        }
+    }
+
+    func suave(_ tinta: Tinta) -> Color {
+        switch tinta {
+        case .bermellon: color(0xFCE0DC, 0x3C201D)
+        case .cobalto: color(0xDCE8FF, 0x1B2B44)
+        case .esmeralda: color(0xD6F4E7, 0x173428)
+        case .ocre: color(0xFFEFC4, 0x3A2D15)
+        case .ciruela: color(0xF7DFF0, 0x341E30)
+        case .petroleo: color(0xD9F3F5, 0x163135)
+        case .terracota: color(0xFFE4D4, 0x3C2418)
+        }
+    }
+
+    func sobre(_ tinta: Tinta) -> Color {
+        tinta == .ocre || oscura ? color(0x171310, 0x171411) : .white
+    }
+
+    private func color(_ claro: UInt32, _ oscuro: UInt32) -> Color {
+        let valor = oscura ? oscuro : claro
+        return Color(red: Double((valor >> 16) & 255) / 255,
+                     green: Double((valor >> 8) & 255) / 255,
+                     blue: Double(valor & 255) / 255)
+    }
+
+    func mezcla(_ texto: String) -> AttributedString {
+        let giros = texto.split(whereSeparator: \.isWhitespace)
+        return giros.enumerated().reduce(into: AttributedString()) { salida, entrada in
+            let (indice, giro) = entrada
+            if indice > 0 { salida.append(AttributedString(" ")) }
+            let tinta: Tinta = switch giro.uppercased().first {
+            case "R", "L": .cobalto
+            case "U", "D": .bermellon
+            case "F", "B": .esmeralda
+            default: .ocre
+            }
+            var tramo = AttributedString(String(giro))
+            tramo.foregroundColor = acento(tinta)
+            salida.append(tramo)
+        }
+    }
+}
+
+@MainActor
+enum FuenteDiario: String {
+    case regular = "NotoSerif"
+    case negrita = "NotoSerif-Bold"
+    case cursiva = "NotoSerif-Italic"
+
+    private static let registro: Void = {
+        for archivo in ["NotoSerif-Regular", "NotoSerif-Bold", "NotoSerif-Italic"] {
+            if let url = Bundle.main.url(forResource: archivo, withExtension: "ttf") {
+                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+            }
+        }
+    }()
+
+    func font(_ puntos: CGFloat, relativa: Font.TextStyle = .body) -> Font {
+        _ = Self.registro
+        return .custom(rawValue, size: puntos, relativeTo: relativa)
+    }
+}
+
+private struct AzarPapelDiario {
+    var estado: UInt64
+
+    mutating func entero(_ rango: Range<Int>) -> Int {
+        estado = estado &* 6364136223846793005 &+ 1442695040888963407
+        return rango.lowerBound + Int((estado >> 32) % UInt64(rango.count))
+    }
+}
+
+@MainActor
+struct FondoPapelDiario: View {
+    let paleta: PaletaDiario
+    private static let claro = grano(oscuro: false)
+    private static let oscuro = grano(oscuro: true)
+
+    var body: some View {
+        ZStack {
+            paleta.fondo
+            Rectangle()
+                .fill(ImagePaint(image: Image(uiImage: paleta.oscura ? Self.oscuro : Self.claro), scale: 1 / 2.75))
+            Canvas { contexto, medidas in
+                let guias = [medidas.width / 3, medidas.width * 2 / 3]
+                for x in guias {
+                    contexto.stroke(vertical(x, alto: medidas.height),
+                                    with: .color(paleta.borde.opacity(paleta.oscura ? 0.11 : 0.09)), lineWidth: 0.9)
+                }
+                let mitad = medidas.width / 2
+                contexto.stroke(vertical(mitad - 0.5, alto: medidas.height),
+                                with: .color(.black.opacity(paleta.oscura ? 0.22 : 0.06)), lineWidth: 1)
+                contexto.stroke(vertical(mitad + 0.5, alto: medidas.height),
+                                with: .color(.white.opacity(paleta.oscura ? 0.04 : 0.35)), lineWidth: 1)
+            }
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    private func vertical(_ x: CGFloat, alto: CGFloat) -> Path {
+        Path { linea in
+            linea.move(to: CGPoint(x: x, y: 0))
+            linea.addLine(to: CGPoint(x: x, y: alto))
+        }
+    }
+
+    private static func grano(oscuro: Bool) -> UIImage {
+        let formato = UIGraphicsImageRendererFormat()
+        formato.scale = 1
+        formato.opaque = false
+        var azar = AzarPapelDiario(estado: oscuro ? 4219 : 1731)
+        let lado = 256
+        return UIGraphicsImageRenderer(size: CGSize(width: lado, height: lado), format: formato).image { imagen in
+            let dibujo = imagen.cgContext
+            func color(_ rojo: CGFloat, _ verde: CGFloat, _ azul: CGFloat, _ alfa: Int) -> CGColor {
+                CGColor(red: rojo / 255, green: verde / 255, blue: azul / 255, alpha: CGFloat(alfa) / 255)
+            }
+            func fibra(_ x: CGFloat, _ y: CGFloat, longitud: CGFloat, altura: CGFloat) {
+                dibujo.move(to: CGPoint(x: x, y: y))
+                dibujo.addLine(to: CGPoint(x: x + longitud, y: y + altura))
+                dibujo.strokePath()
+            }
+            dibujo.setLineWidth(1.2)
+            for _ in 0..<320 {
+                let x = CGFloat(azar.entero(0..<lado)), y = CGFloat(azar.entero(0..<lado))
+                let longitud = CGFloat(azar.entero(4..<14))
+                let altura = CGFloat(azar.entero(-300..<300)) / 100
+                let tinta = azar.entero(0..<2) == 0
+                if oscuro {
+                    dibujo.setStrokeColor(tinta ? color(0, 0, 0, azar.entero(14..<28)) : color(220, 206, 188, azar.entero(9..<18)))
+                } else {
+                    dibujo.setStrokeColor(tinta ? color(76, 64, 48, azar.entero(12..<24)) : color(255, 253, 248, azar.entero(14..<28)))
+                }
+                fibra(x, y, longitud: longitud, altura: altura)
+            }
+            dibujo.setLineWidth(0.8)
+            dibujo.setStrokeColor(oscuro ? color(255, 244, 226, 10) : color(70, 58, 42, 11))
+            for y in stride(from: 0, to: lado, by: 4) { fibra(0, CGFloat(y), longitud: CGFloat(lado), altura: 0) }
+            for _ in 0..<2200 {
+                let x = CGFloat(azar.entero(0..<lado)), y = CGFloat(azar.entero(0..<lado))
+                let tinta = azar.entero(0..<100) < 65
+                let alfa = tinta ? azar.entero(oscuro ? 20..<48 : 22..<54) : azar.entero(oscuro ? 14..<34 : 22..<46)
+                let radio: CGFloat = azar.entero(0..<100) < 78 ? 1 : 1.6
+                dibujo.setFillColor(tinta ? color(38, 30, 20, alfa) : color(255, 252, 244, alfa))
+                dibujo.fillEllipse(in: CGRect(x: x - radio, y: y - radio, width: radio * 2, height: radio * 2))
+            }
+            dibujo.setLineWidth(1.05)
+            for _ in 0..<180 {
+                let x = CGFloat(azar.entero(0..<lado)), y = CGFloat(azar.entero(0..<lado))
+                let alfa = azar.entero(oscuro ? 14..<28 : 18..<36)
+                dibujo.setStrokeColor(oscuro ? color(225, 210, 190, alfa) : color(62, 50, 36, alfa))
+                fibra(x, y, longitud: CGFloat(azar.entero(6..<18)), altura: CGFloat(azar.entero(-175..<175)) / 100)
+            }
+        }
+    }
+}
+
+struct TramaDiario: View {
+    let color: Color
+    var paso: CGFloat = 3.25
+
+    var body: some View {
+        Canvas { contexto, medidas in
+            var puntos = Path()
+            let radio = paso * 0.26
+            for y in stride(from: paso * 0.25, to: medidas.height, by: paso / 2) {
+                let desplaza = Int(y / (paso / 2)) % 2 == 0
+                for x in stride(from: paso * (desplaza ? 0.25 : 0.75), to: medidas.width, by: paso) {
+                    puntos.addEllipse(in: CGRect(x: x - radio, y: y - radio, width: 2 * radio, height: 2 * radio))
+                }
+            }
+            contexto.fill(puntos, with: .color(color))
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    func recorteDiario(_ paleta: PaletaDiario, tinta: PaletaDiario.Tinta? = nil, radio: CGFloat = 6,
+                       doble: Bool = false, sombra: CGFloat = 4, banda: Bool = false) -> some View {
+        let forma = RoundedRectangle(cornerRadius: radio)
+        let borde = tinta.map(paleta.acento) ?? paleta.borde
+        return background {
+            forma.fill(tinta.map(paleta.suave) ?? paleta.superficie)
+        }
+        .overlay {
+            forma.strokeBorder(borde.opacity(tinta == nil ? 0.72 : 0.75), lineWidth: 1.3)
+            if doble { forma.inset(by: 3).strokeBorder(borde.opacity(0.25), lineWidth: 0.7) }
+        }
+        .overlay(alignment: .top) {
+            if banda { borde.frame(height: 3.5).clipShape(forma) }
+        }
+        .background {
+            if sombra > 0 {
+                TramaDiario(color: borde.opacity(0.28))
+                    .clipShape(forma)
+                    .offset(x: sombra, y: sombra)
+            }
+        }
+    }
+}
+
+struct RegistroDiario: View {
+    let paleta: PaletaDiario
+
+    var body: some View {
+        VStack(spacing: 3) {
+            HStack(spacing: 4) {
+                Text("⊕")
+                ForEach([PaletaDiario.Tinta.bermellon, .ocre, .esmeralda, .cobalto], id: \.self) {
+                    RoundedRectangle(cornerRadius: 1.5).fill(paleta.acento($0)).frame(height: 4)
+                }
+                Text("⊕")
+            }
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(paleta.borde.opacity(0.6))
+            paleta.borde.opacity(0.45).frame(height: 0.9)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+struct CabeceraDiario<Acciones: View>: View {
+    let titulo: LocalizedStringKey
+    var subtitulo: Text? = nil
+    var gruesa: Bool = false
+    var volver: (() -> Void)? = nil
+    var tituloVolver: LocalizedStringKey = "Volver"
+    var iconoVolver: String? = nil
+    var tintaVolver: PaletaDiario.Tinta? = nil
+    @ViewBuilder var acciones: () -> Acciones
+    @Environment(\.temaApp) private var tema
+
+    var body: some View {
+        VStack(spacing: 7) {
+            HStack(spacing: 10) {
+                if let volver {
+                    if let iconoVolver {
+                        SelloDiario(titulo: tituloVolver, icono: iconoVolver, tinta: tintaVolver ?? .cobalto, rellenoPapel: tintaVolver == nil, neutral: tintaVolver == nil, accion: volver)
+                    } else {
+                        Button(tituloVolver, action: volver).buttonStyle(BotonDiario())
+                    }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(titulo)
+                        .font(FuenteDiario.negrita.font(gruesa ? 34 : 28, relativa: .title))
+                        .tracking(-0.6)
+                        .accessibilityAddTraits(.isHeader)
+                    if let subtitulo {
+                        subtitulo.font(FuenteDiario.cursiva.font(13)).foregroundStyle(tema.paletaDiario.secundario)
+                    }
+                }
+                .lineLimit(1)
+                Spacer(minLength: 4)
+                acciones()
+            }
+            RegistroDiario(paleta: tema.paletaDiario)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 6)
+    }
+}
+
+struct SelloDiario: View {
+    let titulo: LocalizedStringKey
+    let icono: String
+    let tinta: PaletaDiario.Tinta
+    var rellenoPapel = false
+    var neutral = false
+    let accion: () -> Void
+    @Environment(\.temaApp) private var tema
+
+    var body: some View {
+        let paleta = tema.paletaDiario
+        let color = neutral ? paleta.texto : paleta.acento(tinta)
+        let forma = RoundedRectangle(cornerRadius: 6)
+        return Button(action: accion) {
+            GlifoTerminal(sistema: icono, tamano: 18)
+                .foregroundStyle(color)
+                .frame(width: 37.5, height: 37.5)
+                .background(rellenoPapel ? paleta.superficie : paleta.suave(tinta), in: forma)
+                .overlay { forma.strokeBorder(color.opacity(0.72), lineWidth: 1.4) }
+                .background {
+                    TramaDiario(color: color.opacity(0.45), paso: 2.6)
+                        .clipShape(forma).offset(x: 2.5, y: 2.5)
+                }
+                .padding([.trailing, .bottom], 2.5)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PulsacionSelloDiario())
+        .accessibilityLabel(titulo)
+    }
+}
+
+private struct PulsacionSelloDiario: ButtonStyle {
+    @Environment(\.isEnabled) private var habilitado
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reducirMovimiento ? 0.90 : 1)
+            .opacity(habilitado ? 1 : 0.35)
+    }
+}
+
+struct EncabezadoSeccionDiario: View {
+    let titulo: LocalizedStringKey
+    let tinta: PaletaDiario.Tinta
+    @Environment(\.temaApp) private var tema
+
+    var body: some View {
+        let paleta = tema.paletaDiario
+        VStack(spacing: 6) {
+            paleta.borde.opacity(0.75).frame(height: 2)
+            HStack(spacing: 10) {
+                Text(titulo)
+                    .textCase(.uppercase)
+                    .font(FuenteDiario.negrita.font(14))
+                    .tracking(0.8)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .foregroundStyle(paleta.sobre(tinta))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(paleta.acento(tinta), in: RoundedRectangle(cornerRadius: 3))
+                    .accessibilityAddTraits(.isHeader)
+                TramaDiario(color: paleta.acento(tinta).opacity(0.55), paso: 2.9).frame(minWidth: 0, maxWidth: .infinity).frame(height: 10)
+            }
+            paleta.regla.frame(height: 0.9)
+        }
+    }
+}
+
+struct DialogoDiario: View {
+    let titulo: LocalizedStringKey
+    var mensaje: LocalizedStringKey?
+    let accion: LocalizedStringKey
+    let tinta: PaletaDiario.Tinta
+    let cerrar: () -> Void
+    let confirmar: () -> Void
+    @Environment(\.temaApp) private var tema
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    @State private var visible = false
+
+    var body: some View {
+        let paleta = tema.paletaDiario
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea()
+                .onTapGesture(perform: cerrar)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 14) {
+                Text(titulo)
+                    .font(FuenteDiario.negrita.font(23, relativa: .title2))
+                    .accessibilityAddTraits(.isHeader)
+                RegistroDiario(paleta: paleta)
+                if let mensaje {
+                    Text(mensaje)
+                        .font(FuenteDiario.regular.font(14))
+                        .foregroundStyle(paleta.secundario)
+                }
+                HStack(spacing: 12) {
+                    Spacer(minLength: 0)
+                    Button("Cancelar", action: cerrar)
+                        .foregroundStyle(paleta.texto)
+                    Button(accion, role: tinta == .bermellon ? .destructive : nil, action: confirmar)
+                        .foregroundStyle(paleta.sobre(tinta))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(paleta.acento(tinta), in: RoundedRectangle(cornerRadius: 5))
+                }
+                .font(FuenteDiario.negrita.font(14))
+                .buttonStyle(.plain)
+            }
+            .padding(22)
+            .frame(maxWidth: 310)
+            .recorteDiario(paleta, radio: 12, doble: true)
+            .padding(.horizontal, 24)
+            .scaleEffect(visible || reducirMovimiento ? 1 : 0.94)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+            .accessibilityAction(.escape, cerrar)
+        }
+        .opacity(visible || reducirMovimiento ? 1 : 0)
+        .onAppear { withAnimation(reducirMovimiento ? nil : .terminalFundido(0.20)) { visible = true } }
+    }
+}
+
+func tintaPenalizacionDiario(_ penalizacion: PenalizacionTiempo) -> PaletaDiario.Tinta? {
+    switch penalizacion {
+    case .ninguna: nil
+    case .masDos: .ocre
+    case .dnf: .bermellon
+    }
+}
+
+struct InterruptorDiario: ToggleStyle {
+    let paleta: PaletaDiario
+    let tinta: PaletaDiario.Tinta
+    var rectangular = false
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            HStack(spacing: 10) {
+                configuration.label
+                Spacer(minLength: 4)
+                ZStack(alignment: configuration.isOn ? .trailing : .leading) {
+                    let pista = RoundedRectangle(cornerRadius: rectangular ? 6 : 13)
+                    pista.fill(configuration.isOn ? paleta.suave(tinta) : rectangular ? paleta.fondo : paleta.superficie)
+                        .overlay { pista.strokeBorder(configuration.isOn ? paleta.acento(tinta) : paleta.borde, lineWidth: rectangular ? 1.5 : 1) }
+                    RoundedRectangle(cornerRadius: rectangular ? 4 : 10)
+                        .fill(configuration.isOn ? paleta.acento(tinta) : paleta.secundario)
+                        .frame(width: 20, height: 20)
+                        .padding(3)
+                }
+                .frame(width: 48, height: 26)
+                .animation(reducirMovimiento ? nil : .terminalResorteRapido, value: configuration.isOn)
+                .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
+        .accessibilityValue(configuration.isOn ? "Activado" : "Desactivado")
+    }
+}
+
+struct BotonDiario: ButtonStyle {
+    var tinta: PaletaDiario.Tinta? = nil
+    var relleno = false
+    var anchoCompleto = false
+    @Environment(\.temaApp) private var tema
+    @Environment(\.isEnabled) private var habilitado
+
+    func makeBody(configuration: Configuration) -> some View {
+        let paleta = tema.paletaDiario
+        let color = tinta.map { paleta.acento($0) } ?? paleta.texto
+        let fondo = tinta.map { relleno ? paleta.acento($0) : paleta.suave($0) } ?? paleta.superficie
+        let forma = RoundedRectangle(cornerRadius: 6)
+        configuration.label
+            .font(.system(size: 14, weight: .medium))
+            .padding(.horizontal, 12)
+            .frame(minHeight: 46)
+            .frame(maxWidth: anchoCompleto ? .infinity : nil)
+            .foregroundStyle(relleno ? tinta.map { paleta.sobre($0) } ?? color : color)
+            .background(fondo, in: forma)
+            .overlay { forma.strokeBorder(paleta.borde, lineWidth: 1.5).allowsHitTesting(false) }
+            .opacity(habilitado ? (configuration.isPressed ? 0.8 : 1) : 0.42)
+            .contentShape(forma)
+    }
+}

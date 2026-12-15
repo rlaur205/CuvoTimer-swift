@@ -143,3 +143,58 @@ struct EncabezadoHojaAjustesTerminal: View {
         .frame(minHeight: 48)
     }
 }
+
+
+struct IdiomaSelectorPlano: View {
+    @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
+    @Environment(\.dismiss) private var cerrar
+    @Environment(\.temaApp) private var tema
+
+    var body: some View {
+        let p = tema.paletaPlano
+        ScrollView {
+            VStack(spacing: 12) {
+                HStack {
+                    Text("Idioma").textCase(.uppercase).font(FuentePlano.titulo(22)).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button("Listo") { cerrar() }.font(FuentePlano.titulo(14)).foregroundStyle(p.acento)
+                }
+                VStack(spacing: 0) {
+                    ForEach(IdiomaAjuste.allCases) { idioma in
+                        let elegido = idiomaElegido == idioma
+                        Button {
+                            idiomaElegido = idioma
+                            cerrar()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(idioma.nombre).font(FuentePlano.titulo(15))
+                                    if idioma == .sistema {
+                                        Text("Usa el idioma del dispositivo").font(FuentePlano.cuerpo(12)).foregroundStyle(p.secundario)
+                                    }
+                                }
+                                Spacer()
+                                if elegido { GlifoTerminal(sistema: "checkmark", tamano: 16).foregroundStyle(p.acento) }
+                            }
+                            .padding(.horizontal, 16).padding(.vertical, 14)
+                            .background(elegido ? p.suave(p.cian) : .clear)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(elegido ? .isSelected : [])
+                        if idioma != IdiomaAjuste.allCases.last {
+                            ReglaPlano(borde: p.bordeSuave, acento: p.bordeSuave).frame(height: 4).padding(.horizontal, 16)
+                        }
+                    }
+                }
+                .placaPlano(p, corte: 10)
+            }
+            .padding(.horizontal, 20).padding(.vertical, 12)
+        }
+        .foregroundStyle(p.texto)
+        .presentationBackground(p.fondo)
+        .presentationDetents([.medium, .large])
+        .presentationCornerRadius(8)
+        .presentationDragIndicator(.visible)
+    }
+}

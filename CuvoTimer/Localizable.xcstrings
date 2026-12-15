@@ -289,6 +289,9 @@
     "#" : {
 
     },
+    "#%lld" : {
+
+    },
     "%@  ·  %@" : {
       "localizations" : {
         "es" : {
@@ -711,6 +714,9 @@
         }
       }
     },
+    "%lld sesiones" : {
+
+    },
     "%lld solve" : {
       "localizations" : {
         "en" : {
@@ -778,6 +784,9 @@
           }
         }
       }
+    },
+    "%lld Solves" : {
+
     },
     "%lld tiempos" : {
       "localizations" : {
@@ -855,8 +864,38 @@
         }
       }
     },
+    "%lld: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld: %2$@"
+          }
+        }
+      }
+    },
     "%lld." : {
 
+    },
+    "%lld. %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld. %2$@"
+          }
+        }
+      }
+    },
+    "%lld/%lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
     },
     "%lld/10" : {
       "shouldTranslate" : false
@@ -870,7 +909,16 @@
     "−" : {
 
     },
+    "⊕" : {
+
+    },
     "─" : {
+
+    },
+    "◆" : {
+
+    },
+    "★" : {
 
     },
     "✓" : {
@@ -1140,6 +1188,9 @@
     "Activada" : {
 
     },
+    "Activado" : {
+
+    },
     "Ajustes" : {
       "localizations" : {
         "en" : {
@@ -1246,10 +1297,22 @@
     "Ao5" : {
 
     },
+    "AO5" : {
+
+    },
+    "Ao5: %@" : {
+
+    },
     "Ao12" : {
 
     },
+    "AO12" : {
+
+    },
     "Ao50" : {
+
+    },
+    "AO50" : {
 
     },
     "Apariencia" : {
@@ -1357,6 +1420,9 @@
           }
         }
       }
+    },
+    "Arcade" : {
+
     },
     "Archivo de %@" : {
       "localizations" : {
@@ -1958,6 +2024,9 @@
         }
       }
     },
+    "Barlow y Barlow Condensed" : {
+
+    },
     "Base" : {
       "localizations" : {
         "en" : {
@@ -2301,6 +2370,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "房間項目"
+          }
+        }
+      }
+    },
+    "Categoría pendiente de confirmar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category pending confirmation"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catégorie en attente de confirmation"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categoria pendente de confirmação"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类别待确认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "類別待確認"
           }
         }
       }
@@ -2774,6 +2877,9 @@
           }
         }
       }
+    },
+    "Compartir resultado" : {
+
     },
     "Compartir tiempo" : {
       "localizations" : {
@@ -3470,6 +3576,9 @@
     "CuvoTimer" : {
 
     },
+    "CUVOTIMER · CAD" : {
+
+    },
     "Datos" : {
 
     },
@@ -3579,6 +3688,9 @@
 
     },
     "Desactivada" : {
+
+    },
+    "Desactivado" : {
 
     },
     "Desactivado con Retro" : {
@@ -3741,6 +3853,9 @@
           }
         }
       }
+    },
+    "Diario" : {
+
     },
     "Diseño de la app" : {
       "localizations" : {
@@ -4714,6 +4829,40 @@
     "Esta cuenta ya está vinculada a otro usuario." : {
 
     },
+    "Esta versión del servidor todavía no confirma la categoría de la sala." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version of the server does not yet confirm the room category."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version of the server does not yet confirm the room category."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versão do servidor ainda não confirma a categoria da sala."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本的服务器尚未确认房间类别。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本的伺服器尚未確認房間類別。"
+          }
+        }
+      }
+    },
     "Estadísticas" : {
       "localizations" : {
         "en" : {
@@ -4755,6 +4904,9 @@
 
     },
     "Este nombre aparecerá en las salas y los resultados." : {
+
+    },
+    "Evento" : {
 
     },
     "Evento · %@" : {
@@ -5352,6 +5504,9 @@
           }
         }
       }
+    },
+    "Hasta 30 caracteres." : {
+
     },
     "Hay datos de tiempo no válidos en la sesión %lld de csTimer." : {
       "localizations" : {
@@ -5952,6 +6107,9 @@
       }
     },
     "JetBrains Mono" : {
+
+    },
+    "Jost" : {
 
     },
     "JSON (.txt)" : {
@@ -6584,6 +6742,9 @@
         }
       }
     },
+    "Mejor: %@s" : {
+
+    },
     "Menlo Negrita" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6714,8 +6875,14 @@
         }
       }
     },
+    "Mezcla · %@" : {
+
+    },
     "Mo3" : {
       "shouldTranslate" : false
+    },
+    "MO3" : {
+
     },
     "Mono Media" : {
       "extractionState" : "stale",
@@ -7588,6 +7755,9 @@
         }
       }
     },
+    "No se pudo generar la mezcla." : {
+
+    },
     "No se pudo guardar el archivo. %@" : {
 
     },
@@ -7952,6 +8122,9 @@
           }
         }
       }
+    },
+    "Noto Serif" : {
+
     },
     "Nueva sesión" : {
       "localizations" : {
@@ -8605,6 +8778,9 @@
         }
       }
     },
+    "Plano" : {
+
+    },
     "Plumón" : {
       "localizations" : {
         "en" : {
@@ -9088,6 +9264,40 @@
         }
       }
     },
+    "Quedarme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stay"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rester"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ficar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "留下"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "留下"
+          }
+        }
+      }
+    },
     "R U2 F’ D L2 B R’ U" : {
       "shouldTranslate" : false
     },
@@ -9240,6 +9450,9 @@
         }
       }
     },
+    "Registra tu primer tiempo en el cronómetro para ver estadísticas." : {
+
+    },
     "Registra tu primer tiempo en el cronómetro para ver tu progreso." : {
       "localizations" : {
         "en" : {
@@ -9273,6 +9486,9 @@
           }
         }
       }
+    },
+    "Registra tu primer tiempo en el cronómetro." : {
+
     },
     "Registra tu primera resolución para ver tu progreso." : {
       "localizations" : {
@@ -9724,6 +9940,9 @@
         }
       }
     },
+    "REV 1:1" : {
+
+    },
     "Rondas" : {
       "localizations" : {
         "en" : {
@@ -9735,6 +9954,9 @@
       }
     },
     "s" : {
+
+    },
+    "S%lld" : {
 
     },
     "Sakura" : {
@@ -9802,6 +10024,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "私人房間"
+          }
+        }
+      }
+    },
+    "Saldrás de esta sala." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You will leave this room."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous allez quitter ce salon."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você sairá desta sala."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你将离开此房间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你將離開此房間。"
           }
         }
       }
@@ -10802,6 +11058,40 @@
         }
       }
     },
+    "Si sales ahora, se descartará el resultado pendiente de envío." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you leave now, the result waiting to be sent will be discarded."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous partez maintenant, le résultat en attente d’envoi sera supprimé."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você sair agora, o resultado pendente de envio será descartado."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果现在离开，尚未发送的成绩将被丢弃。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果現在離開，尚未傳送的成績將被捨棄。"
+          }
+        }
+      }
+    },
     "Sigue los idiomas preferidos del iPhone" : {
       "localizations" : {
         "en" : {
@@ -10915,6 +11205,9 @@
       }
     },
     "SIL Open Font License 1.1" : {
+
+    },
+    "Silkscreen" : {
 
     },
     "Simular torneo" : {
@@ -11653,6 +11946,9 @@
         }
       }
     },
+    "Ticket" : {
+
+    },
     "Tiempo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11981,6 +12277,9 @@
         }
       }
     },
+    "Torneo en curso" : {
+
+    },
     "Total: %lld" : {
       "localizations" : {
         "en" : {
@@ -12295,6 +12594,40 @@
         }
       }
     },
+    "Únete a mi sala de CuvoTimer con el código %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join my CuvoTimer room with the code %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejoignez mon salon CuvoTimer avec le code %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre na minha sala do CuvoTimer com o código %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用代码 %@ 加入我的 CuvoTimer 房间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用代碼 %@ 加入我的 CuvoTimer 房間"
+          }
+        }
+      }
+    },
     "Unirse" : {
       "localizations" : {
         "en" : {
@@ -12512,6 +12845,9 @@
           }
         }
       }
+    },
+    "Ver mezcla y diagrama" : {
+
     },
     "Ver resumen" : {
       "localizations" : {

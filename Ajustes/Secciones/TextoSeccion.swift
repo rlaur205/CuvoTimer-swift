@@ -7,7 +7,7 @@ struct TextoSeccion: View {
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
-        SeccionAjustes(titulo: "TEXTO", acento: temaApp.paletaTerminal.purpura) {
+        SeccionAjustes(titulo: "TEXTO", acento: temaApp.paletaTerminal.purpura, tintaDiario: .ciruela) {
             AjustesToggleFila(titulo: "Mostrar scramble", estaActivo: $mostrarScramble)
                 .filaAjustes(temaApp)
 

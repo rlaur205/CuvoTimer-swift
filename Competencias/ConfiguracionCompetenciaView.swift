@@ -76,6 +76,54 @@ struct ConfiguracionCompetenciaView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
                 }
+            case .plano:
+                ScrollView {
+                    VStack(spacing: 14) {
+                        SeccionAjustes(titulo: "Categoría", acento: tema.paletaPlano.cian) { selectorCategoriaTerminal.padding(10) }
+                        SeccionAjustes(titulo: "Rondas", acento: tema.paletaPlano.amarillo) { rondasTerminal.padding(10) }
+                        SeccionAjustes(titulo: "Metas en segundos", acento: tema.paletaPlano.esmeralda) { campos.padding(10) }
+                        error
+                        iniciarBoton.buttonStyle(BotonPlano())
+                    }
+                    .padding(16)
+                }
+            case .ticket:
+                ScrollView {
+                    VStack(spacing: 14) {
+                        SeccionAjustes(titulo: "Categoría", acento: tema.acento, tintaDiario: .cobalto) { selectorCategoriaTerminal.padding(10) }
+                        SeccionAjustes(titulo: "Rondas", acento: tema.acento, tintaDiario: .ocre) { rondasTerminal.padding(10) }
+                        SeccionAjustes(titulo: "Metas en segundos", acento: tema.acento, tintaDiario: .esmeralda) { campos.padding(10) }
+                        error
+                        iniciarBoton.buttonStyle(BotonTicket())
+                    }
+                    .padding(16)
+                }
+            case .arcade:
+                ScrollView {
+                    VStack(spacing: 12) {
+                        seccionArcade("Categoría", tinta: .cian) { selectorCategoriaTerminal }
+                        seccionArcade("Rondas", tinta: .amarillo) { rondasArcade }
+                        seccionArcade("Metas en segundos", tinta: .verde) { campos }
+                        error
+                        iniciarBoton.buttonStyle(BotonArcade(tinta: .amarillo, anchoCompleto: true))
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                }
+                .scrollIndicators(.hidden)
+            case .diario:
+                ScrollView {
+                    VStack(spacing: 12) {
+                        seccionDiario("Categoría", tinta: .cobalto) { selectorCategoriaTerminal }
+                        seccionDiario("Rondas", tinta: .ocre) { rondasDiario }
+                        seccionDiario("Metas en segundos", tinta: .esmeralda) { campos }
+                        error
+                        iniciarBoton.buttonStyle(BotonDiario(tinta: .bermellon, relleno: true, anchoCompleto: true))
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                }
+                .scrollIndicators(.hidden)
             case .clasico:
                 Form {
                     Section("Categoría") { selectorCategoria.filaTema(tema) }
@@ -111,6 +159,67 @@ struct ConfiguracionCompetenciaView: View {
                 .padding(12)
         }
         .panelTerminal(tema.paletaTerminal)
+    }
+
+    private func seccionArcade<Contenido: View>(_ titulo: LocalizedStringKey, tinta: PaletaArcade.Tinta,
+                                                @ViewBuilder contenido: () -> Contenido) -> some View {
+        VStack(spacing: 8) {
+            SelloArcade(titulo: titulo, tinta: tinta)
+            VStack(alignment: .leading, spacing: 5, content: contenido)
+                .padding(12)
+                .panelDiarioOArcade(tema, profundo: true)
+        }
+    }
+
+    private var rondasArcade: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 4) {
+                ForEach(1...4, id: \.self) { numero in
+                    Button("\(numero)") { cantidad = numero }
+                        .buttonStyle(BotonArcade(tinta: .amarillo, relleno: cantidad == numero, anchoCompleto: true))
+                        .accessibilityAddTraits(cantidad == numero ? .isSelected : [])
+                }
+            }
+            .accessibilityIdentifier("competencia-rondas")
+            Text(nombres.map { String(localized: String.LocalizationValue($0), locale: locale) }.joined(separator: " · "))
+                .font(TerminalFuente.media.font(12))
+                .foregroundStyle(tema.paletaArcade.secundario)
+        }
+    }
+
+    private func seccionDiario<Contenido: View>(_ titulo: LocalizedStringKey, tinta: PaletaDiario.Tinta,
+                                                @ViewBuilder contenido: () -> Contenido) -> some View {
+        VStack(spacing: 8) {
+            EncabezadoSeccionDiario(titulo: titulo, tinta: tinta)
+            VStack(alignment: .leading, spacing: 5, content: contenido)
+                .padding(12)
+                .recorteDiario(tema.paletaDiario, radio: 8)
+        }
+    }
+
+    private var rondasDiario: some View {
+        let paleta = tema.paletaDiario
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 2) {
+                ForEach(1...4, id: \.self) { numero in
+                    Button { cantidad = numero } label: {
+                        Text("\(numero)").font(FuenteDiario.negrita.font(15))
+                            .foregroundStyle(cantidad == numero ? paleta.sobre(.bermellon) : paleta.texto)
+                            .frame(maxWidth: .infinity, minHeight: 39)
+                            .background(cantidad == numero ? paleta.acento(.bermellon) : paleta.superficie, in: RoundedRectangle(cornerRadius: 5))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(cantidad == numero ? .isSelected : [])
+                }
+            }
+            .padding(3)
+            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(paleta.borde) }
+            .accessibilityIdentifier("competencia-rondas")
+            Text(nombres.map { String(localized: String.LocalizationValue($0), locale: locale) }.joined(separator: " · "))
+                .font(.system(size: 12))
+                .foregroundStyle(paleta.secundario)
+        }
     }
 
     private var rondasTerminal: some View {
@@ -167,7 +276,7 @@ struct ConfiguracionCompetenciaView: View {
             LabeledContent("Formato", value: formato.rawValue)
                 .foregroundStyle(tema.texto)
         }
-        .font(TerminalFuente.media.font(16))
+        .font(diseno == .diario ? .system(size: 16) : TerminalFuente.media.font(16))
         .padding(.horizontal, 8)
     }
 
@@ -204,16 +313,18 @@ struct ConfiguracionCompetenciaView: View {
                     .font(diseno == .terminal ? TerminalFuente.media.font(16) : .body)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                TextField(ConfiguracionCompetencia.texto(0, locale: locale), text: entrada)
+                TextField(diseno == .diario || diseno == .arcade ? "0.00" : ConfiguracionCompetencia.texto(0, locale: locale), text: entrada)
                     .keyboardType(.decimalPad)
                     .font(diseno == .terminal ? TerminalFuente.media.font(16) : .body)
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
-                    .padding(.trailing, diseno == .terminal ? 8 : 0)
-                    .frame(width: 88, height: diseno == .terminal ? 40 : nil)
-                    .background(diseno == .terminal ? tema.fondo : .clear)
+                    .padding(.trailing, diseno == .terminal || diseno == .diario ? 8 : 0)
+                    .frame(width: diseno == .diario || diseno == .arcade ? 110 : 88, height: diseno == .diario || diseno == .arcade ? 44 : diseno == .terminal ? 40 : nil)
+                    .background(diseno == .terminal || diseno == .diario ? tema.fondo : .clear, in: RoundedRectangle(cornerRadius: diseno == .diario ? 6 : 0))
                     .overlay {
-                        if diseno == .terminal { Rectangle().strokeBorder(tema.linea, lineWidth: 1) }
+                        if diseno == .arcade { Rectangle().strokeBorder(tema.linea, lineWidth: 1.2) }
+                        else if diseno == .diario { RoundedRectangle(cornerRadius: 6).strokeBorder(tema.linea.opacity(0.65), lineWidth: 1.2) }
+                        else if diseno == .terminal { Rectangle().strokeBorder(tema.linea, lineWidth: 1) }
                     }
                     .focused($campo, equals: indice)
                     .accessibilityLabel(titulo)
@@ -245,7 +356,9 @@ struct ConfiguracionCompetenciaView: View {
             mostrarError = false
             Task { _ = await iniciar(configuracion) }
         } label: {
-            if diseno == .terminal {
+            if diseno == .diario || diseno == .arcade {
+                Text("Iniciar competencia").textCase(.uppercase).tracking(0.8)
+            } else if diseno == .terminal {
                 Text("Iniciar competencia")
                     .textCase(.uppercase)
                     .tracking(0.8)

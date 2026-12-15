@@ -856,7 +856,7 @@ private extension TonoCompetencia {
             case .neutral: return horizonte.acento
             case .negativo: return horizonte.peligro
             }
-        case .clasico, .plumon, .terminal:
+        case .clasico, .plumon, .terminal, .diario, .arcade, .ticket, .plano:
             switch self {
             case .positivo: return .green
             case .neutral: return tema.acento
@@ -884,6 +884,8 @@ private struct FondoTarjetaCompetencia: ViewModifier {
                 .marcoPlumon(color: plumon.tinta, semilla: 1301, grosor: 3.5, radio: 20)
         case .terminal:
             content.panelTerminal(tema.paletaTerminal)
+        case .diario, .arcade, .ticket, .plano:
+            content.panelDiarioOArcade(tema)
         case .clasico:
             let forma = RoundedRectangle(cornerRadius: 16, style: .continuous)
             content
@@ -963,7 +965,7 @@ private struct MetricaCompetencia: View {
     }
 
     var body: some View {
-        let forma = RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : estiloRetro ? 8 : 10, style: .continuous)
+        let forma = RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : diseno == .diario ? 6 : estiloRetro ? 8 : 10, style: .continuous)
         VStack(alignment: .leading, spacing: 2) {
             Text(titulo)
                 .font(.system(.caption2, design: estiloRetro ? .monospaced : .default, weight: .medium))
@@ -1028,6 +1030,18 @@ private struct BotonTarjetaCompetencia: View {
                     .overlay { Rectangle().strokeBorder(tema.linea, lineWidth: 1) }
             }
             .buttonStyle(.plain)
+        case .plano:
+            Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
+                .buttonStyle(BotonPlano(relleno: primario))
+        case .ticket:
+            Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
+                .buttonStyle(BotonTicket(tinta: primario ? .coral : .indigo, relleno: primario))
+        case .arcade:
+            Button(titulo, action: accion)
+                .buttonStyle(BotonArcade(tinta: primario ? .amarillo : .cian, relleno: primario, anchoCompleto: true))
+        case .diario:
+            Button(titulo, action: accion)
+                .buttonStyle(BotonDiario(tinta: primario ? .bermellon : nil, relleno: primario, anchoCompleto: true))
         case .clasico:
             if primario {
                 Button(action: accion) { etiqueta }

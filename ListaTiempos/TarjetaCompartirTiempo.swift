@@ -141,6 +141,84 @@ struct TarjetaCompartirTiempoView: View {
     var body: some View {
         Group {
             switch estilo {
+            case .clasico(let tema) where tema.esPlano:
+                let p = tema.paletaPlano
+                TarjetaCompartirPlano(categoria: categoria, fecha: tiempo.fecha, valor: datos.textoPrincipal,
+                                      paleta: p, fuente: fuenteTimer, sello: datos.etiquetaPenalizacion,
+                                      extra: datos.tiempoBase,
+                                      colorValor: tiempo.penalizacion == .dnf ? colorPlano(0xFF8F9B) : tiempo.penalizacion == .masDos ? colorPlano(0xFFD875) : .white) {
+                    if !tiempo.scramble.isEmpty {
+                        VStack(spacing: 11) {
+                            CotaCompartirPlano(titulo: "Scramble", paleta: p)
+                            if let diagramaConColor {
+                                Image(uiImage: diagramaConColor).resizable().scaledToFit().frame(width: 216, height: 150)
+                            }
+                            Text(tiempo.scramble).font(TerminalFuente.media.font(datos.tamanoFuenteScramble))
+                                .lineLimit(14).frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                }
+            case .clasico(let tema) where tema.esTicket:
+                let paleta = tema.paletaTicket
+                TarjetaCompartirTicket(categoria: categoria, fecha: tiempo.fecha, valor: datos.textoPrincipal,
+                                       paleta: paleta, tinta: tintaPenalizacionTicket(tiempo.penalizacion),
+                                       sello: datos.etiquetaPenalizacion, extra: datos.tiempoBase, fuente: fuenteTimer) {
+                    if !tiempo.scramble.isEmpty {
+                        VStack(alignment: .leading, spacing: 9) {
+                            Text("Scramble").textCase(.uppercase).font(FuenteTicket.titulo(12)).foregroundStyle(paleta.tinta(.indigo))
+                            if let diagramaConColor {
+                                Image(uiImage: diagramaConColor).resizable().scaledToFit()
+                                    .frame(width: 216, height: 152).frame(maxWidth: .infinity)
+                            }
+                            Text(tiempo.scramble).font(TerminalFuente.media.font(datos.tamanoFuenteScramble))
+                                .lineLimit(14).frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.vertical, 8)
+                    }
+                }
+            case .clasico(let tema) where tema.esArcade:
+                let paleta = tema.paletaArcade
+                TarjetaCompartirArcade(categoria: categoria, fecha: tiempo.fecha, valor: datos.textoPrincipal,
+                                       paleta: paleta, tintaResultado: tintaPenalizacionArcade(tiempo.penalizacion),
+                                       sello: datos.etiquetaPenalizacion, datoSello: datos.tiempoBase, fuente: fuenteTimer) {
+                    if !tiempo.scramble.isEmpty {
+                        PanelPNGArcade(titulo: "Scramble", paleta: paleta) {
+                            VStack(spacing: 8) {
+                                if let diagramaConColor {
+                                    Image(uiImage: diagramaConColor).resizable().scaledToFit()
+                                        .frame(width: 220, height: 154).padding(.top, 10)
+                                    paleta.borde.opacity(0.45).frame(height: 1)
+                                }
+                                Text(tiempo.scramble).font(TerminalFuente.media.font(datos.tamanoFuenteScramble))
+                                    .lineLimit(14).frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                            }
+                        }
+                    }
+                }
+            case .clasico(let tema) where tema.esDiario:
+                let paleta = tema.paletaDiario
+                TarjetaCompartirDiario(
+                    categoria: categoria, fecha: tiempo.fecha, valor: datos.textoPrincipal, paleta: paleta,
+                    tintaResultado: tintaPenalizacionDiario(tiempo.penalizacion), sello: datos.etiquetaPenalizacion,
+                    datoSello: datos.tiempoBase, fuenteTimer: fuenteTimer
+                ) {
+                    if !tiempo.scramble.isEmpty {
+                        PanelTarjetaDiario(titulo: "Scramble", paleta: paleta) {
+                            VStack(spacing: 8) {
+                                if let diagramaConColor {
+                                    Image(uiImage: diagramaConColor).resizable().scaledToFit()
+                                        .frame(width: 220, height: 154).padding(.top, 10)
+                                    paleta.regla.frame(height: 1)
+                                }
+                                Text(tiempo.scramble)
+                                    .font(TerminalFuente.media.font(datos.tamanoFuenteScramble))
+                                    .lineLimit(14)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(14)
+                            }
+                        }
+                    }
+                }
             case .clasico(let tema) where tema.esTerminal:
                 let paleta = tema.paletaTerminal
                 TarjetaCompartirTerminal(
@@ -760,19 +838,36 @@ enum GeneradorImagenTiempo {
 
 @MainActor
 enum PresentadorCompartir {
-    static func compartir(imagen: UIImage, titulo: String) {
-        let elemento = ElementoImagenCompartida(imagen: imagen, titulo: titulo)
-        presentar(elementos: [elemento])
+    static func compartir(imagen: UIImage, titulo: String, comoPNG: Bool = false) {
+        if comoPNG {
+            guard let datos = imagen.pngData() else { return }
+            let archivo = FileManager.default.temporaryDirectory
+                .appendingPathComponent("CuvoTimer-\(UUID().uuidString).png")
+            do {
+                try datos.write(to: archivo, options: .atomic)
+            } catch {
+                return
+            }
+            let elemento = ElementoImagenCompartida(imagen: imagen, titulo: titulo, archivo: archivo)
+            presentar(elementos: [elemento]) { try? FileManager.default.removeItem(at: archivo) }
+        } else {
+            let elemento = ElementoImagenCompartida(imagen: imagen, titulo: titulo)
+            presentar(elementos: [elemento])
+        }
     }
 
     static func compartir(texto: String, titulo: String? = nil) {
         presentar(elementos: [texto])
     }
 
-    private static func presentar(elementos: [Any]) {
-        guard let origen = controladorSuperior() else { return }
+    private static func presentar(elementos: [Any], alCerrar: (() -> Void)? = nil) {
+        guard let origen = controladorSuperior() else {
+            alCerrar?()
+            return
+        }
 
         let actividad = UIActivityViewController(activityItems: elementos, applicationActivities: nil)
+        actividad.completionWithItemsHandler = { _, _, _, _ in alCerrar?() }
 
         if let popover = actividad.popoverPresentationController {
             popover.sourceView = origen.view
@@ -805,21 +900,23 @@ enum PresentadorCompartir {
 private final class ElementoImagenCompartida: NSObject, UIActivityItemSource {
     private let imagen: UIImage
     private let titulo: String
+    private let archivo: URL?
 
-    init(imagen: UIImage, titulo: String) {
+    init(imagen: UIImage, titulo: String, archivo: URL? = nil) {
         self.imagen = imagen
         self.titulo = titulo
+        self.archivo = archivo
     }
 
     func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
-        imagen
+        (archivo as Any?) ?? imagen
     }
 
     func activityViewController(
         _ activityViewController: UIActivityViewController,
         itemForActivityType activityType: UIActivity.ActivityType?
     ) -> Any? {
-        imagen
+        (archivo as Any?) ?? imagen
     }
 
     func activityViewControllerLinkMetadata(_ activityViewController: UIActivityViewController) -> LPLinkMetadata? {

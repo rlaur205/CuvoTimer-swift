@@ -32,6 +32,10 @@ struct AjustesView: View {
     private var fuenteTimer = AjustesInicioCronometro.fuenteTimerPredeterminada
     @AppStorage(AjustesInicioCronometro.claveFuenteScramble)
     private var fuenteScramble = AjustesInicioCronometro.fuenteScramblePredeterminada
+    @AppStorage(AparienciaDiseno.claveVariantePlano) private var variantePlano: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteTicket) private var varianteTicket: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteArcade) private var varianteArcade: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteDiario) private var varianteDiario: VarianteHorizonte = .sistema
     @AppStorage(AparienciaDiseno.claveVarianteTerminal) private var varianteTerminal: VarianteHorizonte = .sistema
     @Environment(\.temaApp) private var temaApp
 
@@ -52,7 +56,7 @@ struct AjustesView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if temaApp.esTerminal {
+                if temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano {
                     ScrollView {
                         LazyVStack(spacing: 20) { secciones }
                             .padding(.horizontal, 16)
@@ -67,13 +71,26 @@ struct AjustesView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(temaApp.fondo)
+            .background {
+                if temaApp.esPlano { FondoPlano(paleta: temaApp.paletaPlano).ignoresSafeArea() }
+                else if temaApp.esTicket { FondoTicket(paleta: temaApp.paletaTicket).ignoresSafeArea() }
+                else if temaApp.esArcade { FondoArcade(paleta: temaApp.paletaArcade).ignoresSafeArea() }
+                else if temaApp.esDiario { FondoPapelDiario(paleta: temaApp.paletaDiario).ignoresSafeArea() }
+                else { temaApp.fondo }
+            }
             .foregroundStyle(temaApp.texto)
             .navigationTitle("Ajustes")
             .navigationBarTitleDisplayMode(.large)
-            .toolbar(temaApp.esTerminal ? .hidden : .automatic, for: .navigationBar)
+            .toolbar(temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano ? .hidden : .automatic, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if temaApp.esTerminal { PestanaTerminal(titulo: Text("Ajustes")) {} }
+                if temaApp.esPlano { CabeceraPlano(titulo: "Ajustes") {} }
+                if temaApp.esTicket { CabeceraTicket(titulo: "Ajustes") {} }
+                if temaApp.esArcade { CabeceraArcade(titulo: "Ajustes") {} }
+                if temaApp.esDiario {
+                    CabeceraDiario(titulo: "Ajustes") {}
+                        .background { FondoPapelDiario(paleta: temaApp.paletaDiario).ignoresSafeArea(edges: .top) }
+                }
             }
             .tint(temaApp.acento)
             .toolbarBackground(temaApp.fondo, for: .navigationBar)
@@ -82,7 +99,7 @@ struct AjustesView: View {
         .sheet(isPresented: $mostrarSelectorTema) {
             TemaSelectorView(diseno: disenoApp)
         }
-        .pantallaOHoja(presentada: $mostrarCuenta, pantallaCompleta: disenoApp == .terminal) {
+        .pantallaOHoja(presentada: $mostrarCuenta, pantallaCompleta: disenoApp == .terminal || disenoApp == .diario || disenoApp == .arcade || disenoApp == .ticket || disenoApp == .plano) {
             CuentaView(diseno: disenoApp)
         }
         .hojaTerminal(presentada: $mostrarExportador, tema: temaApp) {
@@ -91,19 +108,46 @@ struct AjustesView: View {
         .hojaTerminal(presentada: $mostrarImportador, tema: temaApp) {
             ImportarTiemposView(vm: vm, diseno: disenoApp)
         }
-        .hojaTerminal(presentada: $mostrarRestablecer, tema: temaApp) {
-            DialogoTerminal(
-                titulo: "¿Restablecer los ajustes?",
-                mensaje: "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.",
-                accion: "Restablecer",
-                destructiva: true,
-                superficie: true,
-                cerrar: { mostrarRestablecer = false },
-                confirmar: {
+        .overlay {
+            if temaApp.esPlano && mostrarRestablecer {
+                DialogoPlano(titulo: "¿Restablecer los ajustes?",
+                             detalle: Text("Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones."),
+                             aceptar: "Restablecer") {
+                    mostrarRestablecer = false
+                } confirmar: {
                     mostrarRestablecer = false
                     restablecerAjustes()
                 }
-            )
+            }
+        }
+        .hojaTerminal(presentada: Binding(
+            get: { !temaApp.esPlano && mostrarRestablecer },
+            set: { if !temaApp.esPlano { mostrarRestablecer = $0 } }
+        ), tema: temaApp) {
+            if temaApp.esDiario {
+                DialogoDiario(titulo: "¿Restablecer los ajustes?",
+                             mensaje: "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.",
+                             accion: "Restablecer", tinta: .bermellon) {
+                    mostrarRestablecer = false
+                } confirmar: {
+                    mostrarRestablecer = false
+                    restablecerAjustes()
+                }
+                .presentationBackground(.clear)
+            } else {
+                DialogoTerminal(
+                    titulo: "¿Restablecer los ajustes?",
+                    mensaje: "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.",
+                    accion: "Restablecer",
+                    destructiva: true,
+                    superficie: true,
+                    cerrar: { mostrarRestablecer = false },
+                    confirmar: {
+                        mostrarRestablecer = false
+                        restablecerAjustes()
+                    }
+                )
+            }
         }
     }
 
@@ -113,6 +157,22 @@ struct AjustesView: View {
             Button { mostrarCuenta = true } label: {
                 if temaApp.esTerminal {
                     filaCuentaTerminal
+                } else if temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano {
+                    HStack(spacing: 12) {
+                        GlifoTerminal(sistema: "person.crop.circle", tamano: 20)
+                        if let nombre = cuenta.usuario?.username {
+                            Text(nombre)
+                        } else {
+                            Text(cuenta.usuario == nil ? "Iniciar sesión" : "Completar perfil")
+                        }
+                        Spacer()
+                        GlifoTerminal(sistema: "chevron.right", tamano: 12)
+                            .foregroundStyle(temaApp.paletaDiario.secundario)
+                    }
+                    .font(temaApp.esPlano ? FuentePlano.titulo(16) : .system(size: 16, weight: .semibold))
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 52)
+                    .contentShape(Rectangle())
                 } else {
                     HStack {
                         if let usuario = cuenta.usuario {
@@ -172,6 +232,10 @@ struct AjustesView: View {
         withAnimation(.easeInOut(duration: 0.2)) {
             idiomaElegido = .sistema
             if disenoApp == .terminal { varianteTerminal = .sistema }
+            if disenoApp == .diario { varianteDiario = .sistema }
+            if disenoApp == .arcade { varianteArcade = .sistema }
+            if disenoApp == .plano { variantePlano = .sistema }
+            if disenoApp == .ticket { varianteTicket = .sistema }
             inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
             avisosInspeccion = AjustesInicioCronometro.avisosInspeccionPredeterminados
             ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
@@ -221,6 +285,7 @@ struct SeccionAjustes<Filas: View>: View {
     let titulo: LocalizedStringKey
     let acento: Color
     var separacion: CGFloat = 10
+    var tintaDiario: PaletaDiario.Tinta = .bermellon
     @ViewBuilder var filas: () -> Filas
     @Environment(\.temaApp) private var tema
 
@@ -231,6 +296,55 @@ struct SeccionAjustes<Filas: View>: View {
                 VStack(spacing: 0, content: filas)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .panelTerminal(tema.paletaTerminal)
+            }
+        } else if tema.esPlano {
+            let paleta = tema.paletaPlano
+            VStack(spacing: separacion) {
+                CotaPlano(titulo: titulo, color: acento)
+                VStack(spacing: 0, content: filas)
+                    .font(FuentePlano.titulo(15))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .placaPlano(paleta, corte: 10)
+                    .toggleStyle(InterruptorPlano())
+            }
+        } else if tema.esTicket {
+            let paleta = tema.paletaTicket
+            let tinta: PaletaTicket.Tinta = switch tintaDiario {
+            case .esmeralda: .teal
+            case .cobalto: .indigo
+            case .ciruela: .violeta
+            case .ocre: .oro
+            default: .coral
+            }
+            VStack(spacing: separacion) {
+                CorteSeccionTicket(titulo: titulo, tinta: tinta)
+                VStack(spacing: 0, content: filas)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .marcoTicket(paleta, radio: 14)
+                    .toggleStyle(InterruptorTicket())
+            }
+        } else if tema.esArcade {
+            let paleta = tema.paletaArcade
+            let tinta: PaletaArcade.Tinta = switch tintaDiario {
+            case .esmeralda: .verde
+            case .cobalto: .cian
+            case .ciruela, .ocre: .amarillo
+            default: .amarillo
+            }
+            VStack(spacing: separacion) {
+                SelloArcade(titulo: titulo, tinta: tinta)
+                VStack(spacing: 0, content: filas)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .marcoArcade(paleta, paso: 5, doble: true, sombra: CGSize(width: 2, height: 4))
+                    .toggleStyle(InterruptorArcade(paleta: paleta))
+            }
+        } else if tema.esDiario {
+            VStack(spacing: separacion) {
+                EncabezadoSeccionDiario(titulo: titulo, tinta: tintaDiario)
+                VStack(spacing: 0, content: filas)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .recorteDiario(tema.paletaDiario, radio: 8, doble: true)
+                    .toggleStyle(InterruptorDiario(paleta: tema.paletaDiario, tinta: tintaDiario))
             }
         } else {
             Section(content: filas, header: { Text(titulo) })
@@ -246,6 +360,28 @@ extension View {
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .bottom) { tema.paletaTerminal.divisor.frame(height: 1) }
+        } else if tema.esPlano {
+            padding(.horizontal, 16).padding(.vertical, 13)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .bottom) {
+                    ReglaPlano(borde: tema.paletaPlano.bordeSuave, acento: tema.paletaPlano.bordeSuave)
+                        .frame(height: 4).padding(.horizontal, 15)
+                }
+        } else if tema.esTicket {
+            padding(.horizontal, 15)
+                .padding(.vertical, 13)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .bottom) { PerforacionTicket(color: tema.linea.opacity(0.48)).padding(.horizontal, 14) }
+        } else if tema.esArcade {
+            padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .bottom) { tema.linea.opacity(0.45).frame(height: 1).padding(.horizontal, 16) }
+        } else if tema.esDiario {
+            padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .bottom) { tema.paletaDiario.regla.frame(height: 1).padding(.horizontal, 16) }
         } else {
             filaTema(tema)
         }

@@ -1,0 +1,293 @@
+import SwiftUI
+
+struct PlanoCronometro: View {
+    @ObservedObject var vm: RubikViewModel
+    let abrirCompetencia: () -> Void
+    @Environment(\.temaApp) private var tema
+    @Environment(\.accessibilityReduceMotion) private var reducir
+    @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
+    @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
+    @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
+    @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
+    @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamano = AjustesInicioCronometro.tamanoTimerPredeterminado
+    @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuente = AjustesInicioCronometro.fuenteTimerPredeterminada
+    @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
+    @AppStorage(AjustesInicioCronometro.claveFuenteScramble) private var fuenteScramble = AjustesInicioCronometro.fuenteScramblePredeterminada
+    @State private var expandido = false
+    @State private var alturaResumen: CGFloat = 0
+    @State private var opacidadResumen = 0.0
+    @State private var diagrama = false
+    @State private var borrar = false
+
+    private var p: PaletaPlano { tema.paletaPlano }
+    private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
+    private var activo: Bool { vm.timerState.intentoActivo }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: mostrarScramble || !vm.scrambleListo ? 14 : 12) {
+                encabezado
+                if mostrarScramble || !vm.scrambleListo { mezcla }
+                else if !tiempos.isEmpty { recientes }
+            }
+            .modifier(CromoPlano(activo: activo))
+            SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener,
+                                 tiempoEspera: AjustesInicioCronometro.esperaValida(espera), colorListo: colorListo.color) { texto, color in
+                DigitosPlano(texto: texto, color: color, tamano: CGFloat(tamano), fuente: fuente,
+                             resultado: activo ? nil : vm.resultadoCronometro)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background {
+                Color.clear.marcoPlano(p, fondo: p.superficie.opacity(p.oscura ? 0.55 : 0.72), cronometro: true)
+                    .modifier(CromoPlano(activo: activo)).allowsHitTesting(false)
+            }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 14)
+            VStack(spacing: 8) {
+                if mostrarScramble && vm.scrambleListo && !tiempos.isEmpty { recientes }
+                resumen
+            }
+            .modifier(CromoPlano(activo: activo))
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
+        .panelAncladoTerminal(visible: diagrama && !activo && vm.scrambleListo, margen: 16, cerrar: { diagrama = false }) {
+            VStack(spacing: 8) {
+                if !mostrarScramble { textoMezcla }
+                ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria).frame(height: 176)
+            }
+            .padding(12).frame(width: 300).placaPlano(p, corte: 2)
+            .padding(.top, 62)
+        }
+        .onChange(of: activo) { _, activo in if activo { diagrama = false } }
+        .overlay {
+            if borrar, let ultimo = tiempos.last {
+                DialogoPlano(titulo: "Eliminar tiempo", detalle: Text(ultimo.texto(largo: true)), aceptar: "Eliminar") {
+                    borrar = false
+                } confirmar: {
+                    borrar = false
+                    vm.borrarUltimoTiempo(id: ultimo.id)
+                }
+            }
+        }
+    }
+
+    private var encabezado: some View {
+        HStack(spacing: 6) {
+            Text(vm.sesionActual.categoria.uppercased())
+                .font(FuentePlano.titulo(16)).tracking(0.8).foregroundStyle(.white)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.horizontal, 12).frame(height: 40)
+                .placaPlano(p, fondo: p.hero, borde: p.cian, corte: 7)
+            Text(vm.sesionActual.nombre)
+                .font(FuentePlano.titulo(20)).lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
+            HerramientaPlano(titulo: "Competir", icono: "trophy", color: p.amarillo, accion: abrirCompetencia)
+            HerramientaPlano(titulo: "Eliminar último tiempo", icono: "trash", color: p.coral) { borrar = true }
+                .disabled(tiempos.isEmpty)
+            HerramientaPlano(titulo: "Ver diagrama", icono: "cube.transparent") { diagrama = true }
+                .disabled(!vm.scrambleListo)
+        }
+        .padding(.horizontal, 6).frame(height: 50)
+        .placaPlano(p, corte: 10, grosor: 1.6)
+    }
+
+    private var textoMezcla: some View {
+        let tamano = tamanoScramble.tamanoFuenteAjustado(para: vm.sesionActual.categoria)
+        return Text(p.mezcla(vm.scrambleActual))
+            .font(fuenteScramble.esPredeterminado ? TerminalFuente.negrita.font(tamano) : fuenteScramble.font(tamano: tamano).bold())
+            .lineSpacing(tamano * 0.20)
+            .multilineTextAlignment(.center)
+            .textSelection(.enabled)
+    }
+
+    private var mezcla: some View {
+        Group {
+            if vm.scrambleListo {
+                ViewThatFits(in: .vertical) {
+                    textoMezcla.fixedSize(horizontal: false, vertical: true)
+                    ScrollView { textoMezcla.frame(maxWidth: .infinity) }
+                }
+                .frame(maxHeight: 106)
+            } else if vm.estadoScramble == .error {
+                VStack(spacing: 4) {
+                    Text("No se pudo generar la mezcla.").font(TerminalFuente.media.font(12)).foregroundStyle(p.coral)
+                    Button("Reintentar") { vm.reintentarScramble() }.buttonStyle(BotonPlano(relleno: false))
+                }
+            } else {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Preparando mezcla…").font(TerminalFuente.media.font(12))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity).padding(.horizontal, 16).padding(.vertical, 12)
+        .marcoPlano(p)
+    }
+
+    private var recientes: some View {
+        let ultimos = Array(tiempos.suffix(5))
+        return HStack(spacing: 0) {
+            ForEach(ultimos) { tiempo in
+                let estado = estadoTiempoReciente(tiempo, entre: ultimos)
+                let tinta = p.penalizacion(tiempo.penalizacion) ?? (estado == .mejor ? p.esmeralda : p.texto)
+                VStack(spacing: 3) {
+                    Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
+                        .font(TerminalFuente.negrita.font(18.5)).foregroundStyle(tinta)
+                        .lineLimit(1).minimumScaleFactor(0.62)
+                    Rectangle().fill(tinta == p.texto ? p.bordeSuave : tinta)
+                        .frame(height: 2.5).padding(.horizontal, 5)
+                }
+                .padding(.horizontal, 3)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .trailing) {
+                    if tiempo.id != ultimos.last?.id { p.bordeSuave.frame(width: 1).padding(.vertical, 3) }
+                }
+            }
+        }
+        .padding(.horizontal, 4).padding(.vertical, 3)
+        .frame(height: 50).placaPlano(p)
+        .accessibilityIdentifier("cronometro-tiempos-recientes")
+    }
+
+    private var resumen: some View {
+        Button {
+            expandido.toggle()
+            withAnimation(reducir ? nil : .terminalResorteRapido) { alturaResumen = expandido ? 64.5 : 0 }
+            withAnimation(reducir ? nil : .terminalFundido(expandido ? 0.15 : 0.11)) { opacidadResumen = expandido ? 1 : 0 }
+        } label: {
+            VStack(spacing: 0) {
+                cotas([
+                    ("Solves", String(tiempos.count), colorPlano(0xFFD84D), .white),
+                    ("Media", EstiloVisual.promedio(mediaTotal(tiempos: tiempos)), colorPlano(0x38E8FF), .white),
+                    ("Mejor", mejorTiempo(tiempos: tiempos).map { tiempoCompactoCronometro($0.texto(largo: false)) } ?? "—", colorPlano(0x3CE89E), colorPlano(0x6EE7B7)),
+                    ("Peor", peorTiempo(tiempos: tiempos).map { tiempoCompactoCronometro($0.texto(largo: false)) } ?? "—", colorPlano(0xFF6B7A), colorPlano(0xFF9AA5)),
+                ], divisor: .white.opacity(0.24))
+                .background(p.hero)
+                VStack(spacing: 0) {
+                    p.cian.opacity(0.78).frame(height: 1.5)
+                    cotas([
+                        ("MO3", EstiloVisual.promedio(mo3(tiempos: tiempos)), p.lila, p.texto),
+                        ("AO5", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 5)), p.cian, p.texto),
+                        ("AO12", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 12)), p.naranja, p.texto),
+                        ("AO50", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 50)), p.esmeralda, p.texto),
+                    ], divisor: p.bordeSuave)
+                    .background(p.superficie)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .opacity(opacidadResumen)
+                .frame(height: max(0, alturaResumen), alignment: .bottom)
+                .clipped()
+                .accessibilityHidden(!expandido)
+            }
+            .clipShape(ChaflanPlano(corte: 11))
+            .placaPlano(p, fondo: p.hero, corte: 11, grosor: 1.6)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("plano-resumen")
+        .accessibilityValue(expandido ? Text("Expandido") : Text("Contraído"))
+    }
+
+    private func cotas(_ valores: [(LocalizedStringKey, String, Color, Color)], divisor: Color) -> some View {
+        HStack(spacing: 0) {
+            ForEach(valores.indices, id: \.self) { i in
+                let (titulo, valor, color, texto) = valores[i]
+                VStack(spacing: 1) {
+                    HStack(spacing: 4) {
+                        Rectangle().fill(color).frame(width: 5, height: 5).accessibilityHidden(true)
+                        Text(titulo).textCase(.uppercase).font(FuentePlano.titulo(11.5)).tracking(0.7).foregroundStyle(color)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    Text(valor).font(TerminalFuente.negrita.font(22.5)).foregroundStyle(valor == "—" && expandido ? p.terciario : texto)
+                        .lineLimit(1).minimumScaleFactor(0.57)
+                }
+                .padding(.horizontal, 3)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .trailing) {
+                    if i < valores.count - 1 { divisor.frame(width: 1).padding(.vertical, 6) }
+                }
+            }
+        }
+        .padding(.horizontal, 6).padding(.bottom, 3)
+        .frame(height: 63)
+    }
+}
+
+struct CromoPlano: ViewModifier {
+    let activo: Bool
+    @Environment(\.accessibilityReduceMotion) private var reducir
+    func body(content: Content) -> some View {
+        content.opacity(activo ? 0 : 1)
+            .animation(reducir ? nil : .terminalFundido(0.18), value: activo)
+            .allowsHitTesting(!activo)
+            .accessibilityHidden(activo)
+    }
+}
+
+struct DigitosPlano: View {
+    let texto: String
+    var color: Color?
+    let tamano: CGFloat
+    let fuente: FuenteTimerAjuste
+    var resultado: Tiempo?
+    @Environment(\.temaApp) private var tema
+
+    var body: some View {
+        let p = tema.paletaPlano
+        let dnf = resultado?.penalizacion == .dnf
+        let masDos = resultado?.penalizacion == .masDos
+        let lectura = dnf ? "DNF" : masDos && texto.hasSuffix("+") ? String(texto.dropLast()) : texto
+        VStack(spacing: 6) {
+            Text(lectura)
+                .font(fuente == .predeterminado ? FuentePlano.titulo(tamano * 1.10) : fuente.font(tamano: tamano, pesoPredeterminado: .bold))
+                .tracking(fuente == .predeterminado ? 0.6 : 0)
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.35)
+                .foregroundStyle(dnf ? p.coral : color ?? p.texto)
+            if masDos {
+                Text("+2").font(TerminalFuente.negrita.font(11)).foregroundStyle(p.amarillo)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(p.amarillo.opacity(0.14))
+                    .overlay { Rectangle().strokeBorder(p.amarillo.opacity(0.5)) }
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+}
+
+struct DialogoPlano: View {
+    let titulo: LocalizedStringKey
+    let detalle: Text
+    let aceptar: LocalizedStringKey
+    var cancelarTitulo: LocalizedStringKey = "Cancelar"
+    var estiloSala = false
+    let cancelar: () -> Void
+    let confirmar: () -> Void
+    @Environment(\.temaApp) private var tema
+
+    var body: some View {
+        let p = tema.paletaPlano
+        ZStack {
+            Color.black.opacity(0.40).ignoresSafeArea().onTapGesture(perform: cancelar)
+            VStack(alignment: .leading, spacing: 16) {
+                Text(titulo).font(FuentePlano.titulo(21)).accessibilityAddTraits(.isHeader)
+                detalle.font(FuentePlano.cuerpo(14))
+                HStack(spacing: 10) {
+                    Spacer()
+                    if estiloSala {
+                        Button(cancelarTitulo, action: cancelar)
+                        Button(aceptar, action: confirmar)
+                    } else {
+                        Button(cancelarTitulo, action: cancelar).buttonStyle(BotonPlano(relleno: false))
+                            .accessibilityLabel(cancelarTitulo)
+                        Button(aceptar, action: confirmar).buttonStyle(BotonPlano(color: p.coral))
+                            .accessibilityLabel(aceptar)
+                    }
+                }
+            }
+            .buttonStyle(.plain).font(FuentePlano.titulo(14))
+            .padding(20).frame(maxWidth: estiloSala ? 280 : 340).placaPlano(p, corte: 6)
+            .padding(.horizontal, 24)
+        }
+    }
+}

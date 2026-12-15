@@ -29,7 +29,9 @@ struct ExportarTiemposView: View {
     var body: some View {
         let destino = destino(para: formatoElegido)
         Group {
-            if diseno == .terminal {
+            if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
+                contenidoDiario
+            } else if diseno == .terminal {
                 contenidoTerminal
             } else {
                 contenidoClasico
@@ -49,6 +51,60 @@ struct ExportarTiemposView: View {
                 error = "No se pudo guardar el archivo. \(fallo.localizedDescription)"
             }
         }
+    }
+
+    private var contenidoDiario: some View {
+        let paleta = tema.paletaDiario
+        return VStack(spacing: 0) {
+            if diseno == .arcade { TiradorArcade() }
+            ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                if diseno != .plano { paleta.regla.frame(height: 1).padding(.bottom, 10) }
+                Text("Exportar tiempos").font(diseno == .plano ? FuentePlano.titulo(22) : diseno == .ticket ? FuenteTicket.titulo(24) : diseno == .arcade ? FuenteArcade.pixel(18) : .system(size: 20, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+                if totalTiempos == 0 {
+                    Text("No hay tiempos para exportar.")
+                } else {
+                    Text("Historial completo de \(totalTiempos.formatted()) tiempos")
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    opcionDiario("csTimer · JSON (.txt)") { exportar(.csTimer) }.disabled(totalTiempos == 0)
+                    opcionDiario("Hoja de cálculo · CSV") { exportar(.csv) }.disabled(totalTiempos == 0)
+                    opcionDiario("Respaldo Twisty Timer · CSV (.txt)") { exportar(.twistyTimer) }
+                        .disabled(tiemposOmitidosTwisty == totalTiempos)
+                    opcionDiario("Cerrar") { cerrar() }
+                }
+                if tiemposOmitidosTwisty > 0 {
+                    Text("El respaldo de Twisty Timer omite \(tiemposOmitidosTwisty.formatted()) tiempos de puzzles incompatibles.")
+                        .font(.footnote).foregroundStyle(diseno == .arcade ? tema.paletaArcade.secundario : paleta.secundario)
+                }
+                if let error { Text(error).font(.footnote).foregroundStyle(paleta.acento(.bermellon)) }
+                if let confirmacion { Text(confirmacion).font(.footnote).foregroundStyle(diseno == .arcade ? tema.paletaArcade.secundario : paleta.secundario) }
+            }
+            .font(diseno == .plano ? FuentePlano.titulo(16) : .system(size: 16, weight: .medium))
+            .padding(.horizontal, 20)
+            .padding(.top, 4)
+            .padding(.bottom, 16)
+        }
+        }
+        .foregroundStyle(tema.texto)
+        .presentationDetents([.height(314), .large])
+        .presentationBackground(tema.fondo)
+        .presentationCornerRadius(diseno == .plano ? 8 : diseno == .arcade ? 0 : diseno == .ticket ? 16 : 12)
+        .presentationDragIndicator(diseno == .arcade ? .hidden : .visible)
+    }
+
+    private func opcionDiario(_ titulo: LocalizedStringKey, accion: @escaping () -> Void) -> some View {
+        Button(action: accion) {
+            Text(titulo)
+                .font(diseno == .plano ? FuentePlano.titulo(14) : .system(size: 14, weight: .medium))
+                .foregroundStyle(diseno == .arcade ? tema.paletaArcade.tinta(.cian) : tema.acento)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 53, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .tint(tema.acento)
+        .buttonStyle(.borderless)
     }
 
     private var contenidoClasico: some View {

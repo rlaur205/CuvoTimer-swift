@@ -24,7 +24,7 @@ Las instrucciones siguientes se refieren al Worker de salas y al entorno de prue
 
 Ejecuta `npm run migrate:local` una vez y después `npm run dev`. El modo local devuelve el código de verificación como `debugCode` en la respuesta, sin enviar correos. No uses `AUTH_MODE=local` ni la clave de desarrollo para un despliegue.
 
-Abre CuvoTimer en un simulador con la configuración Debug y entra a **Ajustes → Cuenta**. La app usa `http://localhost:8787` y muestra el código de prueba en la pantalla de verificación. Para usar un servidor remoto, configura su URL HTTPS con la clave `CuvoAuthBaseURL` en el Info.plist de la app.
+CuvoTimer usa el servidor remoto de cuentas en Debug. Para probar el servidor local en el simulador, configura `CUVO_AUTH_BASE_URL=http://localhost:8787` como variable de entorno en el esquema de Xcode. La interfaz actual usa los proveedores Apple y Google. Las rutas de correo que se describen abajo pertenecen al flujo heredado.
 
 El cliente envía JSON a estos endpoints:
 

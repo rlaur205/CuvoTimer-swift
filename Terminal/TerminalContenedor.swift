@@ -9,35 +9,40 @@ struct TerminalContenedor: View {
     @State private var direccion: CGFloat = 1
 
     private var intentoActivo: Bool { pestana == .cronometro && vm.timerState.intentoActivo }
-    private var deslizamiento: Animation? {
-        reducirMovimiento ? nil : .interpolatingSpring(stiffness: 380, damping: 2 * 0.82 * sqrt(380))
-    }
-
     var body: some View {
         ZStack(alignment: .bottom) {
             ZStack {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, pestana == .cronometro && !intentoActivo ? 72 : 0)
+                    .padding(.bottom, pestana == .cronometro ? 72 : 0)
                     .id(pestana)
                     .transition(transicionPantalla)
             }
-            .animation(deslizamiento, value: pestana)
+            .animation(reducirMovimiento ? nil : .terminalResorte, value: pestana)
             ZStack {
                 if !intentoActivo {
                     barra
                         .padding(.horizontal, 16)
                         .padding(.bottom, 10)
-                        .transition(reducirMovimiento ? .identity : .move(edge: .bottom).combined(with: .opacity))
+                        .transition(transicionBarra)
                 }
             }
-            .animation(deslizamiento, value: intentoActivo)
+            .animation(reducirMovimiento ? nil : .terminalResorte, value: intentoActivo)
         }
-            .ignoresSafeArea(.container, edges: intentoActivo && vm.timerState.estaCorriendo ? .all : [])
+            .overlay {
+                if intentoActivo && vm.timerState.estaCorriendo {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture(perform: vm.detenerResolucion)
+                        .ignoresSafeArea(.container)
+                        .accessibilityHidden(true)
+                }
+            }
             .background(paleta.fondo.ignoresSafeArea())
             .aparienciaTerminal(paleta.tema)
             .environment(\.temaApp, paleta.tema)
             .environment(\.colorScheme, paleta.oscura ? .dark : .light)
+            .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: paleta.oscura)
             .onChange(of: pestana) { _, _ in vm.actualizarVista() }
     }
 
@@ -47,11 +52,21 @@ struct TerminalContenedor: View {
             insertion: .modifier(
                 active: DesplazamientoPestanaTerminal(fraccion: direccion / 7),
                 identity: DesplazamientoPestanaTerminal(fraccion: 0)
-            ).combined(with: .opacity),
+            ).animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.20))),
             removal: .modifier(
                 active: DesplazamientoPestanaTerminal(fraccion: -direccion / 9),
                 identity: DesplazamientoPestanaTerminal(fraccion: 0)
-            ).combined(with: .opacity)
+            ).animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.15)))
+        )
+    }
+
+    private var transicionBarra: AnyTransition {
+        guard !reducirMovimiento else { return .identity }
+        return .asymmetric(
+            insertion: .offset(y: 72).animation(.terminalResorte)
+                .combined(with: .opacity.animation(.terminalFundido(0.22))),
+            removal: .offset(y: 72).animation(.terminalResorteRapido)
+                .combined(with: .opacity.animation(.terminalFundido(0.14)))
         )
     }
 
@@ -95,6 +110,29 @@ struct TerminalContenedor: View {
         case .sesiones: ("Sesiones", "archivebox")
         case .ajustes: ("Ajustes", "gearshape")
         }
+    }
+}
+
+extension Animation {
+    static var terminalResorte: Self {
+        .interpolatingSpring(stiffness: 380, damping: 2 * 0.82 * sqrt(380))
+    }
+
+    static var terminalResorteRapido: Self {
+        .interpolatingSpring(stiffness: 620, damping: 2 * 0.65 * sqrt(620))
+    }
+
+    static func terminalFundido(_ duracion: Double) -> Self {
+        .timingCurve(0.4, 0, 0.2, 1, duration: duracion)
+    }
+}
+
+extension AnyTransition {
+    static var terminalElementoLista: Self {
+        .asymmetric(
+            insertion: .opacity.animation(.terminalFundido(0.22)),
+            removal: .opacity.animation(.terminalFundido(0.18))
+        )
     }
 }
 

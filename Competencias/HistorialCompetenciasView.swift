@@ -23,6 +23,7 @@ struct HistorialCompetenciasView: View {
             case .horizonte: listaHorizonte
             case .plumon: listaPlumon
             case .terminal: listaTerminal
+            case .diario, .arcade, .ticket, .plano: listaDiario
             case .clasico: listaClasica
             }
         }
@@ -35,6 +36,53 @@ struct HistorialCompetenciasView: View {
         } message: { _ in
             Text("Se eliminará esta competencia del historial.")
         }
+    }
+
+    private var listaDiario: some View {
+        let paleta = tema.paletaDiario
+        return VStack(spacing: 0) {
+            if diseno == .arcade {
+                CabeceraArcade(titulo: "Historial", volver: { cerrar() }) {}
+                    .background { FondoArcade(paleta: tema.paletaArcade).ignoresSafeArea(edges: .top) }
+            } else {
+                CabeceraDiario(titulo: "Historial", volver: { cerrar() }, iconoVolver: "chevron.left", tintaVolver: .cobalto) {}
+                    .background { FondoPapelDiario(paleta: paleta).ignoresSafeArea(edges: .top) }
+            }
+            ScrollView {
+                if historial.isEmpty {
+                    VStack(spacing: 12) {
+                        GlifoTerminal(sistema: "trophy", tamano: 22)
+                            .foregroundStyle(paleta.acento(.cobalto))
+                            .frame(width: 48, height: 48)
+                            .recorteDiario(paleta, tinta: .cobalto, radio: 6, sombra: 0)
+                            .accessibilityHidden(true)
+                        Text("Sin competencias").font(FuenteDiario.negrita.font(18))
+                        Text("Inicia una competencia para verla aquí.")
+                            .font(.system(size: 13.5)).foregroundStyle(paleta.secundario)
+                    }
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 28)
+                    .frame(maxWidth: .infinity)
+                    .panelDiarioOArcade(tema)
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 44)
+                    .modifier(EntradaDiario(indice: 0))
+                } else {
+                    LazyVStack(spacing: 12) {
+                        ForEach(historial) { competencia in
+                            enlace(competencia)
+                                .padding(12)
+                                .panelDiarioOArcade(tema)
+                        }
+                    }
+                    .padding(16)
+                }
+            }
+        }
+        .foregroundStyle(tema.texto)
+        .background(tema.fondo.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     private var listaTerminal: some View {
@@ -295,7 +343,7 @@ struct HistorialCompetenciasView: View {
             case .retro: filaRetro(competencia)
             case .horizonte: filaHorizonte(competencia)
             case .plumon: filaPlumon(competencia)
-            case .clasico, .terminal: filaClasica(competencia)
+            case .clasico, .terminal, .diario, .arcade, .ticket, .plano: filaClasica(competencia)
             }
         }
         .accessibilityIdentifier("competencia-historial-fila")
@@ -418,7 +466,7 @@ private struct DetalleCompetenciaView: View {
             case .retro: detalleRetro
             case .horizonte: detalleHorizonte
             case .plumon: detallePlumon
-            case .clasico, .terminal: detalleClasico
+            case .clasico, .terminal, .diario, .arcade, .ticket, .plano: detalleClasico
             }
         }
     }

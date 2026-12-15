@@ -34,17 +34,38 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
     case oliva
     case terminalClaro
     case terminalOscuro
+    case ticketClaro
+    case planoClaro
+    case planoOscuro
+    case ticketOscuro
+    case arcadeClaro
+    case arcadeOscuro
+    case diarioClaro
+    case diarioOscuro
     case terracota
 
     var id: String { rawValue }
 
-    static var temasClasicos: [Self] { allCases.filter { !$0.esTerminal } }
+    static var temasClasicos: [Self] { allCases.filter { !$0.esTerminal && !$0.esDiario && !$0.esArcade && !$0.esTicket && !$0.esPlano } }
     var esTerminal: Bool { self == .terminalClaro || self == .terminalOscuro }
+    var esPlano: Bool { self == .planoClaro || self == .planoOscuro }
+    var paletaPlano: PaletaPlano { PaletaPlano(oscura: self == .planoOscuro) }
+
+    var esTicket: Bool { self == .ticketClaro || self == .ticketOscuro }
+    var paletaTicket: PaletaTicket { PaletaTicket(oscura: self == .ticketOscuro) }
+    var esArcade: Bool { self == .arcadeClaro || self == .arcadeOscuro }
+    var paletaArcade: PaletaArcade { PaletaArcade(oscura: self == .arcadeOscuro) }
+    var esDiario: Bool { self == .diarioClaro || self == .diarioOscuro }
+    var paletaDiario: PaletaDiario { PaletaDiario(oscura: self == .diarioOscuro) }
     var paletaTerminal: PaletaTerminal { PaletaTerminal(oscura: self == .terminalOscuro) }
 
     var nombre: String {
         switch self {
         case .terminalClaro, .terminalOscuro: "Terminal"
+        case .diarioClaro, .diarioOscuro: "Diario"
+        case .arcadeClaro, .arcadeOscuro: "Arcade"
+        case .planoClaro, .planoOscuro: "Plano"
+        case .ticketClaro, .ticketOscuro: "Ticket"
         case .claro: "Claro"
         case .titanio: "Titanio"
         case .arena: "Arena"
@@ -78,6 +99,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
     var fondo: Color {
         switch self {
         case .terminalClaro, .terminalOscuro: paletaTerminal.fondo
+        case .diarioClaro, .diarioOscuro: paletaDiario.fondo
+        case .arcadeClaro, .arcadeOscuro: paletaArcade.fondo
+        case .planoClaro, .planoOscuro: paletaPlano.fondo
+        case .ticketClaro, .ticketOscuro: paletaTicket.fondo
         case .claro: Color(hex: 0xF2F2F7)
         case .titanio: Color(hex: 0xD1DAE5)
         case .arena: Color(hex: 0xF6EFE3)
@@ -111,6 +136,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
     var superficie: Color {
         switch self {
         case .terminalClaro, .terminalOscuro: paletaTerminal.superficie
+        case .diarioClaro, .diarioOscuro: paletaDiario.superficie
+        case .arcadeClaro, .arcadeOscuro: paletaArcade.superficie
+        case .planoClaro, .planoOscuro: paletaPlano.superficie
+        case .ticketClaro, .ticketOscuro: paletaTicket.superficie
         case .claro: Color(hex: 0xFFFFFF)
         case .titanio: Color(hex: 0xE5EBF3)
         case .arena: Color(hex: 0xFFFBF3)
@@ -151,6 +180,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
     var linea: Color {
         switch self {
         case .terminalClaro, .terminalOscuro: paletaTerminal.borde
+        case .diarioClaro, .diarioOscuro: paletaDiario.borde
+        case .arcadeClaro, .arcadeOscuro: paletaArcade.borde
+        case .planoClaro, .planoOscuro: paletaPlano.borde
+        case .ticketClaro, .ticketOscuro: paletaTicket.borde
         case .claro: Color(hex: 0xD1D1D6)
         case .titanio: Color(hex: 0x929FB2)
         case .arena: Color(hex: 0xDCCBB0)
@@ -184,6 +217,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
     var acento: Color {
         switch self {
         case .terminalClaro, .terminalOscuro: paletaTerminal.azul
+        case .diarioClaro, .diarioOscuro: paletaDiario.acento(.bermellon)
+        case .arcadeClaro, .arcadeOscuro: paletaArcade.acento
+        case .planoClaro, .planoOscuro: paletaPlano.acento
+        case .ticketClaro, .ticketOscuro: paletaTicket.acento
         case .claro, .oscuro: Color(hex: 0x32ADE6)
         case .titanio: Color(hex: 0x3E506B)
         case .arena: Color(hex: 0xC2703A)
@@ -216,6 +253,10 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
     var texto: Color {
         switch self {
         case .terminalClaro, .terminalOscuro: paletaTerminal.texto
+        case .diarioClaro, .diarioOscuro: paletaDiario.texto
+        case .arcadeClaro, .arcadeOscuro: paletaArcade.texto
+        case .planoClaro, .planoOscuro: paletaPlano.texto
+        case .ticketClaro, .ticketOscuro: paletaTicket.texto
         case .claro: Color(hex: 0x000000)
         case .titanio: Color(hex: 0x101722)
         case .arena: Color(hex: 0x2B2118)
@@ -248,8 +289,8 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
 
     var colorScheme: ColorScheme {
         switch self {
-        case .terminalClaro: .light
-        case .terminalOscuro: .dark
+        case .terminalClaro, .diarioClaro, .arcadeClaro, .ticketClaro, .planoClaro: .light
+        case .terminalOscuro, .diarioOscuro, .arcadeOscuro, .ticketOscuro, .planoOscuro: .dark
         case .claro, .titanio, .arena, .glaciar, .lavanda, .sakura, .menta, .limon, .melocoton, .salvia, .jacinto: .light
         case .oscuro, .carbon, .azulNoche, .oceano, .bosque, .neon, .cosmico, .aurora, .cereza, .eclipse, .atardecer, .volcan, .cobalto, .pizarra, .oliva, .terracota: .dark
         }
@@ -264,6 +305,14 @@ enum TemaApp: String, CaseIterable, Identifiable, Hashable {
 
     private var paletaBloques: [(superficie: UInt32, acento: UInt32)] {
         switch self {
+        case .planoClaro: [(0xDDF3FF, 0x0284C7), (0xFFF4D6, 0xD97706), (0xDDF7EC, 0x059669), (0xFFE4EA, 0xE11D48)]
+        case .planoOscuro: [(0x0C365E, 0x38E8FF), (0x2B2C1B, 0xFFD84D), (0x0C3635, 0x3CE89E), (0x361A2B, 0xFF6B7A)]
+        case .ticketClaro: [(0xFDECEF, 0xE63956), (0xEEF1FD, 0x2E44C8), (0xE6F8F2, 0x0B8E69), (0xFEF5E7, 0xD9820B)]
+        case .ticketOscuro: [(0x321824, 0xFF5C7A), (0x1C203D, 0x7B8FFF), (0x112C24, 0x2EE6A6), (0x2E2212, 0xFFB830)]
+        case .arcadeClaro: [(0xFFF5CC, 0xE59F00), (0xD6F5FF, 0x0086B8), (0xD5F7E0, 0x10963E), (0xFFDCE0, 0xDC2638)]
+        case .arcadeOscuro: [(0x241D0B, 0xFFD93B), (0x072438, 0x00F0FF), (0x07291A, 0x2DFF6B), (0x2E0B18, 0xFF3B4E)]
+        case .diarioClaro: [(0xFFEFC4, 0xD98E04), (0xDCE8FF, 0x1E56C5), (0xD6F4E7, 0x147D54), (0xFCE0DC, 0xD93829)]
+        case .diarioOscuro: [(0x3A2D15, 0xFFC247), (0x1B2B44, 0x6EA8FF), (0x173428, 0x45D49B), (0x3C201D, 0xFF6B5B)]
         case .terminalClaro: [(0xEAEAEB, 0x4078F2), (0xEAEAEB, 0x4078F2), (0xEAEAEB, 0xC18401), (0xEAEAEB, 0x0184BC)]
         case .terminalOscuro: [(0x21252B, 0x61AFEF), (0x21252B, 0x61AFEF), (0x21252B, 0xE5C07B), (0x21252B, 0x56B6C2)]
         case .claro:
@@ -357,7 +406,7 @@ extension View {
 
 // MARK: - Color desde HEX y contraste
 
-private extension Color {
+extension Color {
     var textoContraste: Color {
         let uiColor = UIColor(self)
         var r: CGFloat = 0
@@ -377,7 +426,7 @@ private extension Color {
         return contrasteNegro > contrasteBlanco ? .black : .white
     }
 
-    init(hex: UInt32) {
+    fileprivate init(hex: UInt32) {
         self.init(
             .sRGB,
             red: Double((hex >> 16) & 0xFF) / 255,

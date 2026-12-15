@@ -6,11 +6,66 @@ struct TiempoRowView: View {
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
-        Button(action: abrirDetalle) {
-            if temaApp.esTerminal { contenidoTerminal } else { contenido }
+        if temaApp.esPlano {
+            Button(action: abrirDetalle) { FilaTiempoPlano(tiempo: tiempo) }
+                .buttonStyle(PulsacionPlano(escala: 0.975))
+        } else if temaApp.esTicket {
+            Button(action: abrirDetalle) { FilaTiempoTicket(tiempo: tiempo) }
+                .buttonStyle(PulsacionTicket(escala: 0.975))
+                .accessibilityLabel("\(tiempo.texto(largo: true)), \(Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute()))")
+                .accessibilityHint("Abre los detalles del tiempo")
+        } else {
+            Button(action: abrirDetalle) {
+                if temaApp.esTerminal { contenidoTerminal }
+                else if temaApp.esArcade { contenidoArcade }
+                else if temaApp.esDiario { contenidoDiario }
+                else { contenido }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Abre los detalles del tiempo")
         }
-        .buttonStyle(.plain)
-        .accessibilityHint("Abre los detalles del tiempo")
+    }
+
+    private var contenidoArcade: some View {
+        let paleta = temaApp.paletaArcade
+        let tinta = tintaPenalizacionArcade(tiempo.penalizacion)
+        return HStack(spacing: 8) {
+            Text(tiempo.texto(largo: false)).font(TerminalFuente.negrita.font(22))
+                .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
+            if let tinta {
+                EtiquetaArcade(titulo: Text(tiempo.penalizacion == .dnf ? "DNF" : "+2"), tinta: tinta, tamano: 11)
+            }
+            Spacer(minLength: 4)
+            Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
+                .font(TerminalFuente.media.font(11)).foregroundStyle(paleta.secundario)
+                .lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 56)
+        .marcoArcade(paleta, fondo: tinta.map(paleta.suave) ?? paleta.profunda, borde: tinta.map(paleta.tinta), paso: 3)
+        .contentShape(Rectangle())
+    }
+
+    private var contenidoDiario: some View {
+        let paleta = temaApp.paletaDiario
+        let tinta = tintaPenalizacionDiario(tiempo.penalizacion)
+        return HStack(spacing: 10) {
+            Text(tiempo.texto(largo: false))
+                .font(FuenteDiario.negrita.font(23))
+                .monospacedDigit()
+                .foregroundStyle(tinta.map(paleta.acento) ?? paleta.texto)
+            Spacer(minLength: 6)
+            Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
+                .font(TerminalFuente.media.font(11))
+                .foregroundStyle(paleta.secundario)
+            GlifoTerminal(sistema: "chevron.right", tamano: 10)
+                .foregroundStyle(paleta.secundario)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .recorteDiario(paleta, tinta: tinta, radio: 6, sombra: 2)
+        .contentShape(Rectangle())
     }
 
     private var contenidoTerminal: some View {

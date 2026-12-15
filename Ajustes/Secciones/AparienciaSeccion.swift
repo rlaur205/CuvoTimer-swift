@@ -15,11 +15,23 @@ struct AparienciaSeccion: View {
     @AppStorage(AparienciaDiseno.claveVarianteHorizonte) private var varianteHorizonte: VarianteHorizonte = .sistema
     @AppStorage(AparienciaDiseno.claveVariantePlumon) private var variantePlumon: VariantePlumon = .sistema
 
+    @AppStorage(AparienciaDiseno.claveVariantePlano) private var variantePlano: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteTicket) private var varianteTicket: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteArcade) private var varianteArcade: VarianteHorizonte = .sistema
+    @AppStorage(AparienciaDiseno.claveVarianteDiario) private var varianteDiario: VarianteHorizonte = .sistema
     @AppStorage(AparienciaDiseno.claveVarianteTerminal) private var varianteTerminal: VarianteHorizonte = .sistema
 
     var body: some View {
         if temaApp.esTerminal {
             aparienciaTerminal
+        } else if temaApp.esPlano {
+            aparienciaPlano
+        } else if temaApp.esTicket {
+            aparienciaTicket
+        } else if temaApp.esArcade {
+            aparienciaArcade
+        } else if temaApp.esDiario {
+            aparienciaDiario
         } else {
             aparienciaClasica
         }
@@ -129,6 +141,153 @@ struct AparienciaSeccion: View {
                 IdiomaSelectorTerminal()
             }
         }
+    }
+
+    private var aparienciaPlano: some View {
+        let paleta = temaApp.paletaPlano
+        return SeccionAjustes(titulo: "APARIENCIA", acento: paleta.esmeralda) {
+            Button { abrirIdioma = true } label: {
+                AjustesFilaValor(titulo: "Idioma", valor: idiomaElegido.nombre, muestraIndicador: true)
+                    .filaAjustes(temaApp)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            selectorDisenos.padding(.horizontal, 16).padding(.vertical, 14)
+            ReglaPlano(borde: paleta.bordeSuave, acento: paleta.bordeSuave).padding(.horizontal, 16)
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Tema de la app").textCase(.uppercase).font(FuentePlano.titulo(14)).tracking(0.75)
+                HStack(spacing: 8) {
+                    ForEach(VarianteHorizonte.allCases) { opcion in
+                        let activa = variantePlano == opcion
+                        Button { variantePlano = opcion } label: {
+                            Text(opcion.nombre).frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.72)
+                        }
+                        .buttonStyle(BotonPlano(relleno: activa))
+                        .accessibilityAddTraits(activa ? .isSelected : [])
+                        .accessibilityIdentifier("plano-variante-\(opcion.rawValue)")
+                    }
+                }
+            }
+            .padding(14)
+        }
+        .hojaTerminal(presentada: $abrirIdioma, tema: temaApp) { IdiomaSelectorPlano() }
+    }
+
+    private var aparienciaTicket: some View {
+        let paleta = temaApp.paletaTicket
+        return SeccionAjustes(titulo: "APARIENCIA", acento: paleta.tinta(.teal), tintaDiario: .esmeralda) {
+            NavigationLink { IdiomaSelectorView() } label: {
+                AjustesFilaValor(titulo: "Idioma", valor: idiomaElegido.nombre, muestraIndicador: true)
+                    .filaAjustes(temaApp)
+            }
+            .buttonStyle(.plain)
+            selectorDisenos.padding(.horizontal, 15).padding(.vertical, 14)
+            PerforacionTicket(color: paleta.borde.opacity(0.48)).padding(.horizontal, 14)
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Tema de la app").textCase(.uppercase).font(FuenteTicket.titulo(14)).tracking(0.75)
+                HStack(spacing: 8) {
+                    ForEach(VarianteHorizonte.allCases) { opcion in
+                        let activa = varianteTicket == opcion
+                        Button { varianteTicket = opcion } label: {
+                            Text(opcion.nombre).textCase(.uppercase).frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(BotonTicket(tinta: .coral, relleno: activa))
+                        .accessibilityAddTraits(activa ? .isSelected : [])
+                        .accessibilityIdentifier("ticket-variante-\(opcion.rawValue)")
+                    }
+                }
+            }
+            .padding(14)
+        }
+    }
+
+    private var aparienciaArcade: some View {
+        let paleta = temaApp.paletaArcade
+        return SeccionAjustes(titulo: "APARIENCIA", acento: paleta.tinta(.verde), tintaDiario: .esmeralda) {
+            Button { abrirIdioma = true } label: {
+                HStack(spacing: 10) {
+                    Text("Idioma")
+                    Spacer()
+                    Text(idiomaElegido.nombre).foregroundStyle(paleta.secundario)
+                    GlifoTerminal(sistema: "chevron.right", tamano: 12).foregroundStyle(paleta.secundario)
+                }
+                .font(.system(size: 15, weight: .semibold))
+                .filaAjustes(temaApp)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            selectorDisenos.padding(.horizontal, 16).padding(.vertical, 14)
+            paleta.borde.opacity(0.44).frame(height: 1).padding(.horizontal, 16)
+            VStack(alignment: .leading, spacing: 9) {
+                Text("Tema de la app").font(.system(size: 15, weight: .semibold))
+                HStack(spacing: 7) {
+                    ForEach(VarianteHorizonte.allCases) { opcion in
+                        let activa = varianteArcade == opcion
+                        Button { varianteArcade = opcion } label: {
+                            Label(opcion.nombre, systemImage: opcion.icono)
+                                .font(TerminalFuente.negrita.font(12))
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                                .foregroundStyle(activa ? paleta.sobre(.amarillo) : paleta.texto)
+                                .frame(maxWidth: .infinity, minHeight: 40)
+                                .marcoArcade(paleta, fondo: activa ? paleta.tinta(.amarillo) : paleta.profunda,
+                                             borde: activa ? paleta.tinta(.amarillo) : paleta.borde, escalones: false, grosor: 1.3)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(activa ? .isSelected : [])
+                        .accessibilityIdentifier("arcade-variante-\(opcion.rawValue)")
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .sheet(isPresented: $abrirIdioma) { IdiomaSelectorView() }
+    }
+
+    private var aparienciaDiario: some View {
+        let paleta = temaApp.paletaDiario
+        return SeccionAjustes(titulo: "APARIENCIA", acento: paleta.acento(.esmeralda), tintaDiario: .esmeralda) {
+            Button { abrirIdioma = true } label: {
+                HStack(spacing: 10) {
+                    Text("Idioma")
+                    Spacer()
+                    Text(idiomaElegido.nombre).foregroundStyle(paleta.secundario)
+                    GlifoTerminal(sistema: "chevron.right", tamano: 12).foregroundStyle(paleta.secundario)
+                }
+                .font(.system(size: 15, weight: .semibold))
+                .padding(.horizontal, 16)
+                .frame(minHeight: 50)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            paleta.regla.frame(height: 1).padding(.horizontal, 16)
+            selectorDisenos.padding(.horizontal, 16).padding(.vertical, 14)
+            paleta.regla.frame(height: 1).padding(.horizontal, 16)
+            VStack(alignment: .leading, spacing: 9) {
+                Text("Tema de la app").font(.system(size: 15, weight: .semibold))
+                HStack(spacing: 7) {
+                    ForEach(VarianteHorizonte.allCases) { opcion in
+                        let activa = varianteDiario == opcion
+                        Button { varianteDiario = opcion } label: {
+                            Label(opcion.nombre, systemImage: opcion.icono)
+                                .font(.system(size: 13, weight: .semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                                .foregroundStyle(activa ? paleta.sobre(.bermellon) : paleta.texto)
+                                .frame(maxWidth: .infinity, minHeight: 41)
+                                .background(activa ? paleta.acento(.bermellon) : paleta.superficie, in: RoundedRectangle(cornerRadius: 6))
+                                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(activa ? paleta.acento(.bermellon) : paleta.borde) }
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(activa ? .isSelected : [])
+                        .accessibilityIdentifier("diario-variante-\(opcion.rawValue)")
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .sheet(isPresented: $abrirIdioma) { IdiomaSelectorView() }
     }
 
     private var selectorDisenos: some View {

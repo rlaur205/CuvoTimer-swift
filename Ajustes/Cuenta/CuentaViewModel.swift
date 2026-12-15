@@ -132,6 +132,8 @@ final class CuentaViewModel: ObservableObject {
         let version = revision
         do {
             try await servicio.cerrarSesion(sesion: actual)
+        } catch let error as URLError where servicio.puedeCerrarSesionLocal(actual, tras: error) {
+            // La sesión de prueba puede seguir en el llavero después de apagar su servidor.
         } catch {
             if case ErrorCuenta.servidor("unauthorized") = error {
                 // Una sesión revocada ya está cerrada en el servidor.
@@ -291,6 +293,17 @@ private struct ServicioCuenta {
     func cerrarSesion(sesion: SesionCuenta) async throws {
         guard let url = urlSesion(sesion) else { throw ErrorCuenta.configuracion }
         let _: Vacia = try await solicitar("logout", metodo: "POST", token: sesion.token, servidor: url)
+    }
+
+    func puedeCerrarSesionLocal(_ sesion: SesionCuenta, tras error: URLError) -> Bool {
+        #if DEBUG && targetEnvironment(simulator)
+        guard let servidor = urlSesion(sesion),
+              ["localhost", "127.0.0.1", "::1"].contains(servidor.host?.lowercased() ?? "") else { return false }
+        return [.cannotConnectToHost, .cannotFindHost, .networkConnectionLost, .notConnectedToInternet, .timedOut]
+            .contains(error.code)
+        #else
+        return false
+        #endif
     }
 
     private func solicitar<Respuesta: Decodable>(

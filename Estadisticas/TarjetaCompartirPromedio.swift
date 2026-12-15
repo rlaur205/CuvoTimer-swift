@@ -151,6 +151,84 @@ struct TarjetaCompartirPromedioView: View {
     var body: some View {
         Group {
             switch estilo {
+            case .clasico(let tema) where tema.esPlano:
+                let p = tema.paletaPlano
+                TarjetaCompartirPlano(categoria: categoria, fecha: datos.fecha, valor: datos.textoResultado,
+                                      paleta: p, fuente: fuenteTimer, titulo: datos.tituloMetrica,
+                                      sello: esRecord ? String(localized: "Récord personal") : nil,
+                                      colorValor: datos.esDNF ? colorPlano(0xFF8F9B) : esRecord ? colorPlano(0x7CEEC8) : .white) {
+                    VStack(spacing: 0) {
+                        CotaCompartirPlano(titulo: "Tiempos", paleta: p).padding(.bottom, 6)
+                        ForEach(datos.filasMarcadas.prefix(17), id: \.numero) { fila in
+                            let mejor = datos.esAo && fila.mejor
+                            let peor = datos.esAo && fila.peor
+                            let color = mejor ? p.esmeralda : peor || fila.dnf ? p.coral : fila.penalizada ? p.amarillo : p.texto
+                            if fila.numero > 1 { p.bordeSuave.frame(height: 1) }
+                            HStack {
+                                Text("#\(fila.numero)").font(TerminalFuente.media.font(11.5)).foregroundStyle(p.secundario)
+                                    .frame(width: 34, alignment: .leading)
+                                Text(fila.valor).font(TerminalFuente.negrita.font(14))
+                                Spacer()
+                                if mejor || peor || fila.penalizada {
+                                    Text(verbatim: mejor ? "BEST" : peor ? "WORST" : "+2").font(FuenteTicket.titulo(10))
+                                        .foregroundStyle(.white).padding(.horizontal, 8).frame(height: 22)
+                                        .background(color, in: ChaflanPlano(corte: 4))
+                                }
+                            }
+                            .foregroundStyle(color).frame(height: 33)
+                        }
+                    }
+                }
+            case .clasico(let tema) where tema.esTicket:
+                let paleta = tema.paletaTicket
+                TarjetaCompartirTicket(categoria: categoria, fecha: datos.fecha, valor: datos.textoResultado,
+                                       paleta: paleta, tinta: datos.esDNF ? .coral : esRecord ? .teal : nil,
+                                       sello: datos.tituloMetrica, extra: esRecord ? String(localized: "Récord personal") : nil,
+                                       promedio: true, fuente: fuenteTimer) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Tiempos").textCase(.uppercase).font(FuenteTicket.titulo(12)).foregroundStyle(paleta.tinta(.indigo))
+                        ForEach(datos.filasMarcadas, id: \.numero) { fila in
+                            let mejor = datos.esAo && fila.mejor
+                            let peor = datos.esAo && fila.peor
+                            let color = mejor ? paleta.tinta(.teal) : peor || fila.dnf ? paleta.acento : fila.penalizada ? paleta.tinta(.oro) : paleta.texto
+                            if fila.numero > 1 { paleta.borde.opacity(0.25).frame(height: 1) }
+                            HStack {
+                                Text("#\(fila.numero)").font(TerminalFuente.media.font(11)).foregroundStyle(paleta.secundario)
+                                    .frame(width: 34, alignment: .leading)
+                                Text(fila.valor).font(TerminalFuente.negrita.font(14))
+                                Spacer()
+                                if mejor || peor || fila.penalizada {
+                                    Text(verbatim: mejor ? "BEST" : peor ? "WORST" : "+2").font(FuenteTicket.titulo(10))
+                                        .foregroundStyle(.white).padding(.horizontal, 7).frame(height: 19)
+                                        .background(color, in: RoundedRectangle(cornerRadius: 5))
+                                }
+                            }
+                            .foregroundStyle(color).frame(minHeight: 26)
+                        }
+                    }.padding(.vertical, 8)
+                }
+            case .clasico(let tema) where tema.esArcade:
+                let paleta = tema.paletaArcade
+                TarjetaCompartirArcade(categoria: categoria, fecha: datos.fecha, valor: datos.textoResultado,
+                                       paleta: paleta, tintaResultado: datos.esDNF ? .rojo : esRecord ? .verde : nil,
+                                       sello: datos.tituloMetrica, datoSello: esRecord ? String(localized: "Récord personal") : nil,
+                                       promedio: true, fuente: fuenteTimer) {
+                    PanelPNGArcade(titulo: "Tiempos", paleta: paleta) {
+                        FilasPNGArcade(filas: datos.filasMarcadas, paleta: paleta, descartar: datos.esAo)
+                    }
+                }
+            case .clasico(let tema) where tema.esDiario:
+                let paleta = tema.paletaDiario
+                TarjetaCompartirDiario(
+                    categoria: categoria, fecha: datos.fecha, valor: datos.textoResultado, paleta: paleta,
+                    tintaResultado: datos.esDNF ? .bermellon : esRecord ? .esmeralda : nil,
+                    sello: datos.tituloMetrica, datoSello: esRecord ? String(localized: "Récord personal") : nil,
+                    fuenteTimer: fuenteTimer, esPromedio: true
+                ) {
+                    PanelTarjetaDiario(titulo: "Tiempos", paleta: paleta) {
+                        FilasTarjetaDiario(filas: datos.filasMarcadas, paleta: paleta, descartar: datos.esAo)
+                    }
+                }
             case .clasico(let tema) where tema.esTerminal:
                 let paleta = tema.paletaTerminal
                 TarjetaCompartirTerminal(

@@ -17,3 +17,8 @@ La versión de Twips se identifica en
 ## JetBrains Mono
 
 El diseño Terminal incluye JetBrains Mono. El [texto de la SIL Open Font License 1.1](Terminal/JetBrainsMono-OFL.txt) se incluye en la app y se puede consultar en Ajustes → Licencias de terceros.
+
+## Barlow y Jost
+
+Plano usa Barlow y Jost bajo la SIL Open Font License 1.1. La app incluye
+[la licencia de Barlow](Ticket/Barlow-OFL.txt) y [la licencia de Jost](Plano/Jost-OFL.txt).

@@ -28,7 +28,7 @@ struct AjustesSalaView: View {
 
     var body: some View {
         Group {
-            if diseno == .terminal {
+            if diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
                 ajustesTerminal
             } else {
                 ajustesClasicos
@@ -315,6 +315,8 @@ struct AjustesSalaView: View {
 
     private var ajustesTerminal: some View {
         let paleta = tema.paletaTerminal
+        let editorial = diseno == .diario
+        let diario = tema.paletaDiario
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 tarjetaTerminal("Apariencia", icono: "slider.horizontal.3") {
@@ -340,6 +342,7 @@ struct AjustesSalaView: View {
 
                 tarjetaTerminal("Cronómetro", icono: "stopwatch") {
                     Toggle("Mostrar scramble", isOn: $mostrarScramble)
+                        .toggleStyle(EstiloInterruptorSala(diario: editorial ? diario : nil, arcade: diseno == .arcade ? tema.paletaArcade : nil, plano: diseno == .plano))
                         .accessibilityIdentifier("salas-ajustes-scramble")
                 }
 
@@ -354,16 +357,17 @@ struct AjustesSalaView: View {
                         set: { modelo.inspeccionSiguiente = $0 }
                     ))
                     .disabled(modelo.sala?.esAnfitrion != true)
+                    .toggleStyle(EstiloInterruptorSala(diario: editorial ? diario : nil, arcade: diseno == .arcade ? tema.paletaArcade : nil, plano: diseno == .plano))
                     .accessibilityIdentifier("salas-ajustes-inspeccion")
                     Text("Los cambios se aplican en la siguiente ronda.")
-                        .font(TerminalFuente.media.font(12))
-                        .foregroundStyle(paleta.secundario)
+                        .font(editorial ? .system(size: 12) : TerminalFuente.media.font(12))
+                        .foregroundStyle(editorial ? diario.secundario : paleta.secundario)
                 }
 
                 tarjetaTerminal("Invitar amigos", icono: "person.crop.circle") {
-                    Text("Código de sala").foregroundStyle(paleta.secundario)
+                    Text("Código de sala").foregroundStyle(editorial ? diario.secundario : paleta.secundario)
                     Text(codigo)
-                        .font(TerminalFuente.negrita.font(22))
+                        .font(editorial ? FuenteDiario.negrita.font(22) : TerminalFuente.negrita.font(22))
                         .textSelection(.enabled)
                     HStack {
                         Button(codigoCopiado ? "Código copiado" : "Copiar código") {
@@ -371,59 +375,70 @@ struct AjustesSalaView: View {
                             codigoCopiado = true
                         }
                         .accessibilityIdentifier("salas-ajustes-copiar")
-                        ShareLink(item: codigo) { Text("Compartir") }
+                        ShareLink(item: invitacionSala(codigo: codigo)) { Text("Compartir") }
                             .accessibilityIdentifier("salas-ajustes-compartir")
                     }
                     .buttonStyle(.plain)
-                    .font(TerminalFuente.seminegrita.font(14))
+                    .font(editorial ? .system(size: 14, weight: .medium) : TerminalFuente.seminegrita.font(14))
                     .frame(minHeight: 42)
                 }
 
-                Button("Salir de la sala") { confirmarSalida = true }
+                Button("Salir de la sala", action: salir)
                     .buttonStyle(.plain)
-                    .font(TerminalFuente.seminegrita.font(14))
-                    .foregroundStyle(paleta.secundario)
+                    .font(editorial ? .system(size: 14, weight: .medium) : TerminalFuente.seminegrita.font(14))
+                    .foregroundStyle(editorial ? diario.secundario : paleta.secundario)
                     .frame(maxWidth: .infinity, minHeight: 46)
+                    .overlay { Rectangle().strokeBorder(paleta.borde).allowsHitTesting(false) }
                     .contentShape(Rectangle())
                     .accessibilityIdentifier("salas-ajustes-salir")
             }
             .padding(16)
-            .font(TerminalFuente.media.font(16))
+            .font(editorial ? .system(size: 16, weight: .medium) : TerminalFuente.media.font(16))
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .top, spacing: 0) {
-            PestanaTerminal(titulo: Text("Ajustes")) {}
+            if diseno == .plano { CabeceraPlano(titulo: "Ajustes") {} }
+            else if diseno == .ticket { CabeceraTicket(titulo: "Ajustes") {} }
+            else if diseno == .arcade { CabeceraArcade(titulo: "Ajustes") {} }
+            else if editorial { CabeceraDiario(titulo: "Ajustes") {}.padding(.horizontal, 16) }
+            else { PestanaTerminal(titulo: Text("Ajustes")) {} }
         }
     }
 
     private func tarjetaTerminal<Contenido: View>(_ titulo: LocalizedStringKey, icono: String,
                                                    @ViewBuilder contenido: () -> Contenido) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let editorial = diseno == .diario
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 GlifoTerminal(sistema: icono, tamano: 22).foregroundStyle(tema.acento)
                 Text(titulo)
-                    .font(TerminalFuente.negrita.font(19))
+                    .font(diseno == .plano ? FuentePlano.titulo(20) : diseno == .ticket ? FuenteTicket.titulo(22) : diseno == .arcade ? FuenteArcade.pixel(16) : editorial ? .system(size: 19, weight: .bold) : TerminalFuente.negrita.font(19))
                     .accessibilityAddTraits(.isHeader)
             }
             contenido()
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .panelTerminal(tema.paletaTerminal)
+        .background {
+            if editorial || diseno == .arcade || diseno == .ticket || diseno == .plano { Color.clear.panelDiarioOArcade(tema) }
+            else { Color.clear.panelTerminal(tema.paletaTerminal) }
+        }
     }
 
     private func temaTerminal(_ opcion: TemaTemporalSala, titulo: LocalizedStringKey, id: String) -> some View {
         let seleccionada = temaSeleccionado == opcion
+        let editorial = diseno == .diario
+        let forma = RoundedRectangle(cornerRadius: editorial || diseno == .plano ? 6 : 0)
         return Button { temaSeleccionado = opcion } label: {
             HStack(spacing: 4) {
                 if seleccionada { Text("✓").accessibilityHidden(true) }
                 Text(titulo).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .font(TerminalFuente.media.font(12))
+            .font(editorial ? .system(size: 12, weight: .medium) : TerminalFuente.media.font(12))
             .frame(maxWidth: .infinity, minHeight: 40)
             .foregroundStyle(seleccionada ? tema.textoSobreAcento : tema.texto)
-            .background(seleccionada ? tema.acento : tema.fondo)
-            .overlay { Rectangle().strokeBorder(tema.linea, lineWidth: 1) }
+            .background(seleccionada ? tema.acento : tema.fondo, in: forma)
+            .overlay { forma.strokeBorder(tema.linea, lineWidth: 1) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -470,6 +485,26 @@ struct AjustesSalaView: View {
     }
 }
 
+struct ConfirmacionSalidaSalaTerminal: View {
+    let resultadoPendiente: Bool
+    let cerrar: () -> Void
+    let confirmar: () -> Void
+
+    var body: some View {
+        DialogoTerminal(
+            titulo: "¿Salir de la sala?",
+            mensaje: resultadoPendiente ? "Si sales ahora, se descartará el resultado pendiente de envío." : "Saldrás de esta sala.",
+            accion: "Salir",
+            destructiva: true,
+            superficie: true,
+            tituloCancelar: "Quedarme",
+            estiloSala: true,
+            cerrar: cerrar,
+            confirmar: confirmar
+        )
+    }
+}
+
 private extension View {
     func tarjetaAjustesSala(diseno: DisenoApp, semilla: Int = 1901) -> some View {
         modifier(TarjetaAjustesSala(diseno: diseno, semilla: semilla))
@@ -506,5 +541,67 @@ private struct TarjetaAjustesSala: ViewModifier {
                         .strokeBorder(retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: retro ? 1.6 : 1)
                 }
             }
+    }
+}
+
+private struct EstiloInterruptorSala: ToggleStyle {
+    let diario: PaletaDiario?
+    let arcade: PaletaArcade?
+    var plano = false
+
+    @ViewBuilder
+    func makeBody(configuration: Configuration) -> some View {
+        if plano {
+            InterruptorPlano().makeBody(configuration: configuration)
+        } else if let arcade {
+            Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(InterruptorArcade(paleta: arcade))
+        } else if let diario {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(InterruptorDiario(paleta: diario, tinta: .esmeralda, rectangular: true))
+        } else {
+            Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch)
+        }
+    }
+}
+
+struct ConfirmacionSalidaSalaDiario: View {
+    let resultadoPendiente: Bool
+    let cancelar: () -> Void
+    let confirmar: () -> Void
+    @Environment(\.temaApp) private var tema
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    @State private var visible = false
+
+    var body: some View {
+        let paleta = tema.paletaDiario
+        ZStack {
+            Color.black.opacity(0.60).ignoresSafeArea().onTapGesture(perform: cancelar)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 16) {
+                Text("¿Salir de la sala?").font(.system(size: 24, weight: .medium))
+                    .accessibilityAddTraits(.isHeader)
+                Text(resultadoPendiente ? "Si sales ahora, se descartará el resultado pendiente de envío." : "Saldrás de esta sala.")
+                    .font(.system(size: 14)).foregroundStyle(paleta.secundario)
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    Button("Quedarme", action: cancelar)
+                        .padding(.horizontal, 12).frame(minHeight: 44)
+                    Button("Salir", role: .destructive, action: confirmar)
+                        .foregroundStyle(paleta.acento(.bermellon))
+                        .padding(.horizontal, 12).frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 14, weight: .medium))
+            }
+            .padding(24)
+            .frame(maxWidth: 300)
+            .background(paleta.superficie, in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal, 24)
+            .accessibilityAddTraits(.isModal)
+            .accessibilityAction(.escape, cancelar)
+        }
+        .foregroundStyle(paleta.texto)
+        .opacity(visible || reducirMovimiento ? 1 : 0)
+        .onAppear { withAnimation(reducirMovimiento ? nil : .terminalFundido(0.20)) { visible = true } }
     }
 }

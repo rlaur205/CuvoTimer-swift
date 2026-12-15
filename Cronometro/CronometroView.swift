@@ -79,7 +79,10 @@ struct CronometroView: View {
             }
             .toolbar(vm.timerState.intentoActivo || temaApp.esTerminal ? .hidden : .visible, for: .navigationBar, .tabBar)
             .safeAreaInset(edge: .top, spacing: 0) {
-                if temaApp.esTerminal && !vm.timerState.intentoActivo { barraTerminal }
+                if temaApp.esTerminal {
+                    barraTerminal
+                        .modifier(ControlesCronometroTerminal(ocultos: vm.timerState.intentoActivo))
+                }
             }
             .toolbarBackground(temaApp.fondo, for: .navigationBar)
             .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
@@ -209,8 +212,9 @@ struct CronometroView: View {
 
     private var contenido: some View {
         VStack(spacing: 0) {
-            if !vm.timerState.intentoActivo {
+            if temaApp.esTerminal || !vm.timerState.intentoActivo {
                 contenidoSuperior
+                    .modifier(ControlesCronometroTerminal(ocultos: temaApp.esTerminal && vm.timerState.intentoActivo))
             }
 
             TimerAreaView(
@@ -224,7 +228,7 @@ struct CronometroView: View {
             .frame(minHeight: dynamicTypeSize.isAccessibilitySize ? 240 : 140)
             .layoutPriority(1)
 
-            if !vm.timerState.intentoActivo {
+            if temaApp.esTerminal || !vm.timerState.intentoActivo {
                 VStack(spacing: temaApp.esTerminal ? 0 : 10.8) {
                     if mostrarScramble && !vm.sesionActual.tiempos.isEmpty { recientes }
                     if temaApp.esTerminal {
@@ -235,6 +239,7 @@ struct CronometroView: View {
                 }
                 .padding(.horizontal, temaApp.esTerminal ? 16 : 20)
                 .padding(.bottom, temaApp.esTerminal ? 6 : 16)
+                .modifier(ControlesCronometroTerminal(ocultos: temaApp.esTerminal && vm.timerState.intentoActivo))
             }
         }
     }
@@ -250,18 +255,22 @@ struct CronometroView: View {
 
     @ViewBuilder
     private var contenidoSuperior: some View {
-        if mostrarScramble {
+        if mostrarScramble || (temaApp.esTerminal && !vm.scrambleListo) {
             Group {
                 if !vm.scrambleListo {
                     avisoScramble
-                } else if mostrarPromedios && mezclaLarga {
-                    ScrollView {
-                        mezcla
+                } else if temaApp.esTerminal {
+                    ZStack {
+                        mezclaVisible
+                            .id(vm.scrambleActual)
+                            .transition(reducirMovimiento ? .identity : .asymmetric(
+                                insertion: .opacity.animation(.terminalFundido(0.15)),
+                                removal: .opacity.animation(.terminalFundido(0.11))
+                            ))
                     }
-                    .frame(height: 180)
-                    .scrollBounceBehavior(.basedOnSize)
+                    .animation(reducirMovimiento ? nil : .terminalResorte, value: vm.scrambleActual)
                 } else {
-                    mezcla
+                    mezclaVisible
                 }
             }
             .modifier(CajaMezclaTerminal(tema: temaApp))
@@ -281,8 +290,41 @@ struct CronometroView: View {
     }
 
     @ViewBuilder
+    private var mezclaVisible: some View {
+        if mostrarPromedios && mezclaLarga {
+            ScrollView {
+                mezcla
+            }
+            .frame(height: temaApp.esTerminal ? 120 : 180)
+            .scrollBounceBehavior(.basedOnSize)
+        } else {
+            mezcla
+        }
+    }
+
+    @ViewBuilder
     private var avisoScramble: some View {
-        if vm.estadoScramble == .error {
+        if temaApp.esTerminal {
+            let paleta = temaApp.paletaTerminal
+            if vm.estadoScramble == .error {
+                HStack(spacing: 8) {
+                    Text("No se pudo generar el scramble.")
+                        .foregroundStyle(paleta.rojo)
+                    Button("Reintentar", action: vm.reintentarScramble)
+                        .font(TerminalFuente.negrita.font(12.5))
+                        .foregroundStyle(paleta.azul)
+                        .buttonStyle(.plain)
+                }
+                .font(TerminalFuente.media.font(12.5))
+            } else {
+                HStack(spacing: 10) {
+                    ProgressView().controlSize(.small).tint(paleta.azul)
+                    Text("Preparando mezcla…")
+                        .font(TerminalFuente.media.font(12.5))
+                        .foregroundStyle(paleta.secundario)
+                }
+            }
+        } else if vm.estadoScramble == .error {
             VStack(spacing: 6) {
                 Text("No se pudo generar el scramble.").font(.subheadline)
                 Button("Reintentar", action: vm.reintentarScramble)

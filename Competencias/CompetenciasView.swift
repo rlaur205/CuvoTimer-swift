@@ -22,7 +22,7 @@ struct CompetenciasView: View {
     private var mostrarTarjeta: Bool { rondaPendiente != nil || resumen != nil }
     private var fondo: Color {
         switch diseno {
-        case .clasico, .terminal: tema.fondo
+        case .clasico, .terminal, .diario, .arcade, .ticket, .plano: tema.fondo
         case .retro: paleta.fondo
         case .horizonte: horizonte.fondo
         case .plumon: plumon.fondo
@@ -54,7 +54,13 @@ struct CompetenciasView: View {
                 }
             }
             .disabled(simulador.guardando)
-            .background(fondo.ignoresSafeArea())
+            .background {
+                if diseno == .plano { FondoPlano(paleta: tema.paletaPlano).ignoresSafeArea() }
+                else if diseno == .ticket { FondoTicket(paleta: tema.paletaTicket).ignoresSafeArea() }
+                else if diseno == .arcade { FondoArcade(paleta: tema.paletaArcade).ignoresSafeArea() }
+                else if diseno == .diario { FondoPapelDiario(paleta: tema.paletaDiario).ignoresSafeArea() }
+                else { fondo.ignoresSafeArea() }
+            }
             .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)))
             .tint(estiloRetro ? (paleta.oscura ? paleta.lima : paleta.tinta) : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
             .navigationDestination(isPresented: $mostrarHistorial) {
@@ -66,7 +72,7 @@ struct CompetenciasView: View {
                 )
                 .disabled(simulador.guardando)
                 .background(fondo.ignoresSafeArea())
-                .toolbar(diseno == .terminal ? .hidden : .visible, for: .navigationBar)
+                .toolbar(diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? .hidden : .visible, for: .navigationBar)
                 .toolbarBackground(estiloPlumon ? plumon.fondo : .clear, for: .navigationBar)
                 .toolbarColorScheme(estiloPlumon ? (plumon.oscura ? .dark : .light) : nil, for: .navigationBar)
             }
@@ -123,9 +129,25 @@ struct CompetenciasView: View {
             }
                 .navigationTitle("Competencia")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar(mostrarTarjeta || diseno == .terminal ? .hidden : .visible, for: .navigationBar)
+                .toolbar(mostrarTarjeta || diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? .hidden : .visible, for: .navigationBar)
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    if diseno == .terminal {
+                    if diseno == .plano {
+                        CabeceraPlano(titulo: "Simular torneo") { HerramientaPlano(titulo: "Cerrar", icono: "xmark") { cerrar() } }
+                    } else if diseno == .ticket {
+                        CabeceraTicket(titulo: "Simular torneo") {
+                            BotonIconoTicket(titulo: "Cerrar", icono: "xmark") { cerrar() }
+                        }
+                    } else if diseno == .arcade {
+                        CabeceraArcade(titulo: "Competencia") {
+                            ArcadePulsador(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .amarillo) { mostrarHistorial = true }
+                            ArcadePulsador(titulo: "Cerrar", icono: "xmark", tinta: .rojo) { cerrar() }
+                        }
+                    } else if diseno == .diario {
+                        CabeceraDiario(titulo: "Competencia") {
+                            SelloDiario(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .ocre) { mostrarHistorial = true }
+                            SelloDiario(titulo: "Cerrar", icono: "xmark", tinta: .bermellon) { cerrar() }
+                        }
+                    } else if diseno == .terminal {
                         PestanaTerminal(titulo: Text("Competencia")) {
                             BotonTerminal("Historial", icono: "clock.arrow.circlepath", color: tema.paletaTerminal.oro) { mostrarHistorial = true }
                             Button("Cerrar") { cerrar() }
@@ -173,13 +195,13 @@ struct CompetenciasView: View {
                     },
                     tituloAccion: esFinal || !activa.clasifica(ronda: ronda) ? "Ver resumen" : "Continuar",
                     accion: { Task { resumen = await simulador.confirmarRonda() } },
-                    pausar: diseno == .terminal ? { cerrar() } : nil
+                    pausar: diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? { cerrar() } : nil
                 )
                 if estiloPlumon {
                     Button("Pausar competencia") { cerrar() }
                         .buttonStyle(BotonPlumon(color: plumon.tinta, semilla: 1191))
                         .accessibilityIdentifier("pausar-competencia-ronda")
-                } else if diseno != .terminal {
+                } else if diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano {
                     Button("Pausar competencia") { cerrar() }
                         .buttonStyle(.bordered)
                         .tint(.white)

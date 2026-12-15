@@ -28,7 +28,14 @@ struct CrearCategoriaView: View {
     // MARK: Body
     var body: some View {
         Group {
-            if temaApp.esTerminal {
+            if temaApp.esPlano { contenidoPlano }
+            else if temaApp.esTicket {
+                contenidoTicket
+            } else if temaApp.esArcade {
+                contenidoArcade
+            } else if temaApp.esDiario {
+                contenidoDiario
+            } else if temaApp.esTerminal {
                 contenidoTerminal
             } else {
                 contenidoClasico
@@ -45,8 +52,9 @@ struct CrearCategoriaView: View {
         } message: {
             Text("El nombre no puede estar vacío y tiene un máximo de 10 caracteres.")
         }
-        .presentationDetents([.height(480)])
-        .presentationDragIndicator(.visible)
+        .presentationDetents(temaApp.esArcade || temaApp.esDiario || temaApp.esTicket || temaApp.esPlano ? [.fraction(0.94), .large] : [.height(480)])
+        .presentationCornerRadius(temaApp.esPlano ? 8 : temaApp.esArcade ? 0 : temaApp.esTicket ? 16 : temaApp.esDiario ? 12 : nil)
+        .presentationDragIndicator(temaApp.esArcade ? .hidden : .visible)
         .presentationBackground(temaApp.fondo)
         .fondoHojaTerminal(temaApp, altura: alturaTerminal)
     }
@@ -121,6 +129,250 @@ struct CrearCategoriaView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var contenidoPlano: some View {
+        let paleta = temaApp.paletaPlano
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Nueva sesión").textCase(.uppercase).font(FuentePlano.titulo(26)).tracking(0.8).accessibilityAddTraits(.isHeader)
+                CotaPlano(titulo: "Nombre de la sesión")
+                TextField("Nombre", text: $nuevoNombre)
+                    .font(TerminalFuente.negrita.font(18))
+                    .padding(14)
+                    .marcoPlano(paleta)
+                CotaPlano(titulo: "Puzzle")
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                    ForEach(puzzleList.indices, id: \.self) { indice in
+                        let opcion = puzzleList[indice]
+                        let activa = puzzleIdx == indice
+                        Button {
+                            puzzleIdx = indice
+                            eventoId = opcion.eventos[0].id
+                        } label: {
+                            VStack(spacing: 5) {
+                                IconoPuzzle(categoria: opcion.id, size: 24, multiplicadorTrazo: 1.25)
+                                    .foregroundStyle(activa ? Color.white : paleta.capas[indice % paleta.capas.count])
+                                Text(opcion.display.replacingOccurrences(of: "x", with: "×")).font(FuentePlano.titulo(12.5)).lineLimit(1)
+                            }
+                            .foregroundStyle(activa ? Color.white : paleta.texto)
+                            .frame(maxWidth: .infinity, minHeight: 70)
+                            .placaPlano(paleta, fondo: activa ? paleta.hero : nil, borde: activa ? paleta.cian : nil, corte: 7)
+                        }
+                        .buttonStyle(PulsacionPlano())
+                        .accessibilityAddTraits(activa ? .isSelected : [])
+                    }
+                }
+                if puzzle.eventos.count > 1 {
+                    HStack(spacing: 8) {
+                        ForEach(puzzle.eventos) { evento in
+                            Button { eventoId = evento.id } label: {
+                                Text(evento.id.uppercased()).font(FuentePlano.titulo(13.5))
+                                    .lineLimit(1).minimumScaleFactor(0.65)
+                                    .foregroundStyle(eventoId == evento.id ? paleta.sobre(paleta.cian) : paleta.texto)
+                                    .frame(maxWidth: .infinity, minHeight: 40)
+                                    .placaPlano(paleta, fondo: eventoId == evento.id ? paleta.cian : paleta.profunda,
+                                                borde: eventoId == evento.id ? paleta.cian : paleta.borde, corte: 6)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(eventoId == evento.id ? .isSelected : [])
+                        }
+                    }
+                }
+                Button(action: crearSesion) { Text("Crear sesión").textCase(.uppercase).frame(maxWidth: .infinity) }
+                    .buttonStyle(BotonPlano())
+                    .disabled(nuevoNombre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 28)
+        }
+        .animation(.terminalResorte, value: puzzleIdx)
+    }
+
+    private var contenidoTicket: some View {
+        let paleta = temaApp.paletaTicket
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 15) {
+                Text("Nueva sesión").textCase(.uppercase).font(FuenteTicket.titulo(26)).accessibilityAddTraits(.isHeader)
+                CorteSeccionTicket(titulo: "Nombre de la sesión")
+                TextField("Nombre", text: $nuevoNombre)
+                    .font(TerminalFuente.negrita.font(16))
+                    .padding(14)
+                    .marcoTicket(paleta, corte: .recibo(doble: true))
+                CorteSeccionTicket(titulo: "Puzzle", tinta: .coral)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                    ForEach(puzzleList.indices, id: \.self) { indice in
+                        let opcion = puzzleList[indice]
+                        let activa = puzzleIdx == indice
+                        Button {
+                            puzzleIdx = indice
+                            eventoId = opcion.eventos[0].id
+                        } label: {
+                            VStack(spacing: 5) {
+                                IconoPuzzle(categoria: opcion.id, size: 24, multiplicadorTrazo: 1.25)
+                                Text(opcion.display.replacingOccurrences(of: "x", with: "×")).font(FuenteTicket.titulo(14)).lineLimit(1)
+                            }
+                            .foregroundStyle(activa ? paleta.acento : paleta.texto)
+                            .frame(maxWidth: .infinity, minHeight: 62)
+                            .marcoTicket(paleta, corte: .esquinas, fondo: activa ? paleta.suave(.coral) : nil,
+                                         borde: activa ? paleta.acento : nil, mordida: 4.5)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(activa ? .isSelected : [])
+                    }
+                }
+                if puzzle.eventos.count > 1 {
+                    CorteSeccionTicket(titulo: "Evento", tinta: .teal)
+                    HStack(spacing: 8) {
+                        ForEach(puzzle.eventos) { evento in
+                            Button { eventoId = evento.id } label: {
+                                Text(LocalizedStringKey(evento.nombre)).lineLimit(1).minimumScaleFactor(0.65)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(BotonTicket(tinta: .teal, relleno: eventoId == evento.id))
+                            .accessibilityAddTraits(eventoId == evento.id ? .isSelected : [])
+                        }
+                    }
+                }
+                Button(action: crearSesion) { Text("Crear sesión").textCase(.uppercase).frame(maxWidth: .infinity) }
+                    .buttonStyle(BotonTicket())
+                    .disabled(nuevoNombre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            .padding(16)
+        }
+        .animation(.terminalResorte, value: puzzleIdx)
+    }
+
+    private var contenidoArcade: some View {
+        let paleta = temaApp.paletaArcade
+        return VStack(spacing: 0) {
+            TiradorArcade()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Nueva sesión").font(FuenteArcade.pixel(20)).accessibilityAddTraits(.isHeader)
+                    SelloArcade(titulo: "Nombre de la sesión", tinta: .cian)
+                    TextField("Nombre", text: $nuevoNombre)
+                        .font(TerminalFuente.negrita.font(16))
+                        .padding(13)
+                        .marcoArcade(paleta, fondo: paleta.profunda, doble: true)
+                    SelloArcade(titulo: "Puzzle", tinta: .amarillo)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                        ForEach(puzzleList.indices, id: \.self) { indice in
+                            let opcion = puzzleList[indice]
+                            let activo = indice == puzzleIdx
+                            Button {
+                                puzzleIdx = indice
+                                eventoId = opcion.eventos[0].id
+                            } label: {
+                                VStack(spacing: 6) {
+                                    IconoPuzzle(categoria: opcion.id, size: 22)
+                                    Text(opcion.display).font(FuenteArcade.pixel(10)).lineLimit(1).minimumScaleFactor(0.62)
+                                }
+                                .foregroundStyle(activo ? paleta.tinta(.amarillo) : paleta.texto)
+                                .frame(maxWidth: .infinity, minHeight: 67)
+                                .marcoArcade(paleta, fondo: activo ? paleta.suave(.amarillo) : paleta.profunda,
+                                             borde: activo ? paleta.tinta(.amarillo) : paleta.borde)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(activo ? .isSelected : [])
+                        }
+                    }
+                    if puzzle.eventos.count > 1 {
+                        SelloArcade(titulo: "Evento", tinta: .verde)
+                        HStack(spacing: 8) {
+                            ForEach(puzzle.eventos) { evento in
+                                Button(LocalizedStringKey(evento.nombre)) { eventoId = evento.id }
+                                    .buttonStyle(BotonArcade(tinta: .verde, relleno: eventoId == evento.id, anchoCompleto: true))
+                                    .accessibilityAddTraits(eventoId == evento.id ? .isSelected : [])
+                            }
+                        }
+                    }
+                    Button("Crear sesión", action: crearSesion)
+                        .buttonStyle(BotonArcade(tinta: .cian, anchoCompleto: true))
+                        .disabled(nuevoNombre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                .padding(16)
+            }
+        }
+    }
+
+    private var contenidoDiario: some View {
+        let paleta = temaApp.paletaDiario
+        let valido = !nuevoNombre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Nueva sesión")
+                    .font(FuenteDiario.negrita.font(26, relativa: .title))
+                    .accessibilityAddTraits(.isHeader)
+                EncabezadoSeccionDiario(titulo: "Nombre de la sesión", tinta: .cobalto)
+                TextField("Nombre", text: $nuevoNombre)
+                    .font(FuenteDiario.negrita.font(16))
+                    .padding(13)
+                    .recorteDiario(paleta, radio: 5, doble: true)
+                EncabezadoSeccionDiario(titulo: "Puzzle", tinta: .bermellon)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9), count: 3), spacing: 9) {
+                    ForEach(puzzleList.indices, id: \.self) { indice in
+                        let opcion = puzzleList[indice]
+                        let activo = indice == puzzleIdx
+                        Button {
+                            if !activo {
+                                puzzleIdx = indice
+                                eventoId = opcion.eventos[0].id
+                            }
+                        } label: {
+                            VStack(spacing: 5) {
+                                IconoPuzzle(categoria: opcion.id, size: 23)
+                                Text(verbatim: opcion.display)
+                                    .font(TerminalFuente.negrita.font(10))
+                            }
+                            .foregroundStyle(activo ? paleta.acento(.bermellon) : paleta.texto)
+                            .frame(maxWidth: .infinity, minHeight: 70)
+                            .recorteDiario(paleta, tinta: activo ? .bermellon : nil, radio: 6, sombra: 0)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(activo ? .isSelected : [])
+                    }
+                }
+                if puzzle.eventos.count > 1 {
+                    EncabezadoSeccionDiario(titulo: "Evento", tinta: .esmeralda)
+                    HStack(spacing: 8) {
+                        ForEach(puzzle.eventos) { evento in
+                            Button {
+                                eventoId = evento.id
+                            } label: {
+                                Text(LocalizedStringKey(evento.nombre))
+                                    .font(TerminalFuente.negrita.font(11))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.65)
+                                    .frame(maxWidth: .infinity, minHeight: 38)
+                                    .foregroundStyle(eventoId == evento.id ? paleta.sobre(.esmeralda) : paleta.texto)
+                                    .background(eventoId == evento.id ? paleta.acento(.esmeralda) : paleta.superficie,
+                                                in: RoundedRectangle(cornerRadius: 6))
+                                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(paleta.borde.opacity(0.5)) }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(eventoId == evento.id ? .isSelected : [])
+                        }
+                    }
+                }
+                Button(action: crearSesion) {
+                    Text("Crear sesión")
+                        .textCase(.uppercase)
+                        .font(TerminalFuente.negrita.font(13))
+                        .tracking(0.8)
+                        .foregroundStyle(paleta.sobre(.bermellon))
+                        .frame(maxWidth: .infinity, minHeight: 49)
+                        .background(paleta.acento(.bermellon).opacity(valido ? 1 : 0.4), in: RoundedRectangle(cornerRadius: 6))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!valido)
+            }
+            .padding(16)
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private var contenidoTerminal: some View {

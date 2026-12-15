@@ -10,14 +10,14 @@ struct AcercaDeSeccion: View {
     @State private var abrirLicencias = false
 
     var body: some View {
-        SeccionAjustes(titulo: "ACERCA DE", acento: temaApp.paletaTerminal.oro) {
+        SeccionAjustes(titulo: "ACERCA DE", acento: temaApp.paletaTerminal.oro, tintaDiario: .ocre) {
             AjustesFilaValor(
                 titulo: "Versión",
                 valor: LocalizedStringKey(version)
             )
             .filaAjustes(temaApp)
 
-            if temaApp.esTerminal {
+            if temaApp.esTerminal || temaApp.esPlano {
                 Button {
                     abrirLicencias = true
                 } label: {
@@ -41,7 +41,7 @@ struct AcercaDeSeccion: View {
             }
 
             Button {
-                if temaApp.esTerminal, let abrirRestablecerTerminal {
+                if (temaApp.esTerminal || temaApp.esPlano), let abrirRestablecerTerminal {
                     abrirRestablecerTerminal()
                 } else {
                     confirmarRestablecer = true
@@ -59,7 +59,7 @@ struct AcercaDeSeccion: View {
             .filaAjustes(temaApp)
         }
         .hojaTerminal(presentada: $abrirLicencias, tema: temaApp) {
-            LicenciasTerminal()
+            if temaApp.esPlano { LicenciasPlano() } else { LicenciasTerminal() }
         }
         .confirmationDialog(
             "¿Restablecer los ajustes?",

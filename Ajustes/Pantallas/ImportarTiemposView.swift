@@ -36,7 +36,9 @@ struct ImportarTiemposView: View {
 
     var body: some View {
         Group {
-            if diseno == .terminal {
+            if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
+                contenidoDiario
+            } else if diseno == .terminal {
                 contenidoTerminal
             } else {
                 contenidoClasico
@@ -60,6 +62,82 @@ struct ImportarTiemposView: View {
             guard let archivo else { return }
             await leer(archivo, desde: fuente)
         }
+    }
+
+    private var contenidoDiario: some View {
+        let paleta = tema.paletaDiario
+        let altura: PresentationDetent = importacion != nil && sesionesCreadas == nil ? .large : .height(332)
+        return VStack(spacing: 0) {
+            if diseno == .arcade { TiradorArcade() }
+            VStack(spacing: 10) {
+            if diseno != .plano { paleta.regla.frame(height: 1) }
+            HStack {
+                Text("Importar tiempos").font(diseno == .plano ? FuentePlano.titulo(22) : diseno == .ticket ? FuenteTicket.titulo(24) : diseno == .arcade ? FuenteArcade.pixel(18) : .system(size: 20, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Cerrar") { cerrar() }
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(diseno == .plano ? tema.acento : diseno == .arcade ? tema.paletaArcade.tinta(.rojo) : paleta.acento(.bermellon))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 40)
+                    .buttonStyle(.plain)
+                    .disabled(guardando)
+            }
+            if let sesionesCreadas {
+                Text("Sesiones creadas: \(sesionesCreadas.formatted())")
+                Button("Listo") { cerrar() }.buttonStyle(BotonDiario(anchoCompleto: true))
+            } else if guardando {
+                ProgressView("Guardando sesiones…")
+            } else if let importacion {
+                List { vistaPrevia(importacion) }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+            } else if leyendo {
+                ProgressView("Leyendo respaldo…")
+            } else {
+                if diseno == .plano { CotaPlano(titulo: "Importar desde") }
+                else if diseno == .ticket { CorteSeccionTicket(titulo: "Importar desde") }
+                else if diseno == .arcade { SelloArcade(titulo: "Importar desde", tinta: .cian) }
+                else { EncabezadoSeccionDiario(titulo: "Importar desde", tinta: .cobalto) }
+                VStack(spacing: 0) {
+                    fuenteDiario(.csTimer)
+                    paleta.regla.frame(height: 1).padding(.horizontal, 14)
+                    fuenteDiario(.cubeTime)
+                    paleta.regla.frame(height: 1).padding(.horizontal, 14)
+                    fuenteDiario(.twistyTimer)
+                }
+                .panelDiarioOArcade(tema)
+            }
+            if let error { Text(error).font(.footnote).foregroundStyle(diseno == .arcade ? tema.paletaArcade.tinta(.rojo) : paleta.acento(.bermellon)) }
+            Spacer(minLength: 4)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 4)
+        }
+        .foregroundStyle(tema.texto)
+        .presentationBackground(tema.fondo)
+        .presentationDetents([altura])
+        .presentationCornerRadius(diseno == .plano ? 8 : diseno == .arcade ? 0 : diseno == .ticket ? 16 : 12)
+        .presentationDragIndicator(diseno == .arcade ? .hidden : .visible)
+        .interactiveDismissDisabled(guardando)
+    }
+
+    private func fuenteDiario(_ opcion: FuenteImportacion) -> some View {
+        Button {
+            fuente = opcion
+            mostrarArchivos = true
+        } label: {
+            HStack {
+                Text(opcion.rawValue).font(diseno == .plano ? FuentePlano.titulo(15) : .system(size: 15, weight: .medium))
+                Spacer()
+                GlifoTerminal(sistema: "folder", tamano: 18).foregroundStyle(tema.acento)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 51)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var contenidoClasico: some View {

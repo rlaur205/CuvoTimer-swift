@@ -26,6 +26,7 @@ struct CronometroCompetenciaView: View {
     @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuenteTimer = AjustesInicioCronometro.fuenteTimerPredeterminada
     @AppStorage(AjustesInicioCronometro.claveFuenteScramble) private var fuenteScramble = AjustesInicioCronometro.fuenteScramblePredeterminada
 
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @State private var mostrarDiagrama = false
     @State private var reintentos = 0
 
@@ -35,7 +36,7 @@ struct CronometroCompetenciaView: View {
     private var esFinal: Bool { ronda.indice == configuracion.cortes.count - 1 }
     private var fondo: Color {
         switch diseno {
-        case .clasico, .terminal: tema.fondo
+        case .clasico, .terminal, .diario, .arcade, .ticket, .plano: tema.fondo
         case .retro: paleta.fondo
         case .horizonte: horizonte.fondo
         case .plumon: plumon.fondo
@@ -43,7 +44,7 @@ struct CronometroCompetenciaView: View {
     }
     private var texto: Color {
         switch diseno {
-        case .clasico, .terminal: tema.texto
+        case .clasico, .terminal, .diario, .arcade, .ticket, .plano: tema.texto
         case .retro: paleta.texto
         case .horizonte: horizonte.texto
         case .plumon: plumon.tinta
@@ -53,6 +54,7 @@ struct CronometroCompetenciaView: View {
     var body: some View {
         GeometryReader { espacio in
             ZStack {
+                if diseno == .plano { FondoPlano(paleta: tema.paletaPlano, activo: intentoActivo).ignoresSafeArea() }
                 if estiloHorizonte {
                     HorizontePaisajeView(modo: .completo(atenuado: intentoActivo))
                 }
@@ -72,7 +74,9 @@ struct CronometroCompetenciaView: View {
 
     @ViewBuilder
     private var pantalla: some View {
-        if diseno == .terminal {
+        if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
+            pantallaEditorial
+        } else if diseno == .terminal {
             pantallaTerminal
         } else {
             pantallaClasica
@@ -94,6 +98,143 @@ struct CronometroCompetenciaView: View {
         .padding(.horizontal, intentoActivo ? 0 : 18)
         .padding(.vertical, intentoActivo ? 0 : 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var pantallaEditorial: some View {
+        let paleta = tema.paletaDiario
+        return VStack(spacing: 8) {
+            VStack(spacing: 8) {
+                if diseno == .plano {
+                    let p = tema.paletaPlano
+                    CabeceraPlano(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
+                                  subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
+                        EtiquetaPlano(titulo: "\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)", color: p.amarillo)
+                        HerramientaPlano(titulo: "Historial", icono: "clock.arrow.circlepath", color: p.amarillo, accion: mostrarHistorial)
+                        HerramientaPlano(titulo: "Ver mezcla y diagrama", icono: "cube.transparent") { mostrarDiagrama = true }
+                            .disabled(competencia.scramblePendiente == nil)
+                        HerramientaPlano(titulo: "Pausar", icono: "xmark", color: p.coral, accion: cerrar)
+                            .accessibilityIdentifier("pausar-competencia")
+                    }
+                } else if diseno == .ticket {
+                    CabeceraTicket(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
+                                   subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
+                        Text("\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)")
+                            .font(FuenteTicket.titulo(15)).foregroundStyle(tema.acento)
+                        BotonIconoTicket(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .oro, accion: mostrarHistorial)
+                        BotonIconoTicket(titulo: "Ver mezcla y diagrama", icono: "cube.transparent", tinta: .indigo) { mostrarDiagrama = true }
+                            .disabled(competencia.scramblePendiente == nil)
+                        BotonIconoTicket(titulo: "Pausar", icono: "xmark", accion: cerrar)
+                            .accessibilityIdentifier("pausar-competencia")
+                    }
+                } else if diseno == .arcade {
+                    CabeceraArcade(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
+                                  subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
+                        EtiquetaArcade(titulo: Text("\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)"), tinta: .amarillo)
+                        ArcadePulsador(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .amarillo, accion: mostrarHistorial)
+                        ArcadePulsador(titulo: "Ver mezcla y diagrama", icono: "cube.transparent", tinta: .cian) { mostrarDiagrama = true }
+                            .disabled(competencia.scramblePendiente == nil)
+                        ArcadePulsador(titulo: "Pausar", icono: "xmark", tinta: .rojo, accion: cerrar)
+                            .accessibilityIdentifier("pausar-competencia")
+                    }
+                } else {
+                    CabeceraDiario(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
+                                  subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
+                        Text("\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)")
+                            .font(TerminalFuente.negrita.font(11))
+                            .foregroundStyle(paleta.sobre(.ocre))
+                            .padding(6)
+                            .background(paleta.acento(.ocre), in: RoundedRectangle(cornerRadius: 4))
+                        SelloDiario(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .ocre, accion: mostrarHistorial)
+                        SelloDiario(titulo: "Ver mezcla y diagrama", icono: "cube.transparent", tinta: .cobalto) { mostrarDiagrama = true }
+                            .disabled(competencia.scramblePendiente == nil)
+                        SelloDiario(titulo: "Pausar", icono: "xmark", tinta: .bermellon, accion: cerrar)
+                            .accessibilityIdentifier("pausar-competencia")
+                    }
+                }
+                VStack(spacing: 8) {
+                    HStack(spacing: 6) {
+                        Text("Meta").textCase(.uppercase)
+                            .font(TerminalFuente.negrita.font(10.5)).foregroundStyle(paleta.secundario)
+                        Text(segundos(configuracion.cortes[ronda.indice]))
+                            .font(diseno == .arcade ? TerminalFuente.negrita.font(15) : FuenteDiario.negrita.font(15))
+                            .foregroundStyle(diseno == .arcade ? tema.paletaArcade.tinta(.amarillo) : paleta.acento(.ocre))
+                        Spacer(minLength: 4)
+                        if let meta = competencia.metaUltimoIntento { metaDiario(meta) }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .panelDiarioOArcade(tema, profundo: true)
+                    if !ronda.intentos.isEmpty {
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 6) {
+                                ForEach(Array(ronda.intentos.enumerated()), id: \.element.id) { indice, intento in
+                                    Text("\(indice + 1): \(intento.texto(largo: false))")
+                                        .font(FuenteDiario.negrita.font(13))
+                                        .foregroundStyle(intento.penalizacion == .dnf ? paleta.acento(.bermellon)
+                                                         : intento.penalizacion == .masDos ? paleta.acento(.ocre) : paleta.texto)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .panelDiarioOArcade(tema, profundo: true)
+                                }
+                            }
+                        }
+                        .scrollIndicators(.hidden)
+                    }
+                    if mostrarScramble || simulador.intentoPendiente != nil { scramble }
+                }
+                .padding(.horizontal, 16)
+            }
+            .opacity(intentoActivo ? 0 : 1)
+            .allowsHitTesting(!intentoActivo)
+            .accessibilityHidden(intentoActivo)
+            superficie
+        }
+        .animation(reducirMovimiento ? nil : .terminalFundido(0.18), value: intentoActivo)
+        .overlay {
+            if mostrarDiagrama, let mezcla = competencia.scramblePendiente {
+                ZStack {
+                    Color.black.opacity(0.55).ignoresSafeArea()
+                        .onTapGesture { mostrarDiagrama = false }
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Mezcla · \(configuracion.categoria)").font(.title3.bold())
+                        textoScramble(mezcla)
+                        ImagenScrambleView(scramble: mezcla, categoria: configuracion.categoria)
+                            .frame(height: 210)
+                        Button("Cerrar") { mostrarDiagrama = false }
+                            .buttonStyle(BotonDiario())
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                    .padding(20)
+                    .frame(maxWidth: 320)
+                    .panelDiarioOArcade(tema)
+                    .padding(.horizontal, 24)
+                    .accessibilityAddTraits(.isModal)
+                }
+            }
+        }
+    }
+
+    private func metaDiario(_ meta: MetaUltimoIntento) -> some View {
+        let paleta = tema.paletaDiario
+        let texto: LocalizedStringKey
+        let tinta: PaletaDiario.Tinta
+        switch meta {
+        case .asegurada:
+            texto = "Meta asegurada"
+            tinta = .esmeralda
+        case .inalcanzable:
+            texto = "Meta inalcanzable"
+            tinta = .bermellon
+        case .tiempo(let limite):
+            texto = "Necesitas \(segundos(limite)) o menos"
+            tinta = .cobalto
+        }
+        return Text(texto)
+            .font(TerminalFuente.negrita.font(10.5))
+            .padding(.horizontal, 7)
+            .padding(.vertical, 5)
+            .foregroundStyle(paleta.sobre(tinta))
+            .background(paleta.acento(tinta), in: RoundedRectangle(cornerRadius: 4))
     }
 
     private var pantallaTerminal: some View {
@@ -319,11 +460,14 @@ struct CronometroCompetenciaView: View {
                 }
                 .foregroundStyle(estiloPlumon ? plumon.tinta : texto)
                 .textSelection(.enabled)
-                .padding(.horizontal, estiloPlumon ? 16 : (estiloHorizonte ? 12 : 0))
-                .padding(.vertical, estiloPlumon ? 12 : (estiloHorizonte ? 9 : 0))
+                .padding(.horizontal, estiloPlumon ? 16 : (estiloHorizonte || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? 12 : 0))
+                .padding(.vertical, estiloPlumon || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? 12 : (estiloHorizonte ? 9 : 0))
                 .frame(maxWidth: .infinity)
                 .background {
-                    if estiloHorizonte {
+                    if diseno == .arcade || diseno == .ticket || diseno == .plano { Color.clear.panelDiarioOArcade(tema, profundo: true) }
+                    else if diseno == .diario {
+                        BordeRasgadoDiario().fill(tema.superficie).overlay { BordeRasgadoDiario().stroke(tema.linea) }
+                    } else if estiloHorizonte {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .fill(horizonte.superficieTranslucida)
                             .overlay {
@@ -381,7 +525,15 @@ struct CronometroCompetenciaView: View {
         ) { valor, color in
             VStack(spacing: 9) {
                 Text(valor)
-                    .font(fuenteTimer == .predeterminado && diseno == .terminal
+                    .font(fuenteTimer == .predeterminado && diseno == .plano
+                        ? FuentePlano.titulo(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * 1.10)
+                        : fuenteTimer == .predeterminado && diseno == .ticket
+                        ? FuenteTicket.titulo(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * 1.18)
+                        : fuenteTimer == .predeterminado && diseno == .arcade
+                          ? FuenteArcade.pixel(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
+                          : fuenteTimer == .predeterminado && diseno == .diario
+                          ? FuenteDiario.negrita.font(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
+                          : fuenteTimer == .predeterminado && diseno == .terminal
                           ? TerminalFuente.negrita.cifras(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
                           : fuenteTimer == .predeterminado && estiloRetro
                         ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
@@ -565,12 +717,14 @@ struct CronometroCompetenciaView: View {
         }
     }
 
-    private func segundos(_ valor: Int) -> String { ConfiguracionCompetencia.texto(valor, locale: locale) }
+    private func segundos(_ valor: Int) -> String {
+        ConfiguracionCompetencia.texto(valor, locale: diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? Locale(identifier: "en_US_POSIX") : locale)
+    }
 
     private func textoScramble(_ mezcla: String) -> some View {
         let tamano = tamanoScramble.tamanoFuenteAjustado(para: configuracion.categoria)
-        return Text(tema.esTerminal ? tema.paletaTerminal.mezcla(mezcla) : AttributedString(mezcla))
-            .font(tema.esTerminal
+        return Text(tema.esPlano ? tema.paletaPlano.mezcla(mezcla) : tema.esTicket ? tema.paletaTicket.mezcla(mezcla) : tema.esArcade ? tema.paletaArcade.mezcla(mezcla) : tema.esDiario ? tema.paletaDiario.mezcla(mezcla) : tema.esTerminal ? tema.paletaTerminal.mezcla(mezcla) : AttributedString(mezcla))
+            .font(tema.esDiario || tema.esArcade || tema.esTicket || tema.esPlano ? TerminalFuente.negrita.font(tamano) : tema.esTerminal
                   ? fuenteScramble.fuenteTerminal(tamano: tamano)
                   : fuenteScramble.font(tamano: tamano, pesoPredeterminado: .semibold))
             .monospacedDigit()
@@ -589,7 +743,7 @@ struct CronometroCompetenciaView: View {
             IconoBotonPlumon(titulo: titulo, icono: icono, colorAcento: acentoPlumon ?? plumon.tinta, semilla: semillaPlumon, accion: hacer)
         case .terminal:
             BotonTerminal(titulo, icono: icono, accion: hacer)
-        case .clasico:
+        case .clasico, .diario, .arcade, .ticket, .plano:
             Button(titulo, systemImage: icono, action: hacer)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.bordered)
@@ -618,7 +772,7 @@ private struct SuperficieCompetencia: ViewModifier {
             content.superficieHorizonte(translucida: true, radio: 13)
         case .terminal:
             content.panelTerminal(tema.paletaTerminal)
-        case .clasico, .plumon:
+        case .clasico, .plumon, .diario, .arcade, .ticket, .plano:
             content.background(tema.superficie, in: RoundedRectangle(cornerRadius: 12))
         }
     }

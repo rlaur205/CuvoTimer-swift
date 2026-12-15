@@ -19,7 +19,9 @@ struct ListaTiemposView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if mostrarCuadricula && !vm.tiemposRecorrer.isEmpty {
+                if temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano {
+                    listaDiario
+                } else if mostrarCuadricula && !vm.tiemposRecorrer.isEmpty {
                     ScrollView {
                         CuadriculaTiempos(tiempos: vm.tiemposRecorrer,
                                          diseno: temaApp.esTerminal ? .terminal : .clasico,
@@ -35,15 +37,49 @@ struct ListaTiemposView: View {
                     lista
                 }
             }
-            .background(temaApp.fondo)
+            .background {
+                if temaApp.esPlano { FondoPlano(paleta: temaApp.paletaPlano).ignoresSafeArea() }
+                else if temaApp.esTicket { FondoTicket(paleta: temaApp.paletaTicket).ignoresSafeArea() }
+                else if temaApp.esArcade { FondoArcade(paleta: temaApp.paletaArcade).ignoresSafeArea() }
+                else if temaApp.esDiario { FondoPapelDiario(paleta: temaApp.paletaDiario).ignoresSafeArea() }
+                else { temaApp.fondo }
+            }
             .foregroundStyle(temaApp.texto)
-            .panelAncladoTerminal(visible: temaApp.esTerminal && mostrarOrden, margen: 45, cerrar: { mostrarOrden = false }) {
-                PanelOrden(vm: vm, lista: .tiempos, diseno: .terminal)
+            .panelAncladoTerminal(visible: (temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano) && mostrarOrden, margen: 45, cerrar: { mostrarOrden = false }) {
+                PanelOrden(vm: vm, lista: .tiempos, diseno: temaApp.esPlano ? .plano : temaApp.esTicket ? .ticket : temaApp.esArcade ? .arcade : temaApp.esDiario ? .diario : .terminal)
             }
             .navigationTitle("Tiempos")
-            .toolbar(temaApp.esTerminal ? .hidden : .automatic, for: .navigationBar)
+            .toolbar(temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano ? .hidden : .automatic, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if temaApp.esTerminal { cabeceraTerminal }
+                if temaApp.esDiario { cabeceraDiario }
+                if temaApp.esPlano {
+                    CabeceraPlano(titulo: "Tiempos", subtitulo: Text("\(vm.tiemposRecorrer.count) Solves")) {
+                        HerramientaPlano(titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
+                                         icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula)) { mostrarCuadricula.toggle() }
+                        HerramientaPlano(titulo: "Ordenar", icono: "arrow.up.arrow.down", color: temaApp.paletaPlano.amarillo) { mostrarOrden = true }
+                        HerramientaPlano(titulo: "Eliminar tiempos", icono: "trash", color: temaApp.paletaPlano.coral) { seguridad = true }
+                            .disabled(vm.tiemposRecorrer.isEmpty)
+                    }
+                }
+                if temaApp.esTicket {
+                    CabeceraTicket(titulo: "Tiempos", subtitulo: Text("\(vm.tiemposRecorrer.count) Solves")) {
+                        BotonIconoTicket(titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
+                                         icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula), tinta: .indigo) { mostrarCuadricula.toggle() }
+                        BotonIconoTicket(titulo: "Ordenar", icono: "arrow.up.arrow.down", tinta: .oro) { mostrarOrden = true }
+                        BotonIconoTicket(titulo: "Eliminar tiempos", icono: "trash") { seguridad = true }
+                            .disabled(vm.tiemposRecorrer.isEmpty)
+                    }
+                }
+                if temaApp.esArcade {
+                    CabeceraArcade(titulo: "Tiempos", subtitulo: Text("\(vm.tiemposRecorrer.count) Solves")) {
+                        ArcadePulsador(titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
+                                       icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula), tinta: .cian) { mostrarCuadricula.toggle() }
+                        ArcadePulsador(titulo: "Ordenar", icono: "arrow.up.arrow.down", tinta: .amarillo) { mostrarOrden = true }
+                        ArcadePulsador(titulo: "Eliminar tiempos", icono: "trash", tinta: .rojo) { seguridad = true }
+                            .disabled(vm.tiemposRecorrer.isEmpty)
+                    }
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -56,7 +92,7 @@ struct ListaTiemposView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Ordenar", systemImage: "arrow.up.arrow.down") { mostrarOrden = true }
                         .popover(isPresented: Binding(
-                            get: { !temaApp.esTerminal && mostrarOrden },
+                            get: { !temaApp.esTerminal && !temaApp.esDiario && !temaApp.esArcade && !temaApp.esTicket && !temaApp.esPlano && mostrarOrden },
                             set: { if !temaApp.esTerminal { mostrarOrden = $0 } }
                         ), arrowEdge: .top) {
                             PanelOrden(vm: vm, lista: .tiempos)
@@ -67,7 +103,7 @@ struct ListaTiemposView: View {
                 }
             }
             .alert("Eliminar tiempos", isPresented: Binding(
-                get: { !temaApp.esTerminal && seguridad },
+                get: { !temaApp.esTerminal && !temaApp.esDiario && !temaApp.esArcade && !temaApp.esPlano && seguridad },
                 set: { if !temaApp.esTerminal { seguridad = $0 } }
             )) {
                 Button("Eliminar", role: .destructive) { vm.eliminarTodosTiempos() }
@@ -91,6 +127,38 @@ struct ListaTiemposView: View {
                 )
             }
         }
+        .fullScreenCover(isPresented: Binding(
+            get: { (temaApp.esDiario || temaApp.esArcade || temaApp.esPlano) && seguridad },
+            set: { if temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano { seguridad = $0 } }
+        )) {
+            Group {
+                if temaApp.esPlano {
+                    DialogoPlano(titulo: "Eliminar tiempos", detalle: Text("¿Seguro que quieres eliminar TODOS tus tiempos?"), aceptar: "Eliminar") {
+                        seguridad = false
+                    } confirmar: {
+                        vm.eliminarTodosTiempos()
+                        seguridad = false
+                    }
+                } else if temaApp.esArcade {
+                    DialogoArcade(titulo: "Eliminar tiempos",
+                                  detalle: Text("¿Seguro que quieres eliminar TODOS tus tiempos?"), confirmarTitulo: "Eliminar") {
+                        seguridad = false
+                    } confirmar: {
+                        vm.eliminarTodosTiempos()
+                        seguridad = false
+                    }
+                } else {
+                    DialogoDiario(titulo: "Eliminar tiempos", mensaje: "¿Seguro que quieres eliminar TODOS tus tiempos?",
+                                  accion: "Eliminar", tinta: .bermellon) {
+                        seguridad = false
+                    } confirmar: {
+                        vm.eliminarTodosTiempos()
+                        seguridad = false
+                    }
+                }
+            }
+            .presentationBackground(.clear)
+        }
         .hojaTerminal(presentada: Binding(
             get: { temaApp.esTerminal && seguridad },
             set: { if temaApp.esTerminal { seguridad = $0 } }
@@ -107,6 +175,67 @@ struct ListaTiemposView: View {
                         seguridad = false
                     }
             )
+        }
+    }
+
+    private var cabeceraDiario: some View {
+        CabeceraDiario(titulo: "Tiempos", subtitulo: Text("\(vm.tiemposRecorrer.count) Solves")) {
+            SelloDiario(titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
+                        icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula), tinta: .cobalto) {
+                mostrarCuadricula.toggle()
+            }
+            SelloDiario(titulo: "Ordenar", icono: "arrow.up.arrow.down", tinta: .ocre) { mostrarOrden = true }
+            SelloDiario(titulo: "Eliminar tiempos", icono: "trash", tinta: .bermellon) { seguridad = true }
+                .disabled(vm.tiemposRecorrer.isEmpty)
+        }
+        .background { FondoPapelDiario(paleta: temaApp.paletaDiario).ignoresSafeArea(edges: .top) }
+    }
+
+    @ViewBuilder
+    private var listaDiario: some View {
+        if vm.tiemposRecorrer.isEmpty {
+            if temaApp.esPlano {
+                VStack(spacing: 8) {
+                    Text("Aún no hay tiempos").font(FuentePlano.titulo(22))
+                    Text("Registra tu primer tiempo en el cronómetro.").font(FuentePlano.cuerpo(13.5))
+                }
+                .multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity)
+                .marcoPlano(temaApp.paletaPlano).padding(24).frame(maxHeight: .infinity).padding(.bottom, 78)
+            } else {
+            VStack(spacing: 8) {
+                Text("Aún no hay tiempos").font(FuenteDiario.negrita.font(21))
+                Text("Registra tu primer tiempo en el cronómetro.")
+                    .font(FuenteDiario.cursiva.font(14))
+                    .foregroundStyle(temaApp.paletaDiario.secundario)
+            }
+            .multilineTextAlignment(.center)
+            .padding(24)
+            .frame(maxWidth: .infinity)
+            .recorteDiario(temaApp.paletaDiario, doble: true)
+            .padding(16)
+            .frame(maxHeight: .infinity)
+            .padding(.bottom, 76)
+            }
+        } else {
+            ScrollView {
+                if mostrarCuadricula {
+                    CuadriculaTiempos(tiempos: vm.tiemposRecorrer, diseno: temaApp.esPlano ? .plano : temaApp.esTicket ? .ticket : temaApp.esArcade ? .arcade : .diario, abrirDetalle: abrirDetalle)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                } else {
+                    LazyVStack(spacing: 8) {
+                        ForEach(vm.tiemposRecorrer) { tiempo in
+                            TiempoRowView(tiempo: tiempo) { abrirDetalle(tiempo) }
+                                .transition(reducirMovimiento ? .identity : .terminalElementoLista)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                }
+            }
+            .animation(animacionOrden, value: vm.tiemposRecorrer.map(\.id))
+            .contentMargins(.bottom, 76, for: .scrollContent)
+            .scrollIndicators(.hidden)
         }
     }
 
@@ -144,6 +273,7 @@ struct ListaTiemposView: View {
                             paleta.divisor.frame(height: 1)
                         }
                     }
+                    .transition(reducirMovimiento ? .identity : .terminalElementoLista)
                 }
             }
             .padding(.horizontal, 12)
@@ -157,8 +287,8 @@ struct ListaTiemposView: View {
     }
 
     private var animacionOrden: Animation? {
-        guard temaApp.esTerminal, !reducirMovimiento else { return nil }
-        return .interpolatingSpring(stiffness: 380, damping: 2 * 0.82 * sqrt(380))
+        guard (temaApp.esTerminal || temaApp.esDiario || temaApp.esPlano), !reducirMovimiento else { return nil }
+        return .terminalResorte
     }
 
     private var lista: some View {

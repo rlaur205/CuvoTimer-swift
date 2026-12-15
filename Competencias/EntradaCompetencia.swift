@@ -16,7 +16,7 @@ struct BotonCompetencia: View {
                 IconoBotonHorizonte(titulo: "Competir", icono: "trophy", colorAcento: horizonte.dorado, accion: abrir)
             case .plumon:
                 IconoBotonPlumon(titulo: "Competir", icono: "trophy", colorAcento: plumon.tinta, semilla: 19, accion: abrir)
-            case .clasico, .terminal:
+            case .clasico, .terminal, .diario, .arcade, .ticket, .plano:
                 Button("Competir", systemImage: "trophy", action: abrir)
                     .labelStyle(.iconOnly)
             }
@@ -53,11 +53,15 @@ struct MenuCompetirView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     opcion("Jugar con amigos", detalle: "Crear o unirse a una sala", icono: "person.2.fill", color: paleta.naranja, semilla: 1011, destacadoPlumon: false) {
-                        mostrarSalas = true
+                        if diseno == .terminal {
+                            cambiarPantallaTerminal { mostrarSalas = true }
+                        } else {
+                            mostrarSalas = true
+                        }
                     }
                     .accessibilityIdentifier("competir-salas")
-                    opcion("Simular torneo", detalle: "Competencia individual", icono: "trophy.fill", color: paleta.lavanda, semilla: 1021, destacadoPlumon: true) {
-                        if simulador.cargaHistorial == .listo && (diseno != .terminal || simulador.activa != nil) {
+                    opcion("Simular torneo", detalle: (diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano) && simulador.activa != nil ? "Torneo en curso" : "Competencia individual", icono: "trophy.fill", color: paleta.lavanda, semilla: 1021, destacadoPlumon: true) {
+                        if simulador.cargaHistorial == .listo && ((diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano) || simulador.activa != nil) {
                             confirmarSimulador = true
                         } else {
                             abrirSimulador()
@@ -66,12 +70,20 @@ struct MenuCompetirView: View {
                     .accessibilityIdentifier("competir-simulador")
                     .disabled(simulador.guardando)
                 }
-                .padding(diseno == .terminal ? 16 : 20)
+                .padding(diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? 16 : 20)
                 .frame(maxWidth: 580)
                 .frame(maxWidth: .infinity)
             }
             .background {
-                if estiloHorizonte {
+                if diseno == .plano {
+                    FondoPlano(paleta: tema.paletaPlano).ignoresSafeArea()
+                } else if diseno == .ticket {
+                    FondoTicket(paleta: tema.paletaTicket).ignoresSafeArea()
+                } else if diseno == .arcade {
+                    FondoArcade(paleta: tema.paletaArcade).ignoresSafeArea()
+                } else if diseno == .diario {
+                    FondoPapelDiario(paleta: tema.paletaDiario).ignoresSafeArea()
+                } else if estiloHorizonte {
                     HorizontePaisajeView(modo: .sutil(altura: 120))
                 } else if estiloPlumon {
                     plumon.fondo.ignoresSafeArea()
@@ -83,11 +95,23 @@ struct MenuCompetirView: View {
             .tint(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
             .navigationTitle("Competir")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar(diseno == .terminal ? .hidden : .automatic, for: .navigationBar)
+            .toolbar(diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? .hidden : .automatic, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {
-                if diseno == .terminal {
+                if diseno == .plano {
+                    CabeceraPlano(titulo: "Competir") { HerramientaPlano(titulo: "Cerrar", icono: "xmark", color: tema.paletaPlano.coral) { cerrar() } }
+                } else if diseno == .ticket {
+                    CabeceraTicket(titulo: "Competir") { BotonIconoTicket(titulo: "Cerrar", icono: "xmark") { cerrar() } }
+                } else if diseno == .arcade {
+                    CabeceraArcade(titulo: "Competir") {
+                        ArcadePulsador(titulo: "Cerrar", icono: "xmark", tinta: .rojo) { cerrar() }
+                    }
+                } else if diseno == .diario {
+                    CabeceraDiario(titulo: "Competir", volver: { cerrar() }, tituloVolver: "Cerrar") {}
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                } else if diseno == .terminal {
                     PestanaTerminal(titulo: Text("Competir")) {
-                        Button("Cerrar") { cerrar() }
+                        Button("Cerrar") { cambiarPantallaTerminal { cerrar() } }
                             .font(TerminalFuente.media.font(12))
                             .padding(.horizontal, 14)
                             .frame(minHeight: 44)
@@ -106,7 +130,10 @@ struct MenuCompetirView: View {
             .navigationDestination(isPresented: $mostrarSalas) {
                 SalasOnlineView(diseno: diseno)
             }
-            .alert(pregunta, isPresented: $confirmarSimulador) {
+            .alert(pregunta, isPresented: Binding(
+                get: { diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano && confirmarSimulador },
+                set: { if diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano { confirmarSimulador = $0 } }
+            )) {
                 Button(accion) { abrirSimulador() }
                 if let activa = simulador.activa {
                     Button("Empezar de cero", role: .destructive) {
@@ -118,11 +145,197 @@ struct MenuCompetirView: View {
                 }
                 Button("Cancelar", role: .cancel) {}
             }
+            .overlay {
+                if (diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano) && confirmarSimulador {
+                    confirmacionDiario
+                } else if diseno == .terminal && confirmarSimulador {
+                    confirmacionTerminal
+                }
+            }
         }
         .presentationBackground(estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.fondo : (estiloPlumon ? plumon.fondo : tema.fondo)))
     }
 
+    private var confirmacionDiario: some View {
+        let paleta = tema.paletaDiario
+        return ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea()
+                .onTapGesture { confirmarSimulador = false }
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(pregunta).font(.system(size: 16, weight: .medium))
+                    .accessibilityAddTraits(.isHeader)
+                if simulador.aviso == .guardado {
+                    Text(LocalizedStringKey(AvisoCompetencia.guardado.rawValue)).font(.footnote)
+                        .foregroundStyle(paleta.acento(.bermellon))
+                }
+                Button(accion) {
+                    confirmarSimulador = false
+                    abrirSimulador()
+                }
+                .frame(maxWidth: .infinity, minHeight: 48)
+                if let activa = simulador.activa {
+                    Button("Empezar de cero", role: .destructive) {
+                        Task {
+                            await simulador.descartarActiva(activa.id)
+                            if simulador.activa == nil {
+                                confirmarSimulador = false
+                                abrirSimulador()
+                            }
+                        }
+                    }
+                    .buttonStyle(BotonReiniciarCompetencia(tema: tema))
+                }
+                Button("Cancelar") { confirmarSimulador = false }
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .font(tema.esPlano ? FuentePlano.titulo(15) : .system(size: 14, weight: .medium))
+            .buttonStyle(.plain)
+            .padding(18)
+            .frame(maxWidth: 320, alignment: .leading)
+            .background {
+                if diseno == .plano { Color.clear.placaPlano(tema.paletaPlano, corte: 10) }
+                else if diseno == .ticket { Color.clear.panelDiarioOArcade(tema) }
+                else if diseno == .arcade { Color.clear.marcoArcade(tema.paletaArcade, doble: true) }
+                else { Color.clear.recorteDiario(paleta, radio: 8) }
+            }
+            .padding(.horizontal, 24)
+            .accessibilityAddTraits(.isModal)
+        }
+    }
+
+    private var confirmacionTerminal: some View {
+        let paleta = tema.paletaTerminal
+        let cancelar = { confirmarSimulador = false }
+        return ZStack {
+            Color.black.opacity(0.60).ignoresSafeArea()
+                .onTapGesture(perform: cancelar)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(pregunta)
+                    .font(TerminalFuente.seminegrita.font(16))
+                    .accessibilityAddTraits(.isHeader)
+                if simulador.aviso == .guardado {
+                    Text(LocalizedStringKey(AvisoCompetencia.guardado.rawValue))
+                        .font(TerminalFuente.media.font(12))
+                        .foregroundStyle(paleta.rojo)
+                }
+                Button(accion) {
+                    confirmarSimulador = false
+                    abrirSimulador()
+                }
+                .frame(maxWidth: .infinity, minHeight: 48)
+                if let activa = simulador.activa {
+                    Button(role: .destructive) {
+                        Task {
+                            await simulador.descartarActiva(activa.id)
+                            if simulador.activa == nil {
+                                confirmarSimulador = false
+                                abrirSimulador()
+                            }
+                        }
+                    } label: {
+                        Text("Empezar de cero")
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .foregroundStyle(tema.textoSobreAcento)
+                            .background(Color(red: 228 / 255, green: 91 / 255, blue: 82 / 255))
+                            .contentShape(Rectangle())
+                    }
+                    .disabled(simulador.guardando)
+                }
+                Button("Cancelar", action: cancelar)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .font(TerminalFuente.media.font(14))
+            .buttonStyle(.plain)
+            .foregroundStyle(paleta.texto)
+            .padding(18)
+            .frame(maxWidth: 344, alignment: .leading)
+            .panelTerminal(paleta)
+            .padding(.horizontal, 24)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+            .accessibilityAction(.escape, cancelar)
+        }
+    }
+
+    @ViewBuilder
     private func opcion(_ titulo: LocalizedStringKey, detalle: LocalizedStringKey, icono: String, color: Color, semilla: Int = 1011, destacadoPlumon: Bool = false, accion: @escaping () -> Void) -> some View {
+        if diseno == .plano {
+            let p = tema.paletaPlano
+            Button(action: accion) {
+                HStack(spacing: 12) {
+                    GlifoTerminal(sistema: icono, tamano: 21).foregroundStyle(p.cian)
+                        .frame(width: 45, height: 45).placaPlano(p, fondo: p.suave(p.cian), borde: p.cian, corte: 6)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(titulo).textCase(.uppercase).font(FuentePlano.titulo(20))
+                        Text(detalle).font(FuentePlano.cuerpo(14)).foregroundStyle(p.secundario)
+                    }
+                    Spacer(minLength: 6)
+                    Image(systemName: "chevron.right").foregroundStyle(p.cian)
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading).placaPlano(p, corte: 6)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PulsacionPlano())
+        } else if diseno == .ticket {
+            let colores = tema.paletaTicket
+            Button(action: accion) {
+                HStack(spacing: 13) {
+                    Image(systemName: destacadoPlumon ? "trophy" : "person.crop.circle")
+                        .font(.system(size: 20)).foregroundStyle(colores.tinta(.indigo))
+                        .frame(width: 45, height: 45)
+                        .marcoTicket(colores, corte: .esquinas, fondo: colores.suave(.indigo), borde: colores.tinta(.indigo))
+                        .padding(.leading, 14)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(titulo).textCase(.uppercase).font(FuenteTicket.titulo(20)).lineLimit(1).minimumScaleFactor(0.66)
+                        Text(detalle).font(.system(size: 13, weight: .medium)).foregroundStyle(colores.secundario)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 13)).foregroundStyle(colores.secundario)
+                        .padding(.trailing, 12)
+                }
+                .frame(minHeight: 79)
+                .marcoTicket(colores, radio: 12)
+            }
+            .buttonStyle(PulsacionTicket())
+        } else if diseno == .arcade {
+            let paleta = tema.paletaArcade
+            Button(action: accion) {
+                HStack(spacing: 14) {
+                    IconoSalaArcade(icono: destacadoPlumon ? "trophy" : "person.crop.circle")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(titulo).font(FuenteArcade.pixel(15)).tracking(0.8).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(detalle).font(.system(size: 14, weight: .medium)).foregroundStyle(paleta.secundario)
+                    }
+                    Spacer(minLength: 4)
+                    GlifoTerminal(sistema: "chevron.right", tamano: 16).foregroundStyle(paleta.secundario)
+                        .accessibilityHidden(true)
+                }
+                .padding(16)
+                .marcoArcade(paleta, paso: 5, doble: true, sombra: CGSize(width: 2, height: 4))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else if diseno == .diario {
+            let paleta = tema.paletaDiario
+            Button(action: accion) {
+                HStack(spacing: 14) {
+                    IconoSalaDiario(icono: destacadoPlumon ? "trophy" : "person.crop.circle")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(titulo).font(FuenteDiario.negrita.font(18))
+                        Text(detalle).font(.system(size: 14, weight: .medium)).foregroundStyle(paleta.secundario)
+                    }
+                    Spacer(minLength: 4)
+                    GlifoTerminal(sistema: "chevron.right", tamano: 16).foregroundStyle(paleta.secundario)
+                        .accessibilityHidden(true)
+                }
+                .padding(16)
+                .recorteDiario(paleta, radio: 8)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
         Button(action: accion) {
             HStack(spacing: 14) {
                 Group {
@@ -188,5 +401,35 @@ struct MenuCompetirView: View {
             }
         }
         .buttonStyle(.plain)
+        }
+    }
+}
+
+struct IconoSalaDiario: View {
+    let icono: String
+    @Environment(\.temaApp) private var tema
+
+    var body: some View {
+        let paleta = tema.paletaDiario
+        GlifoTerminal(sistema: icono, tamano: 22)
+            .foregroundStyle(paleta.sobre(.cobalto))
+            .frame(width: 46, height: 46)
+            .background(paleta.acento(.cobalto), in: RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(paleta.borde, lineWidth: 1.5) }
+            .accessibilityHidden(true)
+    }
+}
+
+
+private struct BotonReiniciarCompetencia: ButtonStyle {
+    let tema: TemaApp
+
+    @ViewBuilder
+    func makeBody(configuration: Configuration) -> some View {
+        if tema.esPlano {
+            BotonPlano(color: tema.paletaPlano.coral, anchoCompleto: true).makeBody(configuration: configuration)
+        } else {
+            BotonDiario(tinta: .bermellon, relleno: true, anchoCompleto: true).makeBody(configuration: configuration)
+        }
     }
 }

@@ -2,6 +2,12 @@ import CoreText
 import SwiftUI
 import UIKit
 
+func cambiarPantallaTerminal(_ cambios: () -> Void) {
+    var transaccion = Transaction()
+    transaccion.disablesAnimations = true
+    withTransaction(transaccion, cambios)
+}
+
 struct PaletaTerminal {
     let oscura: Bool
 
@@ -170,8 +176,18 @@ struct BotonTerminal: View {
                 .overlay(alignment: .leading) { tema.paletaTerminal.borde.frame(width: 1) }
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PresionBarraTerminal(superficie: tema.paletaTerminal.elevada))
         .accessibilityLabel(titulo)
+    }
+}
+
+private struct PresionBarraTerminal: ButtonStyle {
+    let superficie: Color
+    @Environment(\.isEnabled) private var habilitado
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed && habilitado ? superficie : .clear)
     }
 }
 
@@ -179,6 +195,7 @@ struct BarraTerminal<Opciones: View>: View {
     let paleta: PaletaTerminal
     var indiceActivo: Int? = nil
     var cantidadOpciones = 0
+    var proyectaSombra = true
     @ViewBuilder var opciones: () -> Opciones
 
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
@@ -209,7 +226,7 @@ struct BarraTerminal<Opciones: View>: View {
             .padding(4)
             .background {
                 forma.fill(paleta.superficie)
-                    .shadow(color: .black.opacity(paleta.oscura ? 0.45 : 0.10), radius: 10, y: 5)
+                    .shadow(color: proyectaSombra ? .black.opacity(paleta.oscura ? 0.45 : 0.10) : .clear, radius: 10, y: 5)
             }
             .overlay { forma.strokeBorder(paleta.borde, lineWidth: 1) }
     }
@@ -430,6 +447,8 @@ struct DialogoTerminal: View {
     let destructiva: Bool
     var superficie = false
     var permiteCancelar = true
+    var tituloCancelar: LocalizedStringKey = "Cancelar"
+    var estiloSala = false
     let cerrar: () -> Void
     let confirmar: () -> Void
     @Environment(\.temaApp) private var tema
@@ -444,7 +463,8 @@ struct DialogoTerminal: View {
                 .aparicionHojaTerminal()
             VStack(alignment: .leading, spacing: 16) {
                 Text(titulo)
-                    .font(superficie ? .system(size: 24, weight: .bold) : TerminalFuente.negrita.font(24, relativa: .title2))
+                    .font(superficie && !estiloSala ? .system(size: 24, weight: .bold)
+                          : TerminalFuente.negrita.font(estiloSala ? 22 : 24, relativa: .title2))
                     .accessibilityAddTraits(.isHeader)
                 if let mensaje {
                     Text(mensaje)
@@ -455,22 +475,23 @@ struct DialogoTerminal: View {
                 HStack(spacing: 24) {
                     Spacer(minLength: 0)
                     if permiteCancelar {
-                        Button("Cancelar", action: cerrar)
-                            .foregroundStyle(superficie ? paleta.secundario : paleta.azul)
+                        Button(tituloCancelar, action: cerrar)
+                            .foregroundStyle(estiloSala ? paleta.texto : superficie ? paleta.secundario : paleta.azul)
                     }
                     Button(accion, role: destructiva ? .destructive : nil, action: confirmar)
                         .foregroundStyle(destructiva ? paleta.rojo : paleta.azul)
                 }
-                .font(superficie ? .system(size: 14, weight: .semibold) : TerminalFuente.seminegrita.font(14))
+                .font(superficie && !estiloSala ? .system(size: 14, weight: .semibold) : TerminalFuente.seminegrita.font(14))
                 .buttonStyle(.plain)
                 .frame(minHeight: 48)
             }
             .padding(24)
-            .frame(minWidth: 280, maxWidth: 344, alignment: .leading)
+            .frame(minWidth: 280, maxWidth: estiloSala ? 296 : 344, alignment: .leading)
             .background(superficie ? paleta.superficie : paleta.fondoDialogo)
             .padding(.horizontal, 24)
             .aparicionHojaTerminal(escala: 0.94)
             .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
             .accessibilityAction(.escape, cerrar)
         }
     }

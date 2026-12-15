@@ -12,7 +12,7 @@ struct TemporizadorSeccion: View {
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
-        SeccionAjustes(titulo: "TEMPORIZADOR", acento: temaApp.paletaTerminal.verde) {
+        SeccionAjustes(titulo: "TEMPORIZADOR", acento: temaApp.paletaTerminal.verde, tintaDiario: .cobalto) {
             filaTamano
                 .filaAjustes(temaApp)
 

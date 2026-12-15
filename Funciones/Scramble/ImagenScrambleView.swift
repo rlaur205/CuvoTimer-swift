@@ -170,13 +170,14 @@ struct ImagenScrambleView: View {
 
     var body: some View {
         let solicitud = SolicitudDiagrama(scramble: scramble, categoria: categoria, terminal: tema.esTerminal)
-        if tema.esTerminal, let cubo = CuboDiagramaTerminal(categoria: categoria, scramble: scramble) {
-            mostrar(DibujoCuboTerminal(cubo: cubo, oscura: tema.paletaTerminal.oscura), solicitud: solicitud)
-        } else if tema.esTerminal, categoria == "Skewb", let skewb = SkewbDiagramaTerminal(scramble: scramble) {
+        let admiteDiagramaNativo = tema.esTerminal || tema.esArcade || tema.esTicket || tema.esPlano
+        if (admiteDiagramaNativo || tema.esDiario), let cubo = CuboDiagramaTerminal(categoria: categoria, scramble: scramble) {
+            mostrar(DibujoCuboTerminal(cubo: cubo, oscura: tema.colorScheme == .dark), solicitud: solicitud)
+        } else if admiteDiagramaNativo, categoria == "Skewb", let skewb = SkewbDiagramaTerminal(scramble: scramble) {
             mostrar(DibujoSkewbTerminal(skewb: skewb, borde: colorBordeTerminal), solicitud: solicitud)
-        } else if tema.esTerminal, categoria == "FTO", let fto = FTODiagramaTerminal(scramble: scramble) {
+        } else if admiteDiagramaNativo, categoria == "FTO", let fto = FTODiagramaTerminal(scramble: scramble) {
             mostrar(DibujoFTOTerminal(fto: fto, borde: colorBordeTerminal), solicitud: solicitud)
-        } else if tema.esTerminal, categoria == "Megaminx", let megaminx = MegaminxDiagramaTerminal(scramble: scramble) {
+        } else if admiteDiagramaNativo, categoria == "Megaminx", let megaminx = MegaminxDiagramaTerminal(scramble: scramble) {
             mostrar(DibujoMegaminxTerminal(megaminx: megaminx, borde: colorBordeTerminal), solicitud: solicitud)
         } else {
             VisorDiagrama(solicitud: solicitud, capturador: capturador)
@@ -185,7 +186,7 @@ struct ImagenScrambleView: View {
     }
 
     private var colorBordeTerminal: Color {
-        tema.paletaTerminal.oscura
+        tema.colorScheme == .dark
             ? Color(red: 14 / 255, green: 14 / 255, blue: 17 / 255)
             : Color(red: 31 / 255, green: 36 / 255, blue: 45 / 255)
     }

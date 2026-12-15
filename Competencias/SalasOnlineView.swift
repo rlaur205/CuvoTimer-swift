@@ -14,6 +14,12 @@ struct SalasOnlineView: View {
     @State private var categoria = "3x3"
     @State private var unir = false
     @State private var presentarRonda = false
+    @State private var confirmarSalidaTerminal = false
+    @State private var salirAlFormulario = false
+    @State private var mostrarCategoriasTerminal = false
+    @State private var marcoCategoriasTerminal = CGRect.zero
+    @FocusState private var campoActivo: String?
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
     private var estiloRetro: Bool { diseno == .retro }
     private var estiloHorizonte: Bool { diseno == .horizonte }
@@ -29,7 +35,7 @@ struct SalasOnlineView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if let sala = modelo.sala {
-                    if diseno == .terminal {
+                    if diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
                         salaTerminal(sala)
                     } else {
                         salaView(sala)
@@ -51,18 +57,27 @@ struct SalasOnlineView: View {
                         .accessibilityIdentifier("salas-error")
                     } else {
                         Text(error)
-                            .font(.footnote)
-                            .foregroundStyle(estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : .red))
+                            .font(diseno == .terminal ? TerminalFuente.media.font(14) : .footnote)
+                            .foregroundStyle(diseno == .terminal ? tema.paletaTerminal.rojo
+                                             : estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : .red))
                             .accessibilityIdentifier("salas-error")
                     }
                 }
             }
-            .padding(diseno == .terminal ? 16 : 20)
+            .padding(diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? 16 : 20)
             .frame(maxWidth: 580)
             .frame(maxWidth: .infinity, alignment: .top)
         }
         .background {
-            if estiloHorizonte {
+            if diseno == .plano {
+                FondoPlano(paleta: tema.paletaPlano).ignoresSafeArea()
+            } else if diseno == .ticket {
+                FondoTicket(paleta: tema.paletaTicket).ignoresSafeArea()
+            } else if diseno == .arcade {
+                FondoArcade(paleta: tema.paletaArcade).ignoresSafeArea()
+            } else if diseno == .diario {
+                FondoPapelDiario(paleta: tema.paletaDiario).ignoresSafeArea()
+            } else if estiloHorizonte {
                 HorizontePaisajeView(modo: .sutil(altura: 110))
             } else if estiloPlumon {
                 plumon.fondo.ignoresSafeArea()
@@ -74,28 +89,93 @@ struct SalasOnlineView: View {
         .tint(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
         .navigationTitle(Text(modelo.sala == nil ? LocalizedStringKey("Jugar con amigos") : LocalizedStringKey("Sala privada")))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(diseno == .terminal ? .hidden : .automatic, for: .navigationBar)
+        .toolbar(diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? .hidden : .automatic, for: .navigationBar)
         .safeAreaInset(edge: .top, spacing: 0) {
-            if diseno == .terminal {
+            if diseno == .plano {
+                CabeceraPlano(titulo: modelo.sala == nil ? "Jugar con amigos" : "Sala privada", volver: volverSala) {}
+            } else if diseno == .ticket {
+                CabeceraTicket(titulo: modelo.sala == nil ? "Jugar con amigos" : "Sala privada", volver: volverSala) {}
+            } else if diseno == .arcade {
+                CabeceraArcade(titulo: modelo.sala == nil ? "Jugar con amigos" : "Sala privada", volver: volverSala) {}
+            } else if diseno == .diario {
+                CabeceraDiario(titulo: modelo.sala == nil ? "Jugar con amigos" : "Sala privada",
+                              volver: volverSala, iconoVolver: "chevron.left") {}
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+            } else if diseno == .terminal {
                 PestanaTerminal(titulo: Text(modelo.sala == nil ? LocalizedStringKey("Jugar con amigos") : LocalizedStringKey("Sala privada")),
-                               volver: { volver() }) {}
+                               volver: {
+                                   if modelo.sala == nil { cambiarPantallaTerminal { volver() } }
+                                   else {
+                                       salirAlFormulario = false
+                                       confirmarSalidaTerminal = true
+                                   }
+                               }) {}
             }
         }
+        .overlay {
+            if confirmarSalidaTerminal && diseno == .plano {
+                DialogoPlano(titulo: "¿Salir de la sala?", detalle: Text("Saldrás de esta sala."), aceptar: "Salir", cancelarTitulo: "Quedarme", estiloSala: true) {
+                    confirmarSalidaTerminal = false
+                } confirmar: {
+                    confirmarSalidaTerminal = false
+                    modelo.salir()
+                    if !salirAlFormulario { volver() }
+                }
+            } else if confirmarSalidaTerminal && diseno == .ticket {
+                DialogoTicket(titulo: "¿Salir de la sala?", detalle: Text("Saldrás de esta sala."), aceptar: "Salir") {
+                    confirmarSalidaTerminal = false
+                } confirmar: {
+                    confirmarSalidaTerminal = false
+                    modelo.salir()
+                    if !salirAlFormulario { volver() }
+                }
+            } else if confirmarSalidaTerminal && diseno == .arcade {
+                DialogoArcade(titulo: "¿Salir de la sala?",
+                              detalle: Text(modelo.resultadoPendiente ? "Si sales ahora, se descartará el resultado pendiente de envío." : "Saldrás de esta sala."),
+                              confirmarTitulo: "Salir") {
+                    confirmarSalidaTerminal = false
+                } confirmar: {
+                    confirmarSalidaTerminal = false
+                    modelo.salir()
+                    if !salirAlFormulario { volver() }
+                }
+            } else if confirmarSalidaTerminal && diseno == .diario {
+                ConfirmacionSalidaSalaDiario(resultadoPendiente: modelo.resultadoPendiente) {
+                    confirmarSalidaTerminal = false
+                } confirmar: {
+                    confirmarSalidaTerminal = false
+                    modelo.salir()
+                    if !salirAlFormulario { volver() }
+                }
+            } else if confirmarSalidaTerminal {
+                ConfirmacionSalidaSalaTerminal(resultadoPendiente: modelo.resultadoPendiente) {
+                    confirmarSalidaTerminal = false
+                } confirmar: {
+                    confirmarSalidaTerminal = false
+                    modelo.salir()
+                    if !salirAlFormulario { cambiarPantallaTerminal { volver() } }
+                }
+            }
+        }
+        .overlay { menuCategoriasTerminal }
+        .coordinateSpace(name: "sala-terminal")
         .toolbarBackground(estiloPlumon ? plumon.fondo : .clear, for: .navigationBar)
         .toolbarColorScheme(estiloPlumon ? (plumon.oscura ? .dark : .light) : nil, for: .navigationBar)
         .onAppear {
             if nombre.isEmpty { nombre = cuenta.usuario?.username ?? "" }
         }
         .onChange(of: modelo.sala?.ronda?.id) { _, rondaID in
-            if rondaID != nil { presentarRonda = true }
+            if rondaID != nil { mostrarRonda(true) }
         }
         .fullScreenCover(isPresented: $presentarRonda, onDismiss: {
             if modelo.sala?.ronda != nil { modelo.salir() }
+            if diseno == .terminal { cambiarPantallaTerminal { volver() } }
         }) {
             if let ronda = modelo.sala?.ronda {
                 ContenedorSalaView(ronda: ronda, modelo: modelo, diseno: diseno) {
                     modelo.salir()
-                    presentarRonda = false
+                    mostrarRonda(false)
                 }
                 .interactiveDismissDisabled()
             }
@@ -105,9 +185,25 @@ struct SalasOnlineView: View {
         }
     }
 
+    private func volverSala() {
+        if modelo.sala == nil { volver() }
+        else {
+            salirAlFormulario = false
+            confirmarSalidaTerminal = true
+        }
+    }
+
+    private func mostrarRonda(_ visible: Bool) {
+        guard diseno == .terminal else {
+            presentarRonda = visible
+            return
+        }
+        cambiarPantallaTerminal { presentarRonda = visible }
+    }
+
     @ViewBuilder
     private var entrada: some View {
-        if diseno == .terminal {
+        if diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
             entradaTerminal
         } else if unir {
             VStack(alignment: .leading, spacing: 14) {
@@ -207,28 +303,39 @@ struct SalasOnlineView: View {
 
     private var entradaTerminal: some View {
         let paleta = tema.paletaTerminal
+        let diario = tema.paletaDiario
+        let arcade = diseno == .arcade
+        let editorial = diseno == .diario || arcade || diseno == .ticket || diseno == .plano
+        let secundario = diseno == .plano ? tema.paletaPlano.secundario : diseno == .ticket ? tema.paletaTicket.secundario : arcade ? tema.paletaArcade.secundario : editorial ? diario.secundario : paleta.secundario
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                GlifoTerminal(sistema: "person.crop.circle", tamano: 21)
+                if diseno == .plano { IconoSalaPlano() }
+                else if diseno == .ticket { IconoSalaTicket() }
+                else if arcade { IconoSalaArcade(icono: "person.crop.circle") }
+                else if editorial {
+                    IconoSalaDiario(icono: "person.crop.circle")
+                } else {
+                    GlifoTerminal(sistema: "person.crop.circle", tamano: 21)
                     .foregroundStyle(paleta.azul)
                     .frame(width: 44, height: 44)
                     .background(paleta.fondo)
                     .overlay { Rectangle().strokeBorder(paleta.borde, lineWidth: 1) }
                     .accessibilityHidden(true)
+                }
                 Text(unir ? "Unirse a sala" : "Jugar con amigos")
-                    .font(TerminalFuente.negrita.font(21))
+                    .font(diseno == .plano ? FuentePlano.titulo(20) : diseno == .ticket ? FuenteTicket.titulo(23) : arcade ? FuenteArcade.pixel(20) : editorial ? FuenteDiario.negrita.font(22) : TerminalFuente.negrita.font(21))
                     .accessibilityAddTraits(.isHeader)
             }
-            Text("Comparte una sala con tus amigos.")
-                .font(TerminalFuente.media.font(16))
-                .foregroundStyle(paleta.secundario)
+            Text(unir && editorial ? "Pide el código al anfitrión." : "Comparte una sala con tus amigos.")
+                .font(editorial ? .system(size: 16, weight: .medium) : TerminalFuente.media.font(16))
+                .foregroundStyle(secundario)
 
             VStack(alignment: .leading, spacing: 4) {
-                campoTerminal("Tu nombre", valor: $nombre, id: "salas-nombre")
+                campoTerminal("Tu nombre", valor: $nombre, id: "salas-nombre", invalido: !nombre.isEmpty && !nombreValido)
                     .textInputAutocapitalization(.words)
                 Text(nombre.isEmpty || nombreValido ? "Hasta 30 caracteres" : "Introduce un nombre válido de hasta 30 caracteres.")
-                    .font(TerminalFuente.media.font(12))
-                    .foregroundStyle(nombre.isEmpty || nombreValido ? paleta.secundario : paleta.rojo)
+                    .font(editorial ? .system(size: 12, weight: .medium) : TerminalFuente.media.font(12))
+                    .foregroundStyle(nombre.isEmpty || nombreValido ? (secundario) : (editorial ? diario.acento(.bermellon) : paleta.rojo))
                     .padding(.horizontal, 16)
             }
             if unir {
@@ -243,19 +350,26 @@ struct SalasOnlineView: View {
                     modelo.limpiarError()
                 }
             } else {
-                Menu {
-                    ForEach(puzzleList.flatMap(\.eventos).filter { ScrambleEngine.Puzzle(categoria: $0.id) != nil }) { evento in
-                        Button(evento.id) { categoria = evento.id }
-                    }
+                Button {
+                    campoActivo = nil
+                    mostrarCategoriasTerminal = true
                 } label: {
                     Text("Categoría: \(categoria)")
-                        .font(TerminalFuente.seminegrita.font(14))
-                        .foregroundStyle(paleta.secundario)
+                        .font(editorial ? .system(size: 14, weight: .medium) : TerminalFuente.seminegrita.font(14))
+                        .foregroundStyle(secundario)
                         .padding(.horizontal, 24)
-                        .frame(minHeight: 44)
+                        .frame(minHeight: editorial ? 40 : 44)
+                        .overlay {
+                            if editorial { RoundedRectangle(cornerRadius: arcade ? 0 : 6).strokeBorder(tema.linea, lineWidth: 1.5) }
+                        }
                         .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .onGeometryChange(for: CGRect.self) { espacio in
+                    espacio.frame(in: .named("sala-terminal"))
+                } action: { marcoCategoriasTerminal = $0 }
                 .accessibilityIdentifier("salas-categoria-crear")
+                .disabled(modelo.conectando)
                 accion("Crear sala", id: "salas-crear", destacado: true, deshabilitado: !nombreValido || modelo.conectando) {
                     Task { await modelo.crearSala(nombre: nombre, categoria: categoria) }
                 }
@@ -264,19 +378,102 @@ struct SalasOnlineView: View {
                     unir = true
                 }
             }
+            if modelo.conectando {
+                ProgressView().tint(paleta.azul)
+            }
         }
         .tarjetaSala(diseno: diseno)
     }
 
-    private func campoTerminal(_ etiqueta: LocalizedStringKey, valor: Binding<String>, id: String) -> some View {
+    private var menuCategoriasTerminal: some View {
+        GeometryReader { espacio in
+            if mostrarCategoriasTerminal {
+                let paleta = tema.paletaTerminal
+                let ancho = min(224, espacio.size.width)
+                let alto = min(288, espacio.size.height)
+                let x = max(0, min(marcoCategoriasTerminal.minX, espacio.size.width - ancho))
+                let y = max(0, min(marcoCategoriasTerminal.maxY, espacio.size.height - alto))
+                ZStack(alignment: .topLeading) {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { mostrarCategoriasTerminal = false }
+                        .accessibilityHidden(true)
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(puzzleList.flatMap(\.eventos).filter { ScrambleEngine.Puzzle(categoria: $0.id) != nil }) { evento in
+                                Button {
+                                    categoria = evento.id
+                                    mostrarCategoriasTerminal = false
+                                } label: {
+                                    Text(evento.id)
+                                        .font(TerminalFuente.media.font(14))
+                                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                                        .padding(.horizontal, 16)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(categoria == evento.id ? .isSelected : [])
+                            }
+                        }
+                        .padding(.vertical, 8)
+                    }
+                    .frame(width: ancho, height: alto)
+                    .background {
+                        if diseno == .plano {
+                            Color.clear.placaPlano(tema.paletaPlano, corte: 5)
+                        } else if diseno == .diario {
+                            RoundedRectangle(cornerRadius: 8).fill(tema.superficie)
+                                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(tema.linea, lineWidth: 1.5) }
+                        } else {
+                            Rectangle().fill(paleta.superficie).overlay { Rectangle().strokeBorder(paleta.borde) }
+                        }
+                    }
+                    .offset(x: x, y: y)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAddTraits(.isModal)
+                    .accessibilityAction(.escape) { mostrarCategoriasTerminal = false }
+                }
+                .transition(reducirMovimiento ? .identity : .opacity)
+            }
+        }
+        .animation(reducirMovimiento ? nil : .terminalFundido(mostrarCategoriasTerminal ? 0.12 : 0.075),
+                   value: mostrarCategoriasTerminal)
+        .allowsHitTesting(mostrarCategoriasTerminal)
+    }
+
+    private func campoTerminal(_ etiqueta: LocalizedStringKey, valor: Binding<String>, id: String, invalido: Bool = false) -> some View {
         let paleta = tema.paletaTerminal
-        return TextField(etiqueta, text: valor, prompt: Text(etiqueta).foregroundStyle(paleta.secundario))
-            .font(TerminalFuente.media.font(16))
+        let editorial = diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano
+        let diario = tema.paletaDiario
+        let superficie = diseno == .arcade || diseno == .plano ? tema.superficie : editorial ? diario.superficie : paleta.superficie
+        let secundario = diseno == .plano ? tema.paletaPlano.secundario : diseno == .arcade ? tema.paletaArcade.secundario : editorial ? diario.secundario : paleta.secundario
+        let enfocado = campoActivo == id
+        let borde = invalido ? (diseno == .plano ? tema.paletaPlano.coral : editorial ? diario.acento(.bermellon) : paleta.rojo) : enfocado ? tema.acento : tema.linea
+        return TextField(etiqueta, text: valor, prompt: Text(etiqueta).foregroundStyle(enfocado ? .clear : secundario))
+            .font(diseno == .plano ? FuentePlano.titulo(16) : editorial ? .system(size: 16) : TerminalFuente.media.font(16))
+            .foregroundStyle(tema.texto)
+            .focused($campoActivo, equals: id)
             .autocorrectionDisabled()
+            .disabled(modelo.conectando)
             .padding(.horizontal, 16)
             .frame(minHeight: 56)
-            .background(paleta.superficie)
-            .overlay { Rectangle().strokeBorder(paleta.borde, lineWidth: 1) }
+            .background(superficie)
+            .overlay {
+                RoundedRectangle(cornerRadius: diseno == .diario ? 4 : 0).strokeBorder(borde, lineWidth: enfocado ? 2 : 1)
+                    .overlay(alignment: .topLeading) {
+                        if enfocado || !valor.wrappedValue.isEmpty {
+                            Text(etiqueta)
+                                .font(editorial ? .system(size: 12) : TerminalFuente.media.font(12))
+                                .foregroundStyle(invalido || enfocado ? borde : secundario)
+                                .padding(.horizontal, 4)
+                                .background(superficie)
+                                .padding(.leading, 12)
+                                .offset(y: -8)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .allowsHitTesting(false)
+            }
             .accessibilityIdentifier(id)
     }
 
@@ -293,17 +490,21 @@ struct SalasOnlineView: View {
 
     private func salaTerminal(_ sala: SalaOnline) -> some View {
         let paleta = tema.paletaTerminal
+        let diario = tema.paletaDiario
+        let arcade = diseno == .arcade
+        let editorial = diseno == .diario || arcade || diseno == .ticket || diseno == .plano
+        let secundario = diseno == .plano ? tema.paletaPlano.secundario : diseno == .ticket ? tema.paletaTicket.secundario : arcade ? tema.paletaArcade.secundario : editorial ? diario.secundario : paleta.secundario
         return VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Código de sala").font(TerminalFuente.negrita.font(16))
+                Text("Código de sala").font(arcade ? FuenteArcade.pixel(16) : editorial ? FuenteDiario.negrita.font(16) : TerminalFuente.negrita.font(16))
                 HStack {
                     Text(sala.codigo)
-                        .font(TerminalFuente.negrita.font(26))
+                        .font(arcade ? TerminalFuente.negrita.font(26) : editorial ? FuenteDiario.negrita.font(26) : TerminalFuente.negrita.font(26))
                         .tracking(2)
                         .textSelection(.enabled)
                         .accessibilityIdentifier("salas-codigo")
                     Spacer(minLength: 6)
-                    ShareLink(item: sala.codigo) {
+                    ShareLink(item: invitacionSala(codigo: sala.codigo)) {
                         Text("Compartir")
                             .font(TerminalFuente.seminegrita.font(14))
                             .padding(.horizontal, 12)
@@ -316,25 +517,36 @@ struct SalasOnlineView: View {
 
             HStack(spacing: 10) {
                 GlifoTerminal(sistema: "cube.transparent", tamano: 24)
-                Text(sala.categoria).font(TerminalFuente.seminegrita.font(16))
+                Group {
+                    if sala.categoriaConfirmada { Text(sala.categoria) }
+                    else { Text("Categoría pendiente de confirmar") }
+                }
+                .font(editorial ? .system(size: 16, weight: .medium) : TerminalFuente.seminegrita.font(16))
             }
             .tarjetaSala(diseno: diseno)
 
             VStack(alignment: .leading, spacing: 12) {
-                Text("Jugadores").font(TerminalFuente.negrita.font(18))
+                Text("Jugadores").font(arcade ? FuenteArcade.pixel(16) : editorial ? FuenteDiario.negrita.font(18) : TerminalFuente.negrita.font(18))
                 ForEach(sala.participantes) { jugador in
                     HStack(spacing: 12) {
-                        GlifoTerminal(sistema: "person.crop.circle", tamano: 21)
+                        if diseno == .plano { IconoSalaPlano() }
+                        else if diseno == .ticket { IconoSalaTicket() }
+                        else if arcade { IconoSalaArcade(icono: "person.crop.circle") }
+                        else if editorial {
+                            IconoSalaDiario(icono: "person.crop.circle")
+                        } else {
+                            GlifoTerminal(sistema: "person.crop.circle", tamano: 21)
                             .foregroundStyle(paleta.azul)
                             .frame(width: 44, height: 44)
                             .background(paleta.fondo)
                             .overlay { Rectangle().strokeBorder(paleta.borde, lineWidth: 1) }
                             .accessibilityHidden(true)
+                        }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(jugador.nombre).font(TerminalFuente.seminegrita.font(16))
+                            Text(jugador.nombre).font(editorial ? .system(size: 16, weight: .medium) : TerminalFuente.seminegrita.font(16))
                             Text(jugador.rol == .anfitrion ? "Anfitrión" : "Invitado")
-                                .font(TerminalFuente.media.font(12))
-                                .foregroundStyle(paleta.secundario)
+                                .font(editorial ? .system(size: 12) : TerminalFuente.media.font(12))
+                                .foregroundStyle(secundario)
                         }
                     }
                 }
@@ -343,8 +555,13 @@ struct SalasOnlineView: View {
             .accessibilityIdentifier("salas-participantes")
 
             Text(modelo.desconectada ? "Desconectado" : modelo.conectando ? "Conectando" : "Conectado")
-                .font(TerminalFuente.media.font(16))
-                .foregroundStyle(paleta.secundario)
+                .font(editorial ? .system(size: 16) : TerminalFuente.media.font(16))
+                .foregroundStyle(secundario)
+            if !sala.categoriaConfirmada {
+                Text("Esta versión del servidor todavía no confirma la categoría de la sala.")
+                    .font(TerminalFuente.media.font(14))
+                    .foregroundStyle(editorial ? diario.acento(.bermellon) : paleta.rojo)
+            }
             if modelo.desconectada {
                 accion("Reconectar", id: "salas-reconectar", destacado: false, deshabilitado: modelo.conectando) {
                     Task { await modelo.reconectar() }
@@ -359,7 +576,10 @@ struct SalasOnlineView: View {
                     ProgressView("Preparando scramble…").frame(maxWidth: .infinity)
                 }
             }
-            accion("Salir de la sala", id: "salas-salir", destacado: false, accion: modelo.salir)
+            accion("Salir de la sala", id: "salas-salir", destacado: false) {
+                salirAlFormulario = true
+                confirmarSalidaTerminal = true
+            }
         }
     }
 
@@ -554,6 +774,26 @@ struct SalasOnlineView: View {
             .buttonStyle(.plain)
             .disabled(deshabilitado)
             .accessibilityIdentifier(id)
+        case .plano:
+            Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
+                .buttonStyle(AccionSalaPlano(destacado: destacado))
+                .disabled(deshabilitado)
+                .accessibilityIdentifier(id)
+        case .ticket:
+            Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
+                .buttonStyle(BotonTicket(tinta: destacado ? .coral : .indigo, relleno: destacado))
+                .disabled(deshabilitado)
+                .accessibilityIdentifier(id)
+        case .arcade:
+            Button(titulo, action: accion)
+                .buttonStyle(BotonRectangularArcade(acento: destacado ? .amarillo : nil, relleno: destacado))
+                .disabled(deshabilitado)
+                .accessibilityIdentifier(id)
+        case .diario:
+            Button(titulo, action: accion)
+                .buttonStyle(BotonDiario(tinta: destacado ? .bermellon : nil, relleno: destacado, anchoCompleto: true))
+                .disabled(deshabilitado)
+                .accessibilityIdentifier(id)
         case .clasico:
             Button(action: accion) {
                 Text(titulo).frame(maxWidth: .infinity, minHeight: 44)
@@ -566,6 +806,10 @@ struct SalasOnlineView: View {
             .accessibilityIdentifier(id)
         }
     }
+}
+
+func invitacionSala(codigo: String) -> String {
+    String(localized: "Únete a mi sala de CuvoTimer con el código \(codigo)")
 }
 
 private extension View {
@@ -586,11 +830,24 @@ private struct TarjetaSala: ViewModifier {
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
 
+    @ViewBuilder
     func body(content: Content) -> some View {
         let retro = diseno == .retro
         let esHorizonte = diseno == .horizonte
         let esPlumon = diseno == .plumon
-        content
+        if diseno == .plano {
+            content.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                .font(FuentePlano.cuerpo(16)).placaPlano(tema.paletaPlano, corte: 6)
+        } else if diseno == .ticket {
+            content.padding(16).frame(maxWidth: .infinity, alignment: .leading).marcoTicket(tema.paletaTicket, radio: 12)
+        } else if diseno == .arcade {
+            content.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                .marcoArcade(tema.paletaArcade, paso: 5, doble: true, sombra: CGSize(width: 2, height: 4))
+        } else if diseno == .diario {
+            content.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                .recorteDiario(tema.paletaDiario, radio: 8)
+        } else {
+            content
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie)), in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : 18, style: .continuous))
@@ -604,6 +861,7 @@ private struct TarjetaSala: ViewModifier {
                         .strokeBorder(diseno == .terminal ? tema.linea : retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.texto.opacity(0.08)), lineWidth: retro ? 1.6 : 1)
                 }
             }
+        }
     }
 }
 
@@ -636,5 +894,36 @@ private struct CampoSala: ViewModifier {
                         .strokeBorder(diseno == .terminal ? tema.linea : retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.texto.opacity(0.25)), lineWidth: retro ? 1.5 : 1)
                 }
             }
+    }
+}
+
+
+private struct AccionSalaPlano: ButtonStyle {
+    let destacado: Bool
+    @Environment(\.temaApp) private var tema
+
+    func makeBody(configuration: Configuration) -> some View {
+        let p = tema.paletaPlano
+        return PulsacionPlano().makeBody(configuration: configuration)
+            .font(FuentePlano.titulo(14))
+            .foregroundStyle(destacado ? p.sobre(p.cian) : p.cian)
+            .frame(minHeight: 46)
+            .background(destacado ? p.cian : p.superficie, in: RoundedRectangle(cornerRadius: 6))
+            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(p.borde, lineWidth: 1.4).allowsHitTesting(false) }
+            .contentShape(Rectangle())
+    }
+}
+
+
+private struct IconoSalaPlano: View {
+    @Environment(\.temaApp) private var tema
+
+    var body: some View {
+        let p = tema.paletaPlano
+        GlifoTerminal(sistema: "person.crop.circle", tamano: 21)
+            .foregroundStyle(p.cian)
+            .frame(width: 46, height: 46)
+            .placaPlano(p, fondo: p.suave(p.cian), borde: p.cian, corte: 6)
+            .accessibilityHidden(true)
     }
 }

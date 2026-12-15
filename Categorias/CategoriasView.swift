@@ -16,15 +16,18 @@ struct CategoriasView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if temaApp.esTerminal {
+                if temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano {
                     ScrollView {
-                        LazyVStack(spacing: 10) {
-                            ForEach(vm.sesionesOrdenadas) { sesion in fila(sesion) }
+                        LazyVStack(spacing: temaApp.esPlano ? 0 : 10) {
+                            ForEach(Array(vm.sesionesOrdenadas.enumerated()), id: \.element.id) { indice, sesion in
+                                fila(sesion, indice: indice)
+                                    .transition(reducirMovimiento ? .identity : .terminalElementoLista)
+                            }
                         }
                         .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
+                        .padding(.vertical, temaApp.esPlano ? 8 : 12)
                         .animation(
-                            reducirMovimiento ? nil : .interpolatingSpring(stiffness: 380, damping: 2 * 0.82 * sqrt(380)),
+                            reducirMovimiento ? nil : .terminalResorte,
                             value: vm.sesionesOrdenadas.map(\.id)
                         )
                     }
@@ -41,24 +44,55 @@ struct CategoriasView: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .id(temaApp)
+            .id(temaApp.esPlano ? TemaApp.planoClaro : temaApp)
             .scrollContentBackground(.hidden)
-            .background(temaApp.fondo)
+            .background {
+                if temaApp.esPlano { FondoPlano(paleta: temaApp.paletaPlano).ignoresSafeArea() }
+                else if temaApp.esTicket { FondoTicket(paleta: temaApp.paletaTicket).ignoresSafeArea() }
+                else if temaApp.esArcade { FondoArcade(paleta: temaApp.paletaArcade).ignoresSafeArea() }
+                else if temaApp.esDiario { FondoPapelDiario(paleta: temaApp.paletaDiario).ignoresSafeArea() }
+                else { temaApp.fondo }
+            }
             .foregroundStyle(temaApp.texto)
-            .panelAncladoTerminal(visible: temaApp.esTerminal && mostrarOrden, margen: 46, cerrar: { mostrarOrden = false }) {
-                PanelOrden(vm: vm, lista: .sesiones, diseno: .terminal)
+            .panelAncladoTerminal(visible: (temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano) && mostrarOrden, margen: 46, cerrar: { mostrarOrden = false }) {
+                PanelOrden(vm: vm, lista: .sesiones, diseno: temaApp.esPlano ? .plano : temaApp.esTicket ? .ticket : temaApp.esArcade ? .arcade : temaApp.esDiario ? .diario : .terminal)
             }
             .navigationTitle("Sesiones")
-            .toolbar(temaApp.esTerminal ? .hidden : .automatic, for: .navigationBar)
+            .toolbar(temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano ? .hidden : .automatic, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if temaApp.esTerminal { cabeceraTerminal }
+                if temaApp.esPlano {
+                    CabeceraPlano(titulo: "Sesiones", subtitulo: Text("\(vm.sesionesOrdenadas.count) sesiones")) {
+                        HerramientaPlano(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", color: temaApp.paletaPlano.amarillo) { mostrarOrden = true }
+                        HerramientaPlano(titulo: "Nueva sesión", icono: "plus") { mostrarFormulario = true }
+                    }
+                }
+                if temaApp.esTicket {
+                    CabeceraTicket(titulo: "Sesiones", subtitulo: Text("\(vm.sesionesOrdenadas.count) sesiones")) {
+                        BotonIconoTicket(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", tinta: .oro) { mostrarOrden = true }
+                        BotonIconoTicket(titulo: "Nueva sesión", icono: "plus", tinta: .teal) { mostrarFormulario = true }
+                    }
+                }
+                if temaApp.esArcade {
+                    CabeceraArcade(titulo: "Sesiones", subtitulo: Text("\(vm.sesionesOrdenadas.count) sesiones")) {
+                        ArcadePulsador(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", tinta: .amarillo) { mostrarOrden = true }
+                        ArcadePulsador(titulo: "Nueva sesión", icono: "plus", tinta: .verde) { mostrarFormulario = true }
+                    }
+                }
+                if temaApp.esDiario {
+                    CabeceraDiario(titulo: "Sesiones", subtitulo: Text("\(vm.sesionesOrdenadas.count) sesiones")) {
+                        SelloDiario(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", tinta: .ocre) { mostrarOrden = true }
+                        SelloDiario(titulo: "Nueva sesión", icono: "plus", tinta: .esmeralda) { mostrarFormulario = true }
+                    }
+                    .background { FondoPapelDiario(paleta: temaApp.paletaDiario).ignoresSafeArea(edges: .top) }
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Ordenar sesiones", systemImage: "arrow.up.arrow.down") { mostrarOrden = true }
                         .labelStyle(.iconOnly)
                         .popover(isPresented: Binding(
-                            get: { !temaApp.esTerminal && mostrarOrden },
+                            get: { !temaApp.esTerminal && !temaApp.esDiario && !temaApp.esArcade && !temaApp.esTicket && !temaApp.esPlano && mostrarOrden },
                             set: { if !temaApp.esTerminal { mostrarOrden = $0 } }
                         ), arrowEdge: .top) {
                             PanelOrden(vm: vm, lista: .sesiones)
@@ -130,8 +164,8 @@ struct CategoriasView: View {
         }
     }
 
-    private func fila(_ sesion: Sesion) -> some View {
-        SesionTimeView(vm: vm, sesion: sesion) {
+    private func fila(_ sesion: Sesion, indice: Int = 0) -> some View {
+        SesionTimeView(vm: vm, sesion: sesion, indice: indice) {
             sesionAEliminar = sesion
             mostrarAlertaEliminar = true
         }

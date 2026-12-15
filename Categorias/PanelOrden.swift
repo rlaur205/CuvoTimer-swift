@@ -17,7 +17,7 @@ struct PanelOrden: View {
 
     private var fondo: Color {
         switch diseno {
-        case .clasico, .terminal: tema.superficie
+        case .clasico, .terminal, .diario, .arcade, .ticket, .plano: tema.superficie
         case .retro: paleta.fondo
         case .horizonte: horizonte.superficie
         case .plumon: plumon.superficie
@@ -26,7 +26,7 @@ struct PanelOrden: View {
 
     private var texto: Color {
         switch diseno {
-        case .clasico, .terminal: tema.texto
+        case .clasico, .terminal, .diario, .arcade, .ticket, .plano: tema.texto
         case .retro: paleta.texto
         case .horizonte: horizonte.texto
         case .plumon: plumon.tinta
@@ -37,13 +37,19 @@ struct PanelOrden: View {
         VStack(alignment: .leading, spacing: diseno == .terminal ? 0 : 6) {
             opciones
         }
-        .padding(diseno == .terminal ? 8 : 9)
-        .frame(width: diseno == .terminal ? min(ancho, 112) : min(ancho, 280))
+        .padding(diseno == .terminal ? 8 : diseno == .diario ? 11 : 9)
+        .frame(width: diseno == .terminal || diseno == .diario ? min(ancho, 112) : min(ancho, 280))
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(texto)
-        .background(fondo)
+        .background(fondo, in: RoundedRectangle(cornerRadius: diseno == .diario ? 8 : diseno == .plano ? 4 : 0))
         .overlay {
-            if diseno == .terminal { Rectangle().strokeBorder(tema.linea, lineWidth: 1) }
+            if diseno == .plano {
+                RoundedRectangle(cornerRadius: 4).strokeBorder(tema.paletaPlano.borde, lineWidth: 1.5).allowsHitTesting(false)
+            } else if diseno == .diario {
+                RoundedRectangle(cornerRadius: 8).strokeBorder(tema.linea.opacity(0.72), lineWidth: 1.5).allowsHitTesting(false)
+            } else if diseno == .terminal {
+                Rectangle().strokeBorder(tema.linea, lineWidth: 1)
+            }
         }
         .presentationBackground(fondo)
         .presentationCompactAdaptation(.popover)
@@ -71,7 +77,7 @@ struct PanelOrden: View {
                 cambiar(criterio)
             } label: {
                 HStack(spacing: 6) {
-                    Text(LocalizedStringKey(criterio.rawValue))
+                    Text(LocalizedStringKey(criterio.rawValue)).textCase(diseno == .plano ? .uppercase : nil)
                     if activo {
                         Image(systemName: ascendente ? "arrow.up" : "arrow.down")
                             .font(.caption.weight(.semibold))
@@ -116,6 +122,36 @@ struct PanelOrden: View {
                     .foregroundStyle(activo ? tema.acento : tema.texto)
                     .padding(.horizontal, 4)
                     .padding(.vertical, 8)
+                    .buttonStyle(.plain)
+            case .plano:
+                boton.font(FuentePlano.titulo(16))
+                    .foregroundStyle(activo ? tema.paletaPlano.cian : tema.texto)
+                    .background {
+                        if activo {
+                            let p = tema.paletaPlano
+                            Color.clear.placaPlano(p, fondo: p.suave(p.cian), borde: p.cian, corte: 5, grosor: 1.3)
+                        }
+                    }
+                    .buttonStyle(PulsacionPlano())
+            case .ticket:
+                boton.font(FuenteTicket.titulo(17))
+                    .foregroundStyle(activo ? tema.acento : tema.texto)
+                    .background(activo ? tema.paletaTicket.suave(.coral) : .clear)
+                    .buttonStyle(PulsacionTicket())
+            case .arcade:
+                boton.font(FuenteArcade.pixel(12))
+                    .foregroundStyle(activo ? tema.paletaArcade.tinta(.cian) : tema.texto)
+                    .background(activo ? tema.paletaArcade.suave(.cian) : .clear)
+                    .buttonStyle(.plain)
+            case .diario:
+                let paleta = tema.paletaDiario
+                boton
+                    .font(FuenteDiario.negrita.font(14))
+                    .foregroundStyle(activo ? paleta.acento(.cobalto) : paleta.texto)
+                    .background(activo ? paleta.suave(.cobalto) : .clear, in: RoundedRectangle(cornerRadius: 6))
+                    .overlay {
+                        if activo { RoundedRectangle(cornerRadius: 6).strokeBorder(paleta.acento(.cobalto).opacity(0.65)) }
+                    }
                     .buttonStyle(.plain)
             case .clasico:
                 boton.buttonStyle(.plain)

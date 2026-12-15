@@ -1,5 +1,18 @@
 import SwiftUI
 
+struct ControlesCronometroTerminal: ViewModifier {
+    let ocultos: Bool
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(ocultos ? 0 : 1)
+            .allowsHitTesting(!ocultos)
+            .accessibilityHidden(ocultos)
+            .animation(reducirMovimiento ? nil : .terminalFundido(0.16), value: ocultos)
+    }
+}
+
 struct CajaMezclaTerminal: ViewModifier {
     let tema: TemaApp
 
@@ -26,9 +39,14 @@ struct RecientesTerminal: View {
         HStack(spacing: 0) {
             ForEach(ultimos.reversed()) { tiempo in
                 let estado = estadoTiempoReciente(tiempo, entre: ultimos)
+                let color: Color = switch estado {
+                case .mejor: paleta.verde
+                case .peor: paleta.rojo
+                case .normal: tiempo.penalizacion == .masDos ? paleta.oro : paleta.codigo
+                }
                 Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
                     .font((estado == .mejor ? TerminalFuente.negrita : TerminalFuente.media).cifras(14.5))
-                    .foregroundStyle(estado == .mejor ? paleta.verde : estado == .peor ? paleta.rojo : paleta.codigo)
+                    .foregroundStyle(color)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .fixedSize(horizontal: false, vertical: true)

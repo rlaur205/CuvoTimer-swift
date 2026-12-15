@@ -116,7 +116,7 @@ struct EstadisticasView: View {
     private var contenidoTerminal: some View {
         let paleta = temaApp.paletaTerminal
         return ScrollView {
-            VStack(spacing: 14) {
+            LazyVStack(spacing: 14) {
                 Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                     GridRow {
                         MetricaView(titulo: "Mejor", valor: mejorTiempo(tiempos: actual)?.texto(largo: false) ?? "—", color: paleta.verde, destacadaTerminal: true)
@@ -128,16 +128,20 @@ struct EstadisticasView: View {
                     }
                 }
                 .panelTerminal(paleta)
+                .modifier(EntradaPanelEstadisticoTerminal(indice: 0))
 
                 panelTerminal("Promedios actuales", acento: paleta.azul) {
                     TiemposActualesView(actual: actual, categoria: vm.sesionActual.categoria)
                 }
+                .modifier(EntradaPanelEstadisticoTerminal(indice: 1))
                 panelTerminal("Récords personales", acento: paleta.oro) {
                     TiemposPBView(actual: actual, categoria: vm.sesionActual.categoria)
                 }
+                .modifier(EntradaPanelEstadisticoTerminal(indice: 2))
                 panelTerminal("Progreso", acento: paleta.verde) {
                     GraficoTerminal(tiempos: actual)
                 }
+                .modifier(EntradaPanelEstadisticoTerminal(indice: 3))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -165,6 +169,30 @@ struct EstadisticasView: View {
             contenido()
         }
         .panelTerminal(paleta)
+    }
+}
+
+private struct EntradaPanelEstadisticoTerminal: ViewModifier {
+    let indice: Int
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    @Environment(\.displayScale) private var escala
+    @State private var visible = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(visible || reducirMovimiento ? 1 : 0)
+            .offset(y: visible || reducirMovimiento ? 0 : 18 / escala)
+            .task {
+                guard !visible, !reducirMovimiento else { return }
+                do {
+                    try await Task.sleep(for: .milliseconds(indice * 35))
+                } catch {
+                    return
+                }
+                withAnimation(.interpolatingSpring(stiffness: 420, damping: 2 * 0.82 * sqrt(420))) {
+                    visible = true
+                }
+            }
     }
 }
 

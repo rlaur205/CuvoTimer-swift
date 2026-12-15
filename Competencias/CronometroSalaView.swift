@@ -87,6 +87,7 @@ struct CronometroSalaView: View {
     let diseno: DisenoApp
     let mostrarScramble: Bool
     let salir: () -> Void
+    let alCambiarIntento: (Bool) -> Void
 
     @StateObject private var cronometro: CronometroSala
     @State private var confirmarSiguienteRonda = false
@@ -105,12 +106,14 @@ struct CronometroSalaView: View {
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveFuenteScramble) private var fuenteScramble = AjustesInicioCronometro.fuenteScramblePredeterminada
 
-    init(ronda: RondaSala, modelo: SalasOnlineViewModel, diseno: DisenoApp, mostrarScramble: Bool = true, salir: @escaping () -> Void) {
+    init(ronda: RondaSala, modelo: SalasOnlineViewModel, diseno: DisenoApp, mostrarScramble: Bool = true,
+         salir: @escaping () -> Void, alCambiarIntento: @escaping (Bool) -> Void) {
         self.ronda = ronda
         self.modelo = modelo
         self.diseno = diseno
         self.mostrarScramble = mostrarScramble
         self.salir = salir
+        self.alCambiarIntento = alCambiarIntento
         let jugador = ronda.jugadores.first { $0.id == modelo.jugadorLocalID }
         _cronometro = StateObject(wrappedValue: CronometroSala(
             scramble: ronda.scramble, categoria: ronda.categoria, inspeccion: ronda.inspeccion,
@@ -140,7 +143,9 @@ struct CronometroSalaView: View {
                     HorizontePaisajeView(modo: .sutil(altura: 115))
                         .opacity(cronometro.timerState.intentoActivo ? 0.35 : 1)
                 }
-                if diseno == .terminal {
+                if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
+                    pantallaEditorial
+                } else if diseno == .terminal {
                     pantallaTerminal
                 } else {
                     VStack(spacing: 0) {
@@ -157,7 +162,11 @@ struct CronometroSalaView: View {
                 }
             }
         }
-        .background(fondo.ignoresSafeArea())
+        .ignoresSafeArea(.container, edges: diseno == .terminal && cronometro.timerState.intentoActivo ? .top : [])
+        .background {
+            if diseno == .plano { FondoPlano(paleta: tema.paletaPlano, activo: cronometro.timerState.intentoActivo).ignoresSafeArea() }
+            else { fondo.ignoresSafeArea() }
+        }
         .foregroundStyle(texto)
         .alert("Aún hay competidores en curso", isPresented: $confirmarSiguienteRonda) {
             Button("Cancelar", role: .cancel) {}
@@ -171,6 +180,132 @@ struct CronometroSalaView: View {
             if activa {
                 Task { await modelo.avisarInicio(rondaID: ronda.id) }
             }
+        }
+        .onChange(of: cronometro.timerState.intentoActivo, initial: true) { _, activo in
+            alCambiarIntento(activo)
+        }
+    }
+
+    private var pantallaEditorial: some View {
+        let papel = tema.paletaDiario
+        let activo = cronometro.timerState.intentoActivo
+        let lider = rondaActual.jugadoresPorPuntos.first
+        let liderMedia = participantesOrdenados.first
+        let local = rondaActual.jugadores.first { $0.id == modelo.jugadorLocalID }
+        return VStack(spacing: 10) {
+            VStack(spacing: 8) {
+                if diseno == .plano {
+                    CabeceraPlano(titulo: LocalizedStringKey(rondaActual.categoria),
+                                  subtitulo: Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")) {
+                        EtiquetaPlano(titulo: "S\(rondaActual.numero)", color: tema.paletaPlano.cian)
+                        HerramientaPlano(titulo: "Salir de la sala", icono: "xmark", color: tema.paletaPlano.coral, accion: salir)
+                            .accessibilityIdentifier("salas-salir")
+                    }
+                } else if diseno == .ticket {
+                    CabeceraTicket(titulo: LocalizedStringKey(rondaActual.categoria),
+                                   subtitulo: Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")) {
+                        Text("S\(rondaActual.numero)").font(FuenteTicket.titulo(15))
+                            .foregroundStyle(.white).padding(8).background(tema.paletaTicket.hero, in: FormaBoleto(corte: .esquinas))
+                        BotonIconoTicket(titulo: "Salir de la sala", icono: "xmark", accion: salir)
+                            .accessibilityIdentifier("salas-salir")
+                    }
+                } else if diseno == .arcade {
+                    CabeceraArcade(titulo: LocalizedStringKey(rondaActual.categoria),
+                                   subtitulo: Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")) {
+                        EtiquetaArcade(titulo: Text("S\(rondaActual.numero)"), tinta: .amarillo)
+                        ArcadePulsador(titulo: "Salir de la sala", icono: "xmark", tinta: .rojo, accion: salir)
+                            .accessibilityIdentifier("salas-salir")
+                    }
+                } else {
+                    CabeceraDiario(titulo: LocalizedStringKey(rondaActual.categoria),
+                                   subtitulo: Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")) {
+                        Text("S\(rondaActual.numero)")
+                            .font(TerminalFuente.negrita.font(11))
+                            .foregroundStyle(papel.sobre(.bermellon))
+                            .padding(8)
+                            .background(papel.acento(.bermellon), in: RoundedRectangle(cornerRadius: 4))
+                        SelloDiario(titulo: "Salir de la sala", icono: "xmark", tinta: .bermellon, rellenoPapel: true, neutral: true, accion: salir)
+                            .accessibilityIdentifier("salas-salir")
+                    }
+                }
+                if diseno == .arcade || diseno == .ticket || diseno == .plano {
+                    clasificacionArcade
+                } else {
+                    VStack(spacing: 8) {
+                        datoDiario("Puntos", valor: lider.map { "1. \($0.nombre) (\($0.puntos))" } ?? "—", tinta: .ocre)
+                        datoDiario("Media", valor: liderMedia.map { "1. \($0.nombre) · \(tiempo($0.mediaEnMilisegundos))" } ?? "—", tinta: .cobalto)
+                        datoDiario("Último", valor: local?.ultimoEsDNF == true ? "DNF" : tiempo(local?.ultimoEnMilisegundos), tinta: .esmeralda)
+                    }
+                    .padding(12)
+                    .panelDiarioOArcade(tema, profundo: true)
+                }
+            }
+            .opacity(activo ? 0 : 1)
+            .allowsHitTesting(!activo)
+            .accessibilityHidden(activo)
+            instrumento.padding(.bottom, diseno == .plano ? 14 : 26)
+        }
+        .padding(.horizontal, 16)
+        .animation(.terminalFundido(0.18), value: activo)
+    }
+
+    private var clasificacionArcade: some View {
+        let paleta = tema.paletaArcade
+        let ticket = tema.paletaTicket
+        let oro = tema.esPlano ? tema.paletaPlano.amarillo : tema.esTicket ? ticket.tinta(.oro) : paleta.tinta(.amarillo)
+        let cian = tema.esPlano ? tema.paletaPlano.cian : tema.esTicket ? ticket.tinta(.indigo) : paleta.tinta(.cian)
+        let jugadores = Array(participantesOrdenados.prefix(6))
+        return HStack(alignment: .top, spacing: 9) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Puntos").textCase(.uppercase).font(tema.esPlano ? FuentePlano.titulo(11) : tema.esTicket ? FuenteTicket.titulo(11) : FuenteArcade.pixel(10)).tracking(1)
+                    .foregroundStyle(oro)
+                ForEach(rondaActual.jugadoresPorPuntos.prefix(5)) { jugador in
+                    HStack(spacing: 4) {
+                        Text(jugador.nombre).lineLimit(1)
+                        Spacer(minLength: 2)
+                        Text("\(jugador.puntos)").foregroundStyle(oro)
+                    }
+                    .font(TerminalFuente.negrita.font(11.5))
+                }
+            }
+            .padding(8)
+            .frame(maxWidth: 115, alignment: .leading)
+            .panelDiarioOArcade(tema, profundo: true)
+            VStack(spacing: 7) {
+                HStack(spacing: 8) {
+                    Text("Jugador").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Último").frame(width: 52, alignment: .trailing)
+                    Text("Media").frame(width: 45, alignment: .trailing)
+                }
+                .font(tema.esPlano ? FuentePlano.titulo(11) : tema.esTicket ? FuenteTicket.titulo(11) : FuenteArcade.pixel(9.5)).textCase(.uppercase)
+                .foregroundStyle(cian)
+                ForEach(Array(jugadores.enumerated()), id: \.element.id) { indice, jugador in
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("\(indice + 1). \(jugador.nombre)").lineLimit(1)
+                            Text(estado(jugador.estado)).foregroundStyle(paleta.secundario).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(jugador.ultimoEsDNF ? "DNF" : tiempo(jugador.ultimoEnMilisegundos))
+                            .frame(width: 52, alignment: .trailing)
+                        Text(tiempo(jugador.mediaEnMilisegundos)).foregroundStyle(cian)
+                            .frame(width: 45, alignment: .trailing)
+                    }
+                    .font(TerminalFuente.negrita.font(11))
+                }
+            }
+            .padding(8)
+            .panelDiarioOArcade(tema, profundo: true)
+        }
+    }
+
+    private func datoDiario(_ titulo: LocalizedStringKey, valor: String, tinta: PaletaDiario.Tinta) -> some View {
+        HStack(spacing: 8) {
+            Text(titulo).font(.system(size: 12, weight: .semibold)).foregroundStyle(tema.paletaDiario.secundario)
+            Spacer(minLength: 8)
+            Text(valor).font(diseno == .arcade ? TerminalFuente.negrita.font(13) : FuenteDiario.negrita.font(13))
+                .foregroundStyle(diseno == .arcade ? tema.paletaArcade.tinta(tinta == .ocre ? .amarillo : tinta == .cobalto ? .cian : .verde) : tema.paletaDiario.acento(tinta))
+                .lineLimit(1)
         }
     }
 
@@ -613,44 +748,56 @@ struct CronometroSalaView: View {
     }
 
     private var instrumento: some View {
-        VStack(spacing: 0) {
-            separador(semilla: 1721)
-            Group {
-                if rondaActual.scramble.count > 110 {
-                    ViewThatFits(in: .vertical) {
-                        textoScramble
-                            .fixedSize(horizontal: false, vertical: true)
-                        ScrollView {
+        let editorial = diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano
+        let papel = tema.paletaDiario
+        let activo = cronometro.timerState.intentoActivo
+        return VStack(spacing: 0) {
+            if diseno != .terminal || (mostrarScramble && !cronometro.timerState.intentoActivo) {
+                if !editorial { separador(semilla: 1721) }
+                Group {
+                    if rondaActual.scramble.count > 110 {
+                        ViewThatFits(in: .vertical) {
                             textoScramble
+                                .fixedSize(horizontal: false, vertical: true)
+                            ScrollView {
+                                textoScramble
+                            }
+                            .scrollIndicators(.visible)
+                            .overlay(alignment: .bottomTrailing) {
+                                Image(systemName: "chevron.down")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(texto.opacity(0.65))
+                                    .padding(4)
+                                    .background(fondo, in: Circle())
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
                         }
-                        .scrollIndicators(.visible)
-                        .overlay(alignment: .bottomTrailing) {
-                            Image(systemName: "chevron.down")
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(texto.opacity(0.65))
-                                .padding(4)
-                                .background(fondo, in: Circle())
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
+                        .frame(maxHeight: 120)
+                    } else {
+                        textoScramble
+                    }
+                }
+                    .font(editorial ? TerminalFuente.negrita.font(tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria)) : diseno == .terminal
+                          ? fuenteScramble.fuenteTerminal(tamano: tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria))
+                          : fuenteScramble.font(tamano: tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria), pesoPredeterminado: .semibold))
+                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 10)
+                    .foregroundStyle(texto)
+                    .background {
+                        if diseno == .arcade || diseno == .ticket || diseno == .plano { Color.clear.panelDiarioOArcade(tema, profundo: true) }
+                        else if editorial {
+                            BordeRasgadoDiario().fill(papel.superficie)
+                                .overlay { BordeRasgadoDiario().stroke(papel.borde, lineWidth: 1) }
                         }
                     }
-                    .frame(maxHeight: 120)
-                } else {
-                    textoScramble
-                }
+                    .opacity(mostrarScramble && (!editorial || !activo) ? 1 : 0)
+                    .allowsHitTesting(mostrarScramble)
+                    .accessibilityHidden(!mostrarScramble)
+                if !editorial { separador(semilla: 1723) }
             }
-                .font(diseno == .terminal
-                      ? fuenteScramble.fuenteTerminal(tamano: tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria))
-                      : fuenteScramble.font(tamano: tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria), pesoPredeterminado: .semibold))
-                .frame(maxWidth: .infinity)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 4)
-                .padding(.vertical, 10)
-                .foregroundStyle(texto)
-                .opacity(mostrarScramble ? 1 : 0)
-                .allowsHitTesting(mostrarScramble)
-                .accessibilityHidden(!mostrarScramble)
-            separador(semilla: 1723)
             SuperficieCronometro(
                 vm: cronometro,
                 mantenerParaIniciar: mantener,
@@ -660,7 +807,15 @@ struct CronometroSalaView: View {
             ) { lectura, color in
                 VStack(spacing: 8) {
                     Text(cronometro.finalizadoSinTiempo ? "DNF" : lectura)
-                        .font(fuenteTimer == .predeterminado && diseno == .terminal
+                        .font(fuenteTimer == .predeterminado && diseno == .arcade
+                          ? FuenteArcade.pixel(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
+                          : fuenteTimer == .predeterminado && diseno == .plano
+                          ? FuentePlano.titulo(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * 1.10)
+                          : fuenteTimer == .predeterminado && diseno == .ticket
+                          ? FuenteTicket.titulo(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * 1.18)
+                          : fuenteTimer == .predeterminado && editorial
+                          ? FuenteDiario.negrita.font(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
+                          : fuenteTimer == .predeterminado && diseno == .terminal
                           ? TerminalFuente.negrita.cifras(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
                           : fuenteTimer == .predeterminado && estiloRetro
                               ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
@@ -674,7 +829,7 @@ struct CronometroSalaView: View {
                         .minimumScaleFactor(0.45)
                         .foregroundStyle(color ?? (estiloPlumon && cronometro.finalizadoSinTiempo ? plumon.rojo : texto))
                         .accessibilityIdentifier("salas-cronometro-ronda")
-                    if diseno != .terminal && !cronometro.timerState.estaCorriendo {
+                    if diseno != .terminal && !editorial && !cronometro.timerState.estaCorriendo {
                         let observando = cronometro.resultadoCronometro == nil && !cronometro.finalizadoSinTiempo && !cronometro.scrambleListo
                         let etiqueta = Group {
                             if cronometro.resultadoCronometro != nil || cronometro.finalizadoSinTiempo {
@@ -723,7 +878,7 @@ struct CronometroSalaView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(maxHeight: .infinity)
-            if diseno == .terminal && !cronometro.timerState.estaCorriendo && !modelo.resultadoPendiente {
+            if diseno == .terminal && !cronometro.timerState.intentoActivo && !modelo.resultadoPendiente {
                 Text(indicacionTerminal)
                     .font(TerminalFuente.seminegrita.font(14))
                     .foregroundStyle(tema.acento)
@@ -732,7 +887,28 @@ struct CronometroSalaView: View {
                     .panelTerminal(tema.paletaTerminal)
                     .padding(.bottom, 12)
             }
-            controlesRonda
+            if editorial {
+                Text(indicacionTerminal)
+                    .font(diseno == .plano ? FuentePlano.titulo(16) : .system(size: 16, weight: .bold))
+                    .foregroundStyle(diseno == .plano ? tema.paletaPlano.cian : papel.acento(.bermellon))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background {
+                        if diseno == .plano { Color.clear.placaPlano(tema.paletaPlano, corte: 5) }
+                        else {
+                            RoundedRectangle(cornerRadius: 6).fill(papel.superficie)
+                                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(papel.borde, lineWidth: 1.5) }
+                        }
+                    }
+                    .padding(.bottom, 24)
+                    .opacity(activo || modelo.resultadoPendiente ? 0 : 1)
+                    .accessibilityHidden(activo || modelo.resultadoPendiente)
+                controlesRonda.opacity(activo ? 0 : 1)
+                    .allowsHitTesting(!activo)
+                    .accessibilityHidden(activo)
+            } else {
+                controlesRonda
+            }
         }
     }
 
@@ -745,7 +921,7 @@ struct CronometroSalaView: View {
     @ViewBuilder
     private var textoScramble: some View {
         if mostrarScramble {
-            Text(tema.esTerminal ? tema.paletaTerminal.mezcla(rondaActual.scramble) : AttributedString(rondaActual.scramble))
+            Text(tema.esPlano ? tema.paletaPlano.mezcla(rondaActual.scramble) : tema.esTicket ? tema.paletaTicket.mezcla(rondaActual.scramble) : tema.esArcade ? tema.paletaArcade.mezcla(rondaActual.scramble) : tema.esDiario ? tema.paletaDiario.mezcla(rondaActual.scramble) : tema.esTerminal ? tema.paletaTerminal.mezcla(rondaActual.scramble) : AttributedString(rondaActual.scramble))
                 .textSelection(.enabled)
                 .accessibilityIdentifier("salas-scramble-ronda")
         } else {
@@ -757,8 +933,9 @@ struct CronometroSalaView: View {
 
     @ViewBuilder
     private var controlesRonda: some View {
+        let ocultarAcciones = diseno == .terminal && cronometro.timerState.intentoActivo
         VStack(spacing: 3) {
-            if modelo.desconectada {
+            if modelo.desconectada && !ocultarAcciones {
                 HStack {
                     Text("Conexión interrumpida")
                         .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .semibold) : .caption)
@@ -794,7 +971,7 @@ struct CronometroSalaView: View {
                     }
                 }
                 .frame(minHeight: 44)
-            } else if modelo.sala?.esAnfitrion == true && !rondaActual.jugadores.isEmpty {
+            } else if modelo.sala?.esAnfitrion == true && !rondaActual.jugadores.isEmpty && !ocultarAcciones {
                 if estiloPlumon {
                     Button {
                         if terminados == rondaActual.jugadores.count {
@@ -814,6 +991,17 @@ struct CronometroSalaView: View {
                     .buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1735))
                     .disabled(!modelo.puedeIniciarSiguienteRonda)
                     .opacity(modelo.puedeIniciarSiguienteRonda ? 1 : 0.55)
+                    .accessibilityIdentifier("salas-siguiente-ronda")
+                } else if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
+                    Button {
+                        if terminados == rondaActual.jugadores.count {
+                            Task { await modelo.iniciarSiguienteRonda(rondaID: ronda.id) }
+                        } else {
+                            confirmarSiguienteRonda = true
+                        }
+                    } label: { Text("Siguiente ronda").frame(maxWidth: .infinity) }
+                    .buttonStyle(EstiloAccionRonda(diseno: diseno))
+                    .disabled(!modelo.puedeIniciarSiguienteRonda)
                     .accessibilityIdentifier("salas-siguiente-ronda")
                 } else {
                     Button {
@@ -859,5 +1047,38 @@ struct CronometroSalaView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.bottom, 4)
+    }
+}
+
+private struct EstiloAccionRonda: ButtonStyle {
+    let diseno: DisenoApp
+
+    @ViewBuilder
+    func makeBody(configuration: Configuration) -> some View {
+        if diseno == .plano {
+            AccionRondaPlano().makeBody(configuration: configuration)
+        } else if diseno == .ticket {
+            BotonTicket(tinta: .coral).makeBody(configuration: configuration)
+        } else if diseno == .arcade {
+            BotonRectangularArcade(acento: .amarillo, relleno: true, alto: 36).makeBody(configuration: configuration)
+        } else {
+            BotonDiario(tinta: .bermellon, relleno: true, anchoCompleto: true).makeBody(configuration: configuration)
+        }
+    }
+}
+
+
+private struct AccionRondaPlano: ButtonStyle {
+    @Environment(\.temaApp) private var tema
+    @Environment(\.isEnabled) private var habilitado
+
+    func makeBody(configuration: Configuration) -> some View {
+        let p = tema.paletaPlano
+        return PulsacionPlano().makeBody(configuration: configuration)
+            .font(FuentePlano.titulo(14)).foregroundStyle(p.sobre(p.cian))
+            .frame(minHeight: 44)
+            .background(p.cian, in: RoundedRectangle(cornerRadius: 6))
+            .opacity(habilitado ? 1 : 0.42)
+            .contentShape(Rectangle())
     }
 }

@@ -12,6 +12,18 @@ struct LicenciasView: View {
                     .filaTema(temaApp)
                 aviso("Licencia MPL 2.0", archivo: "MPL-2.0")
             }
+            Section("Noto Serif") {
+                aviso("SIL Open Font License 1.1", archivo: "NotoSerif-OFL", carpeta: nil)
+            }
+            Section("Barlow y Barlow Condensed") {
+                aviso("SIL Open Font License 1.1", archivo: "Barlow-OFL", carpeta: nil)
+            }
+            Section("Jost") {
+                aviso("SIL Open Font License 1.1", archivo: "Jost-OFL", carpeta: nil)
+            }
+            Section("Silkscreen") {
+                aviso("SIL Open Font License 1.1", archivo: "Silkscreen-OFL", carpeta: nil)
+            }
             Section("JetBrains Mono") {
                 aviso("SIL Open Font License 1.1", archivo: "JetBrainsMono-OFL", carpeta: nil)
             }
@@ -97,5 +109,45 @@ struct LicenciasTerminal: View {
         }
         .foregroundStyle(tema.texto)
         .fondoHojaTerminal(tema, altura: .greatestFiniteMagnitude)
+    }
+}
+
+
+struct LicenciasPlano: View {
+    @Environment(\.dismiss) private var cerrar
+    @Environment(\.temaApp) private var tema
+    private let archivos = [
+        ("MPL-2.0", "ScrambleEngine/Licencias"),
+        ("JetBrainsMono-OFL", nil),
+        ("Barlow-OFL", nil),
+        ("Jost-OFL", nil),
+        ("Avisos", "ScrambleEngine/Licencias"),
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Licencias de terceros").textCase(.uppercase).font(FuentePlano.titulo(22))
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button("Listo") { cerrar() }.font(FuentePlano.titulo(14)).foregroundStyle(tema.acento)
+                }
+                ForEach(archivos, id: \.0) { archivo, carpeta in
+                    if let url = Bundle.main.url(forResource: archivo, withExtension: "txt", subdirectory: carpeta),
+                       let texto = try? String(contentsOf: url, encoding: .utf8) {
+                        Text(verbatim: texto)
+                            .font(FuentePlano.cuerpo(13)).textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            .padding(.horizontal, 20).padding(.vertical, 12)
+        }
+        .foregroundStyle(tema.texto)
+        .presentationBackground(tema.fondo)
+        .presentationCornerRadius(8)
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
     }
 }

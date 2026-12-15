@@ -30,6 +30,8 @@ struct ContenedorSalaView: View {
     @State private var mostrarScramble = true
     @State private var esquemaSistema: ColorScheme?
     @State private var animarSeleccionPlumon = false
+    @State private var intentoActivo = false
+    @State private var confirmarSalidaTerminal = false
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
@@ -52,6 +54,10 @@ struct ContenedorSalaView: View {
 
     private var temaSala: TemaApp {
         if diseno == .terminal { return PaletaTerminal(oscura: esquemaSala == .dark).tema }
+        if diseno == .plano { return PaletaPlano(oscura: esquemaSala == .dark).tema }
+        if diseno == .ticket { return PaletaTicket(oscura: esquemaSala == .dark).tema }
+        if diseno == .arcade { return PaletaArcade(oscura: esquemaSala == .dark).tema }
+        if diseno == .diario { return PaletaDiario(oscura: esquemaSala == .dark).tema }
         if case .personalizado(let seleccionado) = temaSeleccionado { return seleccionado }
         guard temaSeleccionado != nil else { return tema }
         return esquemaSala == .dark ? .oscuro : .claro
@@ -74,7 +80,30 @@ struct ContenedorSalaView: View {
 
     var body: some View {
         Group {
-            if estiloRetro || estiloHorizonte || estiloPlumon || diseno == .terminal {
+            if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
+                ZStack(alignment: .bottom) {
+                    if diseno == .plano { FondoPlano(paleta: temaSala.paletaPlano, activo: intentoActivo).ignoresSafeArea() }
+                    else if diseno == .ticket { FondoTicket(paleta: temaSala.paletaTicket, activo: intentoActivo).ignoresSafeArea() }
+                    else if diseno == .arcade { FondoArcade(paleta: temaSala.paletaArcade).ignoresSafeArea() }
+                    else { FondoPapelDiario(paleta: temaSala.paletaDiario).ignoresSafeArea() }
+                    ZStack {
+                        cronometro
+                            .opacity(pestanaSeleccionada == .cronometro ? 1 : 0)
+                            .allowsHitTesting(pestanaSeleccionada == .cronometro)
+                            .accessibilityHidden(pestanaSeleccionada != .cronometro)
+                        if pestanaSeleccionada == .estadisticas { estadisticas }
+                        if pestanaSeleccionada == .ajustes { ajustes }
+                    }
+                    .padding(.bottom, 70)
+                    if !intentoActivo || pestanaSeleccionada != .cronometro {
+                        barraEditorial
+                            .transition(reducirMovimiento ? .identity : .asymmetric(
+                                insertion: .move(edge: .bottom).animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.22))),
+                                removal: .move(edge: .bottom).animation(.terminalResorteRapido).combined(with: .opacity.animation(.terminalFundido(0.14)))))
+                    }
+                }
+                .animation(reducirMovimiento ? nil : .terminalResorte, value: intentoActivo)
+            } else if estiloRetro || estiloHorizonte || estiloPlumon || diseno == .terminal {
                 VStack(spacing: 0) {
                     ZStack {
                         cronometro
@@ -89,7 +118,7 @@ struct ContenedorSalaView: View {
                         }
                     }
                     if diseno == .terminal {
-                        barraTerminal
+                        if !intentoActivo { barraTerminal }
                     } else if estiloPlumon {
                         barraPlumon
                     } else {
@@ -124,6 +153,50 @@ struct ContenedorSalaView: View {
             }
         }
         .background((estiloRetro ? paletaSala.fondo : (estiloHorizonte ? horizonteSala.fondo : (estiloPlumon ? plumonSala.fondo : temaSala.fondo))).ignoresSafeArea())
+        .overlay {
+            if confirmarSalidaTerminal && diseno == .plano {
+                DialogoPlano(titulo: "¿Salir de la sala?",
+                             detalle: Text(modelo.resultadoPendiente ? "Si sales ahora, se descartará el resultado pendiente de envío." : "Saldrás de esta sala."),
+                             aceptar: "Salir", cancelarTitulo: "Quedarme", estiloSala: true) {
+                    confirmarSalidaTerminal = false
+                } confirmar: {
+                    confirmarSalidaTerminal = false
+                    salir()
+                }
+            } else if confirmarSalidaTerminal && diseno == .ticket {
+                DialogoTicket(titulo: "¿Salir de la sala?",
+                              detalle: Text(modelo.resultadoPendiente ? "Si sales ahora, se descartará el resultado pendiente de envío." : "Saldrás de esta sala."),
+                              aceptar: "Salir") {
+                    confirmarSalidaTerminal = false
+                } confirmar: {
+                    confirmarSalidaTerminal = false
+                    salir()
+                }
+            } else if confirmarSalidaTerminal && diseno == .arcade {
+                DialogoArcade(titulo: "¿Salir de la sala?",
+                              detalle: Text(modelo.resultadoPendiente ? "Si sales ahora, se descartará el resultado pendiente de envío." : "Saldrás de esta sala."),
+                              confirmarTitulo: "Salir") {
+                    confirmarSalidaTerminal = false
+                } confirmar: {
+                    confirmarSalidaTerminal = false
+                    salir()
+                }
+            } else if confirmarSalidaTerminal && diseno == .diario {
+                ConfirmacionSalidaSalaDiario(resultadoPendiente: modelo.resultadoPendiente) {
+                    confirmarSalidaTerminal = false
+                } confirmar: {
+                    confirmarSalidaTerminal = false
+                    salir()
+                }
+            } else if confirmarSalidaTerminal {
+                ConfirmacionSalidaSalaTerminal(resultadoPendiente: modelo.resultadoPendiente) {
+                    confirmarSalidaTerminal = false
+                } confirmar: {
+                    confirmarSalidaTerminal = false
+                    salir()
+                }
+            }
+        }
         .aparienciaTerminal(temaSala)
         .environment(\.temaApp, temaSala)
         .environment(\.retro, paletaSala)
@@ -136,7 +209,7 @@ struct ContenedorSalaView: View {
 
     private var cronometro: some View {
         CronometroSalaView(ronda: ronda, modelo: modelo, diseno: diseno,
-                           mostrarScramble: mostrarScramble, salir: salir)
+                           mostrarScramble: mostrarScramble, salir: solicitarSalida) { intentoActivo = $0 }
             .id(ronda.id)
     }
 
@@ -149,7 +222,92 @@ struct ContenedorSalaView: View {
     private var ajustes: some View {
         AjustesSalaView(codigo: modelo.sala?.codigo ?? "", diseno: diseno, modelo: modelo,
                         temaSeleccionado: $temaSeleccionado, mostrarScramble: $mostrarScramble,
-                        salir: salir)
+                        salir: solicitarSalida)
+    }
+
+    private func solicitarSalida() {
+        if diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano { confirmarSalidaTerminal = true }
+        else { salir() }
+    }
+
+    @ViewBuilder
+    private var barraEditorial: some View {
+        if diseno == .plano {
+            let p = temaSala.paletaPlano
+            HStack(spacing: 0) {
+                pestanaPlano(.cronometro, titulo: "Cronómetro", icono: "stopwatch", color: p.cian)
+                pestanaPlano(.estadisticas, titulo: "Estadísticas", icono: "chart.bar.xaxis", color: p.esmeralda)
+                pestanaPlano(.ajustes, titulo: "Ajustes", icono: "gearshape", color: p.lila)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 6).frame(height: 60)
+            .placaPlano(p, corte: 10, grosor: 1.6)
+            .padding(.horizontal, 16).padding(.bottom, 8)
+        } else if diseno == .ticket {
+            DockTicket(opciones: [
+                (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", .indigo),
+                (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", .coral),
+                (.ajustes, "Ajustes", "slider.horizontal.3", "slider.horizontal.3", .teal),
+            ], seleccion: pestanaSeleccionada, prefijo: "salas-tab") { pestanaSeleccionada = $0 }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 8)
+        } else {
+            barraDiarioArcade
+        }
+    }
+
+    private func pestanaPlano(_ pestana: PestanaSala, titulo: LocalizedStringKey, icono: String, color: Color) -> some View {
+        let p = temaSala.paletaPlano
+        let activa = pestanaSeleccionada == pestana
+        return Button { pestanaSeleccionada = pestana } label: {
+            GlifoTerminal(sistema: icono, tamano: 22)
+                .foregroundStyle(activa ? p.sobre(color) : p.secundario)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(activa ? color : .clear, in: ChaflanPlano(corte: 6))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(titulo)
+        .accessibilityAddTraits(activa ? .isSelected : [])
+        .accessibilityIdentifier("salas-tab-\(pestana)")
+    }
+
+    private var barraDiarioArcade: some View {
+        let paleta = temaSala.paletaDiario
+        let arcade = temaSala.paletaArcade
+        let opciones: [(PestanaSala, LocalizedStringKey, String)] = [
+            (.cronometro, "Cronómetro", "stopwatch"),
+            (.estadisticas, "Estadísticas", "chart.bar.xaxis"),
+            (.ajustes, "Ajustes", "slider.horizontal.3")
+        ]
+        return HStack(spacing: 0) {
+            ForEach(opciones.indices, id: \.self) { indice in
+                let (pestana, titulo, icono) = opciones[indice]
+                let activa = pestanaSeleccionada == pestana
+                Button {
+                    pestanaSeleccionada = pestana
+                } label: {
+                    GlifoTerminal(sistema: icono, tamano: 22)
+                        .foregroundStyle(activa ? (diseno == .arcade ? arcade.sobre(.rojo) : paleta.sobre(.bermellon)) : temaSala.texto)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background {
+                            if activa && diseno == .arcade {
+                                BrilloArcade(paleta: arcade, color: arcade.tinta(.rojo)).frame(width: 44, height: 42)
+                            } else if activa {
+                                RoundedRectangle(cornerRadius: 6).fill(paleta.acento(.bermellon))
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(titulo)
+                .accessibilityAddTraits(activa ? .isSelected : [])
+                .accessibilityIdentifier("salas-tab-\(pestana)")
+            }
+        }
+        .padding(4)
+        .panelDiarioOArcade(temaSala)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
     }
 
     private var barraTerminal: some View {
@@ -159,7 +317,7 @@ struct ContenedorSalaView: View {
             (.estadisticas, "Estadísticas", "chart.bar.xaxis"),
             (.ajustes, "Ajustes", "slider.horizontal.3")
         ]
-        return BarraTerminal(paleta: paleta) {
+        return BarraTerminal(paleta: paleta, proyectaSombra: false) {
             ForEach(opciones.indices, id: \.self) { indice in
                 let (pestana, titulo, icono) = opciones[indice]
                 BotonPestanaTerminal(titulo: titulo, icono: icono, activa: pestanaSeleccionada == pestana, paleta: paleta) {
@@ -291,7 +449,7 @@ private struct EstadisticasSalaView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if diseno != .terminal { encabezado }
+            if diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano { encabezado }
             if let id = jugadorSeleccionado, let jugador = jugadores.first(where: { $0.id == id }) {
                 DetalleJugadorSalaView(jugador: jugador, numeroRonda: modelo.sala?.ronda?.numero ?? 1,
                                        modelo: modelo, diseno: diseno)
@@ -302,7 +460,35 @@ private struct EstadisticasSalaView: View {
         }
         .padding(.horizontal, 16)
         .safeAreaInset(edge: .top, spacing: 0) {
-            if diseno == .terminal {
+            if diseno == .plano {
+                CabeceraPlano(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador") {
+                    HerramientaPlano(titulo: jugadorSeleccionado == nil ? "Salir de la sala" : "Volver",
+                                     icono: jugadorSeleccionado == nil ? "xmark" : "chevron.left", color: tema.paletaPlano.coral) {
+                        if jugadorSeleccionado == nil { salir() } else { jugadorSeleccionado = nil }
+                    }
+                }
+            } else if diseno == .ticket {
+                CabeceraTicket(titulo: "Estadísticas") {
+                    BotonIconoTicket(titulo: "Salir de la sala", icono: "xmark", accion: salir)
+                }
+            } else if diseno == .arcade {
+                CabeceraArcade(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
+                              volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil }) {
+                    if jugadorSeleccionado == nil {
+                        ArcadePulsador(titulo: "Volver al cronómetro", icono: "xmark", tinta: .rojo, accion: salir)
+                    }
+                }
+            } else if diseno == .diario {
+                CabeceraDiario(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
+                              volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil },
+                              iconoVolver: "chevron.left") {
+                    if jugadorSeleccionado == nil {
+                        SelloDiario(titulo: "Volver al cronómetro", icono: "xmark", tinta: .bermellon, rellenoPapel: true, neutral: true, accion: salir)
+                            .accessibilityIdentifier("salas-salir")
+                    }
+                }
+                .padding(.bottom, 14)
+            } else if diseno == .terminal {
                 let detalle = jugadorSeleccionado != nil
                 PestanaTerminal(titulo: Text(detalle ? "Jugador" : "Estadísticas"),
                                 volver: detalle ? { jugadorSeleccionado = nil } : nil) {
@@ -391,7 +577,7 @@ private struct EstadisticasSalaView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: estiloPlumon ? 10 : 14) {
                 HStack(spacing: 10) {
-                    if !estiloPlumon && diseno != .terminal {
+                    if !estiloPlumon && diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano {
                         Image(systemName: "chart.bar.fill")
                             .font(.headline)
                             .frame(width: 40, height: 40)
@@ -404,7 +590,7 @@ private struct EstadisticasSalaView: View {
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Clasificación")
-                            .font(diseno == .terminal ? TerminalFuente.negrita.font(20) : estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) : .title3.bold())
+                            .font(diseno == .ticket ? FuenteTicket.titulo(22) : diseno == .arcade ? FuenteArcade.pixel(16) : diseno == .diario ? FuenteDiario.negrita.font(22) : diseno == .terminal ? TerminalFuente.negrita.font(20) : estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) : .title3.bold())
                             .accessibilityIdentifier("salas-estadisticas-clasificacion")
                         if estiloPlumon {
                             PlumonSubrayadoForma(semilla: 1812, grosor: 2.2)
@@ -414,7 +600,15 @@ private struct EstadisticasSalaView: View {
                         }
                     }
                     Spacer()
-                    if diseno == .terminal {
+                    if diseno == .arcade {
+                        Button(ordenarPorPuntos ? "Orden: Puntos" : "Orden: Media") { ordenarPorPuntos.toggle() }
+                            .buttonStyle(BotonRectangularArcade(anchoCompleto: false, alto: 36))
+                            .accessibilityIdentifier("salas-estadisticas-orden")
+                    } else if diseno == .diario {
+                        Button(ordenarPorPuntos ? "Orden: Puntos" : "Orden: Media") { ordenarPorPuntos.toggle() }
+                            .buttonStyle(BotonDiario())
+                            .accessibilityIdentifier("salas-estadisticas-orden")
+                    } else if diseno == .terminal {
                         Button { ordenarPorPuntos.toggle() } label: {
                             Text(ordenarPorPuntos ? "Orden: Puntos" : "Orden: Media")
                                 .font(TerminalFuente.media.font(14))
@@ -459,7 +653,17 @@ private struct EstadisticasSalaView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 10) {
-                                if diseno == .terminal {
+                                if diseno == .arcade {
+                                    EtiquetaArcade(titulo: Text("\(posicion + 1)"), tinta: posicion == 0 ? .amarillo : .cian, tamano: 17)
+                                } else if diseno == .diario {
+                                    let papel = tema.paletaDiario
+                                    Text("\(posicion + 1)")
+                                        .font(FuenteDiario.negrita.font(18))
+                                        .frame(width: 40, height: 40)
+                                        .foregroundStyle(posicion == 0 ? papel.sobre(.ocre) : papel.texto)
+                                        .background(posicion == 0 ? papel.acento(.ocre) : papel.superficie, in: RoundedRectangle(cornerRadius: 6))
+                                        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(papel.borde, lineWidth: 1.5) }
+                                } else if diseno == .terminal {
                                     Text("\(posicion + 1)")
                                         .font(TerminalFuente.negrita.font(17))
                                         .frame(width: 40, height: 40)
@@ -491,9 +695,9 @@ private struct EstadisticasSalaView: View {
                                         }
                                 }
                             VStack(alignment: .leading, spacing: 4) {
-                                (diseno == .terminal && jugador.id == modelo.jugadorLocalID
+                                ((diseno == .terminal || diseno == .diario || diseno == .arcade) && jugador.id == modelo.jugadorLocalID
                                  ? Text("\(Text(jugador.nombre)) · \(Text("Tú"))") : Text(jugador.nombre))
-                                    .font(diseno == .terminal ? TerminalFuente.negrita.font(16)
+                                    .font(diseno == .arcade ? FuenteArcade.pixel(15) : diseno == .diario ? FuenteDiario.negrita.font(18) : diseno == .terminal ? TerminalFuente.negrita.font(16)
                                           : estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .bold) : .subheadline.bold())
                                     .lineLimit(diseno == .terminal ? 2 : 1)
                                 HStack(spacing: 5) {
@@ -527,10 +731,12 @@ private struct EstadisticasSalaView: View {
                             }
                             resultadosRecientes(jugador)
                         }
-                        .padding(diseno == .terminal ? 16 : estiloPlumon ? 6 : 12)
+                        .padding(diseno == .terminal || diseno == .diario || diseno == .arcade ? 16 : estiloPlumon ? 6 : 12)
                         .frame(maxWidth: .infinity)
                         .background {
-                            if diseno == .terminal {
+                            if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
+                                Color.clear.panelDiarioOArcade(tema)
+                            } else if diseno == .terminal {
                                 tema.superficie
                             } else if !estiloPlumon {
                                 RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
@@ -540,7 +746,7 @@ private struct EstadisticasSalaView: View {
                         .overlay {
                             if diseno == .terminal {
                                 Rectangle().strokeBorder(tema.linea, lineWidth: 1)
-                            } else if !estiloPlumon {
+                            } else if !estiloPlumon && diseno != .diario && diseno != .arcade {
                                 RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
                                     .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.linea.opacity(0.18)), lineWidth: estiloRetro ? 1.2 : 0.8)
                             }
@@ -562,10 +768,10 @@ private struct EstadisticasSalaView: View {
                     }
                 }
             }
-            .padding(diseno == .terminal ? 0 : 14)
-            .padding(.top, diseno == .terminal ? 10 : 0)
+            .padding(diseno == .terminal || diseno == .diario || diseno == .arcade ? 0 : 14)
+            .padding(.top, diseno == .terminal || diseno == .diario || diseno == .arcade ? 10 : 0)
             .background {
-                if diseno != .terminal {
+                if diseno != .terminal && diseno != .diario && diseno != .arcade {
                     Color.clear.tarjetaEstadisticasSala(diseno: diseno)
                 }
             }
@@ -590,12 +796,12 @@ private struct EstadisticasSalaView: View {
                 .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.65))
 
             if recientes.isEmpty && !tieneUltimoAnterior {
-                Text(diseno == .terminal ? "—" : "Aún no hay tiempos")
+                Text(diseno == .terminal || diseno == .diario || diseno == .arcade ? "—" : "Aún no hay tiempos")
                     .font(diseno == .terminal ? TerminalFuente.media.font(14) : .caption)
                     .foregroundStyle(texto.opacity(0.65))
                     .frame(minHeight: 34, alignment: .leading)
             } else {
-                HStack(spacing: 5) {
+                HStack(spacing: diseno == .terminal ? 4 : 5) {
                     if tieneUltimoAnterior {
                         fichaTiempo(jugador.ultimoEsDNF ? "DNF" : tiempoSala(jugador.ultimoEnMilisegundos), reciente: true)
                     } else {
@@ -604,9 +810,11 @@ private struct EstadisticasSalaView: View {
                                         reciente: indice == recientes.count - 1)
                         }
                     }
-                    ForEach(0..<max(0, 5 - (tieneUltimoAnterior ? 1 : recientes.count)), id: \.self) { _ in
-                        Color.clear.frame(maxWidth: .infinity, minHeight: 34)
-                            .accessibilityHidden(true)
+                    if diseno != .terminal {
+                        ForEach(0..<max(0, 5 - (tieneUltimoAnterior ? 1 : recientes.count)), id: \.self) { _ in
+                            Color.clear.frame(maxWidth: .infinity, minHeight: 34)
+                                .accessibilityHidden(true)
+                        }
                     }
                 }
             }
@@ -635,11 +843,13 @@ private struct EstadisticasSalaView: View {
         } else if diseno == .terminal {
             let paleta = tema.paletaTerminal
             Text(valor)
-                .font(TerminalFuente.seminegrita.font(12))
-                .foregroundStyle(valor == "DNF" ? paleta.rojo : reciente ? paleta.azul : paleta.texto)
+                .font((reciente ? TerminalFuente.negrita : .media).font(12))
+                .foregroundStyle(paleta.texto)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity, minHeight: 34)
+                .padding(.horizontal, 2)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
                 .background(paleta.fondo)
                 .overlay { Rectangle().strokeBorder(reciente ? paleta.azul : paleta.borde) }
         } else {
@@ -1003,17 +1213,19 @@ private struct TarjetaEstadisticasSala: ViewModifier {
         let esPlumon = diseno == .plumon
         content
             .background {
+                if diseno == .arcade || diseno == .ticket || diseno == .plano { Color.clear.panelDiarioOArcade(tema) } else {
                 RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : (esPlumon ? 18 : 20), style: .continuous)
                     .fill(retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie)))
                     .shadow(color: retro ? paleta.sombra : ((esHorizonte || esPlumon || diseno == .terminal) ? .clear : tema.linea.opacity(0.08)),
                             radius: retro ? 0 : 8, x: retro ? 3 : 0, y: retro ? 3 : 4)
+                }
             }
             .overlay {
                 if esPlumon {
                     PlumonMarcoSeccionForma(semilla: semilla, grosor: 3.4, radio: 18)
                         .fill(plumon.tinta)
                         .allowsHitTesting(false)
-                } else {
+                } else if diseno != .arcade && diseno != .ticket && diseno != .plano {
                     RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : 20)
                         .strokeBorder(diseno == .terminal ? tema.linea : retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: retro ? 1.6 : 1)
                 }

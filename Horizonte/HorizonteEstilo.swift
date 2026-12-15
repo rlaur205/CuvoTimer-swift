@@ -8,6 +8,10 @@ enum DisenoApp: String, CaseIterable, Identifiable, Hashable, Sendable {
     case horizonte
     case plumon
     case terminal
+    case diario
+    case arcade
+    case ticket
+    case plano
 
     var id: String { rawValue }
 
@@ -18,6 +22,10 @@ enum DisenoApp: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .horizonte: "Horizonte"
         case .plumon: "Plumón"
         case .terminal: "Terminal"
+        case .diario: "Diario"
+        case .arcade: "Arcade"
+        case .ticket: "Ticket"
+        case .plano: "Plano"
         }
     }
 }
@@ -58,6 +66,10 @@ enum AparienciaDiseno {
     static let claveDiseno = "disenoApp"
     static let claveVarianteHorizonte = "varianteHorizonte"
     static let claveVariantePlumon = "variantePlumon"
+    static let claveVariantePlano = "variantePlano"
+    static let claveVarianteTicket = "varianteTicket"
+    static let claveVarianteArcade = "varianteArcade"
+    static let claveVarianteDiario = "varianteDiario"
     static let claveVarianteTerminal = "varianteTerminal"
     static let claveRetroSistema = "modoRetroSistema"
 
