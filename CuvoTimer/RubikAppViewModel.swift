@@ -91,7 +91,7 @@ class RubikViewModel: ObservableObject {
                   categoria == self.sesionActual.categoria else { return }
             self.estadoScramble = .error
         }
-        estadoScramble = ScrambleService.shared.iniciar(categoria: sesionActual.categoria)
+        estadoScramble = ScrambleService.shared.siguiente(categoria: sesionActual.categoria)
     }
 
     private nonisolated static func decodificarSesiones(_ datos: Data) throws -> [Sesion] {

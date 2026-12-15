@@ -2,7 +2,7 @@
   "name": "rubik-timer-scramble-engine",
   "version": "1.0.0",
   "private": true,
-  "description": "Genera los bundles de cubing.js que embebe la app (diagrama 2D del scramble).",
+  "description": "Empaqueta cubing.js para generar mezclas y dibujar diagramas sin conexión.",
   "scripts": {
     "build": "./build.sh"
   },
@@ -10,6 +10,6 @@
     "cubing": "0.66.1"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0"
+    "esbuild": "0.25.12"
   }
 }

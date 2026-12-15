@@ -1,5 +1,0 @@
-framework module TNoodleLibNative {
-    umbrella header "TNoodleLibNative.h"
-    export *
-    module * { export * }
-}

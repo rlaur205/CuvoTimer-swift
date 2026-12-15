@@ -131,7 +131,10 @@ const categories = new Set(["2x2", "3x3", "4x4", "5x5", "6x6", "7x7", "3x3 OH", 
 
 function validScramble(scramble: string, category: string): boolean {
   if (!scramble || scramble.length > 4000) return false;
-  if (["2x2", "3x3", "3x3 OH", "3x3 BLD"].includes(category)) {
+  if (category === "3x3 BLD") {
+    return /^(?:[UDRLFB]w?|[xyz])(?:2|')?(?: (?:[UDRLFB]w?|[xyz])(?:2|')?)*$/.test(scramble);
+  }
+  if (["2x2", "3x3", "3x3 OH"].includes(category)) {
     return /^[UDRLFB](?:2|')?(?: [UDRLFB](?:2|')?)*$/.test(scramble);
   }
   return /^[URFDLBurfdlbxyzMESw0-9'(),+/\- ]+$/.test(scramble);

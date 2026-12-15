@@ -17,19 +17,13 @@ enum ScrambleEngineError: LocalizedError {
     }
 }
 
-/// Motor de scrambles de la Opción B.
-///
-/// TNoodle genera los scrambles de los puzzles que admite la librería nativa.
-/// FTO usa el solver de cubing.js en JavaScriptCore. Ambos funcionan sin internet.
-///
-/// Además mantiene el servidor HTTP local que sirve `viewer.html` y `viewer.js` al
-/// `WKWebView` del diagrama 2D. Hace falta porque WebKit no puede cargar módulos ES
-/// desde `file://`; solo sirve recursos del bundle y escucha en loopback.
+/// Genera mezclas offline y sirve al motor web y al visor desde loopback.
 @MainActor
 final class ScrambleEngine {
 
     static let shared = ScrambleEngine()
 
+    private let motorWeb = MotorMezclasWeb()
     private var server: ScrambleHTTPServer?
     private var puerto: UInt16?
     private var preparacion: Task<UInt16, Error>?
@@ -38,51 +32,50 @@ final class ScrambleEngine {
 
     // MARK: - Scrambles
 
-    enum Puzzle {
-        case tnoodle(TNoodlePuzzle, orientacionAleatoria: Bool)
-        case fto
+    enum Puzzle: Equatable, Sendable {
+        case dosPorDos
+        case skewb
+        case cubing(String)
 
         init?(categoria: String) {
-            if categoria == "FTO" {
-                self = .fto
-            } else if let puzzle = TNoodlePuzzle.paraCategoria(categoria) {
-                self = .tnoodle(puzzle, orientacionAleatoria: categoria == "4x4 BLD" || categoria == "5x5 BLD")
-            } else {
-                return nil
+            switch categoria {
+            case "2x2": self = .dosPorDos
+            case "Skewb": self = .skewb
+            case "3x3", "3x3 OH": self = .cubing("333")
+            case "3x3 BLD": self = .cubing("333bf")
+            case "4x4": self = .cubing("444")
+            case "4x4 BLD": self = .cubing("444bf")
+            case "5x5": self = .cubing("555")
+            case "5x5 BLD": self = .cubing("555bf")
+            case "6x6": self = .cubing("666")
+            case "7x7": self = .cubing("777")
+            case "Pyraminx": self = .cubing("pyram")
+            case "Megaminx": self = .cubing("minx")
+            case "Square 1": self = .cubing("sq1")
+            case "FTO": self = .cubing("fto")
+            default: return nil
             }
         }
     }
 
-    /// Calienta TNoodle con un scramble 2x2. No bloquea.
-    func warmUp() {
-        Task.detached(priority: .utility) {
-            _ = try? TNoodleScrambler.shared.scramble(.twoByTwo)
-        }
-    }
-
-    /// Genera un scramble en segundo plano (TNoodle tarda sobre todo en 3x3 y 4x4).
     func scramble(puzzle: Puzzle) async throws -> String {
-        guard case .tnoodle(let puzzleNativo, let orientacionAleatoria) = puzzle else {
-            return try await FTOScrambler.shared.scramble()
+        switch puzzle {
+        case .cubing(let evento):
+            let pagina = try await urlLocal("motor.html")
+            return try await motorWeb.generar(evento: evento, pagina: pagina)
+        case .dosPorDos, .skewb:
+            let tarea = Task.detached(priority: .userInitiated) {
+                try Task.checkCancellation()
+                var azar = SystemRandomNumberGenerator()
+                if puzzle == .dosPorDos { return try GeneradoresNativos.generar2x2(azar: &azar) }
+                return try GeneradoresNativos.generarSkewb(azar: &azar)
+            }
+            return try await withTaskCancellationHandler {
+                try await tarea.value
+            } onCancel: {
+                tarea.cancel()
+            }
         }
-        do {
-            return try await Task.detached(priority: .userInitiated) {
-                let scramble = try TNoodleScrambler.shared.scramble(puzzleNativo)
-                return orientacionAleatoria ? Self.orientarCubo(scramble) : scramble
-            }.value
-        } catch {
-            throw ScrambleEngineError.generacion(error.localizedDescription)
-        }
-    }
-
-    private nonisolated static func orientarCubo(_ scramble: String) -> String {
-        // Las seis caras superiores y los cuatro giros alrededor del eje vertical
-        // forman 24 orientaciones distintas, incluida la orientación original.
-        let carasSuperiores = ["", "x", "x2", "x'", "z", "z'"]
-        let girosEjeVertical = ["", "y", "y2", "y'"]
-        let caraSuperior = carasSuperiores[Int.random(in: carasSuperiores.indices)]
-        let giroVertical = girosEjeVertical[Int.random(in: girosEjeVertical.indices)]
-        return [scramble, caraSuperior, giroVertical].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     // MARK: - Diagrama 2D
@@ -90,9 +83,12 @@ final class ScrambleEngine {
     /// URL del visor que dibuja el diagrama 2D del scramble. Arranca el servidor de
     /// recursos locales si todavía no estaba en marcha.
     func viewerURL() async throws -> URL {
-        let puerto = try await servidorLocal()
+        try await urlLocal("viewer.html")
+    }
 
-        guard let url = URL(string: "http://127.0.0.1:\(puerto)/viewer.html") else {
+    private func urlLocal(_ recurso: String) async throws -> URL {
+        let puerto = try await servidorLocal()
+        guard let url = URL(string: "http://127.0.0.1:\(puerto)/\(recurso)") else {
             throw ScrambleEngineError.recursosNoEncontrados
         }
 
@@ -101,6 +97,7 @@ final class ScrambleEngine {
 
     func invalidarServidorVisor(en url: URL) {
         guard let puerto, url.port == Int(puerto) else { return }
+        motorWeb.invalidar()
         server?.cancel()
         server = nil
         self.puerto = nil

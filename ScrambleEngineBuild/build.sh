@@ -1,44 +1,21 @@
 #!/usr/bin/env bash
-#
-# Reconstruye los recursos JS que van dentro de la app.
-#
-#   cd ScrambleEngineBuild && npm install && ./build.sh
-#
-# Salidas: CuvoTimer/ScrambleEngine/viewer.js y fto.js
-# (`viewer.html` se edita a mano y no lo toca este script.)
-#
-# El visor usa cubing.js para dibujar los diagramas. FTO usa el solver de cubing.js
-# en JavaScriptCore. El resto de puzzles usa el framework nativo TNoodleLibNative.
-
+# Reconstruye el visor y el motor local de mezclas con npm ci && ./build.sh.
 set -euo pipefail
-
 cd "$(dirname "$0")"
 
 OUT_DIR="../CuvoTimer/ScrambleEngine"
-mkdir -p "$OUT_DIR"
+motor_temporal="$(mktemp -d)"
+trap 'rm -rf "$motor_temporal"' EXIT
 
-echo "→ viewer.js"
-npx esbuild src/viewer.js \
-    --bundle \
-    --format=esm \
-    --minify \
-    --target=safari16 \
+npx --no-install esbuild src/viewer.js \
+    --bundle --format=esm --minify --legal-comments=linked --target=safari17.4 \
     --outfile="$OUT_DIR/viewer.js"
 
-echo "→ fto.js"
-shopt -s nullglob
-solver=(node_modules/cubing/dist/lib/cubing/chunks/search-dynamic-solve-fto-*.js)
-if [[ ${#solver[@]} -ne 1 ]]; then
-    echo "No se encontró el solver de FTO de cubing.js." >&2
-    exit 1
-fi
-npx esbuild src/fto.js \
-    --alias:fto-solver="./${solver[0]}" \
-    --bundle \
-    --format=iife \
-    --minify \
-    --target=safari16 \
-    --outfile="$OUT_DIR/fto.js"
+# El módulo principal y el worker comparten chunks. Se sirven desde el mismo origen.
+npx --no-install esbuild src/motor.js node_modules/cubing/dist/lib/cubing/chunks/search-worker-entry.js \
+    --bundle --splitting --format=esm --minify --legal-comments=linked --target=safari17.4 \
+    --entry-names='[name]' --chunk-names='motor-[hash]' --outdir="$motor_temporal"
 
-echo "✓ Listo"
-ls -lh "$OUT_DIR"
+mkdir -p "$OUT_DIR/motor"
+rm -f "$OUT_DIR"/motor/motor-*.js "$OUT_DIR"/motor/*.js.LEGAL.txt
+cp "$motor_temporal"/* "$OUT_DIR/motor/"

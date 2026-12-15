@@ -1,12 +1,9 @@
 import Foundation
 import Network
 
-/// Servidor HTTP mínimo que sirve `viewer.html` y `viewer.js` en `127.0.0.1`.
+/// Sirve los recursos del generador y del diagrama 2D en `127.0.0.1`.
 ///
-/// Los scrambles no pasan por aquí (los genera TNoodle dentro del dispositivo), pero el
-/// diagrama 2D sí: `WKWebView` no deja cargar módulos ES desde `file://`, y los
-/// `WKURLSchemeHandler` personalizados tampoco los soportan de forma fiable. Sirviendo
-/// en loopback el visor tiene un origen `http://127.0.0.1:<puerto>` normal.
+/// Los módulos ES y el worker de WebKit comparten un origen HTTP local.
 ///
 /// Solo escucha en la interfaz de loopback, así que no es accesible desde la red.
 final class ScrambleHTTPServer: @unchecked Sendable {
@@ -67,7 +64,7 @@ final class ScrambleHTTPServer: @unchecked Sendable {
         }
     }
 
-    /// Cierra el servidor. Se usa al reconstruir el motor tras un fallo.
+    /// Cierra el servidor tras un fallo de carga.
     func cancel() {
         queue.async { [self] in
             listener?.cancel()

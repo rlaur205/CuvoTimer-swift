@@ -222,6 +222,7 @@ test("only the host starts a round and all clients recover the same scramble", {
   assert.equal((await start("R U R'", undefined)).status, 403);
   assert.equal((await start("R U R'", "0".repeat(64))).status, 403);
   assert.equal((await start("R X", hostToken)).status, 400);
+  assert.equal((await start("R U Fw'", hostToken)).status, 400);
   assert.equal((await start("R ".repeat(3000), hostToken)).status, 400);
   assert.equal(host.messages.at(-1).round, null);
 
@@ -257,6 +258,32 @@ test("only the host starts a round and all clients recover the same scramble", {
   clients.push(afterRestart);
   await waitFor(() => afterRestart.messages.at(-1)?.round?.id === round.id, "restart lost round");
   assert.deepEqual(afterRestart.messages.at(-1).round, round);
+});
+
+test("3x3 BLD rooms accept wide moves and cube rotations", { timeout: 30000 }, async (t) => {
+  const storage = await mkdtemp(join(tmpdir(), "cuvo-bld-"));
+  const server = await startServer(await freePort(), storage);
+  t.after(async () => {
+    await stopServer(server);
+    await rm(storage, { recursive: true, force: true });
+  });
+  const created = await fetch(`${server.url}/v1/rooms`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ category: "3x3 BLD" }),
+  });
+  assert.equal(created.status, 201);
+  const { code, hostToken } = await created.json();
+  const start = (scramble) => fetch(`${server.url}/v1/rooms/${code}/round`, {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Cuvo-Host-Token": hostToken },
+    body: JSON.stringify({ scramble }),
+  });
+  assert.equal((await start("R U 3Fw'")).status, 400);
+  const scramble = "R2 U2 F' Fw' Dw x2";
+  const result = await start(scramble);
+  assert.equal(result.status, 200);
+  const { round } = await result.json();
+  assert.equal(round.category, "3x3 BLD");
+  assert.equal(round.scramble, scramble);
 });
 
 test("players synchronize results across retries and reconnects", { timeout: 30000 }, async (t) => {
