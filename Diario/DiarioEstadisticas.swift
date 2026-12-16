@@ -48,7 +48,7 @@ struct DiarioEstadisticas: View {
                         .modifier(EntradaDiario(indice: 1))
                         VStack(spacing: 12) {
                             EncabezadoSeccionDiario(titulo: "Récords personales", tinta: .ocre)
-                            TiemposPBView(actual: tiempos, categoria: vm.sesionActual.categoria)
+                            TiemposPBView(actual: tiempos, categoria: vm.sesionActual.categoria, vmDiario: vm)
                         }
                         .modifier(EntradaDiario(indice: 2))
                         VStack(spacing: 12) {
@@ -175,16 +175,18 @@ private struct GraficoProgresoDiario: View {
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @Environment(\.displayScale) private var escala
     @State private var avance = 0.0
+    @State private var datos: DatosGraficoDiario?
+
+    private struct DatosGraficoDiario {
+        let tiempos: [Tiempo]
+        let puntos: [Item]
+        let promedios: [(Int, Double)]
+    }
 
     var body: some View {
         let paleta = tema.paletaDiario
-        let puntos = grafica(tiempos: tiempos)
-        let promedios = puntos.enumerated().compactMap { posicion, punto -> (Int, Double)? in
-            guard punto.indice >= 5 else { return nil }
-            let ventana = Array(tiempos[(punto.indice - 5)..<punto.indice])
-            guard case .valor(let valor) = avg(tiempos: ventana, cantidad: 5) else { return nil }
-            return (posicion, valor)
-        }
+        let puntos = datos?.tiempos == tiempos ? (datos?.puntos ?? []) : []
+        let promedios = datos?.tiempos == tiempos ? (datos?.promedios ?? []) : []
         VStack(spacing: 0) {
             paleta.acento(.bermellon)
                 .overlay { TramaDiario(color: paleta.sobre(.bermellon).opacity(0.16), paso: 2.6) }
@@ -237,6 +239,16 @@ private struct GraficoProgresoDiario: View {
         .recorteDiario(paleta, radio: 8)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Progreso de los tiempos de la sesión")
+        .task(id: tiempos) {
+            let puntos = grafica(tiempos: tiempos)
+            let promedios = puntos.enumerated().compactMap { posicion, punto -> (Int, Double)? in
+                guard punto.indice >= 5 else { return nil }
+                let ventana = Array(tiempos[(punto.indice - 5)..<punto.indice])
+                guard case .valor(let valor) = avg(tiempos: ventana, cantidad: 5) else { return nil }
+                return (posicion, valor)
+            }
+            datos = DatosGraficoDiario(tiempos: tiempos, puntos: puntos, promedios: promedios)
+        }
     }
 
     private func leyenda(_ texto: String, tinta: PaletaDiario.Tinta) -> some View {
@@ -270,6 +282,10 @@ private struct TrazadoProgresoDiario: View, Animatable {
     nonisolated var avance: Double
     let paleta: PaletaDiario
     let escala: CGFloat
+    @State private var tamano: CGSize = .zero
+    @State private var coordenadas: [CGPoint] = []
+    @State private var curvaTiempos = Path()
+    @State private var curvaPromedios = Path()
 
     nonisolated var animatableData: Double {
         get { avance }
@@ -287,10 +303,6 @@ private struct TrazadoProgresoDiario: View, Animatable {
             func altura(_ valor: Double) -> CGFloat {
                 min(alto - borde, max(borde, alto - (valor - piso) / (techo - piso) * alto))
             }
-            func punto(_ indice: Int, _ valor: Double) -> CGPoint {
-                CGPoint(x: puntos.count == 1 ? ancho / 2 : ancho * CGFloat(indice) / CGFloat(puntos.count - 1),
-                        y: altura(valor))
-            }
             func horizontal(_ y: CGFloat) -> Path {
                 Path { ruta in
                     ruta.move(to: CGPoint(x: 0, y: y))
@@ -306,12 +318,12 @@ private struct TrazadoProgresoDiario: View, Animatable {
             dibujo.stroke(horizontal(altura(media)), with: .color(paleta.acento(.cobalto).opacity(0.85)),
                         style: StrokeStyle(lineWidth: 1.6, dash: [10 / escala, 6 / escala]))
 
-            let coords = puntos.enumerated().map { punto($0.offset, $0.element) }
+            let coords = coordenadas
             let color = paleta.acento(.bermellon)
             let resto = dibujo
             dibujo.clip(to: Path(CGRect(x: 0, y: 0, width: ancho * min(1, max(0, avance)), height: alto)))
             if coords.count >= 2 {
-                dibujo.stroke(curva(coords), with: .color(color),
+                dibujo.stroke(curvaTiempos, with: .color(color),
                             style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
                 if coords.count <= 25 {
                     for posicion in coords {
@@ -321,16 +333,38 @@ private struct TrazadoProgresoDiario: View, Animatable {
                 }
             }
             if promedios.count >= 2 {
-                dibujo.stroke(curva(promedios.map { punto($0.0, $0.1) }), with: .color(paleta.acento(.esmeralda)),
+                dibujo.stroke(curvaPromedios, with: .color(paleta.acento(.esmeralda)),
                             style: StrokeStyle(lineWidth: 1.9, lineCap: .round, dash: [8 / escala, 5 / escala]))
             }
-            if puntos.count == 1 || avance >= Double(mejor) / Double(puntos.count - 1) {
+            if coords.indices.contains(mejor) && (puntos.count == 1 || avance >= Double(mejor) / Double(puntos.count - 1)) {
                 let posicion = coords[mejor]
                 resto.fill(circulo(posicion, radio: 7), with: .color(paleta.acento(.ocre)))
                 resto.fill(circulo(posicion, radio: 4), with: .color(paleta.superficie))
                 resto.fill(circulo(posicion, radio: 2.2), with: .color(color))
             }
         }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { nuevoTamano in
+            tamano = nuevoTamano
+            prepararCurvas()
+        }
+        .onChange(of: puntos) { _, _ in prepararCurvas() }
+        .onChange(of: promedios.map { [Double($0.0), $0.1] }) { _, _ in prepararCurvas() }
+        .onChange(of: escala) { _, _ in prepararCurvas() }
+    }
+
+    private func prepararCurvas() {
+        let ancho = tamano.width
+        let alto = tamano.height
+        let borde = 4 / escala
+        func punto(_ indice: Int, _ valor: Double) -> CGPoint {
+            let x = puntos.count == 1 ? ancho / 2 : ancho * CGFloat(indice) / CGFloat(puntos.count - 1)
+            let y = min(alto - borde, max(borde, alto - (valor - piso) / (techo - piso) * alto))
+            return CGPoint(x: x, y: y)
+        }
+        let nuevasCoordenadas = puntos.enumerated().map { punto($0.offset, $0.element) }
+        coordenadas = nuevasCoordenadas
+        curvaTiempos = curva(nuevasCoordenadas)
+        curvaPromedios = curva(promedios.map { punto($0.0, $0.1) })
     }
 
     private func circulo(_ centro: CGPoint, radio: CGFloat) -> Path {

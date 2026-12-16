@@ -9,44 +9,46 @@ struct DiarioContenedor: View {
     @State private var direccion: CGFloat = 1
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            FondoPapelDiario(paleta: tema.paletaDiario).ignoresSafeArea()
-            ZStack {
-                pantalla
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, pestana == .cronometro ? 76 : 0)
-                    .id(pestana)
-                    .transition(transicion)
+        GeometryReader { espacio in
+            let margenDock = max(10, espacio.safeAreaInsets.bottom - 10) - espacio.safeAreaInsets.bottom
+            ZStack(alignment: .bottom) {
+                FondoPapelDiario(paleta: tema.paletaDiario).ignoresSafeArea()
+                ZStack {
+                    pantalla
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(.bottom, pestana == .cronometro ? 62.5 + margenDock : 0)
+                        .id(pestana)
+                        .transition(transicion)
+                }
+                .animation(reducirMovimiento ? nil : .terminalResorte, value: pestana)
+                ZStack {
+                    if !(pestana == .cronometro && vm.timerState.intentoActivo) {
+                        barra
+                            .padding(.leading, 16)
+                            .padding(.trailing, 19.5)
+                            .padding(.bottom, margenDock)
+                            .transition(reducirMovimiento ? .identity : .asymmetric(
+                                insertion: .offset(y: 58).animation(.terminalResorte)
+                                    .combined(with: .opacity.animation(.terminalFundido(0.22))),
+                                removal: .offset(y: 58).animation(.terminalResorteRapido)
+                                    .combined(with: .opacity.animation(.terminalFundido(0.14)))
+                            ))
+                    }
+                }
+                .animation(reducirMovimiento ? nil : .terminalResorte, value: vm.timerState.intentoActivo)
             }
-            .animation(reducirMovimiento ? nil : .terminalResorte, value: pestana)
-            ZStack {
-                if !(pestana == .cronometro && vm.timerState.intentoActivo) {
-                    barra
-                        .padding(.leading, 16)
-                        .padding(.trailing, 19.5)
-                        .padding(.bottom, 13.5)
-                        .transition(reducirMovimiento ? .identity : .asymmetric(
-                            insertion: .offset(y: 58).animation(.terminalResorte)
-                                .combined(with: .opacity.animation(.terminalFundido(0.22))),
-                            removal: .offset(y: 58).animation(.terminalResorteRapido)
-                                .combined(with: .opacity.animation(.terminalFundido(0.14)))
-                        ))
+            .overlay {
+                if pestana == .cronometro && vm.timerState.estaCorriendo {
+                    Color.clear.contentShape(Rectangle())
+                        .onTapGesture(perform: vm.detenerResolucion)
+                        .ignoresSafeArea(.container)
+                        .accessibilityHidden(true)
                 }
             }
-            .animation(reducirMovimiento ? nil : .terminalResorte, value: vm.timerState.intentoActivo)
+            .foregroundStyle(tema.texto)
+            .tint(tema.acento)
+            .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: tema.colorScheme)
         }
-        .overlay {
-            if pestana == .cronometro && vm.timerState.estaCorriendo {
-                Color.clear.contentShape(Rectangle())
-                    .onTapGesture(perform: vm.detenerResolucion)
-                    .ignoresSafeArea(.container)
-                    .accessibilityHidden(true)
-            }
-        }
-        .foregroundStyle(tema.texto)
-        .tint(tema.acento)
-        .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: tema.colorScheme)
-        .onChange(of: pestana) { _, _ in vm.actualizarVista() }
     }
 
     private var transicion: AnyTransition {
@@ -83,7 +85,7 @@ struct DiarioContenedor: View {
         return GeometryReader { espacio in
             let ancho = espacio.size.width / CGFloat(opciones.count)
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .fill(paleta.acento(opciones[seleccion].3))
                     .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: opciones[seleccion].3)
                     .frame(width: ancho)
@@ -112,7 +114,7 @@ struct DiarioContenedor: View {
         }
         .frame(height: 48)
         .padding(5)
-        .recorteDiario(paleta, radio: 8, sombra: 3.5)
+        .recorteDiario(paleta, radio: 28, sombra: 3.5)
     }
 }
 

@@ -25,6 +25,7 @@ class RubikViewModel: ObservableObject {
     private let archivoHistorial: ArchivoHistorial<[Sesion]>
     private var ultimoGuardado: Task<Void, Error>?
     private var importando = false
+    var recordsDiario: (tiempos: [Tiempo], resultados: [Int: ResultadoPB])?
 
     private var puedeEditarHistorial: Bool { cargaHistorial == .listo && !importando }
 

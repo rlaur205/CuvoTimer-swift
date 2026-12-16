@@ -480,9 +480,9 @@
     "semantic_hash": ""
   },
   "CuvoTimer/RubikAppViewModel.swift": {
-    "mtime": 1797292979.759341,
-    "seen": 1797312868.415672,
-    "ast_hash": "c95155da6430715fabbd198a1386555e",
+    "mtime": 1797380327.0955484,
+    "seen": 1797380334.6521869,
+    "ast_hash": "faa14913dd60c46798e2ef05ad5182fc",
     "semantic_hash": ""
   },
   "CuvoTimer/ScrambleEngine/motor/motor-2AZI25CJ.js": {
@@ -696,9 +696,9 @@
     "semantic_hash": ""
   },
   "Estadisticas/TiemposPBView.swift": {
-    "mtime": 1797359267.9208624,
-    "seen": 1797359283.066195,
-    "ast_hash": "468f3d54b8d061a69d2baa98054c72ac",
+    "mtime": 1797380327.096766,
+    "seen": 1797380334.6522171,
+    "ast_hash": "69fbcda017eb85616d4f26bbfae46436",
     "semantic_hash": ""
   },
   "Funciones/ArchivoHistorial.swift": {
@@ -774,9 +774,9 @@
     "semantic_hash": ""
   },
   "Funciones/funcionesEstadisticas.swift": {
-    "mtime": 1795410482.1412013,
-    "seen": 1797312868.415699,
-    "ast_hash": "897a143c7786275c4d9befab3be74477",
+    "mtime": 1797378940.6777325,
+    "seen": 1797379002.414496,
+    "ast_hash": "0366705ae4fde3b21879df704b99594c",
     "semantic_hash": ""
   },
   "Horizonte/HorizonteAjustes.swift": {
@@ -840,9 +840,9 @@
     "semantic_hash": ""
   },
   "ListaTiempos/ListaTiemposView.swift": {
-    "mtime": 1797359030.8162022,
-    "seen": 1797359206.146486,
-    "ast_hash": "82479a11755e789e89e3a8469ab39bf6",
+    "mtime": 1797378695.5867615,
+    "seen": 1797378703.8345,
+    "ast_hash": "58355ef4148496e95cc22e7fd7f1d5fe",
     "semantic_hash": ""
   },
   "ListaTiempos/TarjetaCompartirTiempo.swift": {
@@ -1536,9 +1536,9 @@
     "semantic_hash": ""
   },
   "Diario/DiarioContenedor.swift": {
-    "mtime": 1797353011.7648897,
-    "seen": 1797353807.780052,
-    "ast_hash": "e1746cc22e811a4029338c1bf45be409",
+    "mtime": 1797382176.605915,
+    "seen": 1797382178.433205,
+    "ast_hash": "00cc5b28e288958c0c4d2edcddb5e418",
     "semantic_hash": ""
   },
   "Diario/DiarioCronometro.swift": {
@@ -1548,15 +1548,15 @@
     "semantic_hash": ""
   },
   "Diario/DiarioEstadisticas.swift": {
-    "mtime": 1797322863.2678182,
-    "seen": 1797322894.378079,
-    "ast_hash": "db34341a7bc296afb8ccf189e649421d",
+    "mtime": 1797380327.097174,
+    "seen": 1797380334.6522088,
+    "ast_hash": "8501f9796426cf5d4b2f41249514cdf4",
     "semantic_hash": ""
   },
   "Diario/EstiloDiario.swift": {
-    "mtime": 1797322498.8020587,
-    "seen": 1797322524.5860329,
-    "ast_hash": "922a9585af295fc44eaddd1a8d607f6a",
+    "mtime": 1797378539.0356479,
+    "seen": 1797378547.206242,
+    "ast_hash": "abb7ba1e0055066a50afd60e760de835",
     "semantic_hash": ""
   },
   "Diario/TarjetaCompartirDiario.swift": {

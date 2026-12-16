@@ -1,12 +1,12 @@
 import Foundation
 
-enum ResultadoPromedio: Equatable {
+enum ResultadoPromedio: Equatable, Sendable {
     case insuficiente
     case valor(Double)
     case dnf
 }
 
-struct ResultadoPB {
+struct ResultadoPB: Sendable {
     let resultado: ResultadoPromedio
     let tiempos: [Tiempo]
 }

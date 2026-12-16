@@ -15,6 +15,7 @@ struct ListaTiemposView: View {
     @State private var mostrarOrden = false
     @State var seguridad = false
     @State private var detalleSeleccionado: DetalleSeleccionado?
+    @State private var opacidadCuadriculaDiario = 1.0
 
     var body: some View {
         NavigationStack {
@@ -222,20 +223,33 @@ struct ListaTiemposView: View {
                     CuadriculaTiempos(tiempos: vm.tiemposRecorrer, diseno: temaApp.esPlano ? .plano : temaApp.esTicket ? .ticket : temaApp.esArcade ? .arcade : .diario, abrirDetalle: abrirDetalle)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 12)
+                        .opacity(temaApp.esDiario ? opacidadCuadriculaDiario : 1)
                 } else {
                     LazyVStack(spacing: 8) {
                         ForEach(vm.tiemposRecorrer) { tiempo in
                             TiempoRowView(tiempo: tiempo) { abrirDetalle(tiempo) }
                                 .transition(reducirMovimiento ? .identity : .terminalElementoLista)
                         }
+                        .animation(temaApp.esDiario && !reducirMovimiento ? .terminalResorte : nil,
+                                   value: vm.tiemposRecorrer.map(\.id))
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                 }
             }
-            .animation(animacionOrden, value: vm.tiemposRecorrer.map(\.id))
+            .animation(temaApp.esDiario ? nil : animacionOrden, value: vm.tiemposRecorrer.map(\.id))
+            .onChange(of: vm.ordenTiempos.criterio) { _, _ in animarCuadriculaDiario() }
+            .onChange(of: vm.ordenTiempos.direccion) { _, _ in animarCuadriculaDiario() }
             .contentMargins(.bottom, 76, for: .scrollContent)
             .scrollIndicators(.hidden)
+        }
+    }
+
+    private func animarCuadriculaDiario() {
+        guard temaApp.esDiario, mostrarCuadricula, !reducirMovimiento else { return }
+        opacidadCuadriculaDiario = 0.6
+        withAnimation(.easeOut(duration: 0.18)) {
+            opacidadCuadriculaDiario = 1
         }
     }
 

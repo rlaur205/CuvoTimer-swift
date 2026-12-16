@@ -189,17 +189,33 @@ struct TramaDiario: View {
     let color: Color
     var paso: CGFloat = 3.25
 
-    var body: some View {
-        Canvas { contexto, medidas in
-            var puntos = Path()
-            let radio = paso * 0.26
-            for y in stride(from: paso * 0.25, to: medidas.height, by: paso / 2) {
-                let desplaza = Int(y / (paso / 2)) % 2 == 0
-                for x in stride(from: paso * (desplaza ? 0.25 : 0.75), to: medidas.width, by: paso) {
-                    puntos.addEllipse(in: CGRect(x: x - radio, y: y - radio, width: 2 * radio, height: 2 * radio))
+    private static let textura: UIImage = {
+        let lado: CGFloat = 32
+        let formato = UIGraphicsImageRendererFormat()
+        formato.scale = 1
+        formato.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: lado, height: lado), format: formato).image { imagen in
+            let contexto = imagen.cgContext
+            contexto.setFillColor(UIColor.white.cgColor)
+            let radio = lado * 0.26
+            // Los círculos se extienden entre los bordes para que el mosaico no tenga cortes.
+            for desplazamientoY in -1...1 {
+                for desplazamientoX in -1...1 {
+                    for centro in [CGPoint(x: lado * 0.25, y: lado * 0.25),
+                                   CGPoint(x: lado * 0.75, y: lado * 0.75)] {
+                        let x = centro.x + CGFloat(desplazamientoX) * lado
+                        let y = centro.y + CGFloat(desplazamientoY) * lado
+                        contexto.fillEllipse(in: CGRect(x: x - radio, y: y - radio,
+                                                        width: radio * 2, height: radio * 2))
+                    }
                 }
             }
-            contexto.fill(puntos, with: .color(color))
+        }
+    }()
+
+    var body: some View {
+        color.mask {
+            Rectangle().fill(ImagePaint(image: Image(uiImage: Self.textura), scale: paso / 32))
         }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
