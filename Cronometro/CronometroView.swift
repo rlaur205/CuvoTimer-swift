@@ -7,8 +7,6 @@ struct CronometroView: View {
     private var mantenerParaIniciar = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera)
     private var tiempoEspera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo)
-    private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble)
     private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveMostrarScramble)
@@ -184,11 +182,6 @@ struct CronometroView: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private var mezclaLarga: Bool {
-        ["6x6", "7x7", "Megaminx"].contains(vm.sesionActual.categoria)
-            || vm.sesionActual.categoria.hasPrefix("5x5")
-    }
-
     private var mezcla: some View {
         Group {
             if temaApp.esTerminal {
@@ -225,9 +218,9 @@ struct CronometroView: View {
                 vm: vm,
                 mantenerParaIniciar: mantenerParaIniciar,
                 tiempoEspera: AjustesInicioCronometro.esperaValida(tiempoEspera),
-                colorListo: colorListo.color,
                 tamanoTimer: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer),
-                fuenteTimer: fuenteTimer
+                fuenteTimer: fuenteTimer,
+                desplazamientoDigitos: dynamicTypeSize.isAccessibilitySize && mostrarPromedios && !vm.timerState.intentoActivo ? -8 : 0
             )
             .frame(minHeight: dynamicTypeSize.isAccessibilitySize ? 240 : 140)
             .layoutPriority(1)
@@ -292,17 +285,8 @@ struct CronometroView: View {
         }
     }
 
-    @ViewBuilder
     private var mezclaVisible: some View {
-        if mostrarPromedios && mezclaLarga {
-            ScrollView {
-                mezcla
-            }
-            .frame(height: temaApp.esTerminal ? 120 : 180)
-            .scrollBounceBehavior(.basedOnSize)
-        } else {
-            mezcla
-        }
+        MezclaCronometroDesplazable(scramble: vm.scrambleActual) { mezcla }
     }
 
     @ViewBuilder
@@ -341,3 +325,39 @@ struct CronometroView: View {
 }
 
 #Preview { ContentView() }
+
+struct MezclaCronometroDesplazable<Contenido: View>: View {
+    let scramble: String
+    @ViewBuilder let contenido: () -> Contenido
+
+    var body: some View {
+        AlturaMezclaCronometro {
+            textoCompleto
+                .hidden()
+                .accessibilityHidden(true)
+            ScrollView { textoCompleto }
+                .id(scramble)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.visible)
+        }
+    }
+
+    private var textoCompleto: some View {
+        contenido()
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+private struct AlturaMezclaCronometro: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        // Mide el texto completo antes de proponer una altura al ScrollView.
+        let ancho = proposal.width.flatMap { $0.isFinite ? $0 : nil }
+        let tamano = subviews[0].sizeThatFits(ProposedViewSize(width: ancho, height: nil))
+        return CGSize(width: tamano.width, height: min(tamano.height, 116))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[1].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
+    }
+}

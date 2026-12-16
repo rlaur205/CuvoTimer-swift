@@ -7,7 +7,6 @@ struct TemporizadorSeccion: View {
     @Binding var fuenteTimer: FuenteTimerAjuste
     @Binding var mantenerParaIniciar: Bool
     @Binding var tiempoEspera: Double
-    @Binding var colorListo: ColorListoAjuste
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
@@ -35,8 +34,6 @@ struct TemporizadorSeccion: View {
             .filaAjustes(temaApp)
 
             filaEspera
-                .filaAjustes(temaApp)
-            filaColorListo
                 .filaAjustes(temaApp)
         }
     }
@@ -99,40 +96,6 @@ struct TemporizadorSeccion: View {
         tiempoEspera.formatted(.number.precision(.fractionLength(1))) + " s"
     }
 
-    // MARK: - Color al estar listo
-
-    private var filaColorListo: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                Text("Color al estar listo")
-                Spacer(minLength: 8)
-                if !temaApp.esTerminal {
-                    Circle()
-                        .fill(colorListo.color)
-                        .frame(width: 22, height: 22)
-                        .overlay {
-                            Circle().strokeBorder(Color.black.opacity(0.08), lineWidth: 1)
-                        }
-                        .accessibilityHidden(true)
-                }
-            }
-
-            HStack(spacing: 0) {
-                ForEach(ColorListoAjuste.allCases) { opcion in
-                    AjustesCirculoColor(
-                        opcion: opcion,
-                        seleccionado: colorListo == opcion
-                    ) {
-                        colorListo = opcion
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-        }
-        .padding(.vertical, 4)
-        .accessibilityElement(children: .contain)
-    }
-
 }
 
 #Preview {
@@ -144,8 +107,7 @@ struct TemporizadorSeccion: View {
                 tamanoTimer: .constant(AjustesInicioCronometro.tamanoTimerPredeterminado),
                 fuenteTimer: .constant(AjustesInicioCronometro.fuenteTimerPredeterminada),
                 mantenerParaIniciar: .constant(AjustesInicioCronometro.mantenerPredeterminado),
-                tiempoEspera: .constant(AjustesInicioCronometro.esperaPredeterminada),
-                colorListo: .constant(AjustesInicioCronometro.colorPredeterminado)
+                tiempoEspera: .constant(AjustesInicioCronometro.esperaPredeterminada)
             )
         }
         .listStyle(.insetGrouped)

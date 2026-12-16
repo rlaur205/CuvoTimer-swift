@@ -8,7 +8,6 @@ struct ArcadeCronometro: View {
     @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamano = AjustesInicioCronometro.tamanoTimerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuente = AjustesInicioCronometro.fuenteTimerPredeterminada
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
@@ -29,8 +28,7 @@ struct ArcadeCronometro: View {
                     else if !tiempos.isEmpty { recientes }
                 }
             }
-            SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener, tiempoEspera: AjustesInicioCronometro.esperaValida(espera),
-                                 colorListo: colorListo.color) { texto, color in
+            SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener, tiempoEspera: AjustesInicioCronometro.esperaValida(espera)) { texto, color in
                 ArcadeDigitos(texto: texto, color: color ?? paleta.texto, tamano: CGFloat(tamano), fuente: fuente,
                               resultado: activo ? nil : vm.resultadoCronometro,
                               record: !activo && vm.resultadoCronometro.map { $0.id == mejorTiempo(tiempos: tiempos)?.id } == true)
@@ -95,15 +93,7 @@ struct ArcadeCronometro: View {
     private var mezcla: some View {
         Group {
             if vm.scrambleListo {
-                if expandido && (["6x6", "7x7", "Megaminx"].contains(vm.sesionActual.categoria) || vm.sesionActual.categoria.hasPrefix("5x5")) {
-                    ViewThatFits(in: .vertical) {
-                        textoMezcla.fixedSize(horizontal: false, vertical: true)
-                        ScrollView { textoMezcla }
-                    }
-                    .frame(maxHeight: 120)
-                } else {
-                    textoMezcla
-                }
+                MezclaCronometroDesplazable(scramble: vm.scrambleActual) { textoMezcla }
             } else if vm.estadoScramble == .error {
                 Button("Reintentar", action: vm.reintentarScramble)
             } else {
@@ -134,7 +124,7 @@ struct ArcadeCronometro: View {
                 let tinta: PaletaArcade.Tinta? = mejor ? .verde : tiempo.penalizacion == .dnf || estado == .peor ? .rojo :
                     tiempo.penalizacion == .masDos ? .amarillo : nil
                 let fondo = tinta == .verde || tinta == .rojo ? tinta.map(paleta.suave) : nil
-                Text(tiempo.texto(largo: false))
+                Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
                     .font(TerminalFuente.negrita.font(14.5))
                     .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
                     .lineLimit(1).minimumScaleFactor(0.65)
@@ -147,7 +137,11 @@ struct ArcadeCronometro: View {
     }
 
     private var marcador: some View {
-        Button { expandido.toggle() } label: {
+        Button {
+            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
+                expandido.toggle()
+            }
+        } label: {
             VStack(spacing: 7) {
                 filaMarcador([
                     ("Solves", String(tiempos.count), .amarillo),
@@ -171,7 +165,6 @@ struct ArcadeCronometro: View {
             .marcoArcade(paleta, fondo: paleta.profunda, paso: 5, doble: true, sombra: CGSize(width: 2, height: 4))
         }
         .buttonStyle(.plain)
-        .animation(reducirMovimiento ? nil : .terminalResorteRapido, value: expandido)
         .accessibilityValue(expandido ? "Expandido" : "Contraído")
     }
 
@@ -181,7 +174,7 @@ struct ArcadeCronometro: View {
                 let (titulo, valor, tinta) = datos[i]
                 if i > 0 { paleta.borde.opacity(0.6).frame(width: 1, height: 46) }
                 VStack(spacing: 5) {
-                    Text(valor)
+                    Text(tiempoCompactoCronometro(valor))
                         .font(TerminalFuente.negrita.font(20))
                         .foregroundStyle(paleta.tinta(tinta))
                         .lineLimit(1).minimumScaleFactor(0.56)
@@ -222,7 +215,6 @@ struct ArcadeDigitos: View {
     var resultado: Tiempo? = nil
     var record = false
     @Environment(\.temaApp) private var tema
-    @Environment(\.cronometroDiarioPresionado) private var presionado
 
     var body: some View {
         let paleta = tema.paletaArcade
@@ -237,7 +229,7 @@ struct ArcadeDigitos: View {
                 .foregroundStyle(tinta)
                 .shadow(color: paleta.sombra.opacity(paleta.oscura ? 1 : 0.28), radius: 0, x: 3, y: 4)
                 .accessibilityIdentifier("timer-digitos")
-            if !presionado && (penalizacion == .masDos || penalizacion == .dnf || record) {
+            if penalizacion == .masDos || penalizacion == .dnf || record {
                 HStack(spacing: 6) {
                     if penalizacion == .masDos { EtiquetaArcade(titulo: Text("+2"), tinta: .amarillo) }
                     if penalizacion == .dnf { EtiquetaArcade(titulo: Text("DNF"), tinta: .rojo) }

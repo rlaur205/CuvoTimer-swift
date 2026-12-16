@@ -8,7 +8,6 @@ struct PlanoCronometro: View {
     @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamano = AjustesInicioCronometro.tamanoTimerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuente = AjustesInicioCronometro.fuenteTimerPredeterminada
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
@@ -33,9 +32,10 @@ struct PlanoCronometro: View {
                 }
             }
             SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener,
-                                 tiempoEspera: AjustesInicioCronometro.esperaValida(espera), colorListo: colorListo.color) { texto, color in
+                                 tiempoEspera: AjustesInicioCronometro.esperaValida(espera)) { texto, color in
                 DigitosPlano(texto: texto, color: color, tamano: CGFloat(tamano), fuente: fuente,
-                             resultado: activo ? nil : vm.resultadoCronometro)
+                             resultado: activo ? nil : vm.resultadoCronometro,
+                             record: vm.esRecordDelUltimoResultado)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
@@ -109,11 +109,7 @@ struct PlanoCronometro: View {
     private var mezcla: some View {
         Group {
             if vm.scrambleListo {
-                ViewThatFits(in: .vertical) {
-                    textoMezcla.fixedSize(horizontal: false, vertical: true)
-                    ScrollView { textoMezcla.frame(maxWidth: .infinity) }
-                }
-                .frame(maxHeight: 106)
+                MezclaCronometroDesplazable(scramble: vm.scrambleActual) { textoMezcla }
             } else if vm.estadoScramble == .error {
                 VStack(spacing: 4) {
                     Text("No se pudo generar la mezcla.").font(TerminalFuente.media.font(12)).foregroundStyle(p.coral)
@@ -157,16 +153,18 @@ struct PlanoCronometro: View {
 
     private var resumen: some View {
         Button {
-            expandido.toggle()
-            withAnimation(reducir ? nil : .terminalResorteRapido) { alturaResumen = expandido ? 64.5 : 0 }
+            withAnimation(reducir ? nil : .terminalResorte) {
+                expandido.toggle()
+                alturaResumen = expandido ? 64.5 : 0
+            }
             withAnimation(reducir ? nil : .terminalFundido(expandido ? 0.15 : 0.11)) { opacidadResumen = expandido ? 1 : 0 }
         } label: {
             VStack(spacing: 0) {
                 cotas([
                     ("Solves", String(tiempos.count), colorPlano(0xFFD84D), .white),
                     ("Media", EstiloVisual.promedio(mediaTotal(tiempos: tiempos)), colorPlano(0x38E8FF), .white),
-                    ("Mejor", mejorTiempo(tiempos: tiempos).map { tiempoCompactoCronometro($0.texto(largo: false)) } ?? "—", colorPlano(0x3CE89E), colorPlano(0x6EE7B7)),
-                    ("Peor", peorTiempo(tiempos: tiempos).map { tiempoCompactoCronometro($0.texto(largo: false)) } ?? "—", colorPlano(0xFF6B7A), colorPlano(0xFF9AA5)),
+                    ("Mejor", mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", colorPlano(0x3CE89E), colorPlano(0x6EE7B7)),
+                    ("Peor", peorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", colorPlano(0xFF6B7A), colorPlano(0xFF9AA5)),
                 ], divisor: .white.opacity(0.24))
                 .background(p.hero)
                 VStack(spacing: 0) {
@@ -203,7 +201,7 @@ struct PlanoCronometro: View {
                         Text(titulo).textCase(.uppercase).font(FuentePlano.titulo(11.5)).tracking(0.7).foregroundStyle(color)
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    Text(valor).font(TerminalFuente.negrita.font(22.5)).foregroundStyle(valor == "—" && expandido ? p.terciario : texto)
+                    Text(tiempoCompactoCronometro(valor)).font(TerminalFuente.negrita.font(22.5)).foregroundStyle(valor == "—" && expandido ? p.terciario : texto)
                         .lineLimit(1).minimumScaleFactor(0.57)
                 }
                 .padding(.horizontal, 3)
@@ -224,6 +222,7 @@ struct DigitosPlano: View {
     let tamano: CGFloat
     let fuente: FuenteTimerAjuste
     var resultado: Tiempo?
+    var record = false
     @Environment(\.temaApp) private var tema
 
     var body: some View {
@@ -237,11 +236,16 @@ struct DigitosPlano: View {
                 .tracking(fuente == .predeterminado ? 0.6 : 0)
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.35)
                 .foregroundStyle(dnf ? p.coral : color ?? p.texto)
-            if masDos {
-                Text("+2").font(TerminalFuente.negrita.font(11)).foregroundStyle(p.amarillo)
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(p.amarillo.opacity(0.14))
-                    .overlay { Rectangle().strokeBorder(p.amarillo.opacity(0.5)) }
+            if masDos || record {
+                HStack(spacing: 6) {
+                    if masDos {
+                        Text("+2").font(TerminalFuente.negrita.font(11)).foregroundStyle(p.amarillo)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(p.amarillo.opacity(0.14))
+                            .overlay { Rectangle().strokeBorder(p.amarillo.opacity(0.5)) }
+                    }
+                    if record { EtiquetaRecordCronometro(color: p.esmeralda) }
+                }
             }
         }
         .padding(.horizontal, 16)

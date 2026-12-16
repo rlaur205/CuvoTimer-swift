@@ -325,36 +325,6 @@ enum FuenteScrambleAjuste: String, FuenteAjuste {
 
 // MARK: - Temporizador
 
-enum ColorListoAjuste: String, CaseIterable, Identifiable, Hashable {
-    case verde
-    case azul
-    case amarillo
-    case naranja
-    case morado
-
-    var id: String { rawValue }
-
-    var nombre: String {
-        switch self {
-        case .verde: "Verde"
-        case .azul: "Azul"
-        case .amarillo: "Amarillo"
-        case .naranja: "Naranja"
-        case .morado: "Morado"
-        }
-    }
-
-    var color: Color {
-        switch self {
-        case .verde: .green
-        case .azul: .blue
-        case .amarillo: Color("ReadyColor")
-        case .naranja: .orange
-        case .morado: .purple
-        }
-    }
-}
-
 enum AjustesInicioCronometro {
     static let ejemploTemporizador = "12.34"
     static let claveInspeccion = "inspeccion15s"
@@ -363,7 +333,6 @@ enum AjustesInicioCronometro {
     static let ocultarTiempoPredeterminado = false
     static let claveMantenerParaIniciar = "mantenerParaIniciar"
     static let claveTiempoEspera = "tiempoEspera"
-    static let claveColorListo = "colorListo"
     static let claveTamanoScramble = "tamanoScramble"
     static let claveMostrarScramble = "mostrarScramble"
     static let claveTamanoTimer = "tamanoTimer"
@@ -371,7 +340,6 @@ enum AjustesInicioCronometro {
     static let claveFuenteScramble = "fuenteScramble"
     static let mantenerPredeterminado = true
     static let esperaPredeterminada = 0.5
-    static let colorPredeterminado: ColorListoAjuste = .amarillo
     static let tamanoScramblePredeterminado: TamanoScramble = .mediano
     static let mostrarScramblePredeterminado = false
     static let tamanoTimerPredeterminado = 70.0

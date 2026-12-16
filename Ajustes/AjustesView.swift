@@ -18,8 +18,6 @@ struct AjustesView: View {
     private var mantenerParaIniciar = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera)
     private var tiempoEspera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo)
-    private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble)
     private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveMostrarScramble)
@@ -214,8 +212,7 @@ struct AjustesView: View {
             tamanoTimer: tamanoTimerConfigurado,
             fuenteTimer: $fuenteTimer,
             mantenerParaIniciar: $mantenerParaIniciar,
-            tiempoEspera: esperaConfigurada,
-            colorListo: $colorListo
+            tiempoEspera: esperaConfigurada
         )
         DatosSeccion(
             abrirExportador: { mostrarExportador = true },
@@ -238,7 +235,6 @@ struct AjustesView: View {
             ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
             mantenerParaIniciar = AjustesInicioCronometro.mantenerPredeterminado
             tiempoEspera = AjustesInicioCronometro.esperaPredeterminada
-            colorListo = AjustesInicioCronometro.colorPredeterminado
             tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
             mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
             tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado

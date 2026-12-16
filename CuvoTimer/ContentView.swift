@@ -21,6 +21,8 @@ struct ContentView: View {
     @AppStorage(AparienciaDiseno.claveVarianteArcade) private var varianteArcade: VarianteHorizonte = .sistema
     @AppStorage(AparienciaDiseno.claveVarianteDiario) private var varianteDiario: VarianteHorizonte = .sistema
     @AppStorage(AparienciaDiseno.claveVarianteTerminal) private var varianteTerminal: VarianteHorizonte = .sistema
+    @AppStorage(AjustesInicioCronometro.claveInspeccion)
+    private var inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     @State private var pestana: PestanaCuvoTimer = .cronometro
     @State private var mostrarCompetencia = false
@@ -99,6 +101,12 @@ struct ContentView: View {
                 }
             case .listo:
                 interfazDiseno
+                    .transaction(value: vm.timerState.intentoActivo) {
+                        if !inspeccionActivada {
+                            $0.animation = nil
+                            $0.disablesAnimations = true
+                        }
+                    }
                     .transaction {
                         if vm.timerState.enInspeccion {
                             $0.animation = nil

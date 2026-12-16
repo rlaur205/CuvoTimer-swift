@@ -22,7 +22,6 @@ struct HorizonteAjustes: View {
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo) private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
@@ -213,49 +212,6 @@ struct HorizonteAjustes: View {
             ), rango: AjustesInicioCronometro.rangoEspera, paso: 0.1, texto: espera.formatted(.number.precision(.fractionLength(1))) + " s")
             .disabled(!mantener)
             .opacity(mantener ? 1 : 0.45)
-
-            HorizonteSeparador()
-
-            coloresListo
-        }
-    }
-
-    private var coloresListo: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Color al estar listo")
-                .font(.system(size: textoSubheadline, weight: .semibold))
-            HStack(spacing: 8) {
-                ForEach(ColorListoAjuste.allCases) { opcion in
-                    let elegido = colorListo == opcion
-                    Button {
-                        colorListo = opcion
-                    } label: {
-                        Circle()
-                            .fill(opcion.color)
-                            .overlay {
-                                if elegido {
-                                    Image(systemName: "checkmark")
-                                        .font(.system(size: textoCaption, weight: .bold))
-                                        .foregroundStyle(.white)
-                                        .shadow(color: .black.opacity(0.5), radius: 1)
-                                }
-                            }
-                            .frame(width: 24, height: 24)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(
-                                elegido ? paleta.acento.opacity(0.14) : paleta.superficieSecundaria.opacity(0.45),
-                                in: RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            )
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                    .strokeBorder(elegido ? paleta.acento : paleta.borde.opacity(0.6), lineWidth: elegido ? 1.5 : 1)
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(LocalizedStringKey(opcion.nombre))
-                    .accessibilityAddTraits(elegido ? .isSelected : [])
-                }
-            }
         }
     }
 
@@ -441,7 +397,6 @@ struct HorizonteAjustes: View {
         ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
         mantener = AjustesInicioCronometro.mantenerPredeterminado
         espera = AjustesInicioCronometro.esperaPredeterminada
-        colorListo = AjustesInicioCronometro.colorPredeterminado
         tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
         mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
         tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado

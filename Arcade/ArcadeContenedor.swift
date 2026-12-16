@@ -7,6 +7,8 @@ struct ArcadeContenedor: View {
     @Environment(\.temaApp) private var tema
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @State private var direccion: CGFloat = 1
+    private let altoIconosDock: CGFloat = 48
+    private let rellenoVerticalDock: CGFloat = 6
 
     private static let opciones: [(PestanaCuvoTimer, LocalizedStringKey, String, String, PaletaArcade.Tinta)] = [
         (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", .rojo),
@@ -17,13 +19,21 @@ struct ArcadeContenedor: View {
     ]
 
     var body: some View {
+        GeometryReader { espacio in
+            let zonaInferior = espacio.safeAreaInsets.bottom
+            contenido(margenDock: max(8, zonaInferior - 14) - zonaInferior)
+        }
+    }
+
+    private func contenido(margenDock: CGFloat) -> some View {
         let enCurso = pestana == .cronometro && vm.timerState.intentoActivo
-        ZStack(alignment: .bottom) {
+        let espacioDock = altoIconosDock + 2 * rellenoVerticalDock + margenDock
+        return ZStack(alignment: .bottom) {
             FondoArcade(paleta: tema.paletaArcade, intentoActivo: enCurso).ignoresSafeArea()
             ZStack {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, pestana == .cronometro && !enCurso ? 76 : 0)
+                    .padding(.bottom, pestana == .cronometro && !enCurso ? espacioDock : 0)
                     .id(pestana)
                     .transition(transicion)
             }
@@ -33,7 +43,7 @@ struct ArcadeContenedor: View {
                     barra
                         .padding(.leading, 16)
                         .padding(.trailing, 18)
-                        .padding(.bottom, 14)
+                        .padding(.bottom, margenDock)
                         .transition(reducirMovimiento ? .identity : .asymmetric(
                             insertion: .offset(y: 60).animation(.terminalResorte)
                                 .combined(with: .opacity.animation(.terminalFundido(0.22))),
@@ -104,9 +114,9 @@ struct ArcadeContenedor: View {
                 }
             }
         }
-        .frame(height: 48)
+        .frame(height: altoIconosDock)
         .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.vertical, rellenoVerticalDock)
         .marcoArcade(paleta, paso: 6, doble: true, sombra: CGSize(width: 2, height: 4))
     }
 }

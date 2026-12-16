@@ -2,6 +2,7 @@ import SwiftUI
 
 struct EstadisticasCronometroView: View {
     @ObservedObject var vm: RubikViewModel
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.temaApp) private var temaApp
     @Binding var mostrarPromedios: Bool
@@ -9,7 +10,7 @@ struct EstadisticasCronometroView: View {
 
     var body: some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.22)) {
+            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
                 mostrarPromedios.toggle()
             }
         } label: {

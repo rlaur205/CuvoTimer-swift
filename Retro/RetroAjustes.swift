@@ -17,7 +17,6 @@ struct RetroAjustes: View {
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo) private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
@@ -150,38 +149,8 @@ struct RetroAjustes: View {
             ), rango: AjustesInicioCronometro.rangoEspera, paso: 0.1, texto: espera.formatted(.number.precision(.fractionLength(1))) + " s")
                 .disabled(!mantener)
                 .opacity(mantener ? 1 : 0.5)
-            coloresListo
         }
         .toggleStyle(InterruptorRetro())
-    }
-
-    private var coloresListo: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Color al estar listo").font(.subheadline.weight(.semibold))
-            HStack(spacing: 5) {
-                ForEach(ColorListoAjuste.allCases) { opcion in
-                    Button {
-                        colorListo = opcion
-                    } label: {
-                        Circle()
-                            .fill(opcion.color)
-                            .overlay {
-                                if colorListo == opcion {
-                                    Image(systemName: "checkmark")
-                                        .font(.caption.weight(.heavy))
-                                        .foregroundStyle(.white)
-                                        .shadow(color: .black, radius: 1)
-                                }
-                            }
-                            .frame(width: 22, height: 22)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(BotonRetro(relleno: colorListo == opcion ? paleta.lima : nil))
-                    .accessibilityLabel(LocalizedStringKey(opcion.nombre))
-                    .accessibilityAddTraits(colorListo == opcion ? .isSelected : [])
-                }
-            }
-        }
     }
 
     private var datos: some View {
@@ -307,7 +276,6 @@ struct RetroAjustes: View {
         ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
         mantener = AjustesInicioCronometro.mantenerPredeterminado
         espera = AjustesInicioCronometro.esperaPredeterminada
-        colorListo = AjustesInicioCronometro.colorPredeterminado
         tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
         mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
         tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado

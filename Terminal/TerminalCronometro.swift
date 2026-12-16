@@ -73,7 +73,9 @@ struct MetricasCronometroTerminal: View {
             ("Ao50", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 50)), paleta.purpura)
         ]
         return Button {
-            mostrarPromedios.toggle()
+            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
+                mostrarPromedios.toggle()
+            }
         } label: {
             VStack(spacing: 0) {
                 cuadricula(metricas, indices: 0..<4, columnas: columnas, paleta: paleta)
@@ -87,10 +89,6 @@ struct MetricasCronometroTerminal: View {
                         )
                 }
                 .clipped()
-                .animation(
-                    reducirMovimiento ? nil : .interpolatingSpring(stiffness: 380, damping: 2 * 0.82 * sqrt(380)),
-                    value: mostrarPromedios
-                )
                 .accessibilityHidden(!mostrarPromedios)
             }
             .fixedSize(horizontal: false, vertical: true)

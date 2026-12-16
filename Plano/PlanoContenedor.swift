@@ -15,7 +15,7 @@ struct PlanoContenedor: View {
             FondoPlano(paleta: p, activo: activo).ignoresSafeArea()
             ZStack {
                 pantalla.padding(.top, activo ? 0 : -14).frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, pestana == .cronometro && !activo ? 78 : 0)
+                    .padding(.bottom, pestana == .cronometro && !activo ? BarraPlano<PestanaCuvoTimer>.altura + 3 : 0)
                     .id(pestana)
                     .transition(transicion)
             }
@@ -72,6 +72,7 @@ struct PlanoContenedor: View {
 }
 
 struct BarraPlano<Destino: Hashable>: View {
+    static var altura: CGFloat { 58 }
     let opciones: [(Destino, LocalizedStringKey, String, String, Color)]
     let seleccion: Destino
     let prefijo: String
@@ -114,7 +115,7 @@ struct BarraPlano<Destino: Hashable>: View {
             }
         }
         .padding(.horizontal, 6).padding(.vertical, 5)
-        .frame(height: 58)
+        .frame(height: Self.altura)
         .placaPlano(p)
         .overlay {
             Canvas { dibujo, s in

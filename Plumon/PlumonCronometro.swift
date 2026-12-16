@@ -12,7 +12,6 @@ struct PlumonCronometro: View {
 
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
@@ -111,17 +110,15 @@ struct PlumonCronometro: View {
 
             Spacer(minLength: 0)
 
-            if !tiempos.isEmpty {
-                VStack(spacing: compacto ? 8 : 10) {
-                    if mostrarScramble {
-                        recientes
-                    }
-                    bloqueEstadisticas(compacto: compacto)
+            VStack(spacing: compacto ? 8 : 10) {
+                if mostrarScramble && !tiempos.isEmpty {
+                    recientes
                 }
-                .opacity(intentoActivo ? 0 : 1)
-                .allowsHitTesting(!intentoActivo)
-                .accessibilityHidden(intentoActivo)
+                bloqueEstadisticas(compacto: compacto)
             }
+            .opacity(intentoActivo ? 0 : 1)
+            .allowsHitTesting(!intentoActivo)
+            .accessibilityHidden(intentoActivo)
         }
         .padding(.horizontal, 18)
         .padding(.top, compacto ? 4 : 8)
@@ -204,31 +201,7 @@ struct PlumonCronometro: View {
         Group {
             switch vm.estadoScramble {
             case .listo:
-                if vm.scrambleActual.count > 100 {
-                    ViewThatFits(in: .vertical) {
-                        textoScramble
-                            .fixedSize(horizontal: false, vertical: true)
-                        ScrollView {
-                            textoScramble
-                                .padding(.trailing, 20)
-                        }
-                        .frame(height: compacto ? 88 : 114)
-                        .scrollIndicators(.visible)
-                        .overlay(alignment: .bottomTrailing) {
-                            Image(systemName: "chevron.down")
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(paleta.secundario)
-                                .padding(4)
-                                .background(paleta.fondo)
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    textoScramble
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                MezclaCronometroDesplazable(scramble: vm.scrambleActual) { textoScramble }
             case .preparando:
                 ProgressView("Preparando mezcla…")
                     .font(PlumonTipografia.etiqueta(.subheadline, peso: .medium))
@@ -270,8 +243,7 @@ struct PlumonCronometro: View {
         SuperficieCronometro(
             vm: vm,
             mantenerParaIniciar: mantener,
-            tiempoEspera: AjustesInicioCronometro.esperaValida(espera),
-            colorListo: colorListo.color
+            tiempoEspera: AjustesInicioCronometro.esperaValida(espera)
         ) { valor, color in
             VStack(spacing: 6) {
                 Text(valor)
@@ -299,27 +271,16 @@ struct PlumonCronometro: View {
                             .accessibilityLabel("Récord personal")
                         }
                     }
-                    .overlay(alignment: .topTrailing) {
-                        if esRecordPersonalActual && (progresoTrazoRecord >= 0.85 || reducirMovimiento) {
-                            HStack(spacing: 3) {
-                                PlumonEstrellaForma(semilla: 419, grosor: 1.6)
-                                    .fill(paleta.amarillo)
-                                    .frame(width: 12, height: 12)
-                                Text("PB")
-                                    .font(PlumonTipografia.etiqueta(.caption2, peso: .heavy))
-                                    .foregroundStyle(paleta.verde)
-                            }
-                            .offset(x: -8, y: 2)
-                            .accessibilityHidden(true)
-                        }
-                    }
                     .accessibilityIdentifier("timer-digitos")
 
-                if let ultimo = vm.resultadoCronometro, !intentoActivo, ultimo.penalizacion != .ninguna {
-                    insigniaPenalizacionCentral(ultimo.penalizacion)
+                if let ultimo = vm.resultadoCronometro, !intentoActivo, ultimo.penalizacion != .ninguna || esRecordPersonalActual {
+                    HStack(spacing: 6) {
+                        insigniaPenalizacionCentral(ultimo.penalizacion)
+                        if esRecordPersonalActual { EtiquetaRecordCronometro(color: paleta.verde) }
+                    }
                 }
             }
-            .offset(y: intentoActivo ? 0 : (tiempos.isEmpty ? -12 : -18))
+            .offset(y: intentoActivo ? 0 : (tiempos.isEmpty ? -12 : -18) - (expandido ? 24 : 0))
         }
         .ignoresSafeArea()
     }
@@ -372,7 +333,7 @@ struct PlumonCronometro: View {
         ]
 
         return Button {
-            withAnimation(reducirMovimiento ? nil : .easeInOut(duration: 0.2)) {
+            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
                 expandido.toggle()
             }
         } label: {

@@ -23,7 +23,6 @@ struct PlumonAjustes: View {
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo) private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
@@ -236,45 +235,6 @@ struct PlumonAjustes: View {
             ), rango: AjustesInicioCronometro.rangoEspera, paso: 0.1, texto: espera.formatted(.number.precision(.fractionLength(1))) + " s")
             .disabled(!mantener)
             .opacity(mantener ? 1 : 0.45)
-
-            divisorFino(semilla: 839)
-
-            coloresListo
-        }
-    }
-
-    private var coloresListo: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Color al estar listo")
-                .font(.system(size: textoTamano, weight: .semibold))
-            HStack(spacing: 8) {
-                ForEach(Array(ColorListoAjuste.allCases.enumerated()), id: \.element.id) { idx, opcion in
-                    let elegido = colorListo == opcion
-                    Button {
-                        colorListo = opcion
-                    } label: {
-                        ZStack {
-                            PlumonPuntoTinta(semilla: 840 + idx)
-                                .fill(opcion.color)
-                                .frame(width: 24, height: 24)
-                            if elegido {
-                                PlumonCirculoForma(semilla: 846 + idx, grosor: 2.4, vueltasExtra: 0.08)
-                                    .fill(paleta.tinta)
-                                    .frame(width: 34, height: 34)
-                                Image(systemName: "checkmark")
-                                    .font(.caption2.weight(.heavy))
-                                    .foregroundStyle(.white)
-                                    .shadow(color: .black.opacity(0.6), radius: 1)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(LocalizedStringKey(opcion.nombre))
-                    .accessibilityAddTraits(elegido ? .isSelected : [])
-                }
-            }
         }
     }
 
@@ -519,7 +479,6 @@ struct PlumonAjustes: View {
         ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
         mantener = AjustesInicioCronometro.mantenerPredeterminado
         espera = AjustesInicioCronometro.esperaPredeterminada
-        colorListo = AjustesInicioCronometro.colorPredeterminado
         tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
         mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
         tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado

@@ -171,7 +171,7 @@ struct CronometroCompetenciaView: View {
                             ScrollView(.horizontal) {
                                 HStack(spacing: 6) {
                                     ForEach(Array(ronda.intentos.enumerated()), id: \.element.id) { indice, intento in
-                                        Text("\(indice + 1): \(intento.texto(largo: false))")
+                                        Text("\(indice + 1): \(tiempoCompactoCronometro(intento.texto(largo: false)))")
                                             .font(FuenteDiario.negrita.font(13))
                                             .foregroundStyle(intento.penalizacion == .dnf ? paleta.acento(.bermellon)
                                                              : intento.penalizacion == .masDos ? paleta.acento(.ocre) : paleta.texto)
@@ -280,7 +280,7 @@ struct CronometroCompetenciaView: View {
                         HStack(spacing: 0) {
                             ForEach(Array(ronda.intentos.enumerated()), id: \.element.id) { indice, tiempo in
                                 if indice > 0 { paleta.divisor.frame(width: 1, height: 34) }
-                                Text("\(indice + 1): " + tiempo.texto(largo: false))
+                                Text("\(indice + 1): " + tiempoCompactoCronometro(tiempo.texto(largo: false)))
                                     .font(TerminalFuente.seminegrita.font(12))
                                     .foregroundStyle(tiempo.penalizacion == .dnf ? paleta.rojo
                                                      : tiempo.penalizacion == .masDos ? paleta.oro : paleta.texto)
@@ -522,7 +522,6 @@ struct CronometroCompetenciaView: View {
             vm: simulador,
             mantenerParaIniciar: mantener,
             tiempoEspera: AjustesInicioCronometro.esperaValida(espera),
-            colorListo: .yellow,
             inspeccionForzada: true,
             // El relleno mantiene interactiva la superficie sobre los fondos texturizados.
             fondoTactil: fondo.opacity(0.04)
@@ -569,7 +568,7 @@ struct CronometroCompetenciaView: View {
                 ForEach(Array(ronda.intentos.enumerated()), id: \.element.id) { indice, tiempo in
                     VStack(spacing: 2) {
                         Text("\(indice + 1)").font(.caption)
-                        Text(RondaCompetencia.textoIntento(tiempo, locale: locale))
+                        Text(tiempoCompactoCronometro(RondaCompetencia.textoIntento(tiempo, locale: locale)))
                             .font(.subheadline.monospacedDigit().weight(.semibold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.64)
@@ -625,7 +624,7 @@ struct CronometroCompetenciaView: View {
             Text("\(indice + 1)")
                 .font(PlumonTipografia.etiqueta(.caption2, peso: .bold))
                 .foregroundStyle(plumon.secundario)
-            Text(RondaCompetencia.textoIntento(tiempo, locale: locale))
+            Text(tiempoCompactoCronometro(RondaCompetencia.textoIntento(tiempo, locale: locale)))
                 .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
                 .monospacedDigit()
                 .foregroundStyle(colorValor)
@@ -700,7 +699,9 @@ struct CronometroCompetenciaView: View {
     }
 
     private func segundos(_ valor: Int) -> String {
-        ConfiguracionCompetencia.texto(valor, locale: diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? Locale(identifier: "en_US_POSIX") : locale)
+        let formato = diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano
+            ? Locale(identifier: "en_US_POSIX") : locale
+        return tiempoCompactoCronometro(ConfiguracionCompetencia.texto(valor, locale: formato))
     }
 
     private func textoScramble(_ mezcla: String) -> some View {

@@ -12,7 +12,6 @@ struct HorizonteCronometro: View {
 
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
@@ -108,12 +107,10 @@ struct HorizonteCronometro: View {
             Spacer(minLength: 0)
 
             VStack(spacing: compacto ? 7 : 8) {
-                if !tiempos.isEmpty {
-                    if mostrarScramble {
-                        recientes
-                    }
-                    resumen
+                if mostrarScramble && !tiempos.isEmpty {
+                    recientes
                 }
+                resumen
             }
             .opacity(intentoActivo ? 0 : 1)
             .allowsHitTesting(!intentoActivo)
@@ -199,31 +196,7 @@ struct HorizonteCronometro: View {
         Group {
             switch vm.estadoScramble {
             case .listo:
-                if vm.scrambleActual.count > 110 {
-                    ViewThatFits(in: .vertical) {
-                        textoScramble
-                            .fixedSize(horizontal: false, vertical: true)
-                        ScrollView {
-                            textoScramble
-                                .padding(.trailing, 18)
-                        }
-                        .frame(height: compacto ? 86 : 112)
-                        .scrollIndicators(.visible)
-                        .overlay(alignment: .bottomTrailing) {
-                            Image(systemName: "chevron.down")
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(paleta.secundario)
-                                .padding(4)
-                                .background(paleta.superficieTranslucida, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    textoScramble
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                MezclaCronometroDesplazable(scramble: vm.scrambleActual) { textoScramble }
             case .preparando:
                 ProgressView("Preparando mezcla…")
                     .font(.subheadline)
@@ -262,9 +235,9 @@ struct HorizonteCronometro: View {
         SuperficieCronometro(
             vm: vm,
             mantenerParaIniciar: mantener,
-            tiempoEspera: AjustesInicioCronometro.esperaValida(espera),
-            colorListo: colorListo.color
+            tiempoEspera: AjustesInicioCronometro.esperaValida(espera)
         ) { valor, color in
+            let record = vm.esRecordDelUltimoResultado
             VStack(spacing: 6) {
                 Text(valor)
                     .font(HorizonteTipografia.digito(
@@ -287,11 +260,14 @@ struct HorizonteCronometro: View {
                     }
                     .accessibilityIdentifier("timer-digitos")
 
-                if let ultimo = vm.resultadoCronometro, !intentoActivo {
-                    InsigniaPenalizacionHorizonte(penalizacion: ultimo.penalizacion)
+                if let ultimo = vm.resultadoCronometro, !intentoActivo, ultimo.penalizacion != .ninguna || record {
+                    HStack(spacing: 6) {
+                        InsigniaPenalizacionHorizonte(penalizacion: ultimo.penalizacion)
+                        if record { EtiquetaRecordCronometro(color: paleta.positivo) }
+                    }
                 }
             }
-            .offset(y: intentoActivo ? 0 : -14)
+            .offset(y: intentoActivo ? 0 : -14 - (expandido ? 24 : 0))
         }
         .ignoresSafeArea()
     }
@@ -367,7 +343,7 @@ struct HorizonteCronometro: View {
         ]
 
         return Button {
-            withAnimation(reducirMovimiento ? nil : .easeInOut(duration: 0.2)) {
+            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
                 expandido.toggle()
             }
         } label: {

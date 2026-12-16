@@ -2711,6 +2711,7 @@
       }
     },
     "Color %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2745,6 +2746,7 @@
       }
     },
     "Color al estar listo" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -10609,6 +10611,7 @@
       }
     },
     "Selecciona este color para cuando el temporizador esté listo" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

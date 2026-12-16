@@ -8,7 +8,6 @@ struct DiarioCronometro: View {
     @AppStorage("mostrarScramble") private var mostrarScramble = true
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuenteTimer = AjustesInicioCronometro.fuenteTimerPredeterminada
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
@@ -31,7 +30,7 @@ struct DiarioCronometro: View {
                 .padding(.horizontal, 16)
             }
             SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener,
-                                 tiempoEspera: AjustesInicioCronometro.esperaValida(espera), colorListo: colorListo.color) { texto, color in
+                                 tiempoEspera: AjustesInicioCronometro.esperaValida(espera)) { texto, color in
                 digitos(texto, color: color)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -115,18 +114,7 @@ struct DiarioCronometro: View {
     private var recorteMezcla: some View {
         ZStack {
             if vm.scrambleListo {
-                Group {
-                    if expandido && (vm.sesionActual.categoria.hasPrefix("5x5") ||
-                                      ["6x6", "7x7", "Megaminx"].contains(vm.sesionActual.categoria)) {
-                        ViewThatFits(in: .vertical) {
-                            textoMezcla.fixedSize(horizontal: false, vertical: true)
-                            ScrollView { textoMezcla }
-                        }
-                        .frame(maxHeight: 120)
-                    } else {
-                        textoMezcla
-                    }
-                }
+                MezclaCronometroDesplazable(scramble: vm.scrambleActual) { textoMezcla }
                 .id(vm.scrambleActual)
                 .transition(reducirMovimiento ? .identity : .asymmetric(
                     insertion: .opacity.animation(.terminalFundido(0.15)),
@@ -194,7 +182,7 @@ struct DiarioCronometro: View {
             ForEach(ultimos) { tiempo in
                 let estado = estadoTiempoReciente(tiempo, entre: ultimos)
                 let tinta: PaletaDiario.Tinta? = estado == .mejor ? .esmeralda : estado == .peor ? .bermellon : nil
-                Text(tiempo.texto(largo: false))
+                Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
                     .font(FuenteDiario.negrita.font(16))
                     .monospacedDigit()
                     .lineLimit(1)
@@ -209,7 +197,9 @@ struct DiarioCronometro: View {
 
     private var folio: some View {
         Button {
-            expandido.toggle()
+            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
+                expandido.toggle()
+            }
         } label: {
             VStack(spacing: 8) {
                 HStack(spacing: 7) {
@@ -235,7 +225,6 @@ struct DiarioCronometro: View {
             .recorteDiario(paleta, radio: 8, doble: true)
         }
         .buttonStyle(.plain)
-        .animation(reducirMovimiento ? nil : .terminalResorteRapido, value: expandido)
         .accessibilityValue(expandido ? "Expandido" : "Contraído")
     }
 
@@ -250,7 +239,7 @@ struct DiarioCronometro: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 2)
                 .background(paleta.acento(tinta))
-            Text(valor)
+            Text(tiempoCompactoCronometro(valor))
                 .font(FuenteDiario.negrita.font(20))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -290,7 +279,6 @@ private struct DigitosDiario: View {
     let tamano: CGFloat
     let fuenteTimer: FuenteTimerAjuste
     let paleta: PaletaDiario
-    @Environment(\.cronometroDiarioPresionado) private var presionado
 
     var body: some View {
         let penalizacion = resultado?.penalizacion
@@ -303,7 +291,7 @@ private struct DigitosDiario: View {
                 .minimumScaleFactor(0.45)
                 .foregroundStyle(penalizacion == .dnf ? paleta.acento(.bermellon) : color ?? paleta.texto)
                 .accessibilityIdentifier("timer-digitos")
-            if !presionado && (penalizacion == .masDos || penalizacion == .dnf || record) {
+            if penalizacion == .masDos || penalizacion == .dnf || record {
                 HStack(spacing: 6) {
                     if penalizacion == .masDos { fichaResultado("+2", tinta: .ocre) }
                     if penalizacion == .dnf { fichaResultado("DNF", tinta: .bermellon) }

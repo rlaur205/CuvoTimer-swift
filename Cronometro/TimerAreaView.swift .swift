@@ -6,29 +6,36 @@ struct TimerAreaView: View {
 
     let mantenerParaIniciar: Bool
     let tiempoEspera: TimeInterval
-    let colorListo: Color
     let tamanoTimer: Double
     var fuenteTimer: FuenteTimerAjuste = .predeterminado
+    var desplazamientoDigitos: CGFloat = 0
 
     var body: some View {
         SuperficieCronometro(
             vm: vm,
             mantenerParaIniciar: mantenerParaIniciar,
-            tiempoEspera: tiempoEspera,
-            colorListo: colorListo
+            tiempoEspera: tiempoEspera
         ) { texto, color in
-            if temaApp.esTerminal {
-                digitosTerminal(texto, color: color)
-            } else {
-                Text(texto)
-                    .font(fuenteTimer.font(tamano: CGFloat(tamanoTimer), pesoPredeterminado: .bold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.45)
-                    .padding(.horizontal, 24)
-                    .foregroundStyle(color ?? temaApp.texto)
-                    .accessibilityIdentifier("timer-digitos")
+            Group {
+                if temaApp.esTerminal {
+                    digitosTerminal(texto, color: color)
+                } else {
+                    VStack(spacing: 6) {
+                        Text(texto)
+                            .font(fuenteTimer.font(tamano: CGFloat(tamanoTimer), pesoPredeterminado: .bold))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.45)
+                            .padding(.horizontal, 24)
+                            .foregroundStyle(color ?? temaApp.texto)
+                            .accessibilityIdentifier("timer-digitos")
+                        if vm.esRecordDelUltimoResultado {
+                            EtiquetaRecordCronometro(color: EstiloVisual.mejor)
+                        }
+                    }
+                }
             }
+            .offset(y: desplazamientoDigitos)
         }
     }
 
@@ -39,7 +46,7 @@ struct TimerAreaView: View {
         let tiempo = penalizacion == .masDos && texto.hasSuffix("+") ? String(texto.dropLast()) : texto
         let factor = texto.count >= 8 ? 0.68 : texto.count >= 6 ? 0.84 : 1.0
         let tamano = CGFloat(min(max(tamanoTimer * factor, 28), 100))
-        let record = resultado.map { mejorTiempo(tiempos: vm.sesionActual.tiempos)?.id == $0.id } ?? false
+        let record = vm.esRecordDelUltimoResultado
         return VStack(spacing: 6) {
             Text(tiempo)
                 .font(fuenteTimer == .predeterminado ? TerminalFuente.negrita.cifras(tamano)
@@ -71,6 +78,29 @@ struct TimerAreaView: View {
     }
 }
 
+extension RubikViewModel {
+    var esRecordDelUltimoResultado: Bool {
+        guard !timerState.intentoActivo, let resultadoCronometro else { return false }
+        return mejorTiempo(tiempos: sesionActual.tiempos)?.id == resultadoCronometro.id
+    }
+}
+
+struct EtiquetaRecordCronometro: View {
+    let color: Color
+    var fondo: Color? = nil
+
+    var body: some View {
+        Text("PB")
+            .font(.system(size: 11, weight: .bold, design: .monospaced))
+            .foregroundStyle(color)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(fondo ?? color.opacity(0.14), in: RoundedRectangle(cornerRadius: 2))
+            .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(color.opacity(0.6), lineWidth: 1) }
+            .accessibilityLabel("Récord personal")
+    }
+}
+
 @MainActor
 protocol FuenteSuperficieCronometro: ObservableObject {
     var timerState: TimerState { get }
@@ -87,8 +117,6 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
     @ObservedObject var vm: Fuente
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.temaApp) private var temaApp
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @GestureState private var estaPreparado = false
     @GestureState private var contactoActivo = false
     @State private var inicioContacto: ContinuousClock.Instant?
     @State private var inspeccionContacto: ContinuousClock.Instant?
@@ -101,34 +129,28 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
 
     let mantenerParaIniciar: Bool
     let tiempoEspera: TimeInterval
-    let colorListo: Color
     var inspeccionForzada: Bool? = nil
     var fondoTactil: Color? = nil
     var alCambiarContacto: ((Bool) -> Void)? = nil
     @ViewBuilder var contenido: (String, Color?) -> Contenido
 
     private var inspeccionActivada: Bool { inspeccionForzada ?? preferenciaInspeccion }
-    private var senalesSimplificadas: Bool { inspeccionActivada || alCambiarContacto != nil }
     private var estiloEditorial: Bool {
         temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano
     }
 
     private var rellenoTactil: Color {
-        fondoTactil ?? (senalesSimplificadas && estiloEditorial ? temaApp.fondo.opacity(0.04) : .clear)
+        fondoTactil ?? (estiloEditorial ? temaApp.fondo.opacity(0.04) : .clear)
     }
 
     var body: some View {
         Group {
             if vm.timerState.estaCorriendo {
                 area.onTapGesture(perform: vm.detenerResolucion)
-            } else if vm.timerState.enInspeccion || inspeccionActivada || alCambiarContacto != nil {
+            } else if vm.scrambleListo {
                 area.gesture(gestoInicio)
-            } else if !vm.scrambleListo {
-                area
-            } else if mantenerParaIniciar {
-                area.gesture(gestoMantener)
             } else {
-                area.onTapGesture { vm.iniciarResolucion(desdeInspeccion: false) }
+                area
             }
         }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -145,23 +167,17 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
             Rectangle().fill(rellenoTactil).frame(maxHeight: .infinity)
             TimelineView(.animation) { _ in
                 let lectura = lecturaCronometro
-                let listo = (estaPreparado || contactoPreparado) && !vm.timerState.estaCorriendo
-                if senalesSimplificadas {
-                    vistaInspeccion(texto: lectura.texto, masDos: lectura.masDos)
-                } else if estiloEditorial {
-                    vistaTerminal(texto: lectura.texto, listo: listo)
-                } else {
-                    contenido(lectura.texto, listo ? colorListo : nil)
-                }
+                vistaLectura(texto: lectura.texto, masDos: lectura.masDos)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
     }
 
-    private func vistaInspeccion(texto: String, masDos: Bool) -> some View {
+    private func vistaLectura(texto: String, masDos: Bool) -> some View {
         let oscuro = colorScheme == .dark
-        let presionado = contactoActivo && vm.scrambleListo && !vm.timerState.estaCorriendo
+        let presionado = (inspeccionActivada || mantenerParaIniciar) && contactoActivo
+            && vm.scrambleListo && !vm.timerState.estaCorriendo
         let verde = oscuro ? Color(red: 0.51, green: 0.93, blue: 0.60) : Color(red: 0.03, green: 0.45, blue: 0.22)
         let amarillo = oscuro ? Color(red: 1, green: 0.83, blue: 0.36) : Color(red: 0.57, green: 0.38, blue: 0)
         let color = presionado ? (contactoPreparado ? amarillo : verde) : nil
@@ -185,33 +201,6 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
                     $0.disablesAnimations = true
                 }
             }
-    }
-
-    private func vistaTerminal(texto: String, listo: Bool) -> some View {
-        let terminal = temaApp.paletaTerminal
-        let diario = temaApp.paletaDiario
-        let arcade = temaApp.paletaArcade
-        let plano = temaApp.paletaPlano
-        let ticket = temaApp.paletaTicket
-        let tinta = temaApp.esPlano ? plano.texto : temaApp.esTicket ? ticket.texto : temaApp.esArcade ? arcade.texto : temaApp.esDiario ? diario.texto : terminal.texto
-        let secundario = temaApp.esPlano ? plano.secundario : temaApp.esTicket ? ticket.secundario : temaApp.esArcade ? arcade.secundario : temaApp.esDiario ? diario.secundario : terminal.secundario
-        let presionado = contactoActivo && mantenerParaIniciar
-            && (!inspeccionActivada || vm.timerState.enInspeccion) && !vm.timerState.estaCorriendo
-        let escala = listo ? 1.04 : vm.timerState.estaCorriendo ? 1.03 : 1
-        let color = listo ? colorListo : presionado ? tinta.opacity(0.48) : tinta
-        return VStack(spacing: 6) {
-            contenido(texto, color)
-                .environment(\.cronometroDiarioPresionado, presionado)
-                .scaleEffect(escala)
-                .animation(reducirMovimiento ? nil : .terminalResorte, value: escala)
-                .animation(reducirMovimiento ? nil : .terminalFundido(0.09), value: color)
-            if presionado {
-                (listo ? colorListo : secundario)
-                    .frame(width: listo ? 72 : 36, height: 2)
-                    .accessibilityHidden(true)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var lecturaCronometro: (texto: String, masDos: Bool) {
@@ -284,23 +273,8 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
         contactoPreparado = false
     }
 
-    private var gestoMantener: some Gesture {
-        LongPressGesture(minimumDuration: tiempoEspera)
-            .sequenced(before: DragGesture(minimumDistance: 0))
-            .updating($estaPreparado) { fase, preparado, _ in
-                if case .second(true, _) = fase { preparado = true }
-            }
-            .onEnded { fase in
-                guard case .second(true, _) = fase else { return }
-                vm.iniciarResolucion(desdeInspeccion: false)
-            }
-    }
 }
 
 #Preview {
     ContentView()
-}
-
-extension EnvironmentValues {
-    @Entry var cronometroDiarioPresionado = false
 }

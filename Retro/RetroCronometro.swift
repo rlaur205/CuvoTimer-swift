@@ -4,11 +4,11 @@ struct RetroCronometro: View {
     @ObservedObject var vm: RubikViewModel
     let abrirCompetencia: () -> Void
     @Environment(\.retro) private var paleta
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @Environment(\.dynamicTypeSize) private var tipoDinamico
     @ScaledMetric(relativeTo: .subheadline) private var alturaTiempoReciente = 18.0
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
@@ -26,12 +26,12 @@ struct RetroCronometro: View {
         GeometryReader { espacio in
             if !corriendo && (tipoDinamico.isAccessibilitySize || espacio.size.height < 530) {
                 ScrollView {
-                    contenido.frame(minHeight: espacio.size.height)
+                    contenido(compacto: true).frame(minHeight: espacio.size.height)
                 }
                 .scrollDisabled(intentoActivo)
                 .scrollBounceBehavior(.basedOnSize)
             } else {
-                contenido
+                contenido(compacto: false)
             }
         }
         .sheet(item: $tiempoPorEliminar) { tiempo in
@@ -45,7 +45,7 @@ struct RetroCronometro: View {
         }
     }
 
-    private var contenido: some View {
+    private func contenido(compacto: Bool) -> some View {
         VStack(spacing: 14) {
             if !intentoActivo {
                 encabezado
@@ -56,7 +56,7 @@ struct RetroCronometro: View {
                     if !vm.scrambleListo { tarjetaScramble }
                 }
             }
-            instrumento
+            instrumento(compacto: compacto)
             if !intentoActivo {
                 if mostrarScramble && !tiempos.isEmpty { recientes }
                 resumen
@@ -120,7 +120,7 @@ struct RetroCronometro: View {
         Group {
             switch vm.estadoScramble {
             case .listo:
-                textoScramble
+                MezclaCronometroDesplazable(scramble: vm.scrambleActual) { textoScramble }
             case .preparando:
                 ProgressView("Preparando mezcla…").font(.subheadline)
             case .error:
@@ -151,24 +151,28 @@ struct RetroCronometro: View {
             .accessibilityIdentifier("retro-scramble")
     }
 
-    private var instrumento: some View {
+    private func instrumento(compacto: Bool) -> some View {
         SuperficieCronometro(
             vm: vm,
             mantenerParaIniciar: mantener,
-            tiempoEspera: AjustesInicioCronometro.esperaValida(espera),
-            colorListo: colorListo.color
+            tiempoEspera: AjustesInicioCronometro.esperaValida(espera)
         ) { valor, color in
-            Text(valor)
-                .font(fuenteTimer == .predeterminado
-                      ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
-                      : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .black))
-                .foregroundStyle(color ?? paleta.texto)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.42)
-                .padding(.horizontal, 10)
-                .offset(y: intentoActivo ? 0 : -8)
-                .accessibilityIdentifier("timer-digitos")
+            VStack(spacing: 6) {
+                Text(valor)
+                    .font(fuenteTimer == .predeterminado
+                          ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
+                          : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .black))
+                    .foregroundStyle(color ?? paleta.texto)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.42)
+                    .padding(.horizontal, 10)
+                    .accessibilityIdentifier("timer-digitos")
+                if vm.esRecordDelUltimoResultado {
+                    EtiquetaRecordCronometro(color: paleta.tinta, fondo: paleta.menta)
+                }
+            }
+            .offset(y: intentoActivo ? 0 : (compacto && expandido ? -16 : -8))
         }
         .frame(minHeight: tipoDinamico.isAccessibilitySize ? 240 : 152, maxHeight: .infinity)
         .background {
@@ -216,7 +220,9 @@ struct RetroCronometro: View {
         ]
 
         return Button {
-            expandido.toggle()
+            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
+                expandido.toggle()
+            }
         } label: {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: tipoDinamico.isAccessibilitySize ? 2 : 4), spacing: 7) {
                 ForEach(expandido ? metricas + promedios : metricas, id: \.0) { dato in

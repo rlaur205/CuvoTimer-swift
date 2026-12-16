@@ -63,58 +63,6 @@ struct AjustesFilaValor: View {
     }
 }
 
-// MARK: - Selector de color
-
-struct AjustesCirculoColor: View {
-    let opcion: ColorListoAjuste
-    let seleccionado: Bool
-    let accion: () -> Void
-
-    @ScaledMetric(relativeTo: .body) private var diametro: CGFloat = 30
-    @Environment(\.temaApp) private var temaApp
-
-    var body: some View {
-        Button(action: accion) {
-            if temaApp.esTerminal {
-                ZStack {
-                    Rectangle()
-                        .strokeBorder(seleccionado ? temaApp.texto : .clear, lineWidth: 2)
-                        .frame(width: 34, height: 34)
-                    Rectangle()
-                        .fill(opcion.color)
-                        .frame(width: 26, height: 26)
-                        .overlay { Rectangle().strokeBorder(temaApp.linea, lineWidth: 1) }
-                }
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-            } else {
-                colorCircular
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Circle())
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Color \(Text(LocalizedStringKey(opcion.nombre)))")
-        .accessibilityValue(seleccionado ? "Seleccionado" : "No seleccionado")
-        .accessibilityHint("Selecciona este color para cuando el temporizador esté listo")
-        .accessibilityAddTraits(seleccionado ? .isSelected : AccessibilityTraits())
-    }
-
-    private var colorCircular: some View {
-        ZStack {
-                Circle()
-                    .strokeBorder(seleccionado ? temaApp.acento : .clear, lineWidth: 2.5)
-                    .frame(width: diametro + 8, height: diametro + 8)
-                Circle()
-                    .fill(opcion.color)
-                    .frame(width: diametro, height: diametro)
-                    .overlay {
-                        Circle().strokeBorder(Color.black.opacity(0.08), lineWidth: 1)
-                    }
-            }
-    }
-}
-
 // MARK: - Tarjeta de tema
 
 struct AjustesTarjetaTema: View {

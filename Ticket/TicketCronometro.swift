@@ -8,7 +8,6 @@ struct TicketCronometro: View {
     @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamano = AjustesInicioCronometro.tamanoTimerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuente = AjustesInicioCronometro.fuenteTimerPredeterminada
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
@@ -30,7 +29,7 @@ struct TicketCronometro: View {
                 }
             }
             SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener,
-                                 tiempoEspera: AjustesInicioCronometro.esperaValida(espera), colorListo: colorListo.color) { texto, color in
+                                 tiempoEspera: AjustesInicioCronometro.esperaValida(espera)) { texto, color in
                 DigitosTicket(texto: texto, color: color, tamano: CGFloat(tamano), fuente: fuente,
                               resultado: activo ? nil : vm.resultadoCronometro,
                               record: !activo && vm.resultadoCronometro.map { $0.id == mejorTiempo(tiempos: tiempos)?.id } == true)
@@ -110,10 +109,7 @@ struct TicketCronometro: View {
     private var mezcla: some View {
         Group {
             if vm.scrambleListo {
-                ViewThatFits(in: .vertical) {
-                    textoMezcla.fixedSize(horizontal: false, vertical: true)
-                    ScrollView { textoMezcla }
-                }.frame(maxHeight: 122)
+                MezclaCronometroDesplazable(scramble: vm.scrambleActual) { textoMezcla }
             } else if vm.estadoScramble == .error {
                 Button("Reintentar", action: vm.reintentarScramble).buttonStyle(.plain)
             } else {
@@ -170,7 +166,7 @@ struct TicketCronometro: View {
             ForEach(ultimos) { tiempo in
                 let estado = estadoTiempoReciente(tiempo, entre: ultimos)
                 let tinta: PaletaTicket.Tinta? = estado == .mejor ? .teal : tiempo.penalizacion == .dnf || estado == .peor ? .coral : tiempo.penalizacion == .masDos ? .oro : nil
-                Text(tiempo.texto(largo: false)).font(TerminalFuente.negrita.font(14))
+                Text(tiempoCompactoCronometro(tiempo.texto(largo: false))).font(TerminalFuente.negrita.font(14))
                     .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, minHeight: 37)
@@ -185,7 +181,11 @@ struct TicketCronometro: View {
     }
 
     private var recibo: some View {
-        Button { expandido.toggle() } label: {
+        Button {
+            withAnimation(reducir ? nil : .terminalResorte) {
+                expandido.toggle()
+            }
+        } label: {
             VStack(spacing: 0) {
                 fila([
                     ("Solves", String(tiempos.count), .yellow, .white),
@@ -213,7 +213,6 @@ struct TicketCronometro: View {
             .marcoTicket(paleta, corte: .recibo(doble: false), fondo: expandido ? paleta.superficie : paleta.hero, radio: 14, mordida: 5)
         }
         .buttonStyle(.plain)
-        .animation(reducir ? nil : .terminalResorteRapido, value: expandido)
         .accessibilityIdentifier("ticket-resumen")
         .accessibilityValue(expandido ? Text("Expandido") : Text("Contraído"))
     }
@@ -224,7 +223,7 @@ struct TicketCronometro: View {
                 let (titulo, valor, etiqueta, cifras) = elementos[indice]
                 VStack(spacing: 5) {
                     Text(titulo).textCase(.uppercase).tracking(0.7).font(FuenteTicket.titulo(12)).foregroundStyle(etiqueta)
-                    Text(valor).font(TerminalFuente.negrita.font(22)).foregroundStyle(cifras)
+                    Text(tiempoCompactoCronometro(valor)).font(TerminalFuente.negrita.font(22)).foregroundStyle(cifras)
                         .lineLimit(1).minimumScaleFactor(0.48)
                 }
                 .padding(.horizontal, 3)

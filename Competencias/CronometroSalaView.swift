@@ -722,7 +722,7 @@ struct CronometroSalaView: View {
     }
 
     private func tiempo(_ milisegundos: Int?) -> String {
-        milisegundos.map { String(formatoTiempo(Double($0) / 1000).dropLast()) } ?? "—"
+        milisegundos.map { tiempoCompactoCronometro(String(formatoTiempo(Double($0) / 1000).dropLast())) } ?? "—"
     }
 
     private func estado(_ estado: JugadorRonda.Estado) -> LocalizedStringKey {
@@ -798,7 +798,6 @@ struct CronometroSalaView: View {
             vm: cronometro,
             mantenerParaIniciar: mantener,
             tiempoEspera: AjustesInicioCronometro.esperaValida(espera),
-            colorListo: .yellow,
             inspeccionForzada: rondaActual.inspeccion,
             fondoTactil: fondo.opacity(0.04),
             alCambiarContacto: { tocaCronometro = $0 }
