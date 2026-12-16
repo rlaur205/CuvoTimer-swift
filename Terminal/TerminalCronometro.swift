@@ -1,18 +1,5 @@
 import SwiftUI
 
-struct ControlesCronometroTerminal: ViewModifier {
-    let ocultos: Bool
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(ocultos ? 0 : 1)
-            .allowsHitTesting(!ocultos)
-            .accessibilityHidden(ocultos)
-            .animation(reducirMovimiento ? nil : .terminalFundido(0.16), value: ocultos)
-    }
-}
-
 struct CajaMezclaTerminal: ViewModifier {
     let tema: TemaApp
 

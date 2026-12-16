@@ -25,12 +25,13 @@ struct PlanoCronometro: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: mostrarScramble || !vm.scrambleListo ? 14 : 12) {
-                encabezado
-                if mostrarScramble || !vm.scrambleListo { mezcla }
-                else if !tiempos.isEmpty { recientes }
+            if !activo {
+                VStack(spacing: mostrarScramble || !vm.scrambleListo ? 14 : 12) {
+                    encabezado
+                    if mostrarScramble || !vm.scrambleListo { mezcla }
+                    else if !tiempos.isEmpty { recientes }
+                }
             }
-            .modifier(CromoPlano(activo: activo))
             SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener,
                                  tiempoEspera: AjustesInicioCronometro.esperaValida(espera), colorListo: colorListo.color) { texto, color in
                 DigitosPlano(texto: texto, color: color, tamano: CGFloat(tamano), fuente: fuente,
@@ -38,20 +39,23 @@ struct PlanoCronometro: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
-                Color.clear.marcoPlano(p, fondo: p.superficie.opacity(p.oscura ? 0.55 : 0.72), cronometro: true)
-                    .modifier(CromoPlano(activo: activo)).allowsHitTesting(false)
+                if !activo {
+                    Color.clear.marcoPlano(p, fondo: p.superficie.opacity(p.oscura ? 0.55 : 0.72), cronometro: true)
+                        .allowsHitTesting(false)
+                }
             }
             .padding(.horizontal, 4)
-            .padding(.vertical, 14)
-            VStack(spacing: 8) {
-                if mostrarScramble && vm.scrambleListo && !tiempos.isEmpty { recientes }
-                resumen
+            .padding(.vertical, activo ? 0 : 14)
+            if !activo {
+                VStack(spacing: 8) {
+                    if mostrarScramble && vm.scrambleListo && !tiempos.isEmpty { recientes }
+                    resumen
+                }
             }
-            .modifier(CromoPlano(activo: activo))
         }
         .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .padding(.bottom, 10)
+        .padding(.top, activo ? 0 : 12)
+        .padding(.bottom, activo ? 0 : 10)
         .panelAncladoTerminal(visible: diagrama && !activo && vm.scrambleListo, margen: 16, cerrar: { diagrama = false }) {
             VStack(spacing: 8) {
                 if !mostrarScramble { textoMezcla }
@@ -211,17 +215,6 @@ struct PlanoCronometro: View {
         }
         .padding(.horizontal, 6).padding(.bottom, 3)
         .frame(height: 63)
-    }
-}
-
-struct CromoPlano: ViewModifier {
-    let activo: Bool
-    @Environment(\.accessibilityReduceMotion) private var reducir
-    func body(content: Content) -> some View {
-        content.opacity(activo ? 0 : 1)
-            .animation(reducir ? nil : .terminalFundido(0.18), value: activo)
-            .allowsHitTesting(!activo)
-            .accessibilityHidden(activo)
     }
 }
 

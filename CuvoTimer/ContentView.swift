@@ -99,6 +99,12 @@ struct ContentView: View {
                 }
             case .listo:
                 interfazDiseno
+                    .transaction {
+                        if vm.timerState.enInspeccion {
+                            $0.animation = nil
+                            $0.disablesAnimations = true
+                        }
+                    }
             }
         }
         .task { await vm.cargarHistorial() }
@@ -207,49 +213,51 @@ struct ContentView: View {
 
     private var interfazOriginal: some View {
         TabView(selection: $pestana) {
-            CronometroView(vm: vm, abrirCompetencia: abrirCompetencia)
-                .onAppear { vm.actualizarVista() }
-                .tabItem {
-                    Image(systemName: "stopwatch.fill").accessibilityLabel("Cronómetro")
-                }
-                .tag(PestanaCuvoTimer.cronometro)
+            Group {
+                CronometroView(vm: vm, abrirCompetencia: abrirCompetencia)
+                    .onAppear { vm.actualizarVista() }
+                    .tabItem {
+                        Image(systemName: "stopwatch.fill").accessibilityLabel("Cronómetro")
+                    }
+                    .tag(PestanaCuvoTimer.cronometro)
 
-            ListaTiemposView(vm: vm)
-                .onAppear { vm.actualizarVista() }
-                .tabItem {
-                    Image(systemName: "tray").accessibilityLabel("Tiempos")
-                }
-                .tag(PestanaCuvoTimer.tiempos)
+                ListaTiemposView(vm: vm)
+                    .onAppear { vm.actualizarVista() }
+                    .tabItem {
+                        Image(systemName: "tray").accessibilityLabel("Tiempos")
+                    }
+                    .tag(PestanaCuvoTimer.tiempos)
 
-            EstadisticasView(vm: vm)
-                .onAppear { vm.actualizarVista() }
-                .tabItem {
-                    Image(systemName: "chart.bar").accessibilityLabel("Estadísticas")
-                }
-                .tag(PestanaCuvoTimer.estadisticas)
+                EstadisticasView(vm: vm)
+                    .onAppear { vm.actualizarVista() }
+                    .tabItem {
+                        Image(systemName: "chart.bar").accessibilityLabel("Estadísticas")
+                    }
+                    .tag(PestanaCuvoTimer.estadisticas)
 
-            CategoriasView(vm: vm)
-                .onAppear { vm.actualizarVista() }
-                .tabItem {
-                    Image(systemName: "archivebox").accessibilityLabel("Sesiones")
-                }
-                .tag(PestanaCuvoTimer.sesiones)
-            
+                CategoriasView(vm: vm)
+                    .onAppear { vm.actualizarVista() }
+                    .tabItem {
+                        Image(systemName: "archivebox").accessibilityLabel("Sesiones")
+                    }
+                    .tag(PestanaCuvoTimer.sesiones)
 
-            AjustesView(vm: vm)
-                .tabItem {
-                    Image(systemName: "gearshape")
-                        .accessibilityLabel("Ajustes")
-                        .accessibilityIdentifier("tab-ajustes")
-                }
-                .tag(PestanaCuvoTimer.ajustes)
+
+                AjustesView(vm: vm)
+                    .tabItem {
+                        Image(systemName: "gearshape")
+                            .accessibilityLabel("Ajustes")
+                            .accessibilityIdentifier("tab-ajustes")
+                    }
+                    .tag(PestanaCuvoTimer.ajustes)
+            }
+            .toolbarBackground(temaEfectivo.fondo, for: .tabBar)
+            .toolbarBackground(.visible, for: .tabBar)
+            .toolbarColorScheme(temaEfectivo.colorScheme, for: .tabBar)
         }
         .tint(temaEfectivo.acento)
         .background(temaEfectivo.fondo.ignoresSafeArea())
         .foregroundStyle(temaEfectivo.texto)
-        .toolbarBackground(temaEfectivo.fondo, for: .tabBar)
-        .toolbarBackground(.visible, for: .tabBar)
-        .toolbarColorScheme(temaEfectivo.colorScheme, for: .tabBar)
         .environment(\.temaApp, temaEfectivo)
         .environment(\.colorScheme, temaEfectivo.colorScheme)
     }

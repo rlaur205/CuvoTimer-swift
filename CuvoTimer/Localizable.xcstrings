@@ -1564,6 +1564,7 @@
       }
     },
     "Aún hay competidores en curso" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1956,6 +1957,7 @@
       }
     },
     "Avisos visuales a los 8 y 12 s" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3113,6 +3115,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conexão interrompida"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接中断"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連線中斷"
+          }
+        }
+      }
+    },
+    "Conexión perdida" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection lost"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion perdue"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexão perdida"
           }
         },
         "zh-Hans" : {
@@ -6473,6 +6509,7 @@
       }
     },
     "Los competidores que no hayan terminado recibirán un DNF." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6507,6 +6544,7 @@
       }
     },
     "Mantén para iniciar" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8161,6 +8199,7 @@
       }
     },
     "Observando" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -9795,6 +9834,7 @@
       }
     },
     "Resultado enviado" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -9805,6 +9845,7 @@
       }
     },
     "Resultado pendiente de envío" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -12019,6 +12060,7 @@
       }
     },
     "Tiempo local" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -12190,6 +12232,7 @@
       }
     },
     "Toca para iniciar" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -12200,6 +12243,7 @@
       }
     },
     "Toca para iniciar la inspección" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

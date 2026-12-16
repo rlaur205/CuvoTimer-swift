@@ -2,7 +2,6 @@ import SwiftUI
 
 struct TemporizadorSeccion: View {
     @Binding var inspeccionActivada: Bool
-    @Binding var avisosInspeccion: Bool
     @Binding var ocultarTiempo: Bool
     @Binding var tamanoTimer: Double
     @Binding var fuenteTimer: FuenteTimerAjuste
@@ -25,10 +24,6 @@ struct TemporizadorSeccion: View {
             )
             .filaAjustes(temaApp)
 
-            if inspeccionActivada {
-                AjustesToggleFila(titulo: "Avisos visuales a los 8 y 12 s", estaActivo: $avisosInspeccion)
-                    .filaAjustes(temaApp)
-            }
 
             AjustesToggleFila(titulo: "Ocultar tiempo en curso", estaActivo: $ocultarTiempo)
                 .filaAjustes(temaApp)
@@ -145,7 +140,6 @@ struct TemporizadorSeccion: View {
         List {
             TemporizadorSeccion(
                 inspeccionActivada: .constant(false),
-                avisosInspeccion: .constant(false),
                 ocultarTiempo: .constant(false),
                 tamanoTimer: .constant(AjustesInicioCronometro.tamanoTimerPredeterminado),
                 fuenteTimer: .constant(AjustesInicioCronometro.fuenteTimerPredeterminada),

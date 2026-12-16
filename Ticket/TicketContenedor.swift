@@ -15,7 +15,7 @@ struct TicketContenedor: View {
             ZStack {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, pestana == .cronometro ? 72 : 0)
+                    .padding(.bottom, pestana == .cronometro && !activo ? 72 : 0)
                     .id(pestana)
                     .transition(transicion)
             }

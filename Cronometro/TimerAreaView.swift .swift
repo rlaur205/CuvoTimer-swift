@@ -96,8 +96,6 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
     @State private var tareaPreparacion: Task<Void, Never>?
     @AppStorage(AjustesInicioCronometro.claveInspeccion)
     private var preferenciaInspeccion = AjustesInicioCronometro.inspeccionPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveAvisosInspeccion)
-    private var preferenciaAvisos = AjustesInicioCronometro.avisosInspeccionPredeterminados
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo)
     private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
 
@@ -105,19 +103,26 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
     let tiempoEspera: TimeInterval
     let colorListo: Color
     var inspeccionForzada: Bool? = nil
-    var avisosForzados: Bool? = nil
-    var digitosDiario = false
+    var fondoTactil: Color? = nil
+    var alCambiarContacto: ((Bool) -> Void)? = nil
     @ViewBuilder var contenido: (String, Color?) -> Contenido
 
     private var inspeccionActivada: Bool { inspeccionForzada ?? preferenciaInspeccion }
-    private var avisosInspeccion: Bool { avisosForzados ?? preferenciaAvisos }
+    private var senalesSimplificadas: Bool { inspeccionActivada || alCambiarContacto != nil }
+    private var estiloEditorial: Bool {
+        temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano
+    }
+
+    private var rellenoTactil: Color {
+        fondoTactil ?? (senalesSimplificadas && estiloEditorial ? temaApp.fondo.opacity(0.04) : .clear)
+    }
 
     var body: some View {
         Group {
             if vm.timerState.estaCorriendo {
                 area.onTapGesture(perform: vm.detenerResolucion)
-            } else if vm.timerState.enInspeccion || inspeccionActivada {
-                area.gesture(gestoInspeccion)
+            } else if vm.timerState.enInspeccion || inspeccionActivada || alCambiarContacto != nil {
+                area.gesture(gestoInicio)
             } else if !vm.scrambleListo {
                 area
             } else if mantenerParaIniciar {
@@ -130,27 +135,59 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: contactoActivo) { _, activo in
             if !activo { limpiarContacto() }
+            alCambiarContacto?(activo && vm.scrambleListo)
         }
         .onDisappear { limpiarContacto() }
     }
 
     private var area: some View {
         ZStack {
-            Rectangle().fill(Color.clear).frame(maxHeight: .infinity)
+            Rectangle().fill(rellenoTactil).frame(maxHeight: .infinity)
             TimelineView(.animation) { _ in
                 let lectura = lecturaCronometro
                 let listo = (estaPreparado || contactoPreparado) && !vm.timerState.estaCorriendo
-                if temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano {
-                    vistaTerminal(texto: lectura.texto, aviso: lectura.aviso, listo: listo)
+                if senalesSimplificadas {
+                    vistaInspeccion(texto: lectura.texto, masDos: lectura.masDos)
+                } else if estiloEditorial {
+                    vistaTerminal(texto: lectura.texto, listo: listo)
                 } else {
-                    contenido(lectura.texto, lectura.aviso ?? (listo ? colorListo : nil))
+                    contenido(lectura.texto, listo ? colorListo : nil)
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
     }
 
-    private func vistaTerminal(texto: String, aviso: Color?, listo: Bool) -> some View {
+    private func vistaInspeccion(texto: String, masDos: Bool) -> some View {
+        let oscuro = colorScheme == .dark
+        let presionado = contactoActivo && vm.scrambleListo && !vm.timerState.estaCorriendo
+        let verde = oscuro ? Color(red: 0.51, green: 0.93, blue: 0.60) : Color(red: 0.03, green: 0.45, blue: 0.22)
+        let amarillo = oscuro ? Color(red: 1, green: 0.83, blue: 0.36) : Color(red: 0.57, green: 0.38, blue: 0)
+        let color = presionado ? (contactoPreparado ? amarillo : verde) : nil
+        return contenido(texto, color)
+            .overlay(alignment: .top) {
+                if masDos {
+                    let rojo = oscuro ? Color(red: 1, green: 0.52, blue: 0.54) : Color(red: 0.70, green: 0.14, blue: 0.21)
+                    Text(verbatim: "+2")
+                        .font(.system(.caption2, design: .monospaced).weight(.bold))
+                        .foregroundStyle(oscuro ? Color.black : Color.white)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(rojo, in: RoundedRectangle(cornerRadius: 3))
+                        .alignmentGuide(.top) { $0[.bottom] + 26 }
+                        .accessibilityIdentifier("penalizacion-inspeccion")
+                }
+            }
+            .transaction {
+                if vm.timerState.intentoActivo {
+                    $0.animation = nil
+                    $0.disablesAnimations = true
+                }
+            }
+    }
+
+    private func vistaTerminal(texto: String, listo: Bool) -> some View {
         let terminal = temaApp.paletaTerminal
         let diario = temaApp.paletaDiario
         let arcade = temaApp.paletaArcade
@@ -158,18 +195,14 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
         let ticket = temaApp.paletaTicket
         let tinta = temaApp.esPlano ? plano.texto : temaApp.esTicket ? ticket.texto : temaApp.esArcade ? arcade.texto : temaApp.esDiario ? diario.texto : terminal.texto
         let secundario = temaApp.esPlano ? plano.secundario : temaApp.esTicket ? ticket.secundario : temaApp.esArcade ? arcade.secundario : temaApp.esDiario ? diario.secundario : terminal.secundario
-        let borde = temaApp.esPlano ? plano.borde : temaApp.esTicket ? ticket.borde : temaApp.esArcade ? arcade.borde : temaApp.esDiario ? diario.borde : terminal.borde
-        let peligro = temaApp.esPlano ? plano.coral : temaApp.esTicket ? ticket.tinta(.coral) : temaApp.esArcade ? arcade.tinta(.rojo) : temaApp.esDiario ? diario.acento(.bermellon) : terminal.rojo
-        let naranja = temaApp.esPlano ? plano.amarillo : temaApp.esTicket ? ticket.tinta(.oro) : temaApp.esArcade ? arcade.tinta(.amarillo) : temaApp.esDiario ? diario.acento(.ocre) : terminal.oro
-        let acento = temaApp.esPlano ? plano.acento : temaApp.esTicket ? ticket.acento : temaApp.esArcade ? arcade.acento : temaApp.esDiario ? temaApp.acento : terminal.azul
         let presionado = contactoActivo && mantenerParaIniciar
             && (!inspeccionActivada || vm.timerState.enInspeccion) && !vm.timerState.estaCorriendo
         let escala = listo ? 1.04 : vm.timerState.estaCorriendo ? 1.03 : 1
-        let color = aviso ?? (listo ? colorListo : presionado ? tinta.opacity(0.48) : tinta)
+        let color = listo ? colorListo : presionado ? tinta.opacity(0.48) : tinta
         return VStack(spacing: 6) {
-            contenido(texto, texto == "15 +2" && !listo && !presionado ? peligro : color)
+            contenido(texto, color)
                 .environment(\.cronometroDiarioPresionado, presionado)
-                .scaleEffect(digitosDiario ? 1 : escala)
+                .scaleEffect(escala)
                 .animation(reducirMovimiento ? nil : .terminalResorte, value: escala)
                 .animation(reducirMovimiento ? nil : .terminalFundido(0.09), value: color)
             if presionado {
@@ -179,47 +212,18 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .bottomLeading) {
-            if case .inspeccion(let inicio) = vm.timerState.fase {
-                let segundos = TimerState.segundos(desde: inicio)
-                GeometryReader { espacio in
-                    let fraccion = min(1, max(0, segundos / 15))
-                    let colorBarra = segundos >= 12 ? peligro : segundos >= 8 ? naranja : acento
-                    ZStack(alignment: .leading) {
-                        borde
-                        colorBarra.frame(width: espacio.size.width * fraccion)
-                    }
-                }
-                .frame(height: 2)
-                .accessibilityHidden(true)
-            }
-        }
     }
 
-    private var lecturaCronometro: (texto: String, aviso: Color?) {
+    private var lecturaCronometro: (texto: String, masDos: Bool) {
         switch vm.timerState.fase {
         case .reposo:
-            return (vm.resultadoCronometro?.texto(largo: false) ?? textoTiempo(vm.timerState.tiempoTranscurrido), nil)
+            return (vm.resultadoCronometro?.texto(largo: false) ?? textoTiempo(vm.timerState.tiempoTranscurrido), false)
         case .inspeccion(let inicio):
             let transcurrido = inicio.duration(to: ContinuousClock().now)
-            if transcurrido >= TimerState.inspeccionSinPenalizacion { return ("15 +2", nil) }
-            let segundos = transcurrido.components.seconds
-            return (String(segundos), colorAvisoInspeccion(en: segundos))
+            if transcurrido >= TimerState.inspeccionSinPenalizacion { return ("15", true) }
+            return (String(transcurrido.components.seconds), false)
         case .resolucion(let inicio, _):
-            return (ocultarTiempo ? "..." : textoTiempo(TimerState.segundos(desde: inicio)), nil)
-        }
-    }
-
-    private func colorAvisoInspeccion(en segundo: Int64) -> Color? {
-        guard inspeccionActivada, avisosInspeccion else { return nil }
-        switch segundo {
-        case 8:
-            return colorScheme == .dark ? Color(red: 1, green: 0.65, blue: 0.32)
-                : Color(red: 0.65, green: 0.30, blue: 0.03)
-        case 12:
-            return Color("DestructiveColor")
-        default:
-            return nil
+            return (ocultarTiempo ? "..." : textoTiempo(TimerState.segundos(desde: inicio)), false)
         }
     }
 
@@ -227,27 +231,27 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
         String(formatoTiempo(duracion).dropLast())
     }
 
-    private var gestoInspeccion: some Gesture {
+    private var gestoInicio: some Gesture {
         DragGesture(minimumDistance: 0)
             .updating($contactoActivo) { _, activo, _ in activo = true }
             .onChanged { _ in
-                guard inicioContacto == nil else { return }
+                guard inicioContacto == nil, vm.scrambleListo else { return }
                 inicioContacto = ContinuousClock().now
-                if vm.timerState.enInspeccion && !mantenerParaIniciar {
-                    vm.iniciarResolucion(desdeInspeccion: true)
+                if !mantenerParaIniciar && (vm.timerState.enInspeccion || !inspeccionActivada) {
+                    vm.iniciarResolucion(desdeInspeccion: vm.timerState.enInspeccion)
                     return
                 }
-                if !vm.timerState.enInspeccion { vm.iniciarInspeccion() }
-                guard case .inspeccion(let inicio) = vm.timerState.fase else { return }
-                inspeccionContacto = inicio
-                guard mantenerParaIniciar else { return }
+                if inspeccionActivada && !vm.timerState.enInspeccion { vm.iniciarInspeccion() }
+                if case .inspeccion(let inicio) = vm.timerState.fase { inspeccionContacto = inicio }
+                guard mantenerParaIniciar, contactoVigente(inspeccionContacto) else { return }
+                let inspeccion = inspeccionContacto
                 tareaPreparacion = Task { @MainActor in
                     do {
                         try await Task.sleep(for: .seconds(tiempoEspera))
                     } catch {
                         return
                     }
-                    guard case .inspeccion(let actual) = vm.timerState.fase, actual == inicio else { return }
+                    guard contactoVigente(inspeccion) else { return }
                     contactoPreparado = true
                 }
             }
@@ -255,11 +259,21 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
                 let inicio = inicioContacto
                 let inspeccion = inspeccionContacto
                 limpiarContacto()
-                guard mantenerParaIniciar, let inicio, let inspeccion,
-                      case .inspeccion(let actual) = vm.timerState.fase, actual == inspeccion,
+                guard mantenerParaIniciar, let inicio, contactoVigente(inspeccion),
                       inicio.duration(to: ContinuousClock().now) >= .seconds(tiempoEspera) else { return }
-                vm.iniciarResolucion(desdeInspeccion: true)
+                vm.iniciarResolucion(desdeInspeccion: inspeccion != nil)
             }
+    }
+
+    private func contactoVigente(_ inspeccion: ContinuousClock.Instant?) -> Bool {
+        switch vm.timerState.fase {
+        case .inspeccion(let inicio):
+            return inicio == inspeccion
+        case .reposo:
+            return inspeccion == nil && !inspeccionActivada
+        case .resolucion:
+            return false
+        }
     }
 
     private func limpiarContacto() {

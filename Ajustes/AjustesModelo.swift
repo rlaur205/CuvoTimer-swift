@@ -358,10 +358,8 @@ enum ColorListoAjuste: String, CaseIterable, Identifiable, Hashable {
 enum AjustesInicioCronometro {
     static let ejemploTemporizador = "12.34"
     static let claveInspeccion = "inspeccion15s"
-    static let claveAvisosInspeccion = "avisosVisualesInspeccion"
     static let claveOcultarTiempo = "ocultarTiempoEnCurso"
     static let inspeccionPredeterminada = false
-    static let avisosInspeccionPredeterminados = false
     static let ocultarTiempoPredeterminado = false
     static let claveMantenerParaIniciar = "mantenerParaIniciar"
     static let claveTiempoEspera = "tiempoEspera"

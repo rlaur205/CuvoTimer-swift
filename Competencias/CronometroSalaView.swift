@@ -90,7 +90,7 @@ struct CronometroSalaView: View {
     let alCambiarIntento: (Bool) -> Void
 
     @StateObject private var cronometro: CronometroSala
-    @State private var confirmarSiguienteRonda = false
+    @State private var tocaCronometro = false
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
@@ -100,7 +100,6 @@ struct CronometroSalaView: View {
     private var estiloPlumon: Bool { diseno == .plumon }
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuenteTimer = AjustesInicioCronometro.fuenteTimerPredeterminada
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
@@ -136,117 +135,122 @@ struct CronometroSalaView: View {
     private var fondo: Color { estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.fondo : (estiloPlumon ? plumon.fondo : tema.fondo)) }
     private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)) }
 
+    private var vistaActiva: Bool { tocaCronometro || cronometro.timerState.intentoActivo }
+
+    private var estiloEditorial: Bool {
+        diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano
+    }
+
+    private var puedeAvanzar: Bool {
+        !vistaActiva && modelo.puedeIniciarSiguienteRonda &&
+            (cronometro.resultadoCronometro == nil ||
+             rondaActual.jugadores.contains { $0.id == modelo.jugadorLocalID && $0.estado == .terminado })
+    }
+
     var body: some View {
         GeometryReader { espacio in
-            ZStack {
-                if estiloHorizonte {
-                    HorizontePaisajeView(modo: .sutil(altura: 115))
-                        .opacity(cronometro.timerState.intentoActivo ? 0.35 : 1)
-                }
-                if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
-                    pantallaEditorial
-                } else if diseno == .terminal {
-                    pantallaTerminal
-                } else {
-                    VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                if !vistaActiva {
+                    if estiloEditorial {
+                        cabeceraEditorial
+                            .padding(.bottom, 10)
+                    } else if diseno == .terminal {
+                        cabeceraTerminal
+                    } else {
                         encabezado
                         clasificacion
                             .frame(height: max(150, espacio.size.height * 0.34))
-                        instrumento
-                            .frame(maxHeight: .infinity)
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 4)
-                    .frame(maxWidth: 650)
-                    .frame(maxWidth: .infinity)
+                    if mostrarScramble { mezcla }
                 }
+                instrumento
+                if !vistaActiva { controlesRonda }
             }
+            .padding(.horizontal, vistaActiva ? 0 : (estiloEditorial ? 16 : diseno == .terminal ? 14 : 12))
+            .frame(maxWidth: vistaActiva ? .infinity : 650, maxHeight: .infinity)
+            .frame(maxWidth: .infinity)
         }
-        .ignoresSafeArea(.container, edges: diseno == .terminal && cronometro.timerState.intentoActivo ? .top : [])
         .background {
-            if diseno == .plano { FondoPlano(paleta: tema.paletaPlano, activo: cronometro.timerState.intentoActivo).ignoresSafeArea() }
-            else { fondo.ignoresSafeArea() }
+            if estiloHorizonte {
+                VStack(spacing: 0) {
+                    if vistaActiva {
+                        HorizontePaisajeView(modo: .completo(atenuado: true))
+                            .ignoresSafeArea()
+                    } else {
+                        HorizontePaisajeView(modo: .sutil(altura: 115))
+                        Spacer(minLength: 0)
+                    }
+                }
+                .allowsHitTesting(false)
+            }
         }
         .foregroundStyle(texto)
-        .alert("Aún hay competidores en curso", isPresented: $confirmarSiguienteRonda) {
-            Button("Cancelar", role: .cancel) {}
-            Button("Siguiente ronda", role: .destructive) {
-                Task { await modelo.iniciarSiguienteRonda(forzar: true, rondaID: ronda.id) }
-            }
-        } message: {
-            Text("Los competidores que no hayan terminado recibirán un DNF.")
+        .transaction {
+            $0.animation = nil
+            $0.disablesAnimations = true
         }
         .onChange(of: cronometro.timerState.estaCorriendo) { _, activa in
             if activa {
                 Task { await modelo.avisarInicio(rondaID: ronda.id) }
             }
         }
-        .onChange(of: cronometro.timerState.intentoActivo, initial: true) { _, activo in
+        .onChange(of: vistaActiva, initial: true) { _, activo in
             alCambiarIntento(activo)
         }
     }
 
-    private var pantallaEditorial: some View {
+    private var cabeceraEditorial: some View {
         let papel = tema.paletaDiario
-        let activo = cronometro.timerState.intentoActivo
         let lider = rondaActual.jugadoresPorPuntos.first
         let liderMedia = participantesOrdenados.first
         let local = rondaActual.jugadores.first { $0.id == modelo.jugadorLocalID }
-        return VStack(spacing: 10) {
-            VStack(spacing: 8) {
-                if diseno == .plano {
-                    CabeceraPlano(titulo: LocalizedStringKey(rondaActual.categoria),
-                                  subtitulo: Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")) {
-                        EtiquetaPlano(titulo: "S\(rondaActual.numero)", color: tema.paletaPlano.cian)
-                        HerramientaPlano(titulo: "Salir de la sala", icono: "xmark", color: tema.paletaPlano.coral, accion: salir)
-                            .accessibilityIdentifier("salas-salir")
-                    }
-                } else if diseno == .ticket {
-                    CabeceraTicket(titulo: LocalizedStringKey(rondaActual.categoria),
-                                   subtitulo: Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")) {
-                        Text("S\(rondaActual.numero)").font(FuenteTicket.titulo(15))
-                            .foregroundStyle(.white).padding(8).background(tema.paletaTicket.hero, in: FormaBoleto(corte: .esquinas))
-                        BotonIconoTicket(titulo: "Salir de la sala", icono: "xmark", accion: salir)
-                            .accessibilityIdentifier("salas-salir")
-                    }
-                } else if diseno == .arcade {
-                    CabeceraArcade(titulo: LocalizedStringKey(rondaActual.categoria),
-                                   subtitulo: Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")) {
-                        EtiquetaArcade(titulo: Text("S\(rondaActual.numero)"), tinta: .amarillo)
-                        ArcadePulsador(titulo: "Salir de la sala", icono: "xmark", tinta: .rojo, accion: salir)
-                            .accessibilityIdentifier("salas-salir")
-                    }
-                } else {
-                    CabeceraDiario(titulo: LocalizedStringKey(rondaActual.categoria),
-                                   subtitulo: Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")) {
-                        Text("S\(rondaActual.numero)")
-                            .font(TerminalFuente.negrita.font(11))
-                            .foregroundStyle(papel.sobre(.bermellon))
-                            .padding(8)
-                            .background(papel.acento(.bermellon), in: RoundedRectangle(cornerRadius: 4))
-                        SelloDiario(titulo: "Salir de la sala", icono: "xmark", tinta: .bermellon, rellenoPapel: true, neutral: true, accion: salir)
-                            .accessibilityIdentifier("salas-salir")
-                    }
+        return VStack(spacing: 8) {
+            if diseno == .plano {
+                CabeceraPlano(titulo: LocalizedStringKey(rondaActual.categoria),
+                              subtitulo: Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")) {
+                    EtiquetaPlano(titulo: "S\(rondaActual.numero)", color: tema.paletaPlano.cian)
+                    HerramientaPlano(titulo: "Salir de la sala", icono: "xmark", color: tema.paletaPlano.coral, accion: salir)
+                        .accessibilityIdentifier("salas-salir")
                 }
-                if diseno == .arcade || diseno == .ticket || diseno == .plano {
-                    clasificacionArcade
-                } else {
-                    VStack(spacing: 8) {
-                        datoDiario("Puntos", valor: lider.map { "1. \($0.nombre) (\($0.puntos))" } ?? "—", tinta: .ocre)
-                        datoDiario("Media", valor: liderMedia.map { "1. \($0.nombre) · \(tiempo($0.mediaEnMilisegundos))" } ?? "—", tinta: .cobalto)
-                        datoDiario("Último", valor: local?.ultimoEsDNF == true ? "DNF" : tiempo(local?.ultimoEnMilisegundos), tinta: .esmeralda)
-                    }
-                    .padding(12)
-                    .panelDiarioOArcade(tema, profundo: true)
+            } else if diseno == .ticket {
+                CabeceraTicket(titulo: LocalizedStringKey(rondaActual.categoria),
+                               subtitulo: Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")) {
+                    Text("S\(rondaActual.numero)").font(FuenteTicket.titulo(15))
+                        .foregroundStyle(.white).padding(8).background(tema.paletaTicket.hero, in: FormaBoleto(corte: .esquinas))
+                    BotonIconoTicket(titulo: "Salir de la sala", icono: "xmark", accion: salir)
+                        .accessibilityIdentifier("salas-salir")
+                }
+            } else if diseno == .arcade {
+                CabeceraArcade(titulo: LocalizedStringKey(rondaActual.categoria),
+                               subtitulo: Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")) {
+                    EtiquetaArcade(titulo: Text("S\(rondaActual.numero)"), tinta: .amarillo)
+                    ArcadePulsador(titulo: "Salir de la sala", icono: "xmark", tinta: .rojo, accion: salir)
+                        .accessibilityIdentifier("salas-salir")
+                }
+            } else {
+                CabeceraDiario(titulo: LocalizedStringKey(rondaActual.categoria),
+                               subtitulo: Text("Solve \(rondaActual.numero) · \(rondaActual.categoria)")) {
+                    Text("S\(rondaActual.numero)")
+                        .font(TerminalFuente.negrita.font(11))
+                        .foregroundStyle(papel.sobre(.bermellon))
+                        .padding(8)
+                        .background(papel.acento(.bermellon), in: RoundedRectangle(cornerRadius: 4))
+                    SelloDiario(titulo: "Salir de la sala", icono: "xmark", tinta: .bermellon, rellenoPapel: true, neutral: true, accion: salir)
+                        .accessibilityIdentifier("salas-salir")
                 }
             }
-            .opacity(activo ? 0 : 1)
-            .allowsHitTesting(!activo)
-            .accessibilityHidden(activo)
-            instrumento.padding(.bottom, diseno == .plano ? 14 : 26)
+            if diseno == .arcade || diseno == .ticket || diseno == .plano {
+                clasificacionArcade
+            } else {
+                VStack(spacing: 8) {
+                    datoDiario("Puntos", valor: lider.map { "1. \($0.nombre) (\($0.puntos))" } ?? "—", tinta: .ocre)
+                    datoDiario("Media", valor: liderMedia.map { "1. \($0.nombre) · \(tiempo($0.mediaEnMilisegundos))" } ?? "—", tinta: .cobalto)
+                    datoDiario("Último", valor: local?.ultimoEsDNF == true ? "DNF" : tiempo(local?.ultimoEnMilisegundos), tinta: .esmeralda)
+                }
+                .padding(12)
+                .panelDiarioOArcade(tema, profundo: true)
+            }
         }
-        .padding(.horizontal, 16)
-        .animation(.terminalFundido(0.18), value: activo)
     }
 
     private var clasificacionArcade: some View {
@@ -309,36 +313,31 @@ struct CronometroSalaView: View {
         }
     }
 
-    private var pantallaTerminal: some View {
+    private var cabeceraTerminal: some View {
         let paleta = tema.paletaTerminal
         let todos = terminados > 0 && terminados == rondaActual.jugadores.count
         return VStack(spacing: 0) {
-            if !cronometro.timerState.intentoActivo {
-                PestanaTerminal(titulo: Text("Sala privada"), subtitulo: "Solve \(rondaActual.numero) · \(rondaActual.categoria)") {
-                    BotonTerminal("Salir de la sala", icono: "xmark", color: paleta.texto, accion: salir)
-                        .accessibilityIdentifier("salas-salir")
-                }
-                VStack(spacing: 0) {
-                    HStack {
-                        Text("Clasificación")
-                            .textCase(.uppercase)
-                            .tracking(0.8)
-                            .foregroundStyle(paleta.secundario)
-                            .accessibilityIdentifier("salas-clasificacion")
-                        Spacer(minLength: 4)
-                        Text("\(terminados) de \(rondaActual.jugadores.count) terminaron")
-                            .foregroundStyle(todos ? paleta.verde : paleta.azul)
-                            .accessibilityIdentifier("salas-progreso-ronda")
-                    }
-                    .font(TerminalFuente.negrita.font(11))
-                    .padding(.vertical, 8)
-                    clasificacionTerminal
-                }
-                .padding(.horizontal, 14)
+            PestanaTerminal(titulo: Text("Sala privada"), subtitulo: "Solve \(rondaActual.numero) · \(rondaActual.categoria)") {
+                BotonTerminal("Salir de la sala", icono: "xmark", color: paleta.texto, accion: salir)
+                    .accessibilityIdentifier("salas-salir")
             }
-            instrumento
-                .padding(.horizontal, 14)
-                .frame(maxHeight: .infinity)
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Clasificación")
+                        .textCase(.uppercase)
+                        .tracking(0.8)
+                        .foregroundStyle(paleta.secundario)
+                        .accessibilityIdentifier("salas-clasificacion")
+                    Spacer(minLength: 4)
+                    Text("\(terminados) de \(rondaActual.jugadores.count) terminaron")
+                        .foregroundStyle(todos ? paleta.verde : paleta.azul)
+                        .accessibilityIdentifier("salas-progreso-ronda")
+                }
+                .font(TerminalFuente.negrita.font(11))
+                .padding(.vertical, 8)
+                clasificacionTerminal
+            }
+            .padding(.horizontal, 14)
         }
     }
 
@@ -747,307 +746,146 @@ struct CronometroSalaView: View {
         }
     }
 
-    private var instrumento: some View {
-        let editorial = diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano
+    private var mezcla: some View {
         let papel = tema.paletaDiario
-        let activo = cronometro.timerState.intentoActivo
         return VStack(spacing: 0) {
-            if diseno != .terminal || (mostrarScramble && !cronometro.timerState.intentoActivo) {
-                if !editorial { separador(semilla: 1721) }
-                Group {
-                    if rondaActual.scramble.count > 110 {
-                        ViewThatFits(in: .vertical) {
-                            textoScramble
-                                .fixedSize(horizontal: false, vertical: true)
-                            ScrollView {
-                                textoScramble
-                            }
-                            .scrollIndicators(.visible)
-                            .overlay(alignment: .bottomTrailing) {
-                                Image(systemName: "chevron.down")
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(texto.opacity(0.65))
-                                    .padding(4)
-                                    .background(fondo, in: Circle())
-                                    .allowsHitTesting(false)
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                        .frame(maxHeight: 120)
-                    } else {
+            if !estiloEditorial { separador(semilla: 1721) }
+            Group {
+                if rondaActual.scramble.count > 110 {
+                    ViewThatFits(in: .vertical) {
                         textoScramble
+                            .fixedSize(horizontal: false, vertical: true)
+                        ScrollView {
+                            textoScramble
+                        }
+                        .scrollIndicators(.visible)
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "chevron.down")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(texto.opacity(0.65))
+                                .padding(4)
+                                .background(fondo, in: Circle())
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .frame(maxHeight: 120)
+                } else {
+                    textoScramble
+                }
+            }
+                .font(estiloEditorial ? TerminalFuente.negrita.font(tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria)) : diseno == .terminal
+                      ? fuenteScramble.fuenteTerminal(tamano: tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria))
+                      : fuenteScramble.font(tamano: tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria), pesoPredeterminado: .semibold))
+                .frame(maxWidth: .infinity)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 4)
+                .padding(.vertical, 10)
+                .foregroundStyle(texto)
+                .background {
+                    if diseno == .arcade || diseno == .ticket || diseno == .plano { Color.clear.panelDiarioOArcade(tema, profundo: true) }
+                    else if estiloEditorial {
+                        BordeRasgadoDiario().fill(papel.superficie)
+                            .overlay { BordeRasgadoDiario().stroke(papel.borde, lineWidth: 1) }
                     }
                 }
-                    .font(editorial ? TerminalFuente.negrita.font(tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria)) : diseno == .terminal
-                          ? fuenteScramble.fuenteTerminal(tamano: tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria))
-                          : fuenteScramble.font(tamano: tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria), pesoPredeterminado: .semibold))
-                    .frame(maxWidth: .infinity)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 10)
-                    .foregroundStyle(texto)
-                    .background {
-                        if diseno == .arcade || diseno == .ticket || diseno == .plano { Color.clear.panelDiarioOArcade(tema, profundo: true) }
-                        else if editorial {
-                            BordeRasgadoDiario().fill(papel.superficie)
-                                .overlay { BordeRasgadoDiario().stroke(papel.borde, lineWidth: 1) }
-                        }
-                    }
-                    .opacity(mostrarScramble && (!editorial || !activo) ? 1 : 0)
-                    .allowsHitTesting(mostrarScramble)
-                    .accessibilityHidden(!mostrarScramble)
-                if !editorial { separador(semilla: 1723) }
-            }
-            SuperficieCronometro(
-                vm: cronometro,
-                mantenerParaIniciar: mantener,
-                tiempoEspera: AjustesInicioCronometro.esperaValida(espera),
-                colorListo: colorListo.color,
-                inspeccionForzada: rondaActual.inspeccion
-            ) { lectura, color in
-                VStack(spacing: 8) {
-                    Text(cronometro.finalizadoSinTiempo ? "DNF" : lectura)
-                        .font(fuenteTimer == .predeterminado && diseno == .arcade
-                          ? FuenteArcade.pixel(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
-                          : fuenteTimer == .predeterminado && diseno == .plano
-                          ? FuentePlano.titulo(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * 1.10)
-                          : fuenteTimer == .predeterminado && diseno == .ticket
-                          ? FuenteTicket.titulo(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * 1.18)
-                          : fuenteTimer == .predeterminado && editorial
-                          ? FuenteDiario.negrita.font(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
-                          : fuenteTimer == .predeterminado && diseno == .terminal
-                          ? TerminalFuente.negrita.cifras(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
-                          : fuenteTimer == .predeterminado && estiloRetro
-                              ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
-                              : (estiloHorizonte
-                                 ? HorizonteTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
-                                 : (estiloPlumon
-                                    ? PlumonTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
-                                    : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .bold))))
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.45)
-                        .foregroundStyle(color ?? (estiloPlumon && cronometro.finalizadoSinTiempo ? plumon.rojo : texto))
-                        .accessibilityIdentifier("salas-cronometro-ronda")
-                    if diseno != .terminal && !editorial && !cronometro.timerState.estaCorriendo {
-                        let observando = cronometro.resultadoCronometro == nil && !cronometro.finalizadoSinTiempo && !cronometro.scrambleListo
-                        let etiqueta = Group {
-                            if cronometro.resultadoCronometro != nil || cronometro.finalizadoSinTiempo {
-                                Text("Tiempo local")
-                                    .accessibilityIdentifier("salas-tiempo-local")
-                            } else if !cronometro.scrambleListo {
-                                Text("Observando")
-                            } else {
-                                Text(mantener ? "Mantén para iniciar" : "Toca para iniciar")
-                            }
-                        }
-
-                        if estiloPlumon {
-                            VStack(spacing: 2) {
-                                etiqueta
-                                    .font(PlumonTipografia.etiqueta(.footnote, peso: .bold))
-                                    .foregroundStyle(observando ? plumon.secundario : plumon.azul)
-                                if !observando {
-                                    PlumonSubrayadoForma(semilla: 1729, grosor: 2.0)
-                                        .fill(plumon.azul)
-                                        .frame(width: 72, height: 3)
-                                        .accessibilityHidden(true)
-                                }
-                            }
-                        } else {
-                            etiqueta
-                                .font(.footnote.weight(.bold))
-                                .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 7)
-                                .background {
-                                    RoundedRectangle(cornerRadius: estiloRetro ? 7 : 12)
-                                        .fill(estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.superficieTranslucida : tema.acento.opacity(0.10)))
-                                        .shadow(color: estiloRetro ? paleta.sombra : .clear, radius: 0, x: 2, y: 2)
-                                }
-                                .overlay {
-                                    if estiloRetro {
-                                        RoundedRectangle(cornerRadius: 7).strokeBorder(paleta.linea, lineWidth: 1.3)
-                                    } else if estiloHorizonte {
-                                        RoundedRectangle(cornerRadius: 12).strokeBorder(horizonte.borde, lineWidth: 1)
-                                    }
-                                }
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .frame(maxHeight: .infinity)
-            if diseno == .terminal && !cronometro.timerState.intentoActivo && !modelo.resultadoPendiente {
-                Text(indicacionTerminal)
-                    .font(TerminalFuente.seminegrita.font(14))
-                    .foregroundStyle(tema.acento)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .panelTerminal(tema.paletaTerminal)
-                    .padding(.bottom, 12)
-            }
-            if editorial {
-                Text(indicacionTerminal)
-                    .font(diseno == .plano ? FuentePlano.titulo(16) : .system(size: 16, weight: .bold))
-                    .foregroundStyle(diseno == .plano ? tema.paletaPlano.cian : papel.acento(.bermellon))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background {
-                        if diseno == .plano { Color.clear.placaPlano(tema.paletaPlano, corte: 5) }
-                        else {
-                            RoundedRectangle(cornerRadius: 6).fill(papel.superficie)
-                                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(papel.borde, lineWidth: 1.5) }
-                        }
-                    }
-                    .padding(.bottom, 24)
-                    .opacity(activo || modelo.resultadoPendiente ? 0 : 1)
-                    .accessibilityHidden(activo || modelo.resultadoPendiente)
-                controlesRonda.opacity(activo ? 0 : 1)
-                    .allowsHitTesting(!activo)
-                    .accessibilityHidden(activo)
-            } else {
-                controlesRonda
-            }
+            if !estiloEditorial { separador(semilla: 1723) }
         }
     }
 
-    private var indicacionTerminal: LocalizedStringKey {
-        if cronometro.resultadoCronometro != nil || cronometro.finalizadoSinTiempo { return "Resultado enviado" }
-        if !cronometro.scrambleListo { return "Observando" }
-        return mantener ? "Mantén para iniciar" : "Toca para iniciar"
+    private var instrumento: some View {
+        SuperficieCronometro(
+            vm: cronometro,
+            mantenerParaIniciar: mantener,
+            tiempoEspera: AjustesInicioCronometro.esperaValida(espera),
+            colorListo: .yellow,
+            inspeccionForzada: rondaActual.inspeccion,
+            fondoTactil: fondo.opacity(0.04),
+            alCambiarContacto: { tocaCronometro = $0 }
+        ) { lectura, color in
+            Text(cronometro.finalizadoSinTiempo ? "DNF" : lectura)
+                .font(fuenteTimer == .predeterminado && diseno == .arcade
+                  ? FuenteArcade.pixel(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
+                  : fuenteTimer == .predeterminado && diseno == .plano
+                  ? FuentePlano.titulo(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * 1.10)
+                  : fuenteTimer == .predeterminado && diseno == .ticket
+                  ? FuenteTicket.titulo(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * 1.18)
+                  : fuenteTimer == .predeterminado && estiloEditorial
+                  ? FuenteDiario.negrita.font(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
+                  : fuenteTimer == .predeterminado && diseno == .terminal
+                  ? TerminalFuente.negrita.cifras(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
+                  : fuenteTimer == .predeterminado && estiloRetro
+                      ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
+                      : (estiloHorizonte
+                         ? HorizonteTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
+                         : (estiloPlumon
+                            ? PlumonTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
+                            : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .bold))))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.45)
+                .foregroundStyle(color ?? (estiloPlumon && cronometro.finalizadoSinTiempo ? plumon.rojo : texto))
+                .accessibilityIdentifier("salas-cronometro-ronda")
+                .padding(.horizontal, 12)
+        }
+        .allowsHitTesting(!modelo.iniciandoRonda)
     }
 
-    @ViewBuilder
     private var textoScramble: some View {
-        if mostrarScramble {
-            Text(tema.esPlano ? tema.paletaPlano.mezcla(rondaActual.scramble) : tema.esTicket ? tema.paletaTicket.mezcla(rondaActual.scramble) : tema.esArcade ? tema.paletaArcade.mezcla(rondaActual.scramble) : tema.esDiario ? tema.paletaDiario.mezcla(rondaActual.scramble) : tema.esTerminal ? tema.paletaTerminal.mezcla(rondaActual.scramble) : AttributedString(rondaActual.scramble))
-                .textSelection(.enabled)
-                .accessibilityIdentifier("salas-scramble-ronda")
-        } else {
-            Text(rondaActual.scramble)
-                .hidden()
-                .accessibilityHidden(true)
-        }
+        Text(tema.esPlano ? tema.paletaPlano.mezcla(rondaActual.scramble) : tema.esTicket ? tema.paletaTicket.mezcla(rondaActual.scramble) : tema.esArcade ? tema.paletaArcade.mezcla(rondaActual.scramble) : tema.esDiario ? tema.paletaDiario.mezcla(rondaActual.scramble) : tema.esTerminal ? tema.paletaTerminal.mezcla(rondaActual.scramble) : AttributedString(rondaActual.scramble))
+            .textSelection(.enabled)
+            .accessibilityIdentifier("salas-scramble-ronda")
     }
 
     @ViewBuilder
     private var controlesRonda: some View {
-        let ocultarAcciones = diseno == .terminal && cronometro.timerState.intentoActivo
-        VStack(spacing: 3) {
-            if modelo.desconectada && !ocultarAcciones {
+        VStack(spacing: 6) {
+            if modelo.desconectada || (modelo.resultadoPendiente && modelo.error != nil) {
                 HStack {
-                    Text("Conexión interrumpida")
-                        .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .semibold) : .caption)
-                        .foregroundStyle(estiloPlumon ? plumon.rojo : texto)
+                    Text("Conexión perdida")
+                        .font(.caption)
                     Spacer()
-                    if estiloPlumon {
-                        Button("Reconectar") { Task { await modelo.reconectar() } }
-                            .buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1731))
-                            .disabled(modelo.conectando)
-                            .accessibilityIdentifier("salas-reconectar")
-                    } else {
-                        Button("Reconectar") { Task { await modelo.reconectar() } }
-                            .disabled(modelo.conectando)
-                            .accessibilityIdentifier("salas-reconectar")
-                    }
+                    Button("Reconectar") { Task { await modelo.reconectar() } }
+                        .disabled(modelo.conectando)
+                        .accessibilityIdentifier("salas-reconectar")
                 }
                 .frame(minHeight: 44)
-            } else if modelo.resultadoPendiente {
-                HStack {
-                    Text("Resultado pendiente de envío")
-                        .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .semibold) : .caption)
-                        .foregroundStyle(estiloPlumon ? plumon.amarilloTexto : texto)
-                    Spacer()
-                    if estiloPlumon {
-                        Button("Reintentar") { Task { await modelo.reintentarResultado() } }
-                            .buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1733))
-                            .disabled(modelo.enviandoResultado)
-                            .accessibilityIdentifier("salas-reintentar-resultado")
-                    } else {
-                        Button("Reintentar") { Task { await modelo.reintentarResultado() } }
-                            .disabled(modelo.enviandoResultado)
-                            .accessibilityIdentifier("salas-reintentar-resultado")
-                    }
-                }
-                .frame(minHeight: 44)
-            } else if modelo.sala?.esAnfitrion == true && !rondaActual.jugadores.isEmpty && !ocultarAcciones {
+            }
+            if modelo.sala?.esAnfitrion == true && !rondaActual.jugadores.isEmpty {
                 if estiloPlumon {
-                    Button {
-                        if terminados == rondaActual.jugadores.count {
-                            Task { await modelo.iniciarSiguienteRonda(rondaID: ronda.id) }
-                        } else {
-                            confirmarSiguienteRonda = true
-                        }
-                    } label: {
-                        HStack(spacing: 8) {
-                            if modelo.iniciandoRonda {
-                                ProgressView().tint(plumon.azul)
-                            }
-                            Text("Siguiente ronda")
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1735))
-                    .disabled(!modelo.puedeIniciarSiguienteRonda)
-                    .opacity(modelo.puedeIniciarSiguienteRonda ? 1 : 0.55)
-                    .accessibilityIdentifier("salas-siguiente-ronda")
-                } else if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
-                    Button {
-                        if terminados == rondaActual.jugadores.count {
-                            Task { await modelo.iniciarSiguienteRonda(rondaID: ronda.id) }
-                        } else {
-                            confirmarSiguienteRonda = true
-                        }
-                    } label: { Text("Siguiente ronda").frame(maxWidth: .infinity) }
-                    .buttonStyle(EstiloAccionRonda(diseno: diseno))
-                    .disabled(!modelo.puedeIniciarSiguienteRonda)
-                    .accessibilityIdentifier("salas-siguiente-ronda")
+                    botonSiguienteRonda.buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1735))
+                } else if estiloEditorial {
+                    botonSiguienteRonda.buttonStyle(EstiloAccionRonda(diseno: diseno))
                 } else {
-                    Button {
-                        if terminados == rondaActual.jugadores.count {
-                            Task { await modelo.iniciarSiguienteRonda(rondaID: ronda.id) }
-                        } else {
-                            confirmarSiguienteRonda = true
-                        }
-                    } label: {
-                        HStack(spacing: 8) {
-                            if modelo.iniciandoRonda {
-                                ProgressView().tint(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
-                            }
-                            Text("Siguiente ronda")
-                        }
+                    botonSiguienteRonda
                         .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 44)
                         .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.textoSobreAcento : tema.textoSobreAcento))
                         .background {
                             RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : estiloRetro ? 9 : 14)
                                 .fill(estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.acento : tema.acento))
-                                .shadow(color: estiloRetro ? paleta.sombra : .clear, radius: 0, x: 3, y: 3)
                         }
-                        .overlay {
-                            if estiloRetro {
-                                RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.5)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!modelo.puedeIniciarSiguienteRonda)
-                    .opacity(modelo.puedeIniciarSiguienteRonda ? 1 : 0.6)
-                    .accessibilityIdentifier("salas-siguiente-ronda")
+                        .buttonStyle(.plain)
                 }
             }
-            if let error = modelo.error {
-                Text(error)
-                    .font(.caption2)
-                    .lineLimit(2)
-                    .foregroundStyle(estiloRetro ? paleta.coral : (estiloPlumon ? plumon.rojo : .red))
-                    .accessibilityIdentifier("salas-error-ronda")
-            }
         }
-        .frame(maxWidth: .infinity)
         .padding(.bottom, 4)
     }
+
+    private var botonSiguienteRonda: some View {
+        Button {
+            guard puedeAvanzar else { return }
+            Task {
+                guard puedeAvanzar else { return }
+                await modelo.iniciarSiguienteRonda(forzar: true, rondaID: ronda.id)
+            }
+        } label: {
+            Text("Siguiente ronda").frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .disabled(!puedeAvanzar)
+        .opacity(puedeAvanzar ? 1 : 0.55)
+        .accessibilityIdentifier("salas-siguiente-ronda")
+    }
+
 }
 
 private struct EstiloAccionRonda: ButtonStyle {

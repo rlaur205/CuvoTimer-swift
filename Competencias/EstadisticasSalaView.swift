@@ -94,15 +94,11 @@ struct ContenedorSalaView: View {
                         if pestanaSeleccionada == .estadisticas { estadisticas }
                         if pestanaSeleccionada == .ajustes { ajustes }
                     }
-                    .padding(.bottom, 70)
+                    .padding(.bottom, intentoActivo ? 0 : 70)
                     if !intentoActivo || pestanaSeleccionada != .cronometro {
                         barraEditorial
-                            .transition(reducirMovimiento ? .identity : .asymmetric(
-                                insertion: .move(edge: .bottom).animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.22))),
-                                removal: .move(edge: .bottom).animation(.terminalResorteRapido).combined(with: .opacity.animation(.terminalFundido(0.14)))))
                     }
                 }
-                .animation(reducirMovimiento ? nil : .terminalResorte, value: intentoActivo)
             } else if estiloRetro || estiloHorizonte || estiloPlumon || diseno == .terminal {
                 VStack(spacing: 0) {
                     ZStack {
@@ -117,17 +113,20 @@ struct ContenedorSalaView: View {
                             ajustes
                         }
                     }
-                    if diseno == .terminal {
-                        if !intentoActivo { barraTerminal }
-                    } else if estiloPlumon {
-                        barraPlumon
-                    } else {
-                        barraRetro
+                    if !intentoActivo {
+                        if diseno == .terminal {
+                            barraTerminal
+                        } else if estiloPlumon {
+                            barraPlumon
+                        } else {
+                            barraRetro
+                        }
                     }
                 }
             } else {
                 TabView(selection: $pestanaSeleccionada) {
                     cronometro
+                        .toolbar(intentoActivo ? .hidden : .visible, for: .tabBar)
                         .tabItem {
                             Image(systemName: "stopwatch.fill")
                                 .accessibilityLabel("Cronómetro")
@@ -152,6 +151,7 @@ struct ContenedorSalaView: View {
                 .tint(temaSala.acento)
             }
         }
+        .statusBarHidden(intentoActivo)
         .background((estiloRetro ? paletaSala.fondo : (estiloHorizonte ? horizonteSala.fondo : (estiloPlumon ? plumonSala.fondo : temaSala.fondo))).ignoresSafeArea())
         .overlay {
             if confirmarSalidaTerminal && diseno == .plano {

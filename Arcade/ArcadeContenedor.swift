@@ -23,7 +23,7 @@ struct ArcadeContenedor: View {
             ZStack {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, pestana == .cronometro ? 76 : 0)
+                    .padding(.bottom, pestana == .cronometro && !enCurso ? 76 : 0)
                     .id(pestana)
                     .transition(transicion)
             }

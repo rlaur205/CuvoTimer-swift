@@ -33,13 +33,18 @@ struct CronometroView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if dynamicTypeSize.isAccessibilitySize && !vm.timerState.intentoActivo {
-                    ScrollView { contenido }
+                if dynamicTypeSize.isAccessibilitySize {
+                    GeometryReader { espacio in
+                        ScrollView {
+                            contenido.frame(minHeight: espacio.size.height)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                    }
                 } else {
                     contenido
                 }
             }
-            .background(temaApp.fondo)
+            .background(temaApp.fondo.ignoresSafeArea())
             .foregroundStyle(temaApp.texto)
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
@@ -79,11 +84,11 @@ struct CronometroView: View {
             }
             .toolbar(vm.timerState.intentoActivo || temaApp.esTerminal ? .hidden : .visible, for: .navigationBar, .tabBar)
             .safeAreaInset(edge: .top, spacing: 0) {
-                if temaApp.esTerminal {
+                if temaApp.esTerminal && !vm.timerState.intentoActivo {
                     barraTerminal
-                        .modifier(ControlesCronometroTerminal(ocultos: vm.timerState.intentoActivo))
                 }
             }
+            .fondoNavegacion(temaApp)
             .toolbarBackground(temaApp.fondo, for: .navigationBar)
             .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
             .alert("¿Eliminar último tiempo?", isPresented: Binding(
@@ -212,9 +217,8 @@ struct CronometroView: View {
 
     private var contenido: some View {
         VStack(spacing: 0) {
-            if temaApp.esTerminal || !vm.timerState.intentoActivo {
+            if !vm.timerState.intentoActivo {
                 contenidoSuperior
-                    .modifier(ControlesCronometroTerminal(ocultos: temaApp.esTerminal && vm.timerState.intentoActivo))
             }
 
             TimerAreaView(
@@ -228,7 +232,7 @@ struct CronometroView: View {
             .frame(minHeight: dynamicTypeSize.isAccessibilitySize ? 240 : 140)
             .layoutPriority(1)
 
-            if temaApp.esTerminal || !vm.timerState.intentoActivo {
+            if !vm.timerState.intentoActivo {
                 VStack(spacing: temaApp.esTerminal ? 0 : 10.8) {
                     if mostrarScramble && !vm.sesionActual.tiempos.isEmpty { recientes }
                     if temaApp.esTerminal {
@@ -239,7 +243,6 @@ struct CronometroView: View {
                 }
                 .padding(.horizontal, temaApp.esTerminal ? 16 : 20)
                 .padding(.bottom, temaApp.esTerminal ? 6 : 16)
-                .modifier(ControlesCronometroTerminal(ocultos: temaApp.esTerminal && vm.timerState.intentoActivo))
             }
         }
     }

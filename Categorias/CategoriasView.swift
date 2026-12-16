@@ -51,7 +51,7 @@ struct CategoriasView: View {
                 else if temaApp.esTicket { FondoTicket(paleta: temaApp.paletaTicket).ignoresSafeArea() }
                 else if temaApp.esArcade { FondoArcade(paleta: temaApp.paletaArcade).ignoresSafeArea() }
                 else if temaApp.esDiario { FondoPapelDiario(paleta: temaApp.paletaDiario).ignoresSafeArea() }
-                else { temaApp.fondo }
+                else { temaApp.fondo.ignoresSafeArea() }
             }
             .foregroundStyle(temaApp.texto)
             .panelAncladoTerminal(visible: (temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano) && mostrarOrden, margen: 46, cerrar: { mostrarOrden = false }) {
@@ -136,6 +136,7 @@ struct CategoriasView: View {
                     )
                 }
             }
+            .fondoNavegacion(temaApp)
             .toolbarBackground(temaApp.fondo, for: .navigationBar)
             .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
             

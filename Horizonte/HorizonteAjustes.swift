@@ -19,7 +19,6 @@ struct HorizonteAjustes: View {
     @AppStorage(AparienciaDiseno.claveVariantePlumon) private var variantePlumon: VariantePlumon = .sistema
 
     @AppStorage(AjustesInicioCronometro.claveInspeccion) private var inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveAvisosInspeccion) private var avisosInspeccion = AjustesInicioCronometro.avisosInspeccionPredeterminados
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo) private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
@@ -203,9 +202,6 @@ struct HorizonteAjustes: View {
 
             Group {
                 Toggle("Inspección de 15 s", isOn: $inspeccionActivada)
-                if inspeccionActivada {
-                    Toggle("Avisos visuales a los 8 y 12 s", isOn: $avisosInspeccion)
-                }
                 Toggle("Ocultar tiempo en curso", isOn: $ocultarTiempo)
                 Toggle("Mantener para iniciar", isOn: $mantener)
             }
@@ -442,7 +438,6 @@ struct HorizonteAjustes: View {
     private func restaurarValores() {
         idiomaElegido = .sistema
         inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
-        avisosInspeccion = AjustesInicioCronometro.avisosInspeccionPredeterminados
         ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
         mantener = AjustesInicioCronometro.mantenerPredeterminado
         espera = AjustesInicioCronometro.esperaPredeterminada

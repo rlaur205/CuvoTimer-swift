@@ -398,6 +398,15 @@ extension EnvironmentValues {
 // MARK: - Estilo de fila
 
 extension View {
+    @ViewBuilder
+    func fondoNavegacion(_ tema: TemaApp) -> some View {
+        if #available(iOS 18, *), TemaApp.temasClasicos.contains(tema) {
+            containerBackground(tema.fondo, for: .navigation)
+        } else {
+            self
+        }
+    }
+
     func filaTema(_ tema: TemaApp) -> some View {
         listRowBackground(tema.superficie)
             .listRowSeparatorTint(tema.linea)

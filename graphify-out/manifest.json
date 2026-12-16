@@ -6,15 +6,15 @@
     "semantic_hash": ""
   },
   "Ajustes/AjustesModelo.swift": {
-    "mtime": 1797307275.061877,
-    "seen": 1797312868.415628,
-    "ast_hash": "f2c9cb7e9363f284cb24acef8ac85fcb",
+    "mtime": 1797397257.428268,
+    "seen": 1797397271.5011258,
+    "ast_hash": "6a82fb448ca853804e65053f8d71ae95",
     "semantic_hash": ""
   },
   "Ajustes/AjustesView.swift": {
-    "mtime": 1797371084.1918702,
-    "seen": 1797371094.533961,
-    "ast_hash": "9426ba32653f722a49c75d59893ec81f",
+    "mtime": 1797397257.4276812,
+    "seen": 1797397271.501128,
+    "ast_hash": "28cd4e7d9087ea8947f6e889663d256a",
     "semantic_hash": ""
   },
   "Ajustes/Componentes/AjustesComponentes.swift": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "Ajustes/Secciones/TemporizadorSeccion.swift": {
-    "mtime": 1797320945.8105602,
-    "seen": 1797322425.406137,
-    "ast_hash": "53a5e1173dee3c245e7f49b8fb0e674a",
+    "mtime": 1797397257.42891,
+    "seen": 1797397271.501142,
+    "ast_hash": "3df9129d40880a46bb3f8bd05b762af4",
     "semantic_hash": ""
   },
   "Ajustes/Secciones/TextoSeccion.swift": {
@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "Ajustes/TemaApp.swift": {
-    "mtime": 1797358875.5719151,
-    "seen": 1797359206.146395,
-    "ast_hash": "82e47984c948e702a94de6525eb362a8",
+    "mtime": 1797394124.9166634,
+    "seen": 1797394156.32355,
+    "ast_hash": "cb5cf515d8c864a35759cb5e88e1a799",
     "semantic_hash": ""
   },
   "Backend/package.json": {
@@ -198,9 +198,9 @@
     "semantic_hash": ""
   },
   "Backend/test/rooms.test.mjs": {
-    "mtime": 1797293358.6620495,
-    "seen": 1797312868.415647,
-    "ast_hash": "63b3b1dcfe8bff9e2af3ec3f93f74d3d",
+    "mtime": 1797397257.4316473,
+    "seen": 1797397271.50116,
+    "ast_hash": "f3a6b485cc077f811cf0ce8e0324d51d",
     "semantic_hash": ""
   },
   "Backend/test/staging.test.mjs": {
@@ -216,9 +216,9 @@
     "semantic_hash": ""
   },
   "Categorias/CategoriasView.swift": {
-    "mtime": 1797358218.5113204,
-    "seen": 1797359206.146413,
-    "ast_hash": "41de4a610282e284bf445392c321f757",
+    "mtime": 1797382810.744054,
+    "seen": 1797382867.552122,
+    "ast_hash": "d4f45cb5cfde10c857a20570c8d0d7ec",
     "semantic_hash": ""
   },
   "Categorias/CrearCategoriaView.swift": {
@@ -264,8 +264,8 @@
     "semantic_hash": ""
   },
   "Competencias/CompetenciasView.swift": {
-    "mtime": 1797358286.3175068,
-    "seen": 1797359206.1464179,
+    "mtime": 1797384298.593813,
+    "seen": 1797384328.717088,
     "ast_hash": "19a25af5e01bb74183e440bcbc4bcc99",
     "semantic_hash": ""
   },
@@ -276,15 +276,15 @@
     "semantic_hash": ""
   },
   "Competencias/CronometroCompetenciaView.swift": {
-    "mtime": 1797359030.8098667,
-    "seen": 1797359206.146419,
-    "ast_hash": "3cc609395f5a655511d4e258439b70d2",
+    "mtime": 1797394870.0286944,
+    "seen": 1797394913.056916,
+    "ast_hash": "4d546100afbe37235d242321b9d5a100",
     "semantic_hash": ""
   },
   "Competencias/CronometroSalaView.swift": {
-    "mtime": 1797359030.80761,
-    "seen": 1797359206.14642,
-    "ast_hash": "e821d181b78f3191c4a364bd3231ee40",
+    "mtime": 1797397208.2424965,
+    "seen": 1797397271.501169,
+    "ast_hash": "816db7711d04b6b0b57b1069c4897753",
     "semantic_hash": ""
   },
   "Competencias/EntradaCompetencia.swift": {
@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "Competencias/EstadisticasSalaView.swift": {
-    "mtime": 1797359030.8114924,
-    "seen": 1797359206.146421,
-    "ast_hash": "2abce93d8e3572cd5ad1139bdaa81dfc",
+    "mtime": 1797397257.4309263,
+    "seen": 1797397271.5011709,
+    "ast_hash": "e5651d46a083bdd5bbe7f4d46b8b7cd2",
     "semantic_hash": ""
   },
   "Competencias/HistorialCompetenciasView.swift": {
@@ -336,9 +336,9 @@
     "semantic_hash": ""
   },
   "Cronometro/CronometroView.swift": {
-    "mtime": 1797316911.6855276,
-    "seen": 1797316927.707027,
-    "ast_hash": "8b34e002a519eae0afc170d557a409bc",
+    "mtime": 1797394870.0342243,
+    "seen": 1797394913.0569222,
+    "ast_hash": "9227175fda4d9464608cda66528198ae",
     "semantic_hash": ""
   },
   "Cronometro/EstadisticasCronometroView.swift": {
@@ -348,9 +348,9 @@
     "semantic_hash": ""
   },
   "Cronometro/TimerAreaView.swift .swift": {
-    "mtime": 1797358218.5161276,
-    "seen": 1797359206.146427,
-    "ast_hash": "9aa5ccc891ddfd83db04a86060026698",
+    "mtime": 1797397108.856901,
+    "seen": 1797397271.501177,
+    "ast_hash": "66a70b5be54a486d88c4d49fd69b7a1c",
     "semantic_hash": ""
   },
   "CuvoTimer/Assets.xcassets/AccentColor.colorset/Contents.json": {
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "CuvoTimer/ContentView.swift": {
-    "mtime": 1797358218.5086887,
-    "seen": 1797359206.1464388,
-    "ast_hash": "79b68558d730f26c86280e5f0b6e71e9",
+    "mtime": 1797394870.031347,
+    "seen": 1797394913.0569339,
+    "ast_hash": "bca328ea5d576b1dbd694f06cbcf249b",
     "semantic_hash": ""
   },
   "CuvoTimer/CuvoTimer.swift": {
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "Estadisticas/EstadisticasView.swift": {
-    "mtime": 1797316997.4741194,
-    "seen": 1797317007.0459158,
-    "ast_hash": "6ba962c7451296ae0e1b66955438c7e1",
+    "mtime": 1797382810.746186,
+    "seen": 1797382867.5521789,
+    "ast_hash": "2bf24b270c208c5a58acaf7d4bfe10ce",
     "semantic_hash": ""
   },
   "Estadisticas/EstiloVisual.swift": {
@@ -780,9 +780,9 @@
     "semantic_hash": ""
   },
   "Horizonte/HorizonteAjustes.swift": {
-    "mtime": 1796946197.7653747,
-    "seen": 1797312868.415699,
-    "ast_hash": "2993015e4f751b9406ceaa40ff16a267",
+    "mtime": 1797397257.4301631,
+    "seen": 1797397271.5012321,
+    "ast_hash": "a578343cada7d219dcbf20609e8f9b17",
     "semantic_hash": ""
   },
   "Horizonte/HorizonteContenedor.swift": {
@@ -792,9 +792,9 @@
     "semantic_hash": ""
   },
   "Horizonte/HorizonteCronometro.swift": {
-    "mtime": 1796946197.7660873,
-    "seen": 1797312868.4157,
-    "ast_hash": "574307bbfbf920d31d9e7b1e21ad3337",
+    "mtime": 1797394870.0325634,
+    "seen": 1797394913.056972,
+    "ast_hash": "37f99ad5c10a95a32e7ccc565192d84c",
     "semantic_hash": ""
   },
   "Horizonte/HorizonteEstadisticas.swift": {
@@ -840,9 +840,9 @@
     "semantic_hash": ""
   },
   "ListaTiempos/ListaTiemposView.swift": {
-    "mtime": 1797378695.5867615,
-    "seen": 1797378703.8345,
-    "ast_hash": "58355ef4148496e95cc22e7fd7f1d5fe",
+    "mtime": 1797382810.7446275,
+    "seen": 1797382867.5521998,
+    "ast_hash": "667999950507af07633723751d8329d1",
     "semantic_hash": ""
   },
   "ListaTiempos/TarjetaCompartirTiempo.swift": {
@@ -870,9 +870,9 @@
     "semantic_hash": ""
   },
   "Plumon/PlumonAjustes.swift": {
-    "mtime": 1796946197.7708006,
-    "seen": 1797312868.4157069,
-    "ast_hash": "560530faac8b556656ec6f3f8d0443b4",
+    "mtime": 1797397257.4306085,
+    "seen": 1797397271.501247,
+    "ast_hash": "9ea5c7503b6433e76a9450124257b98b",
     "semantic_hash": ""
   },
   "Plumon/PlumonCompetenciaEstilo.swift": {
@@ -930,9 +930,9 @@
     "semantic_hash": ""
   },
   "Retro/RetroAjustes.swift": {
-    "mtime": 1796946197.7737331,
-    "seen": 1797312868.415713,
-    "ast_hash": "5046cb54b19e0670b41f443f6ecd47f0",
+    "mtime": 1797397257.429452,
+    "seen": 1797397271.5012538,
+    "ast_hash": "276be120099eb8e7f84bf39748dea746",
     "semantic_hash": ""
   },
   "Retro/RetroContenedor.swift": {
@@ -1032,9 +1032,9 @@
     "semantic_hash": ""
   },
   "Terminal/TerminalCronometro.swift": {
-    "mtime": 1797317068.5592842,
-    "seen": 1797317145.063636,
-    "ast_hash": "78f3e3b71bbdc8e781f6a7dd920f887c",
+    "mtime": 1797394870.0358133,
+    "seen": 1797394913.057,
+    "ast_hash": "56381b30299fbb688380f032d1038093",
     "semantic_hash": ""
   },
   "skills-lock.json": {
@@ -1536,15 +1536,15 @@
     "semantic_hash": ""
   },
   "Diario/DiarioContenedor.swift": {
-    "mtime": 1797382176.605915,
-    "seen": 1797382178.433205,
-    "ast_hash": "00cc5b28e288958c0c4d2edcddb5e418",
+    "mtime": 1797394870.0445006,
+    "seen": 1797394913.0569541,
+    "ast_hash": "85bc4c58f9dd9ab0243e4cdf9cab657e",
     "semantic_hash": ""
   },
   "Diario/DiarioCronometro.swift": {
-    "mtime": 1797353011.7667737,
-    "seen": 1797353807.780053,
-    "ast_hash": "988c6c4c025f6e86cd0026523c54ba7e",
+    "mtime": 1797394870.037316,
+    "seen": 1797394913.0569549,
+    "ast_hash": "3f2a5f0c91ab9bc9a0337299760b2a26",
     "semantic_hash": ""
   },
   "Diario/DiarioEstadisticas.swift": {
@@ -1572,15 +1572,15 @@
     "semantic_hash": ""
   },
   "Arcade/ArcadeContenedor.swift": {
-    "mtime": 1797353011.7756581,
-    "seen": 1797353807.779983,
-    "ast_hash": "54e5c84a7259e48c1c9a098d0443d7ea",
+    "mtime": 1797394870.0464108,
+    "seen": 1797394913.056894,
+    "ast_hash": "7a80b440421e5e3d9c438c760935414b",
     "semantic_hash": ""
   },
   "Arcade/ArcadeCronometro.swift": {
-    "mtime": 1797354322.965535,
-    "seen": 1797354325.10542,
-    "ast_hash": "0e3c5bdb8978b272952089edbbc9939c",
+    "mtime": 1797394910.814378,
+    "seen": 1797394913.056895,
+    "ast_hash": "2343b1ad475407b4e903e91607e6972e",
     "semantic_hash": ""
   },
   "Arcade/ArcadeEstadisticas.swift": {
@@ -1620,15 +1620,15 @@
     "semantic_hash": ""
   },
   "Ticket/TicketContenedor.swift": {
-    "mtime": 1797356816.302186,
-    "seen": 1797357116.308161,
-    "ast_hash": "e3c4100e17b7d92253f0340996486424",
+    "mtime": 1797394870.0455167,
+    "seen": 1797394913.057003,
+    "ast_hash": "7338725d4055c7c650708817ad534b11",
     "semantic_hash": ""
   },
   "Ticket/TicketCronometro.swift": {
-    "mtime": 1797356816.3031225,
-    "seen": 1797357116.308161,
-    "ast_hash": "ef86694483683b7665a4887216958b4c",
+    "mtime": 1797394870.0407083,
+    "seen": 1797394913.057003,
+    "ast_hash": "2e21818e993e20d85f455e40bf078809",
     "semantic_hash": ""
   },
   "Ticket/TicketEstadisticas.swift": {
@@ -1656,15 +1656,15 @@
     "semantic_hash": ""
   },
   "Plano/PlanoContenedor.swift": {
-    "mtime": 1797358861.151822,
-    "seen": 1797359206.1464891,
-    "ast_hash": "76f7223930bdad83e8c69e9d7a174264",
+    "mtime": 1797394870.0459542,
+    "seen": 1797394913.05698,
+    "ast_hash": "7196d98028781886ba4e2214ea9f1e4d",
     "semantic_hash": ""
   },
   "Plano/PlanoCronometro.swift": {
-    "mtime": 1797359267.9230509,
-    "seen": 1797359283.0662148,
-    "ast_hash": "fd247d07bfaee4fde6ca3c7c40b62f27",
+    "mtime": 1797394870.043628,
+    "seen": 1797394913.056981,
+    "ast_hash": "9225b80a09ede6231b23818d3efd1411",
     "semantic_hash": ""
   },
   "Plano/PlanoEstadisticas.swift": {

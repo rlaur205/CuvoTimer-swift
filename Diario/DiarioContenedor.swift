@@ -16,7 +16,7 @@ struct DiarioContenedor: View {
                 ZStack {
                     pantalla
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .padding(.bottom, pestana == .cronometro ? 62.5 + margenDock : 0)
+                        .padding(.bottom, pestana == .cronometro && !vm.timerState.intentoActivo ? 62.5 + margenDock : 0)
                         .id(pestana)
                         .transition(transicion)
                 }

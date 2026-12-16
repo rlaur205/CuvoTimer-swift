@@ -22,30 +22,30 @@ struct DiarioCronometro: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 10) {
-                cabecera
-                if mostrarScramble || !vm.scrambleListo { recorteMezcla }
-                else if !tiempos.isEmpty { recientes }
+            if !activo {
+                VStack(spacing: 10) {
+                    cabecera
+                    if mostrarScramble || !vm.scrambleListo { recorteMezcla }
+                    else if !tiempos.isEmpty { recientes }
+                }
+                .padding(.horizontal, 16)
             }
-            .padding(.horizontal, 16)
-            .modifier(ControlesDiario(ocultos: activo))
-
             SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener,
-                                 tiempoEspera: AjustesInicioCronometro.esperaValida(espera), colorListo: colorListo.color, digitosDiario: true) { texto, color in
+                                 tiempoEspera: AjustesInicioCronometro.esperaValida(espera), colorListo: colorListo.color) { texto, color in
                 digitos(texto, color: color)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .top) { ornamento.padding(.top, 12).opacity(activo ? 0 : 1) }
-            .overlay(alignment: .bottom) { ornamento.padding(.bottom, 12).opacity(activo ? 0 : 1) }
-            .animation(reducirMovimiento ? nil : .terminalFundido(0.18), value: activo)
+            .overlay(alignment: .top) { if !activo { ornamento.padding(.top, 12) } }
+            .overlay(alignment: .bottom) { if !activo { ornamento.padding(.bottom, 12) } }
 
-            VStack(spacing: 8) {
-                if mostrarScramble && !tiempos.isEmpty { recientes }
-                folio
+            if !activo {
+                VStack(spacing: 8) {
+                    if mostrarScramble && !tiempos.isEmpty { recientes }
+                    folio
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 8)
-            .modifier(ControlesDiario(ocultos: activo))
         }
         .panelAncladoTerminal(visible: verDiagrama && !activo && vm.scrambleListo, margen: 16, cerrar: { verDiagrama = false }) {
             ViewThatFits(in: .horizontal) {
@@ -167,7 +167,7 @@ struct DiarioCronometro: View {
         return DigitosDiario(texto: texto, color: color, resultado: resultado,
                              record: resultado.map { mejorTiempo(tiempos: tiempos)?.id == $0.id } ?? false,
                              tamano: CGFloat(tamanoTimer), fuenteTimer: fuenteTimer,
-                             colorListo: colorListo.color, corriendo: vm.timerState.estaCorriendo, paleta: paleta)
+                             paleta: paleta)
     }
 
     private var ornamento: some View {
@@ -263,19 +263,6 @@ struct DiarioCronometro: View {
     }
 }
 
-struct ControlesDiario: ViewModifier {
-    let ocultos: Bool
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(ocultos ? 0 : 1)
-            .allowsHitTesting(!ocultos)
-            .accessibilityHidden(ocultos)
-            .animation(reducirMovimiento ? nil : .terminalFundido(0.18), value: ocultos)
-    }
-}
-
 struct BordeRasgadoDiario: Shape {
     func path(in rect: CGRect) -> Path {
         let inferior = rect.maxY - 4
@@ -302,11 +289,8 @@ private struct DigitosDiario: View {
     let record: Bool
     let tamano: CGFloat
     let fuenteTimer: FuenteTimerAjuste
-    let colorListo: Color
-    let corriendo: Bool
     let paleta: PaletaDiario
     @Environment(\.cronometroDiarioPresionado) private var presionado
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
     var body: some View {
         let penalizacion = resultado?.penalizacion
@@ -318,10 +302,6 @@ private struct DigitosDiario: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.45)
                 .foregroundStyle(penalizacion == .dnf ? paleta.acento(.bermellon) : color ?? paleta.texto)
-                .scaleEffect(corriendo ? 1.03 : color == colorListo ? 1.04 : 1)
-                .animation(reducirMovimiento ? nil : .terminalResorte, value: corriendo)
-                .animation(reducirMovimiento ? nil : .terminalResorte, value: color == colorListo)
-                .animation(reducirMovimiento ? nil : .terminalFundido(0.09), value: color)
                 .accessibilityIdentifier("timer-digitos")
             if !presionado && (penalizacion == .masDos || penalizacion == .dnf || record) {
                 HStack(spacing: 6) {

@@ -14,8 +14,8 @@ struct PlanoContenedor: View {
         ZStack(alignment: .bottom) {
             FondoPlano(paleta: p, activo: activo).ignoresSafeArea()
             ZStack {
-                pantalla.padding(.top, -14).frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, pestana == .cronometro ? 78 : 0)
+                pantalla.padding(.top, activo ? 0 : -14).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.bottom, pestana == .cronometro && !activo ? 78 : 0)
                     .id(pestana)
                     .transition(transicion)
             }

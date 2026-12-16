@@ -22,12 +22,13 @@ struct TicketCronometro: View {
 
     var body: some View {
         VStack(spacing: 11) {
-            VStack(spacing: 12) {
-                encabezado
-                if mostrarScramble || !vm.scrambleListo { mezcla }
-                else if !tiempos.isEmpty { recientes }
+            if !activo {
+                VStack(spacing: 12) {
+                    encabezado
+                    if mostrarScramble || !vm.scrambleListo { mezcla }
+                    else if !tiempos.isEmpty { recientes }
+                }
             }
-            .modifier(CromoTicket(activo: activo))
             SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener,
                                  tiempoEspera: AjustesInicioCronometro.esperaValida(espera), colorListo: colorListo.color) { texto, color in
                 DigitosTicket(texto: texto, color: color, tamano: CGFloat(tamano), fuente: fuente,
@@ -35,17 +36,17 @@ struct TicketCronometro: View {
                               record: !activo && vm.resultadoCronometro.map { $0.id == mejorTiempo(tiempos: tiempos)?.id } == true)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { papel.modifier(CromoTicket(activo: activo)).allowsHitTesting(false) }
+            .background { if !activo { papel.allowsHitTesting(false) } }
             .padding(.horizontal, 6)
-            VStack(spacing: 8) {
-                if mostrarScramble && !tiempos.isEmpty { recientes }
-                recibo
+            if !activo {
+                VStack(spacing: 8) {
+                    if mostrarScramble && !tiempos.isEmpty { recientes }
+                    recibo
+                }
             }
-            .modifier(CromoTicket(activo: activo))
         }
         .padding(.horizontal, 14)
-        .padding(.top, 8)
-        .padding(.bottom, 8)
+        .padding(.vertical, activo ? 0 : 8)
         .panelAncladoTerminal(visible: verDiagrama && !activo && vm.scrambleListo, margen: 14, cerrar: { verDiagrama = false }) {
             VStack(spacing: 8) {
                 if !mostrarScramble { textoMezcla }
@@ -268,18 +269,6 @@ struct DigitosTicket: View {
             .foregroundStyle(paleta.tinta(tinta)).padding(.horizontal, 6).padding(.vertical, 2)
             .background(paleta.suave(tinta))
             .overlay { Rectangle().strokeBorder(paleta.tinta(tinta).opacity(0.5)) }
-    }
-}
-
-private struct CromoTicket: ViewModifier {
-    let activo: Bool
-    @Environment(\.accessibilityReduceMotion) private var reducir
-    func body(content: Content) -> some View {
-        content
-            .opacity(activo ? 0 : 1)
-            .animation(reducir ? nil : .terminalFundido(0.18), value: activo)
-            .allowsHitTesting(!activo)
-            .accessibilityHidden(activo)
     }
 }
 

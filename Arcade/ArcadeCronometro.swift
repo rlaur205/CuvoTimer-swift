@@ -22,12 +22,13 @@ struct ArcadeCronometro: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            VStack(spacing: 14) {
-                encabezado
-                if mostrarScramble || !vm.scrambleListo { mezcla }
-                else if !tiempos.isEmpty { recientes }
+            if !activo {
+                VStack(spacing: 14) {
+                    encabezado
+                    if mostrarScramble || !vm.scrambleListo { mezcla }
+                    else if !tiempos.isEmpty { recientes }
+                }
             }
-            .modifier(ControlesDiario(ocultos: activo))
             SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener, tiempoEspera: AjustesInicioCronometro.esperaValida(espera),
                                  colorListo: colorListo.color) { texto, color in
                 ArcadeDigitos(texto: texto, color: color ?? paleta.texto, tamano: CGFloat(tamano), fuente: fuente,
@@ -36,19 +37,18 @@ struct ArcadeCronometro: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay {
-                esquinas
-                    .opacity(activo ? 0 : 1)
-                    .animation(reducirMovimiento ? nil : .terminalFundido(0.18), value: activo)
+                if !activo { esquinas }
             }
-            VStack(spacing: 8) {
-                if mostrarScramble && !tiempos.isEmpty { recientes }
-                marcador
+            if !activo {
+                VStack(spacing: 8) {
+                    if mostrarScramble && !tiempos.isEmpty { recientes }
+                    marcador
+                }
+                .padding(.bottom, 8)
             }
-            .padding(.bottom, 8)
-            .modifier(ControlesDiario(ocultos: activo))
         }
         .padding(.horizontal, 16)
-        .padding(.top, 13)
+        .padding(.top, activo ? 0 : 13)
         .panelAncladoTerminal(visible: verDiagrama && !activo && vm.scrambleListo, margen: 16, cerrar: { verDiagrama = false }) {
             VStack(spacing: 8) {
                 if !mostrarScramble { textoMezcla }
@@ -226,8 +226,9 @@ struct ArcadeDigitos: View {
 
     var body: some View {
         let paleta = tema.paletaArcade
-        let valor = resultado?.penalizacion == .masDos && texto.hasSuffix("+") ? String(texto.dropLast()) : texto
-        let tinta = resultado?.penalizacion == .dnf ? paleta.tinta(.rojo) : color
+        let penalizacion = resultado?.penalizacion
+        let valor = penalizacion == .masDos && texto.hasSuffix("+") ? String(texto.dropLast()) : texto
+        let tinta = penalizacion == .dnf ? paleta.tinta(.rojo) : color
         VStack(spacing: 6) {
             Text(valor)
                 .font(fuente == .predeterminado ? FuenteArcade.pixel(tamano) : fuente.font(tamano: tamano, pesoPredeterminado: .bold))
@@ -236,10 +237,10 @@ struct ArcadeDigitos: View {
                 .foregroundStyle(tinta)
                 .shadow(color: paleta.sombra.opacity(paleta.oscura ? 1 : 0.28), radius: 0, x: 3, y: 4)
                 .accessibilityIdentifier("timer-digitos")
-            if !presionado {
+            if !presionado && (penalizacion == .masDos || penalizacion == .dnf || record) {
                 HStack(spacing: 6) {
-                    if resultado?.penalizacion == .masDos { EtiquetaArcade(titulo: Text("+2"), tinta: .amarillo) }
-                    if resultado?.penalizacion == .dnf { EtiquetaArcade(titulo: Text("DNF"), tinta: .rojo) }
+                    if penalizacion == .masDos { EtiquetaArcade(titulo: Text("+2"), tinta: .amarillo) }
+                    if penalizacion == .dnf { EtiquetaArcade(titulo: Text("DNF"), tinta: .rojo) }
                     if record { EtiquetaArcade(titulo: Text("PB"), tinta: .verde) }
                 }
             }

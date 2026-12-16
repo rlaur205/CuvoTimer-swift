@@ -25,10 +25,11 @@ struct EstadisticasView: View {
                     lista
                 }
             }
-            .background(temaApp.fondo)
+            .background(temaApp.fondo.ignoresSafeArea())
             .foregroundStyle(temaApp.texto)
             .navigationTitle("Estadísticas")
             .toolbar(temaApp.esTerminal ? .hidden : .automatic, for: .navigationBar)
+            .fondoNavegacion(temaApp)
             .toolbarBackground(temaApp.fondo, for: .navigationBar)
             .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {

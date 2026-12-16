@@ -19,14 +19,12 @@ struct CronometroCompetenciaView: View {
     @Environment(\.dynamicTypeSize) private var tipoDinamico
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveColorListo) private var colorListo = AjustesInicioCronometro.colorPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuenteTimer = AjustesInicioCronometro.fuenteTimerPredeterminada
     @AppStorage(AjustesInicioCronometro.claveFuenteScramble) private var fuenteScramble = AjustesInicioCronometro.fuenteScramblePredeterminada
 
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @State private var mostrarDiagrama = false
     @State private var reintentos = 0
 
@@ -58,12 +56,16 @@ struct CronometroCompetenciaView: View {
                 if estiloHorizonte {
                     HorizontePaisajeView(modo: .completo(atenuado: intentoActivo))
                 }
-                if !intentoActivo && (tipoDinamico.isAccessibilitySize || espacio.size.height < 480) {
+                if tipoDinamico.isAccessibilitySize || espacio.size.height < 480 {
                     ScrollView {
                         pantalla.frame(minHeight: espacio.size.height)
                     }
+                    .scrollBounceBehavior(.basedOnSize)
                 } else {
                     pantalla
+                }
+                if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
+                    diagramaEditorial
                 }
             }
         }
@@ -103,113 +105,114 @@ struct CronometroCompetenciaView: View {
     private var pantallaEditorial: some View {
         let paleta = tema.paletaDiario
         return VStack(spacing: 8) {
-            VStack(spacing: 8) {
-                if diseno == .plano {
-                    let p = tema.paletaPlano
-                    CabeceraPlano(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
-                                  subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
-                        EtiquetaPlano(titulo: "\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)", color: p.amarillo)
-                        HerramientaPlano(titulo: "Historial", icono: "clock.arrow.circlepath", color: p.amarillo, accion: mostrarHistorial)
-                        HerramientaPlano(titulo: "Ver mezcla y diagrama", icono: "cube.transparent") { mostrarDiagrama = true }
-                            .disabled(competencia.scramblePendiente == nil)
-                        HerramientaPlano(titulo: "Pausar", icono: "xmark", color: p.coral, accion: cerrar)
-                            .accessibilityIdentifier("pausar-competencia")
-                    }
-                } else if diseno == .ticket {
-                    CabeceraTicket(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
-                                   subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
-                        Text("\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)")
-                            .font(FuenteTicket.titulo(15)).foregroundStyle(tema.acento)
-                        BotonIconoTicket(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .oro, accion: mostrarHistorial)
-                        BotonIconoTicket(titulo: "Ver mezcla y diagrama", icono: "cube.transparent", tinta: .indigo) { mostrarDiagrama = true }
-                            .disabled(competencia.scramblePendiente == nil)
-                        BotonIconoTicket(titulo: "Pausar", icono: "xmark", accion: cerrar)
-                            .accessibilityIdentifier("pausar-competencia")
-                    }
-                } else if diseno == .arcade {
-                    CabeceraArcade(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
-                                  subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
-                        EtiquetaArcade(titulo: Text("\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)"), tinta: .amarillo)
-                        ArcadePulsador(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .amarillo, accion: mostrarHistorial)
-                        ArcadePulsador(titulo: "Ver mezcla y diagrama", icono: "cube.transparent", tinta: .cian) { mostrarDiagrama = true }
-                            .disabled(competencia.scramblePendiente == nil)
-                        ArcadePulsador(titulo: "Pausar", icono: "xmark", tinta: .rojo, accion: cerrar)
-                            .accessibilityIdentifier("pausar-competencia")
-                    }
-                } else {
-                    CabeceraDiario(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
-                                  subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
-                        Text("\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)")
-                            .font(TerminalFuente.negrita.font(11))
-                            .foregroundStyle(paleta.sobre(.ocre))
-                            .padding(6)
-                            .background(paleta.acento(.ocre), in: RoundedRectangle(cornerRadius: 4))
-                        SelloDiario(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .ocre, accion: mostrarHistorial)
-                        SelloDiario(titulo: "Ver mezcla y diagrama", icono: "cube.transparent", tinta: .cobalto) { mostrarDiagrama = true }
-                            .disabled(competencia.scramblePendiente == nil)
-                        SelloDiario(titulo: "Pausar", icono: "xmark", tinta: .bermellon, accion: cerrar)
-                            .accessibilityIdentifier("pausar-competencia")
-                    }
-                }
+            if !intentoActivo {
                 VStack(spacing: 8) {
-                    HStack(spacing: 6) {
-                        Text("Meta").textCase(.uppercase)
-                            .font(TerminalFuente.negrita.font(10.5)).foregroundStyle(paleta.secundario)
-                        Text(segundos(configuracion.cortes[ronda.indice]))
-                            .font(diseno == .arcade ? TerminalFuente.negrita.font(15) : FuenteDiario.negrita.font(15))
-                            .foregroundStyle(diseno == .arcade ? tema.paletaArcade.tinta(.amarillo) : paleta.acento(.ocre))
-                        Spacer(minLength: 4)
-                        if let meta = competencia.metaUltimoIntento { metaDiario(meta) }
+                    if diseno == .plano {
+                        let p = tema.paletaPlano
+                        CabeceraPlano(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
+                                      subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
+                            EtiquetaPlano(titulo: "\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)", color: p.amarillo)
+                            HerramientaPlano(titulo: "Historial", icono: "clock.arrow.circlepath", color: p.amarillo, accion: mostrarHistorial)
+                            HerramientaPlano(titulo: "Ver mezcla y diagrama", icono: "cube.transparent") { mostrarDiagrama = true }
+                                .disabled(competencia.scramblePendiente == nil)
+                            HerramientaPlano(titulo: "Pausar", icono: "xmark", color: p.coral, accion: cerrar)
+                                .accessibilityIdentifier("pausar-competencia")
+                        }
+                    } else if diseno == .ticket {
+                        CabeceraTicket(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
+                                       subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
+                            Text("\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)")
+                                .font(FuenteTicket.titulo(15)).foregroundStyle(tema.acento)
+                            BotonIconoTicket(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .oro, accion: mostrarHistorial)
+                            BotonIconoTicket(titulo: "Ver mezcla y diagrama", icono: "cube.transparent", tinta: .indigo) { mostrarDiagrama = true }
+                                .disabled(competencia.scramblePendiente == nil)
+                            BotonIconoTicket(titulo: "Pausar", icono: "xmark", accion: cerrar)
+                                .accessibilityIdentifier("pausar-competencia")
+                        }
+                    } else if diseno == .arcade {
+                        CabeceraArcade(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
+                                      subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
+                            EtiquetaArcade(titulo: Text("\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)"), tinta: .amarillo)
+                            ArcadePulsador(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .amarillo, accion: mostrarHistorial)
+                            ArcadePulsador(titulo: "Ver mezcla y diagrama", icono: "cube.transparent", tinta: .cian) { mostrarDiagrama = true }
+                                .disabled(competencia.scramblePendiente == nil)
+                            ArcadePulsador(titulo: "Pausar", icono: "xmark", tinta: .rojo, accion: cerrar)
+                                .accessibilityIdentifier("pausar-competencia")
+                        }
+                    } else {
+                        CabeceraDiario(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
+                                      subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
+                            Text("\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)")
+                                .font(TerminalFuente.negrita.font(11))
+                                .foregroundStyle(paleta.sobre(.ocre))
+                                .padding(6)
+                                .background(paleta.acento(.ocre), in: RoundedRectangle(cornerRadius: 4))
+                            SelloDiario(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .ocre, accion: mostrarHistorial)
+                            SelloDiario(titulo: "Ver mezcla y diagrama", icono: "cube.transparent", tinta: .cobalto) { mostrarDiagrama = true }
+                                .disabled(competencia.scramblePendiente == nil)
+                            SelloDiario(titulo: "Pausar", icono: "xmark", tinta: .bermellon, accion: cerrar)
+                                .accessibilityIdentifier("pausar-competencia")
+                        }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .panelDiarioOArcade(tema, profundo: true)
-                    if !ronda.intentos.isEmpty {
-                        ScrollView(.horizontal) {
-                            HStack(spacing: 6) {
-                                ForEach(Array(ronda.intentos.enumerated()), id: \.element.id) { indice, intento in
-                                    Text("\(indice + 1): \(intento.texto(largo: false))")
-                                        .font(FuenteDiario.negrita.font(13))
-                                        .foregroundStyle(intento.penalizacion == .dnf ? paleta.acento(.bermellon)
-                                                         : intento.penalizacion == .masDos ? paleta.acento(.ocre) : paleta.texto)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 6)
-                                        .panelDiarioOArcade(tema, profundo: true)
+                    VStack(spacing: 8) {
+                        HStack(spacing: 6) {
+                            Text("Meta").textCase(.uppercase)
+                                .font(TerminalFuente.negrita.font(10.5)).foregroundStyle(paleta.secundario)
+                            Text(segundos(configuracion.cortes[ronda.indice]))
+                                .font(diseno == .arcade ? TerminalFuente.negrita.font(15) : FuenteDiario.negrita.font(15))
+                                .foregroundStyle(diseno == .arcade ? tema.paletaArcade.tinta(.amarillo) : paleta.acento(.ocre))
+                            Spacer(minLength: 4)
+                            if let meta = competencia.metaUltimoIntento { metaDiario(meta) }
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .panelDiarioOArcade(tema, profundo: true)
+                        if !ronda.intentos.isEmpty {
+                            ScrollView(.horizontal) {
+                                HStack(spacing: 6) {
+                                    ForEach(Array(ronda.intentos.enumerated()), id: \.element.id) { indice, intento in
+                                        Text("\(indice + 1): \(intento.texto(largo: false))")
+                                            .font(FuenteDiario.negrita.font(13))
+                                            .foregroundStyle(intento.penalizacion == .dnf ? paleta.acento(.bermellon)
+                                                             : intento.penalizacion == .masDos ? paleta.acento(.ocre) : paleta.texto)
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 6)
+                                            .panelDiarioOArcade(tema, profundo: true)
+                                    }
                                 }
                             }
+                            .scrollIndicators(.hidden)
                         }
-                        .scrollIndicators(.hidden)
+                        if mostrarScramble || simulador.intentoPendiente != nil { scramble }
                     }
-                    if mostrarScramble || simulador.intentoPendiente != nil { scramble }
+                    .padding(.horizontal, 16)
                 }
-                .padding(.horizontal, 16)
             }
-            .opacity(intentoActivo ? 0 : 1)
-            .allowsHitTesting(!intentoActivo)
-            .accessibilityHidden(intentoActivo)
             superficie
         }
-        .animation(reducirMovimiento ? nil : .terminalFundido(0.18), value: intentoActivo)
-        .overlay {
-            if mostrarDiagrama, let mezcla = competencia.scramblePendiente {
-                ZStack {
-                    Color.black.opacity(0.55).ignoresSafeArea()
-                        .onTapGesture { mostrarDiagrama = false }
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Mezcla · \(configuracion.categoria)").font(.title3.bold())
-                        textoScramble(mezcla)
-                        ImagenScrambleView(scramble: mezcla, categoria: configuracion.categoria)
-                            .frame(height: 210)
-                        Button("Cerrar") { mostrarDiagrama = false }
-                            .buttonStyle(BotonDiario())
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                    }
-                    .padding(20)
-                    .frame(maxWidth: 320)
-                    .panelDiarioOArcade(tema)
-                    .padding(.horizontal, 24)
-                    .accessibilityAddTraits(.isModal)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private var diagramaEditorial: some View {
+        if mostrarDiagrama, let mezcla = competencia.scramblePendiente {
+            ZStack {
+                Color.black.opacity(0.55).ignoresSafeArea()
+                    .onTapGesture { mostrarDiagrama = false }
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Mezcla · \(configuracion.categoria)").font(.title3.bold())
+                    textoScramble(mezcla)
+                    ImagenScrambleView(scramble: mezcla, categoria: configuracion.categoria)
+                        .frame(height: 210)
+                    Button("Cerrar") { mostrarDiagrama = false }
+                        .buttonStyle(BotonDiario())
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
+                .padding(20)
+                .frame(maxWidth: 320)
+                .panelDiarioOArcade(tema)
+                .padding(.horizontal, 24)
+                .accessibilityAddTraits(.isModal)
             }
         }
     }
@@ -519,63 +522,42 @@ struct CronometroCompetenciaView: View {
             vm: simulador,
             mantenerParaIniciar: mantener,
             tiempoEspera: AjustesInicioCronometro.esperaValida(espera),
-            colorListo: colorListo.color,
+            colorListo: .yellow,
             inspeccionForzada: true,
-            avisosForzados: true
+            // El relleno mantiene interactiva la superficie sobre los fondos texturizados.
+            fondoTactil: fondo.opacity(0.04)
         ) { valor, color in
-            VStack(spacing: 9) {
-                Text(valor)
-                    .font(fuenteTimer == .predeterminado && diseno == .plano
-                        ? FuentePlano.titulo(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * 1.10)
-                        : fuenteTimer == .predeterminado && diseno == .ticket
-                        ? FuenteTicket.titulo(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * 1.18)
-                        : fuenteTimer == .predeterminado && diseno == .arcade
-                          ? FuenteArcade.pixel(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
-                          : fuenteTimer == .predeterminado && diseno == .diario
-                          ? FuenteDiario.negrita.font(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
-                          : fuenteTimer == .predeterminado && diseno == .terminal
-                          ? TerminalFuente.negrita.cifras(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
-                          : fuenteTimer == .predeterminado && estiloRetro
-                        ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
-                        : (estiloHorizonte
-                           ? HorizonteTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
-                           : (estiloPlumon
-                              ? PlumonTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
-                              : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .bold))))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.45)
-                    .foregroundStyle(color ?? texto)
-                    .accessibilityIdentifier("competencia-digitos")
-                if simulador.scrambleListo && !simulador.timerState.estaCorriendo {
-                    Text(indicacion)
-                        .font(estiloPlumon ? PlumonTipografia.etiqueta(.footnote, peso: .semibold) : .footnote.weight(.medium))
-                        .foregroundStyle(estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.secundario : texto.opacity(0.72)))
-                        .padding(.horizontal, estiloHorizonte ? 12 : 0)
-                        .padding(.vertical, estiloHorizonte ? 6 : 0)
-                        .background {
-                            if estiloHorizonte {
-                                Capsule()
-                                    .fill(horizonte.superficieTranslucida)
-                                    .overlay {
-                                        Capsule().strokeBorder(horizonte.borde.opacity(0.8), lineWidth: 1)
-                                    }
-                            }
-                        }
-                }
-            }
-            .padding(.horizontal, 16)
+            Text(valor)
+                .font(fuenteTimer == .predeterminado && diseno == .plano
+                    ? FuentePlano.titulo(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * 1.10)
+                    : fuenteTimer == .predeterminado && diseno == .ticket
+                    ? FuenteTicket.titulo(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * 1.18)
+                    : fuenteTimer == .predeterminado && diseno == .arcade
+                      ? FuenteArcade.pixel(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
+                      : fuenteTimer == .predeterminado && diseno == .diario
+                      ? FuenteDiario.negrita.font(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
+                      : fuenteTimer == .predeterminado && diseno == .terminal
+                      ? TerminalFuente.negrita.cifras(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
+                      : fuenteTimer == .predeterminado && estiloRetro
+                    ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
+                    : (estiloHorizonte
+                       ? HorizonteTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
+                       : (estiloPlumon
+                          ? PlumonTipografia.digito(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), fuente: fuenteTimer)
+                          : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .bold))))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.45)
+                .foregroundStyle(color ?? texto)
+                .accessibilityIdentifier("competencia-digitos")
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 16)
         }
         .frame(minHeight: tipoDinamico.isAccessibilitySize ? 210 : 150, maxHeight: .infinity)
         .background {
             if estiloRetro && !intentoActivo { Color.clear.cajaRetro(radio: 19) }
         }
         .layoutPriority(1)
-    }
-
-    private var indicacion: LocalizedStringKey {
-        guard simulador.timerState.enInspeccion else { return "Toca para iniciar la inspección" }
-        return mantener ? "Mantén para iniciar" : "Toca para iniciar"
     }
 
     @ViewBuilder

@@ -291,7 +291,7 @@ struct HorizonteCronometro: View {
                     InsigniaPenalizacionHorizonte(penalizacion: ultimo.penalizacion)
                 }
             }
-            .offset(y: -14)
+            .offset(y: intentoActivo ? 0 : -14)
         }
         .ignoresSafeArea()
     }

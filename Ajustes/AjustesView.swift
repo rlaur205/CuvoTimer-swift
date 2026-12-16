@@ -12,8 +12,6 @@ struct AjustesView: View {
     @State private var mostrarRestablecer = false
     @AppStorage(AjustesInicioCronometro.claveInspeccion)
     private var inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
-    @AppStorage(AjustesInicioCronometro.claveAvisosInspeccion)
-    private var avisosInspeccion = AjustesInicioCronometro.avisosInspeccionPredeterminados
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo)
     private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar)
@@ -76,7 +74,7 @@ struct AjustesView: View {
                 else if temaApp.esTicket { FondoTicket(paleta: temaApp.paletaTicket).ignoresSafeArea() }
                 else if temaApp.esArcade { FondoArcade(paleta: temaApp.paletaArcade).ignoresSafeArea() }
                 else if temaApp.esDiario { FondoPapelDiario(paleta: temaApp.paletaDiario).ignoresSafeArea() }
-                else { temaApp.fondo }
+                else { temaApp.fondo.ignoresSafeArea() }
             }
             .foregroundStyle(temaApp.texto)
             .navigationTitle("Ajustes")
@@ -93,6 +91,7 @@ struct AjustesView: View {
                 }
             }
             .tint(temaApp.acento)
+            .fondoNavegacion(temaApp)
             .toolbarBackground(temaApp.fondo, for: .navigationBar)
             .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
         }
@@ -211,7 +210,6 @@ struct AjustesView: View {
         )
         TemporizadorSeccion(
             inspeccionActivada: $inspeccionActivada,
-            avisosInspeccion: $avisosInspeccion,
             ocultarTiempo: $ocultarTiempo,
             tamanoTimer: tamanoTimerConfigurado,
             fuenteTimer: $fuenteTimer,
@@ -237,7 +235,6 @@ struct AjustesView: View {
             if disenoApp == .plano { variantePlano = .sistema }
             if disenoApp == .ticket { varianteTicket = .sistema }
             inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
-            avisosInspeccion = AjustesInicioCronometro.avisosInspeccionPredeterminados
             ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
             mantenerParaIniciar = AjustesInicioCronometro.mantenerPredeterminado
             tiempoEspera = AjustesInicioCronometro.esperaPredeterminada

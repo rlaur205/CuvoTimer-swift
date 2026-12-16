@@ -727,6 +727,9 @@ test("forcing a round records pending players as DNF exactly once", { timeout: 3
     assert.equal(response.status, 200);
     current = (await response.json()).round;
   }
+  const hostAfterSkipping = current.players.find(player => player.name === "Ana");
+  assert.deepEqual([hostAfterSkipping.solveCount, hostAfterSkipping.lastIsDnf, hostAfterSkipping.averageMilliseconds], [7, true, 11000]);
+  assert.deepEqual(hostAfterSkipping.recentResults, [7, 6, 5, 4, 3].map(roundNumber => ({ roundNumber, milliseconds: null })));
   const recent = current.players.find(player => player.name === "Mia");
   assert.equal(recent.solveCount, 7);
   assert.equal(recent.averageMilliseconds, 10000);
