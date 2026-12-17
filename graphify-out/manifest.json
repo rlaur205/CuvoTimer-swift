@@ -312,8 +312,8 @@
     "semantic_hash": ""
   },
   "Competencias/SalasOnlineModelo.swift": {
-    "mtime": 1797443964.4615104,
-    "seen": 1797444102.6574469,
+    "mtime": 1797467292.5525408,
+    "seen": 1797467927.528651,
     "ast_hash": "f3e2a998ab5012130adeb565a163c75f",
     "semantic_hash": ""
   },
@@ -750,9 +750,9 @@
     "semantic_hash": ""
   },
   "Funciones/Scramble/ScrambleEngine.swift": {
-    "mtime": 1797466655.5491457,
-    "seen": 1797466894.29646,
-    "ast_hash": "416f6a70bd49ae52f7482ee650a9ab90",
+    "mtime": 1797489483.5409794,
+    "seen": 1797489616.8462021,
+    "ast_hash": "b52ec648d090dde45562436ab7c0f431",
     "semantic_hash": ""
   },
   "Funciones/Scramble/ScrambleHTTPServer.swift": {
@@ -1002,8 +1002,8 @@
     "semantic_hash": ""
   },
   "Terminal/EstiloTerminal.swift": {
-    "mtime": 1797443964.4625819,
-    "seen": 1797444102.657879,
+    "mtime": 1797467292.6252787,
+    "seen": 1797467927.528903,
     "ast_hash": "b8e824783e0e5aceebfcde7e973ae86d",
     "semantic_hash": ""
   },
@@ -1104,9 +1104,9 @@
     "semantic_hash": ""
   },
   "ScrambleEngineBuild/README.md": {
-    "mtime": 1797466891.630673,
-    "seen": 1797466894.2965188,
-    "ast_hash": "2055b1787ee2331e7b1ff8f5f79e6c7a",
+    "mtime": 1797467923.720879,
+    "seen": 1797467927.528948,
+    "ast_hash": "1ea51dced5e462452e8f5d0f53f5fd57",
     "semantic_hash": ""
   },
   "THIRD-PARTY-NOTICES.md": {
@@ -1650,8 +1650,8 @@
     "semantic_hash": ""
   },
   "Plano/EstiloPlano.swift": {
-    "mtime": 1797443964.463313,
-    "seen": 1797444102.657855,
+    "mtime": 1797467292.622754,
+    "seen": 1797467927.528846,
     "ast_hash": "fca2fbdb9bb32add53ff7883d22924d5",
     "semantic_hash": ""
   },
@@ -1692,105 +1692,135 @@
     "semantic_hash": ""
   },
   "Funciones/Scramble/Generador3x3.swift": {
-    "mtime": 1797466655.5487363,
-    "seen": 1797466894.2964501,
+    "mtime": 1797467292.6175928,
+    "seen": 1797467927.528786,
     "ast_hash": "8d9eaf0853292a23218bda337a27ad83",
     "semantic_hash": ""
   },
   "ScrambleEngineBuild/build-3x3-tables.py": {
-    "mtime": 1797440585.1578176,
-    "seen": 1797440703.778719,
+    "mtime": 1797467292.6234164,
+    "seen": 1797467927.528886,
     "ast_hash": "a31de504d2b4b84bc471f1a5c707b7c3",
     "semantic_hash": ""
   },
   "Funciones/Scramble/Generadores5x5Megaminx.swift": {
-    "mtime": 1797459245.0388045,
-    "seen": 1797459344.8769732,
+    "mtime": 1797467292.6193924,
+    "seen": 1797467927.528796,
     "ast_hash": "332b2308ed621bd4004dd871549531e5",
     "semantic_hash": ""
   },
   "ScrambleEngineBuild/build-5x5-megaminx-tables.py": {
-    "mtime": 1797443794.6786895,
-    "seen": 1797444102.657875,
+    "mtime": 1797467292.6236641,
+    "seen": 1797467927.528888,
     "ast_hash": "cfc2b293672e6c21af9f6d2a260f0b63",
     "semantic_hash": ""
   },
   "Funciones/Scramble/EstadoPegatinasScramble.swift": {
-    "mtime": 1797459245.0373676,
-    "seen": 1797459344.876968,
+    "mtime": 1797467292.615721,
+    "seen": 1797467927.5287838,
     "ast_hash": "7e17b8e1f9adb460650880e511660251",
     "semantic_hash": ""
   },
   "Funciones/Scramble/Generadores6x6y7x7.swift": {
-    "mtime": 1797459245.0628636,
-    "seen": 1797459344.876975,
+    "mtime": 1797467292.6196427,
+    "seen": 1797467927.5287979,
     "ast_hash": "b306d95a82f12ec5e3c756311e1dfab6",
     "semantic_hash": ""
   },
   "ScrambleEngineBuild/build-6x6-7x7-tables.py": {
-    "mtime": 1797459201.9284177,
-    "seen": 1797459344.8770618,
+    "mtime": 1797467292.6239145,
+    "seen": 1797467927.5288892,
     "ast_hash": "abaca189617bdbbfe92ea681810136c1",
     "semantic_hash": ""
   },
   "Funciones/Scramble/GeneradorPyraminx.swift": {
-    "mtime": 1797460985.378982,
-    "seen": 1797461135.31347,
+    "mtime": 1797467292.6187897,
+    "seen": 1797467927.5287921,
     "ast_hash": "34d546f9f4b97b68d4885c0d26a4411e",
     "semantic_hash": ""
   },
   "ScrambleEngineBuild/build-pyraminx-tables.py": {
-    "mtime": 1797460932.6371784,
-    "seen": 1797461135.313524,
+    "mtime": 1797467292.6241455,
+    "seen": 1797467927.5288908,
     "ast_hash": "9b55779a240838c6b03ef99b8809f53b",
     "semantic_hash": ""
   },
   "Funciones/Scramble/GeneradorSquareOne.swift": {
-    "mtime": 1797462109.450298,
-    "seen": 1797462269.883809,
+    "mtime": 1797467292.619129,
+    "seen": 1797467927.528794,
     "ast_hash": "8ff915ae8d2b779ad2b734deac168c5e",
     "semantic_hash": ""
   },
   "Funciones/Scramble/SquareOneCore.cpp": {
-    "mtime": 1797462242.548715,
-    "seen": 1797462269.883826,
+    "mtime": 1797467292.6215167,
+    "seen": 1797467927.528815,
     "ast_hash": "0c127a60073f6f98b70ee073040e98cd",
     "semantic_hash": ""
   },
   "Funciones/Scramble/SquareOneCore.h": {
-    "mtime": 1797461923.6937382,
-    "seen": 1797462269.883828,
+    "mtime": 1797467292.621995,
+    "seen": 1797467927.5288162,
     "ast_hash": "b62bf46df7ba64ce0d48d798744cca8d",
     "semantic_hash": ""
   },
   "ScrambleEngineBuild/build-square1-tables.py": {
-    "mtime": 1797461923.6928341,
-    "seen": 1797462269.88391,
+    "mtime": 1797467292.624681,
+    "seen": 1797467927.5288918,
     "ast_hash": "14beff85e97ea0f088241ac5453a70c6",
     "semantic_hash": ""
   },
   "Funciones/Scramble/GeneradorCiegas.swift": {
-    "mtime": 1797466655.5481303,
-    "seen": 1797466894.296452,
+    "mtime": 1797467292.618091,
+    "seen": 1797467927.528791,
     "ast_hash": "bbee223dc2221d47b7dcb7586d370307",
     "semantic_hash": ""
   },
   "Funciones/Scramble/MezclasCiegasCore.cpp": {
-    "mtime": 1797466655.5475316,
-    "seen": 1797466894.296457,
-    "ast_hash": "251cd33b93f4232eda5b466a34b6dee2",
+    "mtime": 1797467976.947962,
+    "seen": 1797467980.779712,
+    "ast_hash": "45778496a15250ae1b9b9aa19b0606fc",
     "semantic_hash": ""
   },
   "Funciones/Scramble/MezclasCiegasCore.h": {
-    "mtime": 1797466619.4910567,
-    "seen": 1797466894.296458,
-    "ast_hash": "38badd64cd90fdb60c539d8fa5eff515",
+    "mtime": 1797467769.1410842,
+    "seen": 1797467927.528805,
+    "ast_hash": "354e8497de8c333b16c53c5925d6ba9a",
     "semantic_hash": ""
   },
   "Funciones/Scramble/ScrambleInterop.h": {
-    "mtime": 1797466619.4929016,
-    "seen": 1797466894.296461,
-    "ast_hash": "39782a63f4eb9bed68d2774a98ba9457",
+    "mtime": 1797489368.514679,
+    "seen": 1797489616.8462038,
+    "ast_hash": "59bede8d8389340e9a670bc1bc6f89a2",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/Generador4x4.swift": {
+    "mtime": 1797467830.0595329,
+    "seen": 1797467927.5287879,
+    "ast_hash": "93aca597018f19f77c51bfc9ee34fed6",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/FTOCore.cpp": {
+    "mtime": 1797489344.577898,
+    "seen": 1797489616.846188,
+    "ast_hash": "726fe5edbe7f1d8bad543ea0015bca24",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/FTOCore.h": {
+    "mtime": 1797489344.5758867,
+    "seen": 1797489616.846189,
+    "ast_hash": "ccb7572f4845f4ce8461130085e849fb",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/FTOV3Geometria.h": {
+    "mtime": 1797489344.566498,
+    "seen": 1797489616.84619,
+    "ast_hash": "3328aae9a5a1bad4bb43c6ef4c58abf7",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/GeneradorFTO.swift": {
+    "mtime": 1797489368.51501,
+    "seen": 1797489616.846194,
+    "ast_hash": "0d9a56a5fbc6c8e4861ae1fa2cab6918",
     "semantic_hash": ""
   },
   "Backend/package-lock.json": {

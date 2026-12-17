@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstring>
 #include <numeric>
+#include <random>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -120,21 +121,25 @@ struct Modelo {
 
     static Giro inverso(Giro giro) { return static_cast<Giro>(3*(giro/3) + 2 - giro%3); }
 
+    bool esFacil(const Estado &estado) const {
+        auto resuelto = [](const Estado &patron) {
+            for (int i = 0; i < cantidad; i += N*N)
+                for (int j = 1; j < N*N; ++j)
+                    if (patron[i] / (N*N) != patron[i+j] / (N*N)) return false;
+            return true;
+        };
+        if (resuelto(estado)) return true;
+        return std::any_of(mapas.begin(), mapas.end(),
+                           [&](const Estado &giro) { return resuelto(seguido(estado, giro)); });
+    }
+
     bool valido(const Camino &camino, int orientacion) const {
         Estado estado = identidad;
         for (auto giro : camino) estado = seguido(estado, mapas[giro]);
         if constexpr (N == 5) {
             for (auto i = sufijo[orientacion].rbegin(); i != sufijo[orientacion].rend(); ++i)
                 estado = seguido(estado, rotaciones[inverso(*i % 18)]);
-            auto resuelto = [](const Estado &patron) {
-                for (int i = 0; i < cantidad; i += N*N)
-                    for (int j = 1; j < N*N; ++j)
-                        if (patron[i] / (N*N) != patron[i+j] / (N*N)) return false;
-                return true;
-            };
-            if (resuelto(estado)) return false;
-            return std::none_of(mapas.begin(), mapas.end(),
-                                [&](const Estado &mov) { return resuelto(seguido(estado, mov)); });
+            return !esFacil(estado);
         }
         return true;
     }
@@ -320,6 +325,319 @@ std::array<Camino, 24> prepararAjustes() {
     return ajustes;
 }
 
+using Cubo4 = Modelo<4>;
+using Estado4 = Cubo4::Estado;
+using Azar = std::mt19937_64;
+
+Estado4 invertir(const Estado4 &estado) {
+    Estado4 inversa;
+    for (size_t i = 0; i < estado.size(); ++i)
+        inversa[estado[i]] = static_cast<uint8_t>(i);
+    return inversa;
+}
+
+struct Cancelacion {
+    bool (*consultar)(void *);
+    void *contexto;
+
+    bool activa() const { return consultar && consultar(contexto); }
+};
+
+struct Giro4 {
+    Giro codigo;
+    int eje;
+    int capa;
+    int firma;
+    bool ancho;
+};
+
+int sumarFirmas(int a, int b) {
+    int resultado = 0;
+    for (int i = 0; i < 6; i += 2)
+        resultado |= (((a >> i) + (b >> i)) & 3) << i;
+    return resultado;
+}
+
+class Generador4x4 {
+    struct Orientacion {
+        Estado4 directa;
+        Estado4 inversa;
+        std::string texto;
+    };
+
+    struct Trayecto {
+        Camino camino;
+        Estado4 estado;
+    };
+
+    struct Atajo {
+        size_t inicio = 0, fin = 0;
+        Camino camino, cierre;
+        Estado4 ajuste{};
+    };
+
+    const Cubo4 &modelo;
+    std::vector<Giro4> giros;
+    std::array<Orientacion, 24> orientaciones;
+    std::array<int, Cubo4::cantidad> marcos{};
+    std::array<int, 64> distancias;
+    std::unordered_map<Estado4, Giro, Cubo4::Hash> nombres;
+    std::unordered_map<Estado4, Trayecto, Cubo4::Hash> rutas;
+    std::vector<std::pair<Estado4, Camino>> cierres;
+
+public:
+    explicit Generador4x4(const Cubo4 &modelo) : modelo(modelo) {
+        for (Giro g = 0; g < 36; ++g) {
+            nombres.emplace(modelo.mapas[g], g);
+            const int cara = g % 18 / 3;
+            const bool ancho = g >= 18;
+            if (ancho && cara % 2) continue;
+            const int capa = cara % 2 ? 2 : int(ancho);
+            const int q = g % 3 + 1;
+            // Coordenadas [-3, -1, 1, 3] relativas a la capa negativa externa.
+            const int firma = capa == 2 ? q * 21 : capa == 1 ? q * 20 : q * 16;
+            giros.push_back({g, cara/2, capa, firma, ancho});
+        }
+        prepararDistancias();
+        prepararOrientaciones();
+        prepararRutas();
+    }
+
+    int generar(uint64_t semilla, bool ciegas, Cancelacion cancelacion, char *salida, size_t capacidad) const {
+        Azar azar(semilla);
+        while (!cancelacion.activa()) {
+            auto camino = cuerpo(azar);
+            auto marco = modelo.identidad;
+            for (auto atajo = buscarAtajo(camino, cancelacion); atajo.fin;
+                 atajo = buscarAtajo(camino, cancelacion)) {
+                Camino resultado(camino.begin(), camino.begin() + atajo.inicio);
+                resultado.insert(resultado.end(), atajo.camino.begin(), atajo.camino.end());
+                const auto inversa = invertir(atajo.ajuste);
+                auto conjugar = [&](Giro g) {
+                    resultado.push_back(conjugado(g, atajo.ajuste, inversa));
+                };
+                std::for_each(atajo.cierre.begin(), atajo.cierre.end(), conjugar);
+                std::for_each(camino.begin() + atajo.fin, camino.end(), conjugar);
+                marco = Cubo4::seguido(atajo.ajuste, marco);
+                camino = std::move(resultado);
+            }
+            if (cancelacion.activa()) return -1;
+            normalizarAnchos(camino, marco);
+            int anchos = 0;
+            int primero = -1;
+            bool perfil = true;
+            auto estado = modelo.identidad;
+            for (size_t i = 0; i < camino.size(); ++i) {
+                const auto giro = camino[i];
+                estado = Cubo4::seguido(estado, modelo.mapas[giro]);
+                if (giro < 18) continue;
+                if (++anchos == 1) primero = static_cast<int>(i);
+                if (anchos <= 3 && giro % 3 != 1) perfil = false;
+            }
+            if (!perfil || anchos < 3 || primero < 18 || primero > 21 || modelo.esFacil(estado)) continue;
+
+            std::string texto;
+            for (const auto giro : camino) {
+                if (!texto.empty()) texto += ' ';
+                texto += modelo.nombres[giro];
+            }
+            if (ciegas) {
+                const auto &orientacion = orientaciones[elegir(azar, 0, 23)];
+                const auto final = Cubo4::seguido(marco, orientacion.directa);
+                const auto &rotacion = marcoDe(final);
+                if (rotacion.directa != final) return 0;
+                if (!rotacion.texto.empty()) texto += ' ' + rotacion.texto;
+            }
+            if (texto.size() >= capacidad) return 0;
+            std::memcpy(salida, texto.c_str(), texto.size() + 1);
+            return 1;
+        }
+        return -1;
+    }
+
+private:
+    static int elegir(Azar &azar, int min, int max) {
+        return std::uniform_int_distribution<int>(min, max)(azar);
+    }
+
+    void prepararDistancias() {
+        distancias.fill(-1);
+        distancias[0] = 0;
+        std::vector<int> pendientes{0};
+        for (size_t i = 0; i < pendientes.size(); ++i) {
+            const int firma = pendientes[i];
+            for (const auto &giro : giros) {
+                if (giro.eje != 0) continue;
+                const int destino = sumarFirmas(firma, giro.firma);
+                if (distancias[destino] >= 0) continue;
+                distancias[destino] = distancias[firma] + 1;
+                pendientes.push_back(destino);
+            }
+        }
+    }
+
+    void prepararOrientaciones() {
+        const std::array<int, 6> inclinaciones{-1, 0, 1, 2, 12, 14};
+        for (int i = 0; i < 24; ++i) {
+            auto estado = modelo.identidad;
+            std::string texto;
+            if (const int inclinacion = inclinaciones[i/4]; inclinacion >= 0) {
+                estado = modelo.rotaciones[inclinacion];
+                texto += inclinacion < 3 ? 'x' : 'z';
+                texto += sufijos[inclinacion%3];
+            }
+            if (i%4) {
+                estado = Cubo4::seguido(estado, modelo.rotaciones[5+i%4]);
+                if (!texto.empty()) texto += ' ';
+                texto += 'y';
+                texto += sufijos[i%4-1];
+            }
+            orientaciones[i] = {estado, invertir(estado), std::move(texto)};
+            const auto ancla = std::find(estado.begin(), estado.end(), 0) - estado.begin();
+            marcos[ancla] = i;
+        }
+    }
+
+    const Orientacion &marcoDe(const Estado4 &estado) const {
+        const auto ancla = std::find(estado.begin(), estado.end(), 0) - estado.begin();
+        return orientaciones[marcos[ancla]];
+    }
+
+    Estado4 normalizar(const Estado4 &estado) const {
+        return Cubo4::seguido(estado, marcoDe(estado).inversa);
+    }
+
+    void prepararRutas() {
+        rutas.emplace(modelo.identidad, Trayecto{{}, modelo.identidad});
+        std::vector<Estado4> frontera{modelo.identidad};
+        for (int nivel = 0; nivel < 3; ++nivel) {
+            std::vector<Estado4> siguiente;
+            for (const auto &clave : frontera) {
+                const auto ruta = rutas.at(clave);
+                for (const auto &giro : giros) {
+                    auto estado = Cubo4::seguido(ruta.estado, modelo.mapas[giro.codigo]);
+                    const auto canonico = normalizar(estado);
+                    if (rutas.contains(canonico)) continue;
+                    auto camino = ruta.camino;
+                    camino.push_back(giro.codigo);
+                    rutas.emplace(canonico, Trayecto{std::move(camino), estado});
+                    siguiente.push_back(canonico);
+                }
+            }
+            frontera = std::move(siguiente);
+        }
+        std::unordered_map<Estado4, Camino, Cubo4::Hash> candidatos;
+        for (const auto &a : giros) candidatos.emplace(modelo.mapas[a.codigo], Camino{a.codigo});
+        for (const auto &a : giros)
+            for (const auto &b : giros)
+                candidatos.try_emplace(Cubo4::seguido(modelo.mapas[a.codigo], modelo.mapas[b.codigo]),
+                                       Camino{a.codigo, b.codigo});
+        candidatos.erase(modelo.identidad);
+        for (const auto &[estado, camino] : candidatos) cierres.emplace_back(invertir(estado), camino);
+    }
+
+    Camino cuerpo(Azar &azar) const {
+        constexpr int longitud = 45;
+        constexpr std::array<double, 11> perfil{1, 1, 1, 0.86, 0.55, 0.36, 0.24, 0.24, 0.23, 0.21, 0.22};
+        std::array<bool, longitud> ancho{};
+        const int primero = elegir(azar, 18, 21);
+        std::array<int, longitud> lugares{};
+        std::iota(lugares.begin(), lugares.end(), 0);
+        ancho[primero] = true;
+        std::shuffle(lugares.begin()+primero+1, lugares.end(), azar);
+        const int extras = elegir(azar, 8, 10);
+        for (int i = primero+1; i <= primero+extras; ++i) ancho[lugares[i]] = true;
+
+        Camino camino;
+        int eje = -1, capa = -1, sentido = 1, firma = 0, ordinal = 0;
+        std::array<const Giro4 *, 27> opciones;
+        for (int i = 0; i < longitud; ++i) {
+            const bool doble = ancho[i] && std::bernoulli_distribution(perfil[ordinal++])(azar);
+            int cantidad = 0;
+            for (const auto &giro : giros) {
+                if (giro.ancho != ancho[i] || (ancho[i] && (giro.codigo%3 == 1) != doble)) continue;
+                if (giro.eje == eje &&
+                    ((giro.capa-capa)*sentido <= 0 ||
+                     distancias[sumarFirmas(firma, giro.firma)] != distancias[firma]+1)) continue;
+                opciones[cantidad++] = &giro;
+            }
+            const auto elegido = opciones[elegir(azar, 0, cantidad-1)];
+            if (elegido->eje == eje) {
+                firma = sumarFirmas(firma, elegido->firma);
+            } else {
+                eje = elegido->eje;
+                firma = elegido->firma;
+                sentido = elegir(azar, 0, 1) ? 1 : -1;
+            }
+            capa = elegido->capa;
+            camino.push_back(elegido->codigo);
+        }
+        return camino;
+    }
+
+    Giro conjugado(Giro giro, const Estado4 &marco, const Estado4 &inversa) const {
+        return nombres.at(Cubo4::seguido(Cubo4::seguido(marco, modelo.mapas[giro]), inversa));
+    }
+
+    void normalizarAnchos(Camino &camino, Estado4 &rotacion) const {
+        // Rw/Uw/Fw representan ambas mitades. Su diferencia es una rotación
+        // completa que se propaga por la secuencia y llega al final.
+        auto temporal = modelo.identidad;
+        auto inversa = modelo.identidad;
+        for (auto &giro : camino) {
+            giro = conjugado(giro, temporal, inversa);
+            if (giro >= 18 && (giro / 3) % 2) {
+                const auto original = giro;
+                giro -= 3;
+                const auto ajuste = Cubo4::seguido(invertir(modelo.mapas[giro]), modelo.mapas[original]);
+                temporal = Cubo4::seguido(ajuste, temporal);
+                inversa = invertir(temporal);
+            }
+        }
+        rotacion = Cubo4::seguido(temporal, rotacion);
+    }
+
+    Estado4 cambio(const Estado4 &origen, const Estado4 &destino) const {
+        // Los dos estados ya coinciden salvo la orientación.
+        return Cubo4::seguido(marcoDe(origen).inversa, marcoDe(destino).directa);
+    }
+
+    Atajo buscarAtajo(const Camino &camino, Cancelacion cancelacion) const {
+        auto estado = modelo.identidad;
+        std::unordered_map<Estado4, size_t, Cubo4::Hash> prefijos{{estado, 0}};
+        std::vector<Estado4> estados{estado};
+        for (size_t i = 0; i < camino.size(); ++i) {
+            estado = Cubo4::seguido(estado, modelo.mapas[camino[i]]);
+            const auto [previo, nuevo] = prefijos.try_emplace(normalizar(estado), i+1);
+            if (!nuevo) return {previo->second, i+1, {}, {}, cambio(estados[previo->second], estado)};
+            estados.push_back(estado);
+        }
+        for (size_t i = 0; i < camino.size(); ++i) {
+            if (i % 8 == 0 && cancelacion.activa()) return {};
+            estado = modelo.identidad;
+            for (size_t j = i; j < std::min(i+6, camino.size()); ++j) {
+                estado = Cubo4::seguido(estado, modelo.mapas[camino[j]]);
+                const size_t longitud = j-i+1;
+                const auto directa = rutas.find(normalizar(estado));
+                if (directa != rutas.end() && directa->second.camino.size() < longitud) {
+                    const auto &ruta = directa->second;
+                    return {i, j+1, ruta.camino, {}, cambio(ruta.estado, estado)};
+                }
+                if (longitud <= 4) continue;
+                for (const auto &[inversa, cierre] : cierres) {
+                    const auto antes = Cubo4::seguido(estado, inversa);
+                    const auto prefijo = rutas.find(normalizar(antes));
+                    if (prefijo == rutas.end()) continue;
+                    const auto &ruta = prefijo->second;
+                    if (ruta.camino.size() + cierre.size() < longitud)
+                        return {i, j+1, ruta.camino, cierre, cambio(ruta.estado, antes)};
+                }
+            }
+        }
+        return {};
+    }
+};
+
 } // namespace
 
 int cuvo_bld_ajuste3(int orientacion, int *giros) {
@@ -344,4 +662,17 @@ int cuvo_bld_formatear(int tamano, int orientacion, const char *cuerpo,
         return 0;
     }
     return 0;
+}
+
+int cuvo_444_generar(uint64_t semilla, bool ciegas, bool (*cancelado)(void *),
+                    void *contexto, char *salida, size_t capacidad) {
+    if (!salida) return 0;
+    try {
+        const Cancelacion cancelacion{cancelado, contexto};
+        if (cancelacion.activa()) return -1;
+        static const Generador4x4 generador(cubo<4>());
+        return generador.generar(semilla, ciegas, cancelacion, salida, capacidad);
+    } catch (const std::exception &) {
+        return 0;
+    }
 }

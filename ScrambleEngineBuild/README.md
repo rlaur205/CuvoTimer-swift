@@ -13,7 +13,8 @@ en la app, junto con las páginas HTML y las licencias.
 
 Swift sirve estos recursos en la dirección local `127.0.0.1`. El motor usa un
 Web Worker para generar mezclas sin conexión. Los generadores de 2×2, 3×3,
-3×3 OH, 3×3 BLD, 5×5, 5×5 BLD, 6×6, 7×7, Megaminx, Pyraminx, Skewb y Square-1
+3×3 OH, 3×3 BLD, 4×4, 4×4 BLD, 5×5, 5×5 BLD, 6×6, 7×7, Megaminx, Pyraminx,
+Skewb y Square-1
 usan código nativo.
 
 El generador nativo de 3×3 lee `CuvoTimer/ScrambleEngine/tablas-3x3.bin`.
@@ -58,6 +59,11 @@ Al actualizar Square-1, copia `Funciones/Scramble/SquareOneCore.{cpp,h}` a
 `Funciones/Scramble/MezclasCiegasCore.{cpp,h}` orienta el cubo entre 24 posiciones
 y reduce tramos de hasta seis giros. Copia esos dos archivos a
 `androidApp/src/main/cpp/` al actualizar el núcleo.
+
+4×4 v3 y 4×4 BLD v2 también comparten ese núcleo. Los prototipos Python
+`scramble_4x4v3.py` y `scramble_4x4bldv2.py` describen el perfil de giros de
+práctica. El núcleo aplica la orientación final en BLD y calcula sus tablas de
+movimientos al cargar el modelo.
 
 [cubing.js v0.66.1](https://github.com/cubing/cubing.js/tree/v0.66.1) se distribuye
 bajo MPL 2.0. Los [avisos de terceros](../THIRD-PARTY-NOTICES.md) indican dónde
