@@ -156,7 +156,7 @@ struct ContenedorSalaView: View {
         .overlay {
             if confirmarSalidaTerminal && diseno == .plano {
                 DialogoPlano(titulo: "¿Salir de la sala?",
-                             detalle: Text(modelo.resultadoPendiente ? "Si sales ahora, se descartará el resultado pendiente de envío." : "Saldrás de esta sala."),
+                             detalle: Text(modelo.resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala."),
                              aceptar: "Salir", cancelarTitulo: "Quedarme", estiloSala: true) {
                     confirmarSalidaTerminal = false
                 } confirmar: {
@@ -165,7 +165,7 @@ struct ContenedorSalaView: View {
                 }
             } else if confirmarSalidaTerminal && diseno == .ticket {
                 DialogoTicket(titulo: "¿Salir de la sala?",
-                              detalle: Text(modelo.resultadoPendiente ? "Si sales ahora, se descartará el resultado pendiente de envío." : "Saldrás de esta sala."),
+                              detalle: Text(modelo.resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala."),
                               aceptar: "Salir") {
                     confirmarSalidaTerminal = false
                 } confirmar: {
@@ -174,7 +174,7 @@ struct ContenedorSalaView: View {
                 }
             } else if confirmarSalidaTerminal && diseno == .arcade {
                 DialogoArcade(titulo: "¿Salir de la sala?",
-                              detalle: Text(modelo.resultadoPendiente ? "Si sales ahora, se descartará el resultado pendiente de envío." : "Saldrás de esta sala."),
+                              detalle: Text(modelo.resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala."),
                               confirmarTitulo: "Salir") {
                     confirmarSalidaTerminal = false
                 } confirmar: {

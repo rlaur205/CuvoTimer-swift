@@ -86,6 +86,18 @@ enum Generadores5x5Megaminx {
         }.joined(separator: "\n")
     }
 
+    static func pegatinasMegaminx(scramble: String) throws -> [Int]? {
+        let modelo = try modelo.get()
+        var estado = EstadoPegatinasScramble(caras: 12, pegatinasPorCara: 11)
+        let texto = scramble.replacingOccurrences(of: "’", with: "'")
+            .replacingOccurrences(of: "′", with: "'")
+        for giro in texto.split(whereSeparator: \.isWhitespace) {
+            guard let indice = nombresMegaminx.firstIndex(of: String(giro)) else { return nil }
+            estado.aplicar(modelo.girosMegaminx[indice])
+        }
+        return estado.colores.map(Int.init)
+    }
+
     private static func capa5x5(_ giro: Int) -> Int {
         let tramo = giro % 12 / 3
         return tramo < 2 ? tramo : 5 - tramo

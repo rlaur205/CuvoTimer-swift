@@ -122,18 +122,14 @@ struct ScrambleTarjetaTerminal: View {
     @ViewBuilder
     private var dibujo: some View {
         let borde = Color(red: 31 / 255, green: 36 / 255, blue: 45 / 255)
-        if let cubo = CuboDiagramaTerminal(categoria: categoria, scramble: mezcla) {
-            marcoDiagrama { DibujoCuboTarjetaTerminal(cubo: cubo, oscura: paleta.oscura) }
-        } else if categoria == "Pyraminx", let pyraminx = DibujoPyraminxTarjetaTerminal(scramble: mezcla, borde: borde) {
-            marcoDiagrama { pyraminx }
-        } else if categoria == "Square 1", let square1 = DibujoSquare1TarjetaTerminal(scramble: mezcla, borde: borde) {
-            marcoDiagrama { square1 }
-        } else if categoria == "Skewb", let skewb = SkewbDiagramaTerminal(scramble: mezcla) {
-            marcoDiagrama { DibujoSkewbTerminal(skewb: skewb, borde: borde).environment(\.displayScale, 1) }
-        } else if categoria == "Megaminx", let megaminx = MegaminxDiagramaTerminal(scramble: mezcla) {
-            marcoDiagrama { DibujoMegaminxTerminal(megaminx: megaminx, borde: borde).environment(\.displayScale, 1) }
-        } else if categoria == "FTO", let fto = FTODiagramaTerminal(scramble: mezcla) {
-            marcoDiagrama { DibujoFTOTerminal(fto: fto, borde: borde) }
+        if let estado = EstadoDiagramaNativo(categoria: categoria, scramble: mezcla) {
+            marcoDiagrama {
+                if case .cubo(let cubo) = estado {
+                    DibujoCuboTarjetaTerminal(cubo: cubo, oscura: paleta.oscura)
+                } else {
+                    DibujoScramble(estado: estado, borde: borde).environment(\.displayScale, 1)
+                }
+            }
         } else if let diagrama {
             marcoDiagrama { Image(uiImage: diagrama).resizable().scaledToFit() }
         }

@@ -192,7 +192,7 @@ private struct PresionBarraTerminal: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(configuration.isPressed && habilitado ? superficie : .clear)
+            .background(configuration.isPressed && habilitado ? superficie : .clear, ignoresSafeAreaEdges: [])
     }
 }
 

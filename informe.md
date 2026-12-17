@@ -233,7 +233,7 @@ flowchart LR
 
 | Ruta | Responsabilidad |
 | --- | --- |
-| [CuvoTimer/](CuvoTimer/) | Entrada de la app, navegación, estado compartido, modelos, assets y recursos del visor. |
+| [CuvoTimer/](CuvoTimer/) | Entrada de la app, navegación, estado compartido, modelos, assets y tablas binarias de generación. |
 | [Competencias/](Competencias/) | Competencias simuladas y cliente de salas online, cronómetro, clasificación, estadísticas y ajustes. |
 | [Backend/](Backend/) | Workers de cuentas y salas, persistencia D1 y Durable Objects, migraciones y pruebas. |
 | [Retro/](Retro/) | Interfaz Retro, navegación animada y componentes visuales de sus cinco pestañas. |
@@ -243,8 +243,7 @@ flowchart LR
 | [Categorias/](Categorias/) | Creación y selección de sesiones e iconos de los puzzles. |
 | [Ajustes/](Ajustes/) | Preferencias, temas, fuentes, cuenta y vistas previas. |
 | [Funciones/](Funciones/) | Formatos, cálculos estadísticos y servicios de scramble. |
-| [Frameworks/](Frameworks/) | Framework nativo TNoodle para iOS y simulador. |
-| [ScrambleEngineBuild/](ScrambleEngineBuild/) | Fuente JavaScript y comando de empaquetado del visor. |
+| [ScrambleEngineBuild/](ScrambleEngineBuild/) | Scripts de Python para regenerar las tablas binarias locales. |
 
 ## Modelo de datos y persistencia
 
@@ -281,24 +280,23 @@ Las sesiones iniciales son `Standard` (3×3), `Standard2` (2×2), `Standard4` (4
 | Megaminx | Megaminx |
 | Skewb | Skewb |
 | Square-1 | Square-1 |
+| FTO | FTO |
 
 ### Motor local
 
 - [ScrambleService](Funciones/Scramble/ScrambleService.swift) mantiene en memoria una cola de hasta cinco scrambles por categoría. Realiza un calentamiento inicial de 2×2 y precarga la categoría activa. Al consumir un scramble, repone la cola en segundo plano y avisa al modelo cuando llega el primer resultado de una cola vacía o falla la generación.
-- [TNoodleScrambler](Funciones/Scramble/TNoodleScrambler.swift) traduce cada categoría a un índice de TNoodle y llama a la biblioteca nativa. Cada llamada crea, usa y libera un aislamiento de GraalVM. Un bloqueo serializa las invocaciones. OH reutiliza 3×3, 3×3 BLD usa el generador sin inspección y las variantes BLD de 4×4 y 5×5 reutilizan su generador base.
+- [ScrambleEngine](Funciones/Scramble/ScrambleEngine.swift) selecciona el generador nativo de cada categoría. Los generadores que usan tablas las leen desde los recursos binarios incluidos en la app.
 - [IconoPuzzle](Categorias/IconoPuzzle.swift) dibuja los iconos 2D de sesión mediante `Canvas`. Son siluetas fijas del tipo de puzzle. El visor, en cambio, dibuja el estado que produce un scramble concreto.
 
-### Visor y recuperación de diagramas
+### Diagramas 2D
 
-[ImagenScrambleView](Funciones/Scramble/ImagenScrambleView.swift) usa un `WKWebView` sin desplazamiento. [ScrambleEngine](Funciones/Scramble/ScrambleEngine.swift) arranca y reutiliza un servidor HTTP que sirve el paquete de recursos en una dirección local `127.0.0.1` y un puerto dinámico. Así WebKit puede cargar los módulos JavaScript empaquetados mediante HTTP local. [viewer.html](CuvoTimer/ScrambleEngine/viewer.html) recibe el identificador del puzzle y la secuencia desde Swift y configura el `TwistyPlayer` 2D de cubing.js.
-
-El estado pasa de carga a listo cuando JavaScript valida la secuencia y obtiene el patrón y los recursos 2D. Si la navegación falla, WebKit termina su proceso o se supera el límite de carga, aparece **Reintentar** y se crea una vista nueva. Un fallo de navegación también invalida el puerto local que falló. El detalle de un tiempo reconstruye el diagrama a partir de la categoría y el texto del scramble almacenados con la resolución. El historial conserva la información necesaria para volver a dibujarlo sin almacenar imágenes por separado ni solicitar recursos a un servidor externo.
+[ImagenScrambleView](Funciones/Scramble/ImagenScrambleView.swift) usa el [visor 2D nativo](Funciones/Scramble/DibujoScramble.swift) en el cronómetro, las competencias y el historial. El visor aplica los movimientos a un estado resuelto y dibuja el resultado con SwiftUI Canvas. Las tarjetas para compartir usan ese mismo estado. El historial conserva la categoría y el texto de la mezcla. Si la notación de una mezcla importada es incompatible, el detalle sigue mostrando el texto y avisa que el diagrama no está disponible.
 
 ## Compilación y mantenimiento
 
 ### Ejecutar la app
 
-Abre [CuvoTimer.xcodeproj](CuvoTimer.xcodeproj) con Xcode compatible con Swift 6 y el SDK de iOS 26 o posterior. Selecciona el esquema **CuvoTimer** y un iPhone con iOS 17.4 o posterior. El framework incluido tiene variantes ARM64 para dispositivo y simulador. En Mac con Apple Silicon puedes compilar para el simulador desde la terminal.
+Abre [CuvoTimer.xcodeproj](CuvoTimer.xcodeproj) con Xcode compatible con Swift 6 y el SDK de iOS 26 o posterior. Selecciona el esquema **CuvoTimer** y un iPhone con iOS 17.4 o posterior. En Mac con Apple Silicon puedes compilar para el simulador desde la terminal.
 
 ```bash
 xcodebuild -project CuvoTimer.xcodeproj -scheme CuvoTimer \
@@ -306,19 +304,11 @@ xcodebuild -project CuvoTimer.xcodeproj -scheme CuvoTimer \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
 ```
 
-Para ejecutar en un iPhone físico, configura el equipo de firma y, si hace falta, un identificador propio en el target. Xcode usa los recursos del visor y el framework incluidos en el repositorio y resuelve Google Sign-In mediante Swift Package Manager. Los identificadores y las URL de cuentas y salas se configuran para el entorno de prueba correspondiente.
+Para ejecutar en un iPhone físico, configura el equipo de firma y, si hace falta, un identificador propio en el target. Xcode incluye las tablas de generación del repositorio y resuelve Google Sign-In mediante Swift Package Manager. Los identificadores y las URL de cuentas y salas se configuran para el entorno de prueba correspondiente.
 
-### Regenerar el visor
+### Regenerar las tablas de generación
 
-El siguiente comando corresponde al mantenimiento de JavaScript. Requiere Node.js y npm y vuelve a generar el paquete que incorpora Xcode.
-
-```bash
-cd ScrambleEngineBuild
-npm install
-./build.sh
-```
-
-La fuente del visor está en [ScrambleEngineBuild/src/viewer.js](ScrambleEngineBuild/src/viewer.js) y la página contenedora está en [CuvoTimer/ScrambleEngine/viewer.html](CuvoTimer/ScrambleEngine/viewer.html). El manifiesto fija cubing.js en 0.66.1 y usa esbuild para empacar los módulos. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) documenta TNoodle, cubing.js y la herramienta usada para preparar la variante de simulador.
+Consulta los [scripts de tablas](ScrambleEngineBuild/README.md) si necesitas regenerar los recursos binarios. Los textos de licencia de las fuentes incluidas se conservan en [Avisos de fuentes incluidas](THIRD-PARTY-NOTICES.md).
 
 ### Comprobación de funcionamiento
 

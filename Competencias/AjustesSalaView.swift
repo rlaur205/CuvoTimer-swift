@@ -44,6 +44,7 @@ struct AjustesSalaView: View {
     private var ajustesClasicos: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                CederAnfitrionSalaView(modelo: modelo, mostrarError: true)
                 if estiloPlumon {
                     HStack(spacing: 8) {
                         PlumonLineaForma(semilla: 17, grosor: 3.2, vertical: true)
@@ -319,6 +320,7 @@ struct AjustesSalaView: View {
         let diario = tema.paletaDiario
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                CederAnfitrionSalaView(modelo: modelo, mostrarError: true)
                 tarjetaTerminal("Apariencia", icono: "slider.horizontal.3") {
                     Text("Tema de la sala")
                     HStack(spacing: 4) {
@@ -493,7 +495,7 @@ struct ConfirmacionSalidaSalaTerminal: View {
     var body: some View {
         DialogoTerminal(
             titulo: "¿Salir de la sala?",
-            mensaje: resultadoPendiente ? "Si sales ahora, se descartará el resultado pendiente de envío." : "Saldrás de esta sala.",
+            mensaje: resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala.",
             accion: "Salir",
             destructiva: true,
             superficie: true,
@@ -580,7 +582,7 @@ struct ConfirmacionSalidaSalaDiario: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("¿Salir de la sala?").font(.system(size: 24, weight: .medium))
                     .accessibilityAddTraits(.isHeader)
-                Text(resultadoPendiente ? "Si sales ahora, se descartará el resultado pendiente de envío." : "Saldrás de esta sala.")
+                Text(resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala.")
                     .font(.system(size: 14)).foregroundStyle(paleta.secundario)
                 HStack(spacing: 8) {
                     Spacer(minLength: 0)
@@ -603,5 +605,30 @@ struct ConfirmacionSalidaSalaDiario: View {
         .foregroundStyle(paleta.texto)
         .opacity(visible || reducirMovimiento ? 1 : 0)
         .onAppear { withAnimation(reducirMovimiento ? nil : .terminalFundido(0.20)) { visible = true } }
+    }
+}
+
+
+struct CederAnfitrionSalaView: View {
+    @ObservedObject var modelo: SalasOnlineViewModel
+    var mostrarError = false
+    @State private var eligiendo = false
+
+    var body: some View {
+        if !modelo.candidatosAnfitrion.isEmpty {
+            Button("Ceder rol de anfitrión") { eligiendo = true }
+                .accessibilityIdentifier(mostrarError ? "salas-ajustes-ceder" : "salas-ceder")
+                .disabled(modelo.cediendoAnfitrion)
+                .confirmationDialog("Elige al nuevo anfitrión", isPresented: $eligiendo, titleVisibility: .visible) {
+                    ForEach(modelo.candidatosAnfitrion) { candidato in
+                        Button(candidato.nombre) {
+                            Task { await modelo.cederAnfitrion(a: candidato.id) }
+                        }
+                    }
+                }
+        }
+        if mostrarError, let error = modelo.error {
+            Text(error).font(.footnote).foregroundStyle(.red)
+        }
     }
 }

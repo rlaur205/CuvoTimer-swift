@@ -259,7 +259,6 @@ struct PlumonAjustes: View {
             .frame(minHeight: 36)
 
             divisorFino(semilla: 853)
-            botonFila("Licencias de terceros") { panel = .licencias }
             divisorFino(semilla: 855)
             botonFila("Restablecer ajustes", destructivo: true) { restablecer = true }
         }
@@ -331,13 +330,6 @@ struct PlumonAjustes: View {
             selectorFuente("Fuente del timer", ejemplo: AjustesInicioCronometro.ejemploTemporizador, seleccion: $fuenteTimer)
         case .fuenteScramble:
             selectorFuente("Fuente del scramble", ejemplo: "R U2 F’", seleccion: $fuenteScramble)
-        case .licencias:
-            PlumonPanel(titulo: "Licencias de terceros") {
-                Text("El listado de licencias estará disponible en una próxima versión.")
-                    .font(.system(size: textoCuerpoTamano))
-                    .foregroundStyle(paleta.secundario)
-            }
-            .presentationDetents([.medium, .large])
         case .importar:
             ImportarTiemposView(vm: vm, diseno: .plumon)
         case .exportar:
@@ -487,7 +479,7 @@ struct PlumonAjustes: View {
     }
 
     private enum Panel: String, Identifiable {
-        case cuenta, idioma, tema, fuenteTimer, fuenteScramble, exportar, importar, licencias
+        case cuenta, idioma, tema, fuenteTimer, fuenteScramble, exportar, importar
         var id: Self { self }
     }
 }

@@ -91,7 +91,7 @@
 | **Cronómetro** | Inicia por toque o con una pulsación configurable de 0.3 a 1.5 s. Los dígitos cambian de color cuando puedes soltar para empezar. |
 | **Inspección** | Inicia una cuenta ascendente con un toque y mantén pulsado para empezar la resolución. La app aplica **+2** a partir de 15 s y registra **DNF** al llegar a 17 s. Puedes activar avisos visuales a los 8 y 12 s. |
 | **Tiempo oculto** | Muestra `...` durante la resolución. La cuenta de inspección y el resultado final siguen visibles. |
-| **Scrambles y diagramas** | Genera scrambles en el dispositivo para 14 categorías. Consulta su diagrama 2D desde el cronómetro o el detalle de una resolución. |
+| **Scrambles y diagramas** | Genera scrambles y diagramas 2D nativos en el dispositivo para 15 categorías. Consulta el diagrama desde el cronómetro o el detalle de una resolución. |
 | **Scramble oculto** | Lleva los cinco tiempos recientes arriba y abre el texto del scramble junto al diagrama desde el botón del cubo. |
 | **Historial y penalizaciones** | Ordena por fecha o duración y aplica **+2** o **DNF**. Cada resolución conserva el valor original, la fecha y el scramble. |
 | **Estadísticas** | Consulta Mo3, Ao5 a Ao1000, récords, desviación y progreso. Abre un promedio para ver sus resoluciones. |

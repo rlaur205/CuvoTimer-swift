@@ -10,6 +10,16 @@ interface Participant {
   name: string;
   role: "host" | "guest";
   authenticated?: boolean;
+  joinedAt?: number;
+  heartbeatSince?: number;
+}
+
+const reconnectWindow = 30_000;
+const heartbeatTimeout = 45_000;
+
+interface OfflinePlayer {
+  since: number;
+  left: boolean;
 }
 
 interface RoundPlayer {
@@ -220,8 +230,8 @@ export default {
       return json({ version: 1, error: "room_creation_failed" }, 503);
     }
 
-    const match = url.pathname.match(/^\/v1\/rooms\/([^/]+)(?:\/(connect|round(?:\/status|\/result)?|history\/[^/]+))?$/);
-    if (match && ((request.method === "GET" && (!match[2] || match[2] === "connect" || match[2].startsWith("history/"))) || (request.method === "POST" && match[2]?.startsWith("round")))) {
+    const match = url.pathname.match(/^\/v1\/rooms\/([^/]+)(?:\/(connect|host|round(?:\/status|\/result)?|history\/[^/]+))?$/);
+    if (match && ((request.method === "GET" && (!match[2] || match[2] === "connect" || match[2].startsWith("history/"))) || (request.method === "POST" && (match[2] === "host" || match[2]?.startsWith("round"))))) {
       const code = normalizeCode(match[1]);
       if (!code) return json({ version: 1, error: "invalid_room_code" }, 400);
       const room = env.ROOMS.get(env.ROOMS.idFromName(code));
@@ -234,6 +244,11 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 export class Room extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("cuvo-ping", "cuvo-pong"));
+  }
+
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/internal/create" && request.method === "POST") {
@@ -275,7 +290,9 @@ export class Room extends DurableObject<Env> {
         const round = await transaction.get<Round>("round");
         if (!round) return { error: "round_not_found", status: 404 } as const;
         const player = round.players?.find(entry => entry.id === playerId);
-        if (!player) return { error: "player_not_in_round", status: 404 } as const;
+        if (!player && (requesterId !== playerId || !(await transaction.get<number>(`joined:${playerId}`)))) {
+          return { error: "player_not_in_round", status: 404 } as const;
+        }
         const current = round.number ?? 1;
         const before = beforeText === null ? current + 1 : Math.min(Number(beforeText), current + 1);
         const end = Math.min(current, before - 1);
@@ -286,7 +303,7 @@ export class Room extends DurableObject<Env> {
         for (let number = end; number >= start; number--) {
           const result = stored.get(`result:${number}:${playerId}`);
           if (result) results.push({ roundNumber: number, milliseconds: result.milliseconds, ...(result.category && result.category !== "3x3" ? { category: result.category } : {}) });
-          else if (number === current && player.status === "finished") {
+          else if (number === current && player?.status === "finished") {
             results.push({ roundNumber: number, milliseconds: player.milliseconds, ...(round.category && round.category !== "3x3" ? { category: round.category } : {}) });
           }
         }
@@ -297,10 +314,9 @@ export class Room extends DurableObject<Env> {
     }
     if (url.pathname.endsWith("/round") && request.method === "POST") {
       const hostToken = request.headers.get("X-Cuvo-Host-Token");
-      const hostHash = await this.ctx.storage.get<string>("hostHash");
-      if (!hostToken || !/^[0-9a-f]{64}$/.test(hostToken) || !hostHash || !tokenMatches(hostHash, await hashToken(hostToken))) {
-        return json({ version: 1, error: "invalid_host_token" }, 403);
-      }
+      const playerToken = request.headers.get("X-Cuvo-Player-Token");
+      const credential = hostToken && /^[0-9a-f]{64}$/.test(hostToken) ? await hashToken(hostToken) : null;
+      const playerId = playerToken && /^[0-9a-f]{64}$/.test(playerToken) ? await hashToken(playerToken) : null;
       const payload = await readPayload(request);
       const scramble = typeof payload?.scramble === "string" ? payload.scramble.trim() : "";
       if (payload?.category !== undefined && (typeof payload.category !== "string" || !categories.has(payload.category))) {
@@ -317,17 +333,24 @@ export class Room extends DurableObject<Env> {
       if ((force !== undefined && typeof force !== "boolean") || (force === true && previousRoundId === undefined)) {
         return json({ version: 1, error: "invalid_force" }, 400);
       }
-      const players = new Map<string, RoundPlayer>();
-      let hostConnected = false;
-      for (const socket of this.ctx.getWebSockets()) {
-        if (socket.readyState !== WebSocket.OPEN) continue;
-        const participant = socket.deserializeAttachment() as Participant;
-        if (participant.authenticated && participant.role === "host") hostConnected = true;
-        if (!participant.authenticated || players.has(participant.id)) continue;
-        players.set(participant.id, { id: participant.id, name: participant.name, role: participant.role,
-          status: "ready", milliseconds: null });
-      }
       const outcome = await this.ctx.storage.transaction(async transaction => {
+        const host = await transaction.get<string>("hostId");
+        const legacyHost = await transaction.get<string>("legacyHostId");
+        const hostHash = await transaction.get<string>("hostHash");
+        const legacyAuthorized = credential && hostHash && tokenMatches(hostHash, credential) && (!host || host === legacyHost);
+        if (!(host && host === playerId) && !legacyAuthorized) {
+          return { error: "invalid_host_token", status: 403 } as const;
+        }
+        const players = new Map<string, RoundPlayer>();
+        const connected = this.connected();
+        const hostConnected = connected.some(participant => participant.authenticated &&
+          (host ? participant.id === host : participant.role === "host"));
+        if (host && !hostConnected) return { error: "host_disconnected", status: 409 } as const;
+        for (const participant of connected) {
+          if (!participant.authenticated || players.has(participant.id)) continue;
+          const role = host ? (participant.id === host ? "host" : "guest") : participant.role;
+          players.set(participant.id, { id: participant.id, name: participant.name, role, status: "ready", milliseconds: null });
+        }
         const existing = await transaction.get<Round>("round");
         const stats = await transaction.get<RoomStats>("playerStats") ?? {};
         const fixedCategory = await transaction.get<string>("category") ?? (existing ? existing.category ?? "3x3" : undefined);
@@ -356,6 +379,7 @@ export class Room extends DurableObject<Env> {
             }
             await transaction.put("playerStats", stats);
           }
+          await transaction.put(`roundNumber:${existing.id}`, existing.number ?? 1);
           if (force === true) {
             for (const player of existing.players ?? []) {
               if (player.status === "finished") continue;
@@ -365,7 +389,7 @@ export class Room extends DurableObject<Env> {
               player.status = "finished";
               player.milliseconds = null;
               await transaction.put(`result:${existing.number ?? 1}:${player.id}`,
-                { roundId: existing.id, playerId: player.id, milliseconds: null, ...(previousCategory === "3x3" ? {} : { category: previousCategory }) });
+                { roundId: existing.id, playerId: player.id, milliseconds: null, forced: true, ...(previousCategory === "3x3" ? {} : { category: previousCategory }) });
             }
             await transaction.put("playerStats", stats);
           }
@@ -403,7 +427,17 @@ export class Room extends DurableObject<Env> {
       const playerId = await hashToken(playerToken);
       const outcome = await this.ctx.storage.transaction(async transaction => {
         const saved = await transaction.get<Round>("round");
-        if (!saved || saved.id !== roundId) return { error: "round_not_found", status: 404 } as const;
+        if (!saved || saved.id !== roundId) {
+          if (!isResult || !saved) return { error: "round_not_found", status: 404 } as const;
+          const number = await transaction.get<number>(`roundNumber:${roundId}`);
+          const receipt = number === undefined ? undefined :
+            await transaction.get<{ roundId: string; milliseconds: number | null; forced?: boolean }>(`result:${number}:${playerId}`);
+          if (receipt?.roundId !== roundId || receipt.forced || receipt.milliseconds !== (isDnf ? null : milliseconds)) {
+            return { error: "round_closed", status: 409 } as const;
+          }
+          const stats = await transaction.get<RoomStats>("playerStats") ?? {};
+          return { round: roundWithStats(saved, stats) } as const;
+        }
         const round = { ...saved, players: saved.players ?? [] };
         const player = round.players.find(entry => entry.id === playerId);
         if (!player) return { error: "not_round_player", status: 403 } as const;
@@ -433,6 +467,28 @@ export class Room extends DurableObject<Env> {
       await this.broadcast();
       return json({ version: 1, round: outcome.round });
     }
+    if (url.pathname.endsWith("/host") && request.method === "POST") {
+      const token = request.headers.get("X-Cuvo-Player-Token");
+      if (!token || !/^[0-9a-f]{64}$/.test(token)) return json({ version: 1, error: "invalid_player_token" }, 403);
+      const requester = await hashToken(token);
+      const target = (await readPayload(request))?.playerId;
+      if (typeof target !== "string" || !/^[0-9a-f]{64}$/.test(target) || requester === target) {
+        return json({ version: 1, error: "invalid_successor" }, 400);
+      }
+      return this.ctx.blockConcurrencyWhile(async () => {
+        const connected = this.connected().filter(p => p.authenticated);
+        if (await this.ctx.storage.get("hostId") !== requester || !connected.some(p => p.id === requester)) {
+          return json({ version: 1, error: "not_host" }, 403);
+        }
+        if (!connected.some(p => p.id === target)) {
+          return json({ version: 1, error: "successor_disconnected" }, 409);
+        }
+        await this.assignHost(target);
+        await this.broadcast();
+        return json({ version: 1 });
+      });
+    }
+
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return json({ version: 1, error: "websocket_required" }, 426);
     }
@@ -455,26 +511,110 @@ export class Room extends DurableObject<Env> {
     if (playerToken !== null && !/^[0-9a-f]{64}$/.test(playerToken)) {
       return json({ version: 1, error: "invalid_player_token" }, 403);
     }
-    const pair = new WebSocketPair();
-    const [client, server] = Object.values(pair);
-    const participant: Participant = { id: playerToken ? await hashToken(playerToken) : crypto.randomUUID(), name, role,
-      authenticated: playerToken !== null };
-    server.serializeAttachment(participant);
-    this.ctx.acceptWebSocket(server);
-    await this.broadcast();
-    return new Response(null, { status: 101, webSocket: client });
+    const id = playerToken ? await hashToken(playerToken) : crypto.randomUUID();
+    return this.ctx.blockConcurrencyWhile(async () => {
+      await this.updateHost();
+      const pair = new WebSocketPair();
+      const [client, server] = Object.values(pair);
+      const joinedKey = `joined:${id}`;
+      const joinedAt = playerToken ? await this.ctx.storage.get<number>(joinedKey) ?? Date.now() : Date.now();
+      if (playerToken) await this.ctx.storage.put(joinedKey, joinedAt);
+      if (playerToken && role === "host" && !(await this.ctx.storage.get("hostId"))) {
+        await this.ctx.storage.put("legacyHostId", id);
+        await this.assignHost(id);
+      }
+      const heartbeatSince = url.searchParams.get("presence") === "1" ? Date.now() : undefined;
+      server.serializeAttachment({ id, name, role, authenticated: playerToken !== null, joinedAt, heartbeatSince } satisfies Participant);
+      this.ctx.acceptWebSocket(server);
+      if (playerToken) await this.ctx.storage.delete(`offline:${id}`);
+      await this.updateHost();
+      await this.broadcast();
+      return new Response(null, { status: 101, webSocket: client });
+    });
+  }
+
+  private heartbeatExpiry(socket: WebSocket): number {
+    const { heartbeatSince } = socket.deserializeAttachment() as Participant;
+    if (heartbeatSince === undefined) return Infinity;
+    return (this.ctx.getWebSocketAutoResponseTimestamp(socket)?.getTime() ?? heartbeatSince) + heartbeatTimeout;
+  }
+
+  private activeSockets(excluded?: WebSocket): WebSocket[] {
+    const now = Date.now();
+    return this.ctx.getWebSockets().filter(socket =>
+      socket !== excluded && socket.readyState === WebSocket.OPEN && this.heartbeatExpiry(socket) > now);
+  }
+
+  private connected(excluded?: WebSocket): Participant[] {
+    return this.activeSockets(excluded).map(socket => socket.deserializeAttachment() as Participant);
+  }
+
+  private async noteOffline(socket: WebSocket, left: boolean): Promise<void> {
+    const participant = socket.deserializeAttachment() as Participant;
+    if (!participant.authenticated || this.connected(socket).some(p => p.id === participant.id)) return;
+    const key = `offline:${participant.id}`;
+    const previous = await this.ctx.storage.get<OfflinePlayer>(key);
+    if (!previous || (left && !previous.left)) {
+      await this.ctx.storage.put(key, { since: previous?.since ?? Date.now(), left } satisfies OfflinePlayer);
+    }
+  }
+
+  private async assignHost(id: string): Promise<void> {
+    await this.ctx.storage.transaction(async transaction => {
+      await transaction.put("hostId", id);
+      await transaction.delete("hostDeadline");
+    });
+  }
+
+  private async updateHost(excluded?: WebSocket): Promise<void> {
+    const host = await this.ctx.storage.get<string>("hostId");
+    if (!host) return;
+    const connected = this.connected(excluded).filter(p => p.authenticated);
+    const deadline = await this.ctx.storage.get<number>("hostDeadline");
+    if (connected.some(p => p.id === host)) {
+      if (deadline !== undefined) await this.assignHost(host);
+    } else if (deadline === undefined) {
+      const expires = Date.now() + reconnectWindow;
+      await this.ctx.storage.transaction(async transaction => {
+        await transaction.put("hostDeadline", expires);
+      });
+    } else if (Date.now() >= deadline && connected.length) {
+      connected.sort((a, b) => (a.joinedAt ?? 0) - (b.joinedAt ?? 0));
+      await this.assignHost(connected[0].id);
+    }
+  }
+
+  async alarm(): Promise<void> {
+    await this.ctx.blockConcurrencyWhile(async () => {
+      for (const socket of this.ctx.getWebSockets()) {
+        if (socket.readyState === WebSocket.OPEN && this.heartbeatExpiry(socket) <= Date.now()) {
+          await this.noteOffline(socket, false);
+          socket.close(4000, "heartbeat_timeout");
+        }
+      }
+      await this.updateHost();
+      await this.broadcast();
+    });
   }
 
   webSocketMessage(socket: WebSocket): void {
     socket.send(JSON.stringify({ version: 1, type: "error", error: "unsupported_message" }));
   }
 
-  async webSocketClose(socket: WebSocket): Promise<void> {
-    await this.broadcast(socket);
+  async webSocketClose(socket: WebSocket, _code: number, reason: string): Promise<void> {
+    await this.ctx.blockConcurrencyWhile(async () => {
+      await this.noteOffline(socket, reason === "leave");
+      await this.updateHost(socket);
+      await this.broadcast(socket);
+    });
   }
 
   async webSocketError(socket: WebSocket): Promise<void> {
-    await this.broadcast(socket);
+    await this.ctx.blockConcurrencyWhile(async () => {
+      await this.noteOffline(socket, false);
+      await this.updateHost(socket);
+      await this.broadcast(socket);
+    });
   }
 
   private async broadcast(excluded?: WebSocket): Promise<void> {
@@ -482,13 +622,40 @@ export class Room extends DurableObject<Env> {
     const saved = stored.get("round") as Round | undefined;
     const stats = stored.get("playerStats") as RoomStats | undefined ?? {};
     const round = saved ? roundWithStats(saved, stats) : null;
-    const sockets = this.ctx.getWebSockets().filter((socket) => socket !== excluded && socket.readyState === WebSocket.OPEN);
-    const participants = sockets.map((socket) => {
-      const participant = socket.deserializeAttachment() as Partial<Participant>;
-      return { id: participant.id, name: participant.name, role: participant.role ?? "guest" };
-    });
+    const sockets = this.activeSockets(excluded);
+    const host = await this.ctx.storage.get<string>("hostId");
+    const participants = [...new Map(this.connected(excluded).map(participant => [participant.id, {
+      id: participant.id, name: participant.name,
+      role: host ? (participant.id === host ? "host" : "guest") : participant.role,
+    }])).values()];
     const category = stored.get("category") as string | undefined ?? saved?.category ?? "3x3";
-    const message = JSON.stringify({ version: 1, type: "room_state", participants, category, round });
+    const connectedIds = new Set(participants.map(p => p.id));
+    const now = Date.now();
+    const deadline = await this.ctx.storage.get<number>("hostDeadline");
+    const deadlines = sockets.map(socket => this.heartbeatExpiry(socket));
+    if (deadline !== undefined && deadline > now) deadlines.push(deadline);
+    const presence: Record<string, string> = {};
+    const absent = (round?.players ?? []).filter(p => !connectedIds.has(p.id));
+    for (let start = 0; start < absent.length; start += 100) {
+      const group = absent.slice(start, start + 100);
+      const records = await this.ctx.storage.get<OfflinePlayer>(group.map(p => `offline:${p.id}`));
+      for (const player of group) {
+        const offline = records.get(`offline:${player.id}`);
+        if (offline?.left) presence[player.id] = "left";
+        else if (offline && offline.since + reconnectWindow > now) {
+          presence[player.id] = "reconnecting";
+          deadlines.push(offline.since + reconnectWindow);
+        } else presence[player.id] = "disconnected";
+      }
+    }
+    const next = deadlines.reduce((earliest, candidate) => Math.min(earliest, candidate), Infinity);
+    if (Number.isFinite(next)) {
+      await this.ctx.storage.transaction(async transaction => {
+        const current = await transaction.getAlarm();
+        if (current === null || current <= Date.now() || current > next) await transaction.setAlarm(next);
+      });
+    }
+    const message = JSON.stringify({ version: 1, type: "room_state", managedHost: true, participants, category, round, presence, hostReconnecting: deadline !== undefined && deadline > now });
     for (const socket of sockets) {
       try {
         socket.send(message);

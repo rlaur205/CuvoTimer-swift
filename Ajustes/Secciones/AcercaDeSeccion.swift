@@ -7,7 +7,6 @@ struct AcercaDeSeccion: View {
 
     @Environment(\.temaApp) private var temaApp
     @State private var confirmarRestablecer = false
-    @State private var abrirLicencias = false
 
     var body: some View {
         SeccionAjustes(titulo: "ACERCA DE", acento: temaApp.paletaTerminal.oro, tintaDiario: .ocre) {
@@ -16,29 +15,6 @@ struct AcercaDeSeccion: View {
                 valor: LocalizedStringKey(version)
             )
             .filaAjustes(temaApp)
-
-            if temaApp.esTerminal || temaApp.esPlano {
-                Button {
-                    abrirLicencias = true
-                } label: {
-                    HStack {
-                        Text("Licencias de terceros")
-                        Spacer(minLength: 4)
-                        GlifoTerminal(sistema: "chevron.right", tamano: 16)
-                            .foregroundStyle(temaApp.paletaTerminal.secundario)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .filaAjustes(temaApp)
-            } else {
-                NavigationLink {
-                    LicenciasView()
-                } label: {
-                    Text("Licencias de terceros")
-                }
-                .filaAjustes(temaApp)
-            }
 
             Button {
                 if (temaApp.esTerminal || temaApp.esPlano), let abrirRestablecerTerminal {
@@ -57,9 +33,6 @@ struct AcercaDeSeccion: View {
             .buttonStyle(.plain)
             .accessibilityHint("Pide confirmación antes de restablecer los ajustes de esta pantalla")
             .filaAjustes(temaApp)
-        }
-        .hojaTerminal(presentada: $abrirLicencias, tema: temaApp) {
-            if temaApp.esPlano { LicenciasPlano() } else { LicenciasTerminal() }
         }
         .confirmationDialog(
             "¿Restablecer los ajustes?",

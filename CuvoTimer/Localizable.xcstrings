@@ -1922,40 +1922,6 @@
     "AVG" : {
 
     },
-    "Avisos de los generadores y diagramas" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Generator and diagram notices"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mentions des générateurs et des diagrammes"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avisos dos geradores e diagramas"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "生成器和示意图声明"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "產生器與示意圖聲明"
-          }
-        }
-      }
-    },
     "Avisos visuales a los 8 y 12 s" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2259,40 +2225,6 @@
     },
     "Cargando" : {
 
-    },
-    "Cargando diagrama…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading diagram…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chargement du schéma…"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carregando diagrama…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在加载示意图…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在載入示意圖…"
-          }
-        }
-      }
     },
     "Categoría" : {
       "extractionState" : "manual",
@@ -2638,74 +2570,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "房間代碼"
-          }
-        }
-      }
-    },
-    "Código fuente de cubing.js" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "cubing.js source code"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Code source de cubing.js"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Código-fonte do cubing.js"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "cubing.js 源代码"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "cubing.js 原始碼"
-          }
-        }
-      }
-    },
-    "Código fuente de Twips" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twips source code"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Code source de Twips"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Código-fonte do Twips"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twips 源代码"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twips 原始碼"
           }
         }
       }
@@ -3592,9 +3456,6 @@
     "CSV (.txt)" : {
 
     },
-    "cubing.js 0.66.1" : {
-
-    },
     "Cuenta" : {
       "localizations" : {
         "en" : {
@@ -4189,75 +4050,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "語言設定適用於整個App。"
-          }
-        }
-      }
-    },
-    "El listado de dependencias y sus licencias se incorporará en una próxima versión." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The list of dependencies and their licenses will be added in a future version."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La liste des dépendances et de leurs licences sera ajoutée dans une prochaine version."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A lista de dependências e suas licenças será incluída em uma versão futura."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "依赖项及其许可证列表将在未来版本中加入。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "依賴項及其許可證列表將在未來版本中加入。"
-          }
-        }
-      }
-    },
-    "El listado de licencias estará disponible en una próxima versión." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The list of licenses will be available in a future version."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La liste des licences sera disponible dans une prochaine version."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A lista de licenças estará disponível em uma versão futura."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "许可证列表将在未来版本中提供。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "許可證列表將在未來版本中提供。"
           }
         }
       }
@@ -6340,74 +6132,6 @@
         }
       }
     },
-    "Licencia MPL 2.0" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MPL 2.0 license"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Licence MPL 2.0"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Licença MPL 2.0"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MPL 2.0 许可证"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MPL 2.0 授權條款"
-          }
-        }
-      }
-    },
-    "Licencias de terceros" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Third-party licenses"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Licences tierces"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Licenças de terceiros"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第三方许可"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第三方許可"
-          }
-        }
-      }
-    },
     "Listo" : {
       "localizations" : {
         "en" : {
@@ -7574,40 +7298,6 @@
     },
     "No se pudo abrir el historial de práctica." : {
 
-    },
-    "No se pudo abrir la licencia." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t open the license."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible d’ouvrir la licence."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não foi possível abrir a licença."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法打开许可证。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法開啟授權條款。"
-          }
-        }
-      }
     },
     "No se pudo cargar el diagrama." : {
       "localizations" : {
@@ -11247,9 +10937,6 @@
           }
         }
       }
-    },
-    "SIL Open Font License 1.1" : {
-
     },
     "Silkscreen" : {
 

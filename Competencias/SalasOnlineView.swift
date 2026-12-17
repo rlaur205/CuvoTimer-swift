@@ -41,8 +41,15 @@ struct SalasOnlineView: View {
                         salaView(sala)
                     }
                 } else {
+                    if let codigo = modelo.codigoParaVolver {
+                        accion("Volver a la sala \(codigo)", id: "salas-volver-guardada", destacado: true,
+                               deshabilitado: modelo.conectando) {
+                            Task { await modelo.volverSalaGuardada() }
+                        }
+                    }
                     entrada
                 }
+                if modelo.relevoPendiente { Text("Esperando al anfitrión o su relevo").font(.footnote) }
                 if let error = modelo.error {
                     if estiloPlumon {
                         HStack(spacing: 6) {
@@ -132,7 +139,7 @@ struct SalasOnlineView: View {
                 }
             } else if confirmarSalidaTerminal && diseno == .arcade {
                 DialogoArcade(titulo: "¿Salir de la sala?",
-                              detalle: Text(modelo.resultadoPendiente ? "Si sales ahora, se descartará el resultado pendiente de envío." : "Saldrás de esta sala."),
+                              detalle: Text(modelo.resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala."),
                               confirmarTitulo: "Salir") {
                     confirmarSalidaTerminal = false
                 } confirmar: {
@@ -181,7 +188,7 @@ struct SalasOnlineView: View {
             }
         }
         .onDisappear {
-            if !presentarRonda { modelo.salir() }
+            if !presentarRonda { modelo.salir(voluntaria: false) }
         }
     }
 
@@ -576,6 +583,7 @@ struct SalasOnlineView: View {
                     ProgressView("Preparando scramble…").frame(maxWidth: .infinity)
                 }
             }
+            CederAnfitrionSalaView(modelo: modelo)
             accion("Salir de la sala", id: "salas-salir", destacado: false) {
                 salirAlFormulario = true
                 confirmarSalidaTerminal = true
@@ -734,6 +742,7 @@ struct SalasOnlineView: View {
                     Task { await modelo.reconectar() }
                 }
             }
+            CederAnfitrionSalaView(modelo: modelo)
             accion("Salir de la sala", id: "salas-salir", destacado: false) {
                 modelo.salir()
             }

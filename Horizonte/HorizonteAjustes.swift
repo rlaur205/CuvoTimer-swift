@@ -236,7 +236,6 @@ struct HorizonteAjustes: View {
             .frame(minHeight: 36)
 
             HorizonteSeparador()
-            botonFila("Licencias de terceros") { panel = .licencias }
             HorizonteSeparador()
             botonFila("Restablecer ajustes", destructivo: true) { restablecer = true }
         }
@@ -280,12 +279,6 @@ struct HorizonteAjustes: View {
             selectorFuente("Fuente del timer", ejemplo: AjustesInicioCronometro.ejemploTemporizador, seleccion: $fuenteTimer)
         case .fuenteScramble:
             selectorFuente("Fuente del scramble", ejemplo: "R U2 F’", seleccion: $fuenteScramble)
-        case .licencias:
-            HorizontePanel(titulo: "Licencias de terceros") {
-                Text("El listado de licencias estará disponible en una próxima versión.")
-                    .foregroundStyle(paleta.secundario)
-            }
-            .presentationDetents([.medium, .large])
         case .importar:
             ImportarTiemposView(vm: vm, diseno: .horizonte)
         case .exportar:
@@ -405,7 +398,7 @@ struct HorizonteAjustes: View {
     }
 
     private enum Panel: String, Identifiable {
-        case cuenta, idioma, tema, fuenteTimer, fuenteScramble, exportar, importar, licencias
+        case cuenta, idioma, tema, fuenteTimer, fuenteScramble, exportar, importar
         var id: Self { self }
     }
 }

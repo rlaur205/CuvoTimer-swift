@@ -114,11 +114,12 @@ struct CronometroSalaView: View {
         self.salir = salir
         self.alCambiarIntento = alCambiarIntento
         let jugador = ronda.jugadores.first { $0.id == modelo.jugadorLocalID }
+        let guardado = modelo.resultadoGuardado(en: ronda.id)
         _cronometro = StateObject(wrappedValue: CronometroSala(
             scramble: ronda.scramble, categoria: ronda.categoria, inspeccion: ronda.inspeccion,
-            puedeParticipar: jugador != nil, resultado: jugador?.milisegundos, finalizado: jugador?.estado == .terminado,
+            puedeParticipar: jugador != nil, resultado: jugador?.milisegundos ?? guardado.milisegundos, finalizado: jugador?.estado == .terminado || guardado.pendiente,
             alInspeccionar: { Task { await modelo.avisarInspeccion(rondaID: ronda.id) } },
-            alTerminar: { milisegundos in Task { await modelo.enviarResultado(rondaID: ronda.id, milisegundos: milisegundos) } }
+            alTerminar: { milisegundos in modelo.enviarResultado(rondaID: ronda.id, milisegundos: milisegundos) }
         ))
     }
 
@@ -287,7 +288,7 @@ struct CronometroSalaView: View {
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("\(indice + 1). \(jugador.nombre)").lineLimit(1)
-                            Text(estado(jugador.estado)).foregroundStyle(paleta.secundario).lineLimit(1)
+                            Text(estadoVisible(jugador)).foregroundStyle(paleta.secundario).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Text(jugador.ultimoEsDNF ? "DNF" : tiempo(jugador.ultimoEnMilisegundos))
@@ -392,7 +393,7 @@ struct CronometroSalaView: View {
                                             Text("Tú").foregroundStyle(paleta.azul)
                                         }
                                     }
-                                    Text(estado(jugador.estado)).foregroundStyle(paleta.secundario).lineLimit(1)
+                                    Text(estadoVisible(jugador)).foregroundStyle(paleta.secundario).lineLimit(1)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 Text(jugador.ultimoEsDNF ? "DNF" : tiempo(jugador.ultimoEnMilisegundos))
@@ -648,7 +649,7 @@ struct CronometroSalaView: View {
                     }
                 }
                 .font(.system(size: 12, weight: .bold))
-                Text(estado(jugador.estado))
+                Text(estadoVisible(jugador))
                     .font(.system(size: 11, weight: .medium))
                     .lineLimit(1)
                     .foregroundStyle(estiloRetro ? paleta.secundario : (estiloPlumon ? colorEstadoPlumon(jugador.estado) : texto.opacity(0.65)))
@@ -723,6 +724,21 @@ struct CronometroSalaView: View {
 
     private func tiempo(_ milisegundos: Int?) -> String {
         milisegundos.map { tiempoCompactoCronometro(String(formatoTiempo(Double($0) / 1000).dropLast())) } ?? "—"
+    }
+
+    private func estadoVisible(_ jugador: JugadorRonda) -> LocalizedStringKey {
+        if jugador.id == modelo.jugadorLocalID, modelo.resultadoGuardado(en: ronda.id).pendiente {
+            return "Pendiente de envío"
+        }
+        if jugador.estado != .terminado {
+            switch modelo.presencia[jugador.id] {
+            case "left": return "Abandonó"
+            case "reconnecting": return "Reconectando"
+            case "disconnected": return "Desconectado"
+            default: break
+            }
+        }
+        return estado(jugador.estado)
     }
 
     private func estado(_ estado: JugadorRonda.Estado) -> LocalizedStringKey {
@@ -827,7 +843,7 @@ struct CronometroSalaView: View {
                 .accessibilityIdentifier("salas-cronometro-ronda")
                 .padding(.horizontal, 12)
         }
-        .allowsHitTesting(!modelo.iniciandoRonda)
+        .allowsHitTesting(!modelo.iniciandoRonda && (!modelo.resultadoPendiente || cronometro.timerState.intentoActivo))
     }
 
     private var textoScramble: some View {
@@ -839,7 +855,19 @@ struct CronometroSalaView: View {
     @ViewBuilder
     private var controlesRonda: some View {
         VStack(spacing: 6) {
-            if modelo.desconectada || (modelo.resultadoPendiente && modelo.error != nil) {
+            if modelo.relevoPendiente { Text("Esperando al anfitrión o su relevo").font(.caption) }
+            if let aviso = modelo.avisoResultado {
+                Text(aviso).font(.caption)
+            }
+            if modelo.resultadoPendiente {
+                HStack {
+                    Text("Tiempo pendiente de envío").font(.caption)
+                    Spacer()
+                    Button("Reintentar") { Task { await modelo.reintentarResultado() } }
+                        .disabled(modelo.enviandoResultado)
+                }
+            }
+            if modelo.desconectada {
                 HStack {
                     Text("Conexión perdida")
                         .font(.caption)

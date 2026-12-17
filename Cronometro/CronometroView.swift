@@ -28,6 +28,10 @@ struct CronometroView: View {
         tamanoScramble.tamanoFuenteAjustado(para: vm.sesionActual.categoria)
     }
 
+    private var diagramaTerminalDisponible: Bool {
+        temaApp.esTerminal && !vm.timerState.intentoActivo && vm.scrambleListo
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -77,8 +81,11 @@ struct CronometroView: View {
                     }
                 }
             }
-            .panelAncladoTerminal(visible: temaApp.esTerminal && mostrarDiagrama, cerrar: { mostrarDiagrama = false }) {
+            .panelAncladoTerminal(visible: diagramaTerminalDisponible && mostrarDiagrama, cerrar: { mostrarDiagrama = false }) {
                 diagramaTerminal
+            }
+            .onChange(of: diagramaTerminalDisponible) { disponibleAntes, disponible in
+                if disponibleAntes && !disponible { mostrarDiagrama = false }
             }
             .toolbar(vm.timerState.intentoActivo || temaApp.esTerminal ? .hidden : .visible, for: .navigationBar, .tabBar)
             .safeAreaInset(edge: .top, spacing: 0) {
@@ -130,14 +137,20 @@ struct CronometroView: View {
             .font(TerminalFuente.media.font(12))
             .foregroundColor(paleta.secundario)
         return PestanaTerminal(titulo: Text("\(puzzle)\(sesion)"), maximoTitulo: 220) {
-            BotonTerminal("Competir", icono: "trophy", color: paleta.oro, accion: abrirCompetencia)
+            BotonTerminal("Competir", icono: "trophy", color: paleta.oro) {
+                mostrarDiagrama = false
+                abrirCompetencia()
+            }
             if !vm.sesionActual.tiempos.isEmpty {
-                BotonTerminal("Eliminar último tiempo", icono: "trash", color: paleta.rojo) { confirmarBorrado = true }
+                BotonTerminal("Eliminar último tiempo", icono: "trash", color: paleta.rojo) {
+                    mostrarDiagrama = false
+                    confirmarBorrado = true
+                }
             }
             BotonTerminal(mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama", icono: "cube.transparent", color: paleta.cian) {
-                mostrarDiagrama = true
+                mostrarDiagrama.toggle()
             }
-            .disabled(!vm.scrambleListo)
+            .disabled(!diagramaTerminalDisponible)
         }
     }
 

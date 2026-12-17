@@ -2,30 +2,23 @@ import Foundation
 
 enum ScrambleEngineError: LocalizedError {
     case recursosNoEncontrados
-    case motorNoDisponible
     case generacion(String)
 
     var errorDescription: String? {
         switch self {
         case .recursosNoEncontrados:
             return "No se encontró el bundle ScrambleEngine en la app."
-        case .motorNoDisponible:
-            return "El motor de scrambles no está disponible."
         case .generacion(let detalle):
             return "El motor no pudo generar el scramble: \(detalle)"
         }
     }
 }
 
-/// Genera mezclas offline y sirve el visor desde loopback.
+/// Genera las mezclas locales de todas las categorías.
 @MainActor
 final class ScrambleEngine {
 
     static let shared = ScrambleEngine()
-
-    private var server: ScrambleHTTPServer?
-    private var puerto: UInt16?
-    private var preparacion: Task<UInt16, Error>?
 
     private init() {}
 
@@ -95,72 +88,6 @@ final class ScrambleEngine {
             try await tarea.value
         } onCancel: {
             tarea.cancel()
-        }
-    }
-
-    // MARK: - Diagrama 2D
-
-    /// URL del visor que dibuja el diagrama 2D del scramble. Arranca el servidor de
-    /// recursos locales si todavía no estaba en marcha.
-    func viewerURL() async throws -> URL {
-        try await urlLocal("viewer.html")
-    }
-
-    private func urlLocal(_ recurso: String) async throws -> URL {
-        let puerto = try await servidorLocal()
-        guard let url = URL(string: "http://127.0.0.1:\(puerto)/\(recurso)") else {
-            throw ScrambleEngineError.recursosNoEncontrados
-        }
-
-        return url
-    }
-
-    func invalidarServidorVisor(en url: URL) {
-        guard let puerto, url.port == Int(puerto) else { return }
-        server?.cancel()
-        server = nil
-        self.puerto = nil
-    }
-
-    private func servidorLocal() async throws -> UInt16 {
-        if let puerto {
-            return puerto
-        }
-
-        if let preparacion {
-            return try await preparacion.value
-        }
-
-        let tarea = Task<UInt16, Error> { [weak self] in
-            guard let self else {
-                throw ScrambleEngineError.motorNoDisponible
-            }
-
-            guard
-                let raiz = Bundle.main.url(forResource: "ScrambleEngine", withExtension: nil),
-                FileManager.default.fileExists(atPath: raiz.appendingPathComponent("viewer.html").path)
-            else {
-                throw ScrambleEngineError.recursosNoEncontrados
-            }
-
-            let servidor = ScrambleHTTPServer(root: raiz)
-            let puertoAsignado = try await servidor.start()
-            self.server = servidor
-            self.puerto = puertoAsignado
-            return puertoAsignado
-        }
-        preparacion = tarea
-
-        do {
-            let puerto = try await tarea.value
-            preparacion = nil
-            return puerto
-        } catch {
-            preparacion = nil
-            server?.cancel()
-            server = nil
-            puerto = nil
-            throw error
         }
     }
 }

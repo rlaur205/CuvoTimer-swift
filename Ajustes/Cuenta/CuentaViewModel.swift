@@ -169,9 +169,9 @@ final class CuentaViewModel: ObservableObject {
     }
 }
 
-private struct LlaveroCuenta {
-    private let servicio = "com.cuvotimer.cuenta"
-    private let cuenta = "sesion"
+struct LlaveroCuenta {
+    var servicio = "com.cuvotimer.cuenta"
+    var cuenta = "sesion"
 
     private var consulta: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
