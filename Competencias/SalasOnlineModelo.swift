@@ -141,8 +141,10 @@ struct RondaSala: Decodable, Identifiable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
         numero = try container.decodeIfPresent(Int.self, forKey: .numero) ?? 1
-        scramble = try container.decode(String.self, forKey: .scramble)
-        categoria = try container.decodeIfPresent(String.self, forKey: .categoria) ?? "3x3"
+        let mezcla = try container.decode(String.self, forKey: .scramble)
+        let evento = try container.decodeIfPresent(String.self, forKey: .categoria) ?? "3x3"
+        categoria = evento
+        scramble = evento == "Megaminx" ? Generadores5x5Megaminx.filasMegaminx(mezcla) : mezcla
         inspeccion = try container.decodeIfPresent(Bool.self, forKey: .inspeccion) ?? false
         jugadores = try container.decodeIfPresent([JugadorRonda].self, forKey: .jugadores) ?? []
         ultimaRondaPuntuada = try container.decodeIfPresent(Int.self, forKey: .ultimaRondaPuntuada)
@@ -350,7 +352,7 @@ final class SalasOnlineViewModel: ObservableObject {
                 metodo: "POST",
                 token: token,
                 datosCuerpo: try JSONEncoder().encode(PeticionSiguienteRonda(
-                    scramble: scramble, previousRoundId: nil, force: false,
+                    scramble: scramble.replacingOccurrences(of: "\n", with: " "), previousRoundId: nil, force: false,
                     category: categoria, inspection: inspeccion
                 ))
             )
@@ -392,7 +394,7 @@ final class SalasOnlineViewModel: ObservableObject {
                   !conectando, !resultadoPendiente, !enviandoResultado,
                   socket != nil, self.sala?.ronda?.id == ronda.id else { return }
             let cuerpo = try JSONEncoder().encode(PeticionSiguienteRonda(
-                scramble: scramble, previousRoundId: ronda.id, force: forzar,
+                scramble: scramble.replacingOccurrences(of: "\n", with: " "), previousRoundId: ronda.id, force: forzar,
                 category: categoria, inspection: inspeccion
             ))
             let respuesta: RondaIniciada = try await solicitar(

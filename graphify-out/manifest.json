@@ -312,9 +312,9 @@
     "semantic_hash": ""
   },
   "Competencias/SalasOnlineModelo.swift": {
-    "mtime": 1797318682.4284456,
-    "seen": 1797318738.191849,
-    "ast_hash": "79021b2d0c8bcac59cf4173b9d3772d7",
+    "mtime": 1797443964.4615104,
+    "seen": 1797444102.6574469,
+    "ast_hash": "f3e2a998ab5012130adeb565a163c75f",
     "semantic_hash": ""
   },
   "Competencias/SalasOnlineView.swift": {
@@ -750,9 +750,9 @@
     "semantic_hash": ""
   },
   "Funciones/Scramble/ScrambleEngine.swift": {
-    "mtime": 1797292979.7588763,
-    "seen": 1797312868.415696,
-    "ast_hash": "f1562143794dbf3d07438b19e4e113a8",
+    "mtime": 1797466655.5491457,
+    "seen": 1797466894.29646,
+    "ast_hash": "416f6a70bd49ae52f7482ee650a9ab90",
     "semantic_hash": ""
   },
   "Funciones/Scramble/ScrambleHTTPServer.swift": {
@@ -1002,9 +1002,9 @@
     "semantic_hash": ""
   },
   "Terminal/EstiloTerminal.swift": {
-    "mtime": 1797319062.152835,
-    "seen": 1797319072.611999,
-    "ast_hash": "fee8b35a103787472e1400ec64d44ada",
+    "mtime": 1797443964.4625819,
+    "seen": 1797444102.657879,
+    "ast_hash": "b8e824783e0e5aceebfcde7e973ae86d",
     "semantic_hash": ""
   },
   "Terminal/GraficoTerminal.swift": {
@@ -1104,9 +1104,9 @@
     "semantic_hash": ""
   },
   "ScrambleEngineBuild/README.md": {
-    "mtime": 1797293250.656056,
-    "seen": 1797312868.415732,
-    "ast_hash": "e338dcc587902f30007914f2ce5b8375",
+    "mtime": 1797466891.630673,
+    "seen": 1797466894.2965188,
+    "ast_hash": "2055b1787ee2331e7b1ff8f5f79e6c7a",
     "semantic_hash": ""
   },
   "THIRD-PARTY-NOTICES.md": {
@@ -1650,9 +1650,9 @@
     "semantic_hash": ""
   },
   "Plano/EstiloPlano.swift": {
-    "mtime": 1797359474.6583748,
-    "seen": 1797359523.108263,
-    "ast_hash": "a584c16dc8bf6ee9957f6ebe3f4abe51",
+    "mtime": 1797443964.463313,
+    "seen": 1797444102.657855,
+    "ast_hash": "fca2fbdb9bb32add53ff7883d22924d5",
     "semantic_hash": ""
   },
   "Plano/PlanoContenedor.swift": {
@@ -1689,6 +1689,108 @@
     "mtime": 1797357915.0072463,
     "seen": 1797359206.1465259,
     "ast_hash": "f35c7b79fb15a049b5e024ec8dd02c14",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/Generador3x3.swift": {
+    "mtime": 1797466655.5487363,
+    "seen": 1797466894.2964501,
+    "ast_hash": "8d9eaf0853292a23218bda337a27ad83",
+    "semantic_hash": ""
+  },
+  "ScrambleEngineBuild/build-3x3-tables.py": {
+    "mtime": 1797440585.1578176,
+    "seen": 1797440703.778719,
+    "ast_hash": "a31de504d2b4b84bc471f1a5c707b7c3",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/Generadores5x5Megaminx.swift": {
+    "mtime": 1797459245.0388045,
+    "seen": 1797459344.8769732,
+    "ast_hash": "332b2308ed621bd4004dd871549531e5",
+    "semantic_hash": ""
+  },
+  "ScrambleEngineBuild/build-5x5-megaminx-tables.py": {
+    "mtime": 1797443794.6786895,
+    "seen": 1797444102.657875,
+    "ast_hash": "cfc2b293672e6c21af9f6d2a260f0b63",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/EstadoPegatinasScramble.swift": {
+    "mtime": 1797459245.0373676,
+    "seen": 1797459344.876968,
+    "ast_hash": "7e17b8e1f9adb460650880e511660251",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/Generadores6x6y7x7.swift": {
+    "mtime": 1797459245.0628636,
+    "seen": 1797459344.876975,
+    "ast_hash": "b306d95a82f12ec5e3c756311e1dfab6",
+    "semantic_hash": ""
+  },
+  "ScrambleEngineBuild/build-6x6-7x7-tables.py": {
+    "mtime": 1797459201.9284177,
+    "seen": 1797459344.8770618,
+    "ast_hash": "abaca189617bdbbfe92ea681810136c1",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/GeneradorPyraminx.swift": {
+    "mtime": 1797460985.378982,
+    "seen": 1797461135.31347,
+    "ast_hash": "34d546f9f4b97b68d4885c0d26a4411e",
+    "semantic_hash": ""
+  },
+  "ScrambleEngineBuild/build-pyraminx-tables.py": {
+    "mtime": 1797460932.6371784,
+    "seen": 1797461135.313524,
+    "ast_hash": "9b55779a240838c6b03ef99b8809f53b",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/GeneradorSquareOne.swift": {
+    "mtime": 1797462109.450298,
+    "seen": 1797462269.883809,
+    "ast_hash": "8ff915ae8d2b779ad2b734deac168c5e",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/SquareOneCore.cpp": {
+    "mtime": 1797462242.548715,
+    "seen": 1797462269.883826,
+    "ast_hash": "0c127a60073f6f98b70ee073040e98cd",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/SquareOneCore.h": {
+    "mtime": 1797461923.6937382,
+    "seen": 1797462269.883828,
+    "ast_hash": "b62bf46df7ba64ce0d48d798744cca8d",
+    "semantic_hash": ""
+  },
+  "ScrambleEngineBuild/build-square1-tables.py": {
+    "mtime": 1797461923.6928341,
+    "seen": 1797462269.88391,
+    "ast_hash": "14beff85e97ea0f088241ac5453a70c6",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/GeneradorCiegas.swift": {
+    "mtime": 1797466655.5481303,
+    "seen": 1797466894.296452,
+    "ast_hash": "bbee223dc2221d47b7dcb7586d370307",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/MezclasCiegasCore.cpp": {
+    "mtime": 1797466655.5475316,
+    "seen": 1797466894.296457,
+    "ast_hash": "251cd33b93f4232eda5b466a34b6dee2",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/MezclasCiegasCore.h": {
+    "mtime": 1797466619.4910567,
+    "seen": 1797466894.296458,
+    "ast_hash": "38badd64cd90fdb60c539d8fa5eff515",
+    "semantic_hash": ""
+  },
+  "Funciones/Scramble/ScrambleInterop.h": {
+    "mtime": 1797466619.4929016,
+    "seen": 1797466894.296461,
+    "ast_hash": "39782a63f4eb9bed68d2774a98ba9457",
     "semantic_hash": ""
   },
   "Backend/package-lock.json": {

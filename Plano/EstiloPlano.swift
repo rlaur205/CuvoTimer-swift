@@ -35,8 +35,13 @@ struct PaletaPlano {
 
     func mezcla(_ scramble: String) -> AttributedString {
         var texto = AttributedString()
+        var finAnterior = scramble.startIndex
         for (indice, token) in scramble.split(whereSeparator: \.isWhitespace).enumerated() {
-            if indice > 0 { texto.append(AttributedString(" ")) }
+            if indice > 0 {
+                let separador = scramble[finAnterior..<token.startIndex].contains(where: \.isNewline) ? "\n" : " "
+                texto.append(AttributedString(separador))
+            }
+            finAnterior = token.endIndex
             var pieza = AttributedString(String(token))
             pieza.foregroundColor = switch token.first?.uppercased() {
             case "U", "D": amarillo

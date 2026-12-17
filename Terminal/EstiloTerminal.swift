@@ -38,9 +38,14 @@ struct PaletaTerminal {
 
     func mezcla(_ texto: String) -> AttributedString {
         let giros = texto.split(whereSeparator: \.isWhitespace)
+        var finAnterior = texto.startIndex
         return giros.enumerated().reduce(into: AttributedString()) { salida, entrada in
             let (indice, giro) = entrada
-            if indice != 0 { salida.append(AttributedString(" ")) }
+            if indice != 0 {
+                let separador = texto[finAnterior..<giro.startIndex].contains(where: \.isNewline) ? "\n" : " "
+                salida.append(AttributedString(separador))
+            }
+            finAnterior = giro.endIndex
             var tramo = AttributedString(String(giro))
             if giro.contains("2") {
                 tramo.foregroundColor = oro

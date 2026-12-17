@@ -34,6 +34,15 @@ final class ScrambleEngine {
 
     enum Puzzle: Equatable, Sendable {
         case dosPorDos
+        case tresPorTres
+        case tresPorTresCiegas
+        case cincoPorCinco
+        case cincoPorCincoCiegas
+        case seisPorSeis
+        case sietePorSiete
+        case megaminx
+        case pyraminx
+        case squareOne
         case skewb
         case cubing(String)
 
@@ -41,17 +50,17 @@ final class ScrambleEngine {
             switch categoria {
             case "2x2": self = .dosPorDos
             case "Skewb": self = .skewb
-            case "3x3", "3x3 OH": self = .cubing("333")
-            case "3x3 BLD": self = .cubing("333bf")
+            case "3x3", "3x3 OH": self = .tresPorTres
+            case "3x3 BLD": self = .tresPorTresCiegas
             case "4x4": self = .cubing("444")
             case "4x4 BLD": self = .cubing("444bf")
-            case "5x5": self = .cubing("555")
-            case "5x5 BLD": self = .cubing("555bf")
-            case "6x6": self = .cubing("666")
-            case "7x7": self = .cubing("777")
-            case "Pyraminx": self = .cubing("pyram")
-            case "Megaminx": self = .cubing("minx")
-            case "Square 1": self = .cubing("sq1")
+            case "5x5": self = .cincoPorCinco
+            case "5x5 BLD": self = .cincoPorCincoCiegas
+            case "6x6": self = .seisPorSeis
+            case "7x7": self = .sietePorSiete
+            case "Pyraminx": self = .pyraminx
+            case "Megaminx": self = .megaminx
+            case "Square 1": self = .squareOne
             case "FTO": self = .cubing("fto")
             default: return nil
             }
@@ -59,22 +68,32 @@ final class ScrambleEngine {
     }
 
     func scramble(puzzle: Puzzle) async throws -> String {
+        let generar: @Sendable (inout SystemRandomNumberGenerator) throws -> String
         switch puzzle {
         case .cubing(let evento):
             let pagina = try await urlLocal("motor.html")
             return try await motorWeb.generar(evento: evento, pagina: pagina)
-        case .dosPorDos, .skewb:
-            let tarea = Task.detached(priority: .userInitiated) {
-                try Task.checkCancellation()
-                var azar = SystemRandomNumberGenerator()
-                if puzzle == .dosPorDos { return try GeneradoresNativos.generar2x2(azar: &azar) }
-                return try GeneradoresNativos.generarSkewb(azar: &azar)
-            }
-            return try await withTaskCancellationHandler {
-                try await tarea.value
-            } onCancel: {
-                tarea.cancel()
-            }
+        case .dosPorDos: generar = { try GeneradoresNativos.generar2x2(azar: &$0) }
+        case .tresPorTres: generar = { try Generador3x3.generar(azar: &$0) }
+        case .tresPorTresCiegas: generar = { try Generador3x3.generarCiegas(azar: &$0) }
+        case .cincoPorCinco: generar = { try Generadores5x5Megaminx.generar5x5(azar: &$0) }
+        case .cincoPorCincoCiegas: generar = { try GeneradorCiegas.generar5x5(azar: &$0) }
+        case .seisPorSeis: generar = { try Generadores6x6y7x7.generar(.seis, azar: &$0) }
+        case .sietePorSiete: generar = { try Generadores6x6y7x7.generar(.siete, azar: &$0) }
+        case .megaminx: generar = { try Generadores5x5Megaminx.generarMegaminx(azar: &$0) }
+        case .pyraminx: generar = { try GeneradorPyraminx.generar(azar: &$0) }
+        case .squareOne: generar = { try GeneradorSquareOne.generar(azar: &$0) }
+        case .skewb: generar = { try GeneradoresNativos.generarSkewb(azar: &$0) }
+        }
+        let tarea = Task.detached(priority: .userInitiated) {
+            try Task.checkCancellation()
+            var azar = SystemRandomNumberGenerator()
+            return try generar(&azar)
+        }
+        return try await withTaskCancellationHandler {
+            try await tarea.value
+        } onCancel: {
+            tarea.cancel()
         }
     }
 
