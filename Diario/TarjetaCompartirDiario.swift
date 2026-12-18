@@ -15,7 +15,7 @@ struct TarjetaCompartirDiario<Detalle: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            cabecera
+            if esPromedio { cabecera } else { cabeceraCuaderno }
             VStack(spacing: 8) {
                 if esPromedio { etiqueta }
                 Text(valor)
@@ -31,37 +31,85 @@ struct TarjetaCompartirDiario<Detalle: View>: View {
             detalle().padding(.top, 14)
             VStack(spacing: 10) {
                 paleta.borde.frame(height: 1.2)
-                Text(verbatim: "CUVOTIMER · EDICIÓN PRENSA")
-                    .font(TerminalFuente.negrita.font(10.5))
-                    .tracking(1)
-                    .foregroundStyle(paleta.secundario)
+                if esPromedio {
+                    Text(verbatim: "CUVOTIMER · EDICIÓN PRENSA")
+                        .font(TerminalFuente.negrita.font(10.5))
+                        .tracking(1)
+                        .foregroundStyle(paleta.secundario)
+                } else {
+                    FirmaTarjetaIndividual(edicion: "Diario Edition", tinta: paleta.texto,
+                                            secundario: paleta.secundario, acento: paleta.acento(.cobalto),
+                                            fuente: FuenteDiario.negrita.font(17),
+                                            etiqueta: TerminalFuente.media.font(10),
+                                            forma: AnyShape(RoundedRectangle(cornerRadius: 3)))
+                }
             }
-            .frame(height: 42, alignment: .top)
+            .frame(height: esPromedio ? 42 : 56, alignment: .top)
             .padding(.top, 16)
         }
         .padding(.horizontal, 24)
         .foregroundStyle(paleta.texto)
         .background {
             paleta.fondo
-            Canvas { contexto, tamano in
-                for fraccion in [1.0 / 3, 2.0 / 3] {
-                    let x = tamano.width * fraccion
-                    let guia = Path { ruta in
-                        ruta.move(to: CGPoint(x: x, y: 0))
-                        ruta.addLine(to: CGPoint(x: x, y: tamano.height))
-                    }
-                    contexto.stroke(guia, with: .color(paleta.regla.opacity(0.45)), lineWidth: 1)
-                }
-                var y: CGFloat = 18
-                var x: CGFloat = 14
-                while y < tamano.height {
-                    contexto.fill(Path(ellipseIn: CGRect(x: x - 0.8, y: y - 0.8, width: 1.6, height: 1.6)),
-                                  with: .color(paleta.borde.opacity(paleta.oscura ? 0.06 : 0.04)))
-                    x = (x + 53).truncatingRemainder(dividingBy: max(tamano.width - 16, 1)) + 8
-                    y += 27
-                }
+            if !esPromedio { fondoCuaderno } else { fondoPrensa }
+        }
+    }
+
+    private var fondoCuaderno: some View {
+        Canvas { dibujo, tamano in
+            for y in stride(from: CGFloat(16), to: tamano.height, by: 19) {
+                dibujo.fill(Path(CGRect(x: 0, y: y, width: tamano.width, height: 0.65)),
+                            with: .color(paleta.acento(.cobalto).opacity(0.13)))
+            }
+            for (x, opacidad) in [(18.0, 0.38), (21.0, 0.18)] {
+                dibujo.fill(Path(CGRect(x: x, y: 0, width: 1, height: tamano.height)),
+                            with: .color(paleta.acento(.bermellon).opacity(opacidad)))
             }
         }
+    }
+
+    private var fondoPrensa: some View {
+        Canvas { contexto, tamano in
+            for fraccion in [1.0 / 3, 2.0 / 3] {
+                let x = tamano.width * fraccion
+                let guia = Path { ruta in
+                    ruta.move(to: CGPoint(x: x, y: 0))
+                    ruta.addLine(to: CGPoint(x: x, y: tamano.height))
+                }
+                contexto.stroke(guia, with: .color(paleta.regla.opacity(0.45)), lineWidth: 1)
+            }
+            var y: CGFloat = 18
+            var x: CGFloat = 14
+            while y < tamano.height {
+                contexto.fill(Path(ellipseIn: CGRect(x: x - 0.8, y: y - 0.8, width: 1.6, height: 1.6)),
+                              with: .color(paleta.borde.opacity(paleta.oscura ? 0.06 : 0.04)))
+                x = (x + 53).truncatingRemainder(dividingBy: max(tamano.width - 16, 1)) + 8
+                y += 27
+            }
+        }
+    }
+
+    private var cabeceraCuaderno: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                HStack(spacing: 5) {
+                    IconoPuzzle(categoria: categoria, size: 12)
+                    Text(categoria).font(TerminalFuente.negrita.font(10.5)).lineLimit(1)
+                }
+                .padding(.horizontal, 6).frame(height: 22)
+                .background(paleta.acento(.bermellon).opacity(0.13), in: RoundedRectangle(cornerRadius: 4))
+                .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(paleta.acento(.bermellon).opacity(0.65)) }
+                Spacer(minLength: 12)
+                Text(fecha, format: fechaTarjetaIndividual)
+                    .font(TerminalFuente.media.font(10)).foregroundStyle(paleta.secundario)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+            }
+            Text("Registro de práctica")
+                .font(FuenteDiario.cursiva.font(20))
+            paleta.regla.frame(height: 1)
+        }
+        .padding(.top, 16)
+        .frame(height: 74, alignment: .top)
     }
 
     private var cabecera: some View {
@@ -132,6 +180,7 @@ struct TarjetaCompartirDiario<Detalle: View>: View {
 struct PanelTarjetaDiario<Contenido: View>: View {
     let titulo: LocalizedStringKey
     let paleta: PaletaDiario
+    var cuaderno = false
     @ViewBuilder var contenido: () -> Contenido
 
     var body: some View {
@@ -140,10 +189,17 @@ struct PanelTarjetaDiario<Contenido: View>: View {
                 .textCase(.uppercase)
                 .font(TerminalFuente.negrita.font(11))
                 .tracking(0.8)
-                .foregroundStyle(paleta.sobre(.cobalto))
+                .foregroundStyle(cuaderno ? paleta.texto : paleta.sobre(.cobalto))
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
-                .background(paleta.acento(.cobalto))
+                .background(alignment: .leading) {
+                    if cuaderno {
+                        RoundedRectangle(cornerRadius: 3).fill(paleta.acento(.cobalto).opacity(0.16))
+                            .frame(width: 100, height: 19).padding(.leading, 8)
+                    } else {
+                        paleta.acento(.cobalto)
+                    }
+                }
             paleta.borde.frame(height: 1.2)
             contenido()
                 .frame(maxWidth: .infinity)

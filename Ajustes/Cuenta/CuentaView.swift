@@ -20,109 +20,111 @@ struct CuentaView: View {
     private var estiloPlumon: Bool { diseno == .plumon }
 
     var body: some View {
-        Group {
-            switch diseno {
-            case .retro:
-                PanelRetro(titulo: "Cuenta") {
+        pantalla
+            .interactiveDismissDisabled(trabajando)
+            .onChange(of: cuenta.usuario?.id) { _, _ in
+                proveedorVinculado = false
+            }
+    }
+
+    private var pantalla: AnyView {
+        switch diseno {
+        case .retro:
+            return AnyView(PanelRetro(titulo: "Cuenta") {
+                contenido
+            })
+        case .horizonte:
+            return AnyView(HorizontePanel(titulo: "Cuenta", conPaisaje: true) {
+                contenido
+            })
+        case .plumon:
+            return AnyView(PlumonPanel(titulo: "Cuenta") {
+                contenido
+            })
+        case .plano:
+            return AnyView(VStack(spacing: 0) {
+                CabeceraPlano(titulo: "Cuenta") {
+                    HerramientaPlano(titulo: "Cerrar", icono: "xmark", color: tema.paletaPlano.coral) { cerrar() }
+                        .accessibilityIdentifier("cuenta-cerrar")
+                }
+                ScrollView { contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity) }
+            }
+            .font(FuentePlano.cuerpo(16))
+            .foregroundStyle(tema.texto).tint(tema.acento)
+            .background { FondoPlano(paleta: tema.paletaPlano).ignoresSafeArea() })
+        case .ticket:
+            return AnyView(VStack(spacing: 0) {
+                CabeceraTicket(titulo: "Cuenta") {
+                    BotonIconoTicket(titulo: "Cerrar", icono: "xmark") { cerrar() }
+                        .accessibilityIdentifier("cuenta-cerrar")
+                }
+                ScrollView { contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity) }
+            }
+            .foregroundStyle(tema.texto)
+            .tint(tema.acento)
+            .background { FondoTicket(paleta: tema.paletaTicket).ignoresSafeArea() })
+        case .arcade:
+            return AnyView(VStack(spacing: 0) {
+                CabeceraArcade(titulo: "Cuenta") {
+                    ArcadePulsador(titulo: "Cerrar", icono: "xmark", tinta: .rojo) { cerrar() }
+                        .accessibilityIdentifier("cuenta-cerrar")
+                }
+                ScrollView {
+                    contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity)
+                }
+            }
+            .foregroundStyle(tema.texto)
+            .tint(tema.acento)
+            .background { FondoArcade(paleta: tema.paletaArcade).ignoresSafeArea() })
+        case .diario:
+            return AnyView(VStack(spacing: 0) {
+                CabeceraDiario(titulo: "Cuenta") {
+                    SelloDiario(titulo: "Cerrar", icono: "xmark", tinta: .bermellon, rellenoPapel: true) { cerrar() }
+                        .accessibilityIdentifier("cuenta-cerrar")
+                }
+                ScrollView {
+                    contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity)
+                }
+            }
+            .foregroundStyle(tema.texto)
+            .tint(tema.acento)
+            .background { FondoPapelDiario(paleta: tema.paletaDiario).ignoresSafeArea() })
+        case .clasico, .terminal:
+            return AnyView(NavigationStack {
+                ScrollView {
                     contenido
+                        .padding(.horizontal, diseno == .terminal ? 16 : 20)
+                        .padding(.vertical, 20)
+                        .frame(maxWidth: 550)
+                        .frame(maxWidth: .infinity)
                 }
-            case .horizonte:
-                HorizontePanel(titulo: "Cuenta", conPaisaje: true) {
-                    contenido
-                }
-            case .plumon:
-                PlumonPanel(titulo: "Cuenta") {
-                    contenido
-                }
-            case .plano:
-                VStack(spacing: 0) {
-                    CabeceraPlano(titulo: "Cuenta") {
-                        HerramientaPlano(titulo: "Cerrar", icono: "xmark", color: tema.paletaPlano.coral) { cerrar() }
-                            .accessibilityIdentifier("cuenta-cerrar")
-                    }
-                    ScrollView { contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity) }
-                }
-                .font(FuentePlano.cuerpo(16))
-                .foregroundStyle(tema.texto).tint(tema.acento)
-                .background { FondoPlano(paleta: tema.paletaPlano).ignoresSafeArea() }
-            case .ticket:
-                VStack(spacing: 0) {
-                    CabeceraTicket(titulo: "Cuenta") {
-                        BotonIconoTicket(titulo: "Cerrar", icono: "xmark") { cerrar() }
-                            .accessibilityIdentifier("cuenta-cerrar")
-                    }
-                    ScrollView { contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity) }
-                }
+                .background(tema.fondo)
                 .foregroundStyle(tema.texto)
-                .tint(tema.acento)
-                .background { FondoTicket(paleta: tema.paletaTicket).ignoresSafeArea() }
-            case .arcade:
-                VStack(spacing: 0) {
-                    CabeceraArcade(titulo: "Cuenta") {
-                        ArcadePulsador(titulo: "Cerrar", icono: "xmark", tinta: .rojo) { cerrar() }
-                            .accessibilityIdentifier("cuenta-cerrar")
-                    }
-                    ScrollView {
-                        contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity)
-                    }
-                }
-                .foregroundStyle(tema.texto)
-                .tint(tema.acento)
-                .background { FondoArcade(paleta: tema.paletaArcade).ignoresSafeArea() }
-            case .diario:
-                VStack(spacing: 0) {
-                    CabeceraDiario(titulo: "Cuenta") {
-                        SelloDiario(titulo: "Cerrar", icono: "xmark", tinta: .bermellon, rellenoPapel: true) { cerrar() }
-                            .accessibilityIdentifier("cuenta-cerrar")
-                    }
-                    ScrollView {
-                        contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity)
-                    }
-                }
-                .foregroundStyle(tema.texto)
-                .tint(tema.acento)
-                .background { FondoPapelDiario(paleta: tema.paletaDiario).ignoresSafeArea() }
-            case .clasico, .terminal:
-                NavigationStack {
-                    ScrollView {
-                        contenido
-                            .padding(.horizontal, diseno == .terminal ? 16 : 20)
-                            .padding(.vertical, 20)
-                            .frame(maxWidth: 550)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .background(tema.fondo)
-                    .foregroundStyle(tema.texto)
-                    .navigationTitle("Cuenta")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar(diseno == .terminal ? .hidden : .automatic, for: .navigationBar)
-                    .safeAreaInset(edge: .top, spacing: 0) {
-                        if diseno == .terminal {
-                            PestanaTerminal(titulo: Text("Cuenta")) {
-                                Button("Cerrar") { cerrar() }
-                                    .font(TerminalFuente.media.font(12))
-                                    .padding(.horizontal, 14)
-                                    .frame(minHeight: 46)
-                                    .foregroundStyle(tema.acento)
-                                    .buttonStyle(.plain)
-                                    .overlay(alignment: .leading) { tema.linea.frame(width: 1) }
-                                    .accessibilityIdentifier("cuenta-cerrar")
-                            }
-                        }
-                    }
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
+                .navigationTitle("Cuenta")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(diseno == .terminal ? .hidden : .automatic, for: .navigationBar)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if diseno == .terminal {
+                        PestanaTerminal(titulo: Text("Cuenta")) {
                             Button("Cerrar") { cerrar() }
+                                .font(TerminalFuente.media.font(12))
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 46)
+                                .foregroundStyle(tema.acento)
+                                .buttonStyle(.plain)
+                                .overlay(alignment: .leading) { tema.linea.frame(width: 1) }
                                 .accessibilityIdentifier("cuenta-cerrar")
                         }
                     }
-                    .tint(tema.acento)
                 }
-            }
-        }
-        .interactiveDismissDisabled(trabajando)
-        .onChange(of: cuenta.usuario?.id) { _, _ in
-            proveedorVinculado = false
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cerrar") { cerrar() }
+                            .accessibilityIdentifier("cuenta-cerrar")
+                    }
+                }
+                .tint(tema.acento)
+            })
         }
     }
 

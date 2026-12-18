@@ -230,47 +230,56 @@ struct CronometroSalaView: View {
         rondaActual.jugadores.filter { $0.estado != .terminado }
     }
 
+    @Environment(\.colorScheme) private var esquemaTabla
+    @ScaledMetric(relativeTo: .caption) private var altoFilaPuntos: CGFloat = 24
+    @ScaledMetric(relativeTo: .caption) private var altoFilaCompacta: CGFloat = 46
+    @ScaledMetric(relativeTo: .caption) private var altoFilaConPanel: CGFloat = 54
+    @ScaledMetric(relativeTo: .caption) private var altoEncabezadoTabla: CGFloat = 19
+
+    private var filasVisibles: CGFloat { CGFloat(min(3, max(1, participantesOrdenados.count))) }
+
+    private func altoLista(fila: CGFloat) -> CGFloat {
+        filasVisibles * fila + (filasVisibles - 1) * 4
+    }
+
     var body: some View {
-        GeometryReader { espacio in
-            VStack(spacing: 0) {
-                if !vistaActiva {
-                    if estiloEditorial {
-                        cabeceraEditorial
-                            .padding(.bottom, 10)
-                    } else if diseno == .terminal {
-                        cabeceraTerminal
-                    } else {
-                        encabezado
-                        clasificacion
-                            .frame(height: max(150, espacio.size.height * 0.34))
-                    }
-                    if mostrarScramble { mezcla }
-                }
-                if esEspectador {
-                    panelEspectador
+        VStack(spacing: 0) {
+            if !vistaActiva {
+                if estiloEditorial {
+                    cabeceraEditorial
+                        .padding(.bottom, 10)
+                } else if diseno == .terminal {
+                    cabeceraTerminal
                 } else {
-                    if !vistaActiva, modelo.rondaListaTrasEspectar == rondaActual.id,
-                       cronometro.scrambleListo, !modelo.resultadoPendiente, modelo.conexionConfirmada {
-                        Text("Ya puedes resolver")
-                            .font(diseno == .terminal ? TerminalFuente.media.font(14) : .subheadline.weight(.semibold))
-                            .padding(.top, 8)
-                            .accessibilityIdentifier("salas-ronda-disponible")
-                    }
-                    instrumento
-                    if esperaConexionParaIniciar {
-                        Text("Esperando conexión para empezar")
-                            .font(diseno == .terminal ? TerminalFuente.media.font(12) : .caption)
-                            .multilineTextAlignment(.center)
-                            .padding(.bottom, 4)
-                            .accessibilityIdentifier("salas-ronda-espera-conexion")
-                    }
+                    encabezado
+                    clasificacion
                 }
-                if !vistaActiva { controlesRonda }
+                if mostrarScramble { mezcla }
             }
-            .padding(.horizontal, vistaActiva ? 0 : (estiloEditorial ? 16 : diseno == .terminal ? 14 : 12))
-            .frame(maxWidth: vistaActiva ? .infinity : 650, maxHeight: .infinity)
-            .frame(maxWidth: .infinity)
+            if esEspectador {
+                panelEspectador
+            } else {
+                if !vistaActiva, modelo.rondaListaTrasEspectar == rondaActual.id,
+                   cronometro.scrambleListo, !modelo.resultadoPendiente, modelo.conexionConfirmada {
+                    Text("Ya puedes resolver")
+                        .font(diseno == .terminal ? TerminalFuente.media.font(14) : .subheadline.weight(.semibold))
+                        .padding(.top, 8)
+                        .accessibilityIdentifier("salas-ronda-disponible")
+                }
+                instrumento
+                if esperaConexionParaIniciar {
+                    Text("Esperando conexión para empezar")
+                        .font(diseno == .terminal ? TerminalFuente.media.font(12) : .caption)
+                        .multilineTextAlignment(.center)
+                        .padding(.bottom, 4)
+                        .accessibilityIdentifier("salas-ronda-espera-conexion")
+                }
+            }
+            if !vistaActiva { controlesRonda }
         }
+        .padding(.horizontal, vistaActiva ? 0 : (estiloEditorial ? 16 : diseno == .terminal ? 14 : 12))
+        .frame(maxWidth: vistaActiva ? .infinity : 650, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
         .background {
             if estiloHorizonte {
                 VStack(spacing: 0) {
@@ -326,7 +335,6 @@ struct CronometroSalaView: View {
 
     private var cabeceraEditorial: some View {
         let papel = tema.paletaDiario
-        let lider = rondaActual.jugadoresPorPuntos.first
         let liderMedia = participantesOrdenados.first
         let local = rondaActual.jugadores.first { $0.id == modelo.jugadorLocalID }
         return VStack(spacing: 8) {
@@ -368,7 +376,12 @@ struct CronometroSalaView: View {
                 clasificacionArcade
             } else {
                 VStack(spacing: 8) {
-                    datoDiario("Puntos", valor: lider.map { "1. \(modelo.nombreVisible($0.nombre, id: $0.id)) (\($0.puntos))" } ?? "—", tinta: .ocre)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Puntos").font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(papel.secundario)
+                        listaPuntos(alto: altoFilaPuntos * filasVisibles, color: papel.acento(.ocre),
+                                    fuente: FuenteDiario.negrita.font(12))
+                    }
                     datoDiario("Media", valor: liderMedia.map { "1. \(modelo.nombreVisible($0.nombre, id: $0.id)) · \(tiempo($0.mediaEnMilisegundos))" } ?? "—", tinta: .cobalto)
                     datoDiario("Último", valor: local?.ultimoEsDNF == true ? "DNF" : tiempo(local?.ultimoEnMilisegundos), tinta: .esmeralda)
                     Divider()
@@ -385,24 +398,18 @@ struct CronometroSalaView: View {
         let ticket = tema.paletaTicket
         let oro = tema.esPlano ? tema.paletaPlano.amarillo : tema.esTicket ? ticket.tinta(.oro) : paleta.tinta(.amarillo)
         let cian = tema.esPlano ? tema.paletaPlano.cian : tema.esTicket ? ticket.tinta(.indigo) : paleta.tinta(.cian)
-        let jugadores = Array(participantesOrdenados.prefix(6))
+        let jugadores = participantesOrdenados
         return HStack(alignment: .top, spacing: 9) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text("Puntos").textCase(.uppercase).font(tema.esPlano ? FuentePlano.titulo(11) : tema.esTicket ? FuenteTicket.titulo(11) : FuenteArcade.pixel(10)).tracking(1)
                     .foregroundStyle(oro)
-                ForEach(rondaActual.jugadoresPorPuntos.prefix(5)) { jugador in
-                    HStack(spacing: 4) {
-                        Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)).lineLimit(1)
-                        Spacer(minLength: 2)
-                        Text("\(jugador.puntos)").foregroundStyle(oro)
-                    }
-                    .font(TerminalFuente.negrita.font(11.5))
-                }
+                    .frame(height: altoEncabezadoTabla, alignment: .top)
+                listaPuntos(alto: altoLista(fila: altoFilaCompacta), color: oro, fuente: TerminalFuente.negrita.font(11.5))
             }
             .padding(8)
             .frame(maxWidth: 115, alignment: .leading)
             .panelDiarioOArcade(tema, profundo: true)
-            VStack(spacing: 7) {
+            VStack(spacing: 0) {
                 HStack(spacing: 8) {
                     Text("Jugador").frame(maxWidth: .infinity, alignment: .leading)
                     Text("Último").frame(width: 52, alignment: .trailing)
@@ -410,20 +417,28 @@ struct CronometroSalaView: View {
                 }
                 .font(tema.esPlano ? FuentePlano.titulo(11) : tema.esTicket ? FuenteTicket.titulo(11) : FuenteArcade.pixel(9.5)).textCase(.uppercase)
                 .foregroundStyle(cian)
-                ForEach(Array(jugadores.enumerated()), id: \.element.id) { indice, jugador in
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("\(indice + 1). \(modelo.nombreVisible(jugador.nombre, id: jugador.id))").lineLimit(1)
-                            Text(estadoVisible(jugador)).foregroundStyle(paleta.secundario).lineLimit(1)
+                .frame(height: altoEncabezadoTabla, alignment: .top)
+                ScrollView {
+                    LazyVStack(spacing: 4) {
+                        ForEach(Array(jugadores.enumerated()), id: \.element.id) { indice, jugador in
+                            HStack(spacing: 8) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("\(indice + 1). \(modelo.nombreVisible(jugador.nombre, id: jugador.id))").lineLimit(2)
+                                    Text(estadoVisible(jugador)).foregroundStyle(paleta.secundario).lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                Text(jugador.ultimoEsDNF ? "DNF" : tiempo(jugador.ultimoEnMilisegundos))
+                                    .frame(width: 52, alignment: .trailing)
+                                Text(tiempo(jugador.mediaEnMilisegundos)).foregroundStyle(cian)
+                                    .frame(width: 45, alignment: .trailing)
+                            }
+                            .font(TerminalFuente.negrita.font(11))
+                            .frame(height: altoFilaCompacta)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(jugador.ultimoEsDNF ? "DNF" : tiempo(jugador.ultimoEnMilisegundos))
-                            .frame(width: 52, alignment: .trailing)
-                        Text(tiempo(jugador.mediaEnMilisegundos)).foregroundStyle(cian)
-                            .frame(width: 45, alignment: .trailing)
                     }
-                    .font(TerminalFuente.negrita.font(11))
                 }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(height: altoLista(fila: altoFilaCompacta))
             }
             .padding(8)
             .panelDiarioOArcade(tema, profundo: true)
@@ -513,35 +528,17 @@ struct CronometroSalaView: View {
 
     private var clasificacionTerminal: some View {
         let paleta = tema.paletaTerminal
-        let lideres = Array(rondaActual.jugadoresPorPuntos.prefix(5))
         return HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text("Puntos")
                     .font(TerminalFuente.media.font(11))
                     .foregroundStyle(paleta.secundario)
                     .accessibilityIdentifier("salas-top-puntos")
-                ScrollView {
-                    LazyVStack(spacing: 4) {
-                        ForEach(lideres) { jugador in
-                            HStack(spacing: 3) {
-                                Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)).lineLimit(1)
-                                Spacer(minLength: 0)
-                                Text("\(jugador.puntos)")
-                                    .font(TerminalFuente.negrita.font(11.5))
-                                    .foregroundStyle(paleta.oro)
-                            }
-                            .font(TerminalFuente.media.font(11.5))
-                            .padding(6)
-                            .panelTerminal(paleta)
-                            .accessibilityIdentifier("salas-puntos-jugador-\(jugador.id)")
-                        }
-                    }
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicators(.hidden)
+                    .frame(height: altoEncabezadoTabla, alignment: .top)
+                listaPuntos(alto: altoLista(fila: altoFilaConPanel), color: paleta.oro, fuente: TerminalFuente.media.font(11.5))
             }
             .frame(maxWidth: 114)
-            VStack(spacing: 4) {
+            VStack(spacing: 0) {
                 HStack(spacing: 4) {
                     Text("Jugador").frame(maxWidth: .infinity, alignment: .leading)
                     Text("Último").frame(width: 64, alignment: .trailing)
@@ -549,6 +546,7 @@ struct CronometroSalaView: View {
                 }
                 .font(TerminalFuente.media.font(11))
                 .foregroundStyle(paleta.secundario)
+                .frame(height: altoEncabezadoTabla, alignment: .top)
                 ScrollView {
                     LazyVStack(spacing: 4) {
                         ForEach(Array(participantesOrdenados.enumerated()), id: \.element.id) { indice, jugador in
@@ -556,7 +554,7 @@ struct CronometroSalaView: View {
                                 VStack(alignment: .leading, spacing: 1) {
                                     HStack(spacing: 2) {
                                         Text("\(indice + 1).").foregroundStyle(paleta.secundario)
-                                        Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)).lineLimit(1)
+                                        Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)).lineLimit(2)
                                         Text("(\(jugador.solves))").foregroundStyle(paleta.secundario)
                                         if jugador.id == modelo.jugadorLocalID {
                                             Text("Tú").foregroundStyle(paleta.azul)
@@ -574,15 +572,15 @@ struct CronometroSalaView: View {
                             .font(TerminalFuente.seminegrita.font(11))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 5)
+                            .frame(height: altoFilaConPanel)
                             .panelTerminal(paleta)
                         }
                     }
                 }
                 .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicators(.hidden)
+                .frame(height: altoLista(fila: altoFilaConPanel))
             }
         }
-        .frame(height: min(174, max(58, CGFloat(max(lideres.count, participantesOrdenados.count)) * 39 + 20)), alignment: .top)
     }
 
     private var encabezado: some View {
@@ -704,11 +702,10 @@ struct CronometroSalaView: View {
                 if estiloPlumon {
                     PlumonLineaForma(semilla: 1709, grosor: 1.6, vertical: true, curvatura: 1.6)
                         .fill(plumon.trazoMedio)
-                        .frame(width: 7)
-                        .padding(.vertical, 4)
+                        .frame(width: 7, height: altoEncabezadoTabla + altoLista(fila: altoFilaConPanel))
                         .accessibilityHidden(true)
                 }
-                VStack(spacing: 6) {
+                VStack(spacing: 0) {
                     HStack(spacing: 3) {
                         Text("Jugador")
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -718,18 +715,22 @@ struct CronometroSalaView: View {
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(estiloRetro ? paleta.secundario : (estiloPlumon ? plumon.secundario : texto.opacity(0.65)))
                     .padding(.horizontal, 5)
+                    .frame(height: altoEncabezadoTabla, alignment: .top)
                     ScrollView {
-                        LazyVStack(spacing: estiloPlumon ? 0 : 6) {
+                        LazyVStack(spacing: 4) {
                             ForEach(Array(participantesOrdenados.enumerated()), id: \.element.id) { indice, jugador in
-                                if estiloPlumon && indice > 0 {
-                                    PlumonDivisorTrazo(semilla: semillaPlumonEstable(jugador.id, salto: 23), grosor: 1.3, corto: false)
-                                        .frame(height: 6)
-                                }
                                 fila(jugador, posicion: indice + 1)
+                                    .overlay(alignment: .top) {
+                                        if estiloPlumon && indice > 0 {
+                                            PlumonDivisorTrazo(semilla: semillaPlumonEstable(jugador.id, salto: 23), grosor: 1.3, corto: false)
+                                                .frame(height: 4).offset(y: -4).allowsHitTesting(false)
+                                        }
+                                    }
                             }
                         }
-                        .padding(.bottom, estiloRetro ? 3 : 0)
                     }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(height: altoLista(fila: altoFilaConPanel))
                 }
             }
 
@@ -741,56 +742,47 @@ struct CronometroSalaView: View {
     }
 
     private var topPuntos: some View {
-        let top = Array(rondaActual.jugadoresPorPuntos.prefix(5))
-        let maxPuntos = top.first?.puntos ?? 0
-
-        return VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 0) {
             Text("Puntos")
                 .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .bold) : .caption.weight(.bold))
                 .foregroundStyle(estiloRetro ? paleta.secundario : (estiloPlumon ? plumon.secundario : texto.opacity(0.65)))
                 .accessibilityIdentifier("salas-top-puntos")
-            ScrollView {
-                VStack(spacing: estiloPlumon ? 0 : 5) {
-                    ForEach(Array(top.enumerated()), id: \.element.id) { idx, jugador in
-                        if estiloPlumon && idx > 0 {
-                            PlumonDivisorTrazo(semilla: semillaPlumonEstable(jugador.id, salto: 19), grosor: 1.3, corto: false)
-                                .frame(height: 6)
-                        }
-                        HStack(spacing: 3) {
-                            Text(modelo.nombreVisible(jugador.nombre, id: jugador.id))
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(estiloPlumon ? plumon.tinta : texto)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                            Spacer(minLength: 0)
-                            Text("\(jugador.puntos)")
-                                .font(.system(size: 12, weight: .black, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundStyle(estiloPlumon ? (jugador.puntos > 0 && jugador.puntos == maxPuntos ? plumon.azul : plumon.tinta) : texto)
-                                .fixedSize()
-                        }
-                        .padding(.horizontal, estiloPlumon ? 2 : 5)
-                        .frame(height: estiloPlumon ? 26 : 33)
-                        .background {
-                            if !estiloPlumon {
-                                RoundedRectangle(cornerRadius: estiloRetro ? 6 : 8)
-                                    .fill(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.menta.opacity(0.35)) : (estiloHorizonte ? horizonte.superficieTranslucida : tema.acento.opacity(0.07)))
-                            }
-                        }
-                        .overlay {
-                            if estiloRetro {
-                                RoundedRectangle(cornerRadius: 6).strokeBorder(paleta.linea, lineWidth: 1)
-                            } else if estiloHorizonte {
-                                RoundedRectangle(cornerRadius: 8).strokeBorder(horizonte.borde.opacity(0.7), lineWidth: 0.8)
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("salas-puntos-jugador-\(jugador.id)")
+                .frame(height: altoEncabezadoTabla, alignment: .top)
+            listaPuntos(alto: altoLista(fila: altoFilaConPanel), color: texto)
+        }
+    }
+
+    private func listaPuntos(alto: CGFloat, color: Color, fuente: Font = .system(size: 12, weight: .semibold)) -> some View {
+        let jugadores = rondaActual.jugadoresPorPuntos
+        let separador = esquemaTabla == .dark ? Color.white.opacity(0.28) : Color.gray.opacity(0.45)
+        return ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(Array(jugadores.enumerated()), id: \.element.id) { indice, jugador in
+                    HStack(spacing: 4) {
+                        Text(modelo.nombreVisible(jugador.nombre, id: jugador.id))
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        Text("\(jugador.puntos)")
+                            .fontWeight(.bold)
+                            .monospacedDigit()
+                            .foregroundStyle(estiloPlumon && jugador.puntos > 0 && jugador.puntos == jugadores.first?.puntos
+                                             ? plumon.azul : color)
+                            .fixedSize()
                     }
+                    .font(fuente)
+                    .frame(minHeight: altoFilaPuntos)
+                    .overlay(alignment: .top) {
+                        if indice > 0 {
+                            Rectangle().fill(separador).frame(height: 0.5).accessibilityHidden(true)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("salas-puntos-jugador-\(jugador.id)")
                 }
             }
         }
-        .frame(maxHeight: .infinity, alignment: .top)
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(height: alto)
     }
 
     private func fila(_ jugador: JugadorRonda, posicion: Int) -> some View {
@@ -809,7 +801,7 @@ struct CronometroSalaView: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 2) {
-                    Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)).lineLimit(1)
+                    Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)).lineLimit(2)
                     Text("(\(jugador.solves))").fixedSize()
                     if jugador.id == modelo.jugadorLocalID {
                         Text("Tú")
@@ -853,7 +845,8 @@ struct CronometroSalaView: View {
                 .frame(width: 43, alignment: .trailing)
         }
         .padding(.horizontal, estiloPlumon ? 2 : 5)
-        .padding(.vertical, estiloPlumon ? 5 : 7)
+        .padding(.vertical, estiloPlumon ? 4 : 5)
+        .frame(height: altoFilaConPanel)
         .background {
             if !estiloPlumon {
                 RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12)
@@ -935,30 +928,16 @@ struct CronometroSalaView: View {
         let papel = tema.paletaDiario
         return VStack(spacing: 0) {
             if !estiloEditorial { separador(semilla: 1721) }
-            Group {
-                if rondaActual.scramble.count > 110 {
-                    ViewThatFits(in: .vertical) {
-                        textoScramble
-                            .fixedSize(horizontal: false, vertical: true)
-                        ScrollView {
-                            textoScramble
-                        }
-                        .scrollIndicators(.visible)
-                        .overlay(alignment: .bottomTrailing) {
-                            Image(systemName: "chevron.down")
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(texto.opacity(0.65))
-                                .padding(4)
-                                .background(fondo, in: Circle())
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    .frame(maxHeight: 120)
-                } else {
+            ViewThatFits(in: .vertical) {
+                textoScramble
+                    .fixedSize(horizontal: false, vertical: true)
+                ScrollView {
                     textoScramble
                 }
+                .scrollIndicators(.visible)
+                .id(rondaActual.id)
             }
+                .frame(maxHeight: 88)
                 .font(estiloEditorial ? TerminalFuente.negrita.font(tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria)) : diseno == .terminal
                       ? fuenteScramble.fuenteTerminal(tamano: tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria))
                       : fuenteScramble.font(tamano: tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria), pesoPredeterminado: .semibold))

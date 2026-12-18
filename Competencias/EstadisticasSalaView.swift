@@ -76,76 +76,31 @@ struct ContenedorSalaView: View {
     }
 
     var body: some View {
-        Group {
-            if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
-                ZStack(alignment: .bottom) {
-                    if diseno == .plano { FondoPlano(paleta: temaSala.paletaPlano, activo: intentoActivo).ignoresSafeArea() }
-                    else if diseno == .ticket { FondoTicket(paleta: temaSala.paletaTicket, activo: intentoActivo).ignoresSafeArea() }
-                    else if diseno == .arcade { FondoArcade(paleta: temaSala.paletaArcade).ignoresSafeArea() }
-                    else { FondoPapelDiario(paleta: temaSala.paletaDiario).ignoresSafeArea() }
-                    ZStack {
-                        cronometro
-                            .opacity(pestanaSeleccionada == .cronometro ? 1 : 0)
-                            .allowsHitTesting(pestanaSeleccionada == .cronometro)
-                            .accessibilityHidden(pestanaSeleccionada != .cronometro)
-                        if pestanaSeleccionada == .estadisticas { estadisticas }
-                        if pestanaSeleccionada == .ajustes { ajustes }
-                    }
-                    .padding(.bottom, intentoActivo ? 0 : 70)
-                    if !intentoActivo || pestanaSeleccionada != .cronometro {
-                        barraEditorial
-                    }
-                }
-            } else if estiloRetro || estiloHorizonte || estiloPlumon || diseno == .terminal {
-                VStack(spacing: 0) {
-                    ZStack {
-                        cronometro
-                            .opacity(pestanaSeleccionada == .cronometro ? 1 : 0)
-                            .allowsHitTesting(pestanaSeleccionada == .cronometro)
-                            .accessibilityHidden(pestanaSeleccionada != .cronometro)
-                        if pestanaSeleccionada == .estadisticas {
-                            estadisticas
-                        }
-                        if pestanaSeleccionada == .ajustes {
-                            ajustes
-                        }
-                    }
-                    if !intentoActivo {
-                        if diseno == .terminal {
-                            barraTerminal
-                        } else if estiloPlumon {
-                            barraPlumon
-                        } else {
-                            barraRetro
-                        }
+        ZStack {
+            switch diseno {
+            case .plano: FondoPlano(paleta: temaSala.paletaPlano, activo: intentoActivo).ignoresSafeArea()
+            case .ticket: FondoTicket(paleta: temaSala.paletaTicket, activo: intentoActivo).ignoresSafeArea()
+            case .arcade: FondoArcade(paleta: temaSala.paletaArcade).ignoresSafeArea()
+            case .diario: FondoPapelDiario(paleta: temaSala.paletaDiario).ignoresSafeArea()
+            default: Color.clear
+            }
+            ZStack {
+                cronometro
+                    .opacity(pestanaSeleccionada == .cronometro ? 1 : 0)
+                    .allowsHitTesting(pestanaSeleccionada == .cronometro)
+                    .accessibilityHidden(pestanaSeleccionada != .cronometro)
+                if pestanaSeleccionada == .estadisticas { estadisticas }
+                if pestanaSeleccionada == .ajustes { ajustes }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !intentoActivo {
+                    switch diseno {
+                    case .diario, .arcade, .ticket, .plano: barraEditorial
+                    case .terminal: barraTerminal
+                    case .plumon: barraPlumon
+                    default: barraRetro
                     }
                 }
-            } else {
-                TabView(selection: $pestanaSeleccionada) {
-                    cronometro
-                        .toolbar(intentoActivo ? .hidden : .visible, for: .tabBar)
-                        .tabItem {
-                            Image(systemName: "stopwatch.fill")
-                                .accessibilityLabel("Cronómetro")
-                                .accessibilityIdentifier("salas-tab-cronometro")
-                        }
-                        .tag(PestanaSala.cronometro)
-                    estadisticas
-                        .tabItem {
-                            Image(systemName: "chart.bar.fill")
-                                .accessibilityLabel("Estadísticas")
-                                .accessibilityIdentifier("salas-tab-estadisticas")
-                        }
-                        .tag(PestanaSala.estadisticas)
-                    ajustes
-                        .tabItem {
-                            Image(systemName: "gearshape.fill")
-                                .accessibilityLabel("Ajustes")
-                                .accessibilityIdentifier("salas-tab-ajustes")
-                        }
-                        .tag(PestanaSala.ajustes)
-                }
-                .tint(temaSala.acento)
             }
         }
         .statusBarHidden(intentoActivo)

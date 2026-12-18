@@ -343,7 +343,7 @@
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_COMPILATION_MODE = singlefile;
 				SWIFT_VERSION = 6.0;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -395,7 +395,8 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				CUVO_ROOMS_ENDPOINT = "";
+				CUVO_AUTH_ENDPOINT = "https://cuvotimer-accounts.cuvotimer-rooms.workers.dev";
+				CUVO_ROOMS_ENDPOINT = "https://cuvotimer-rooms.cuvotimer-rooms.workers.dev";
 				DEVELOPMENT_ASSET_PATHS = "\"CuvoTimer/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;

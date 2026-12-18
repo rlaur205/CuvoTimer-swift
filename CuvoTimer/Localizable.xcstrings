@@ -1,624 +1,6 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
-    "Esperando conexión para empezar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting for connection to start"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En attente de connexion pour commencer"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aguardando conexão para começar"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等待连接后开始"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等待連線後開始"
-          }
-        }
-      }
-    },
-    "Ronda cerrada por el anfitrión" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Round closed by the host"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manche close par l’hôte"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rodada encerrada pelo anfitrião"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "房主已结束本轮"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "房主已結束本輪"
-          }
-        }
-      }
-    },
-    "Se agotó la inspección" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inspection time ran out"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temps d’inspection écoulé"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tempo de inspeção esgotado"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "观察超时"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "觀察逾時"
-          }
-        }
-      }
-    },
-    "Cerrar ronda" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close round"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clore la manche"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encerrar rodada"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "结束本轮"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結束本輪"
-          }
-        }
-      }
-    },
-    "Esperar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wait"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attendre"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aguardar"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等待"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等待"
-          }
-        }
-      }
-    },
-    "Los intentos pendientes se registrarán como DNF." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pending attempts will be recorded as DNF."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les tentatives en attente seront enregistrées comme DNF."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As tentativas pendentes serão registradas como DNF."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "待完成的尝试将记为 DNF。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "待完成的嘗試將記為 DNF。"
-          }
-        }
-      }
-    },
-    "Cerrar ronda con %lld intentos pendientes" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close round with %lld attempts pending"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clore la manche avec %lld tentatives en attente"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encerrar rodada com %lld tentativas pendentes"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "结束本轮，仍有 %lld 次尝试待完成"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結束本輪，仍有 %lld 次嘗試待完成"
-          }
-        }
-      }
-    },
-    "Cerrar ronda con 1 intento pendiente" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close round with 1 attempt pending"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clore la manche avec une tentative en attente"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encerrar rodada com 1 tentativa pendente"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "结束本轮，仍有 1 次尝试待完成"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結束本輪，仍有 1 次嘗試待完成"
-          }
-        }
-      }
-    },
-    "Sala caducada. Crea una sala o introduce otro código." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Room expired. Create a room or enter another code."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salle expirée. Créez une salle ou saisissez un autre code."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sala expirada. Crie uma sala ou digite outro código."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "房间已过期。请创建房间或输入其他代码。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "房間已過期。請建立房間或輸入其他代碼。"
-          }
-        }
-      }
-    },
-    "Sala en pausa. Solo puede reabrirla un participante anterior." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Room paused. Only a previous participant can reopen it."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salle en pause. Seul un ancien participant peut la rouvrir."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sala em pausa. Apenas um participante anterior pode reabri-la."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "房间已暂停。只有之前的参与者可以重新开启。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "房間已暫停。只有之前的參與者可以重新開啟。"
-          }
-        }
-      }
-    },
-    "Sala en pausa hasta el %@. Solo puede reabrirla un participante anterior." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sala en pausa. Un participante anterior puede reabrirla hasta el %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Room paused. A previous participant can reopen it until %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salle en pause. Un ancien participant peut la rouvrir jusqu’au %@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sala em pausa. Um participante anterior pode reabri-la até %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "房间已暂停。之前的参与者可在 %@ 前重新开启。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "房間已暫停。之前的參與者可於 %@ 前重新開啟。"
-          }
-        }
-      }
-    },
-    "Intento interrumpido" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attempt interrupted"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tentative interrompue"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tentativa interrompida"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尝试中断"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "嘗試中斷"
-          }
-        }
-      }
-    },
-    "No se pudo guardar el intento. Vuelve a tocar para reintentar." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t save the attempt. Tap again to retry."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible d’enregistrer la tentative. Touchez de nouveau pour réessayer."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não foi possível salvar a tentativa. Toque novamente para tentar de novo."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法保存本次尝试。请再次点按以重试。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法儲存本次嘗試。請再次點按以重試。"
-          }
-        }
-      }
-    },
-    "Espectador" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spectator"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spectateur"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Espectador"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "观战"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "觀戰"
-          }
-        }
-      }
-    },
-    "Esta ronda ya empezó. Jugarás en la siguiente." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This round has already started. You’ll join the next one."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cette manche a déjà commencé. Tu joueras à la suivante."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta rodada já começou. Você jogará na próxima."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本轮已开始。你将在下一轮参赛。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本輪已開始。你將在下一輪參賽。"
-          }
-        }
-      }
-    },
-    "Reconecta para jugar en la siguiente ronda." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconnect to join the next round."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconnecte-toi pour jouer à la prochaine manche."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconecte-se para jogar na próxima rodada."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请重新连接以参加下一轮。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請重新連線以參加下一輪。"
-          }
-        }
-      }
-    },
-    "Ya puedes resolver" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can solve now"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu peux résoudre maintenant"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Você já pode resolver"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在可以开始复原"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在可以開始復原"
-          }
-        }
-      }
-    },
-    "Esperando al anfitrión o su relevo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting for the host or their replacement"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En attente de l’hôte ou de son remplaçant"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aguardando o anfitrião ou seu substituto"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在等待主持人或接替者"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在等待主持人或接替者"
-          }
-        }
-      }
-    },
     "" : {
       "shouldTranslate" : false
     },
@@ -1034,6 +416,40 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · %2$lld solves"
+          }
+        }
+      }
+    },
+    "%@ (por confirmar)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (pending confirmation)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (à confirmer)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (a confirmar)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（待确认）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（待確認）"
           }
         }
       }
@@ -1626,6 +1042,9 @@
           }
         }
       }
+    },
+    "Abandonó" : {
+
     },
     "Abre los detalles del tiempo" : {
       "localizations" : {
@@ -2610,9 +2029,6 @@
         }
       }
     },
-    "Barlow y Barlow Condensed" : {
-
-    },
     "Base" : {
       "localizations" : {
         "en" : {
@@ -2648,7 +2064,6 @@
       }
     },
     "Base: %@" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2970,6 +2385,9 @@
         }
       }
     },
+    "Ceder rol de anfitrión" : {
+
+    },
     "Cereza" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3035,6 +2453,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉"
+          }
+        }
+      }
+    },
+    "Cerrar ronda" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close round"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clore la manche"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encerrar rodada"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束本轮"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束本輪"
+          }
+        }
+      }
+    },
+    "Cerrar ronda con %lld intentos pendientes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close round with %lld attempts pending"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clore la manche avec %lld tentatives en attente"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encerrar rodada com %lld tentativas pendentes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束本轮，仍有 %lld 次尝试待完成"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束本輪，仍有 %lld 次嘗試待完成"
+          }
+        }
+      }
+    },
+    "Cerrar ronda con 1 intento pendiente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close round with 1 attempt pending"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clore la manche avec une tentative en attente"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encerrar rodada com 1 tentativa pendente"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束本轮，仍有 1 次尝试待完成"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束本輪，仍有 1 次嘗試待完成"
           }
         }
       }
@@ -4814,6 +4334,9 @@
         }
       }
     },
+    "El servidor confirmó un resultado diferente." : {
+
+    },
     "El tiempo de la línea %lld del archivo de Twisty Timer no es válido." : {
       "localizations" : {
         "en" : {
@@ -4881,6 +4404,9 @@
           }
         }
       }
+    },
+    "Elige al nuevo anfitrión" : {
+
     },
     "Elige tu usuario" : {
 
@@ -5240,6 +4766,40 @@
     "Español" : {
       "shouldTranslate" : false
     },
+    "Espectador" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spectator"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spectateur"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espectador"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观战"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "觀戰"
+          }
+        }
+      }
+    },
     "Esperando al anfitrión" : {
       "localizations" : {
         "en" : {
@@ -5274,39 +4834,141 @@
         }
       }
     },
-    "Esta cuenta ya está vinculada a otro usuario." : {
-
-    },
-    "%@ (por confirmar)" : {
+    "Esperando al anfitrión o su relevo" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (pending confirmation)"
+            "value" : "Waiting for the host or their replacement"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (à confirmer)"
+            "value" : "En attente de l’hôte ou de son remplaçant"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ (a confirmar)"
+            "value" : "Aguardando o anfitrião ou seu substituto"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@（待确认）"
+            "value" : "正在等待主持人或接替者"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@（待確認）"
+            "value" : "正在等待主持人或接替者"
+          }
+        }
+      }
+    },
+    "Esperando conexión para empezar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for connection to start"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de connexion pour commencer"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguardando conexão para começar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待连接后开始"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待連線後開始"
+          }
+        }
+      }
+    },
+    "Esperar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attendre"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguardar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待"
+          }
+        }
+      }
+    },
+    "Esta cuenta ya está vinculada a otro usuario." : {
+
+    },
+    "Esta ronda ya empezó. Jugarás en la siguiente." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This round has already started. You’ll join the next one."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette manche a déjà commencé. Tu joueras à la suivante."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta rodada já começou. Você jogará na próxima."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本轮已开始。你将在下一轮参赛。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本輪已開始。你將在下一輪參賽。"
           }
         }
       }
@@ -5990,6 +5652,9 @@
         }
       }
     },
+    "Hay un tiempo pendiente de envío." : {
+
+    },
     "Helvetica Fina" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6399,6 +6064,40 @@
         }
       }
     },
+    "Intento interrumpido" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attempt interrupted"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentative interrompue"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentativa interrompida"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尝试中断"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "嘗試中斷"
+          }
+        }
+      }
+    },
     "Introduce un código de sala válido." : {
       "localizations" : {
         "en" : {
@@ -6554,12 +6253,6 @@
         }
       }
     },
-    "JetBrains Mono" : {
-
-    },
-    "Jost" : {
-
-    },
     "JSON (.txt)" : {
 
     },
@@ -6677,6 +6370,9 @@
           }
         }
       }
+    },
+    "La ronda se cerró antes de recibir tu tiempo." : {
+
     },
     "La solicitud de inicio ha vencido. Inténtalo de nuevo." : {
 
@@ -6883,6 +6579,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未完成的選手將被記為 DNF。"
+          }
+        }
+      }
+    },
+    "Los intentos pendientes se registrarán como DNF." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pending attempts will be recorded as DNF."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les tentatives en attente seront enregistrées comme DNF."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As tentativas pendentes serão registradas como DNF."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待完成的尝试将记为 DNF。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待完成的嘗試將記為 DNF。"
           }
         }
       }
@@ -7917,6 +7647,9 @@
     "No se pudo abrir el historial de práctica." : {
 
     },
+    "No se pudo actualizar el registro local. Puedes reintentarlo." : {
+
+    },
     "No se pudo cargar el diagrama." : {
       "localizations" : {
         "en" : {
@@ -7994,6 +7727,9 @@
           }
         }
       }
+    },
+    "No se pudo ceder el rol de anfitrión." : {
+
     },
     "No se pudo completar la solicitud. Inténtalo de nuevo." : {
 
@@ -8109,6 +7845,43 @@
     "No se pudo guardar el archivo. %@" : {
 
     },
+    "No se pudo guardar el intento. Vuelve a tocar para reintentar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t save the attempt. Tap again to retry."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer la tentative. Touchez de nouveau pour réessayer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar a tentativa. Toque novamente para tentar de novo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存本次尝试。请再次点按以重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存本次嘗試。請再次點按以重試。"
+          }
+        }
+      }
+    },
+    "No se pudo guardar el tiempo. Puedes reintentarlo." : {
+
+    },
     "No se pudo guardar la competencia. Vuelve a intentarlo." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8156,6 +7929,9 @@
           }
         }
       }
+    },
+    "No se pudo leer el tiempo pendiente guardado." : {
+
     },
     "No se pudo procesar la respuesta del servicio." : {
 
@@ -8470,9 +8246,6 @@
           }
         }
       }
-    },
-    "Noto Serif" : {
-
     },
     "Nueva sesión" : {
       "localizations" : {
@@ -8954,6 +8727,9 @@
           }
         }
       }
+    },
+    "Pendiente de envío" : {
+
     },
     "Peor" : {
       "extractionState" : "manual",
@@ -9663,6 +9439,43 @@
         }
       }
     },
+    "Reconecta para jugar en la siguiente ronda." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect to join the next round."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnecte-toi pour jouer à la prochaine manche."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconecte-se para jogar na próxima rodada."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请重新连接以参加下一轮。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請重新連線以參加下一輪。"
+          }
+        }
+      }
+    },
+    "Reconectando" : {
+
+    },
     "Reconectar" : {
       "localizations" : {
         "en" : {
@@ -10294,6 +10107,40 @@
     "REV 1:1" : {
 
     },
+    "Ronda cerrada por el anfitrión" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round closed by the host"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manche close par l’hôte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodada encerrada pelo anfitrião"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房主已结束本轮"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房主已結束本輪"
+          }
+        }
+      }
+    },
     "Rondas" : {
       "localizations" : {
         "en" : {
@@ -10341,6 +10188,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "櫻花"
+          }
+        }
+      }
+    },
+    "Sala caducada. Crea una sala o introduce otro código." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room expired. Create a room or enter another code."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salle expirée. Créez une salle ou saisissez un autre code."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sala expirada. Crie uma sala ou digite outro código."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房间已过期。请创建房间或输入其他代码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房間已過期。請建立房間或輸入其他代碼。"
+          }
+        }
+      }
+    },
+    "Sala en pausa hasta el %@. Solo puede reabrirla un participante anterior." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room paused. A previous participant can reopen it until %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sala en pausa. Un participante anterior puede reabrirla hasta el %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salle en pause. Un ancien participant peut la rouvrir jusqu’au %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sala em pausa. Um participante anterior pode reabri-la até %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房间已暂停。之前的参与者可在 %@ 前重新开启。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房間已暫停。之前的參與者可於 %@ 前重新開啟。"
+          }
+        }
+      }
+    },
+    "Sala en pausa. Solo puede reabrirla un participante anterior." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room paused. Only a previous participant can reopen it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salle en pause. Seul un ancien participant peut la rouvrir."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sala em pausa. Apenas um participante anterior pode reabri-la."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房间已暂停。只有之前的参与者可以重新开启。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房間已暫停。只有之前的參與者可以重新開啟。"
           }
         }
       }
@@ -10720,6 +10675,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打亂公式"
+          }
+        }
+      }
+    },
+    "Se agotó la inspección" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspection time ran out"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps d’inspection écoulé"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo de inspeção esgotado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观察超时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "觀察逾時"
           }
         }
       }
@@ -11411,6 +11400,7 @@
       }
     },
     "Si sales ahora, se descartará el resultado pendiente de envío." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11555,9 +11545,6 @@
           }
         }
       }
-    },
-    "Silkscreen" : {
-
     },
     "Simular torneo" : {
       "localizations" : {
@@ -12401,6 +12388,9 @@
           }
         }
       }
+    },
+    "Tiempo pendiente de envío" : {
+
     },
     "Tiempos" : {
       "localizations" : {
@@ -13520,8 +13510,45 @@
     "Volver" : {
 
     },
+    "Volver a la sala %@" : {
+
+    },
     "Volver al cronómetro" : {
 
+    },
+    "Ya puedes resolver" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can solve now"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu peux résoudre maintenant"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você já pode resolver"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在可以开始复原"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在可以開始復原"
+          }
+        }
+      }
     },
     "Ya tienes una competencia en curso." : {
       "extractionState" : "stale",

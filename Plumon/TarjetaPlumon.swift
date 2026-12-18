@@ -291,23 +291,35 @@ struct TarjetaPlumon: View {
         VStack(spacing: 17) {
             ReglaTarjetaPlumon(color: tintaLinea.opacity(0.55), semilla: 746, grosor: 1.8)
                 .frame(height: 4)
-            HStack(spacing: 12) {
-                cuboPie
-                    .frame(width: 40, height: 38)
-                    .background(azul.opacity(0.10), in: RoundedRectangle(cornerRadius: 11))
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Generado por")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundStyle(secundario)
-                    Text("CuvoTimer")
-                        .font(.system(size: 19, weight: .heavy, design: .rounded))
-                }
-                Spacer()
-                plumonPie.frame(width: 38, height: 34)
+            if case .scramble = detalle {
+                FirmaTarjetaIndividual(edicion: "Plumon Edition", tinta: tinta,
+                                        secundario: secundario, acento: azul,
+                                        fuente: .system(size: 19, weight: .heavy, design: .rounded),
+                                        forma: AnyShape(PlumonMarcoSeccionForma(semilla: 746, grosor: 1.1, radio: 6, intensidad: 0.5)),
+                                        tamanoLogo: 38)
+            } else {
+                firmaPromedio
             }
             Spacer(minLength: 0)
         }
         .frame(width: ancho, height: 93, alignment: .top)
+    }
+
+    private var firmaPromedio: some View {
+        HStack(spacing: 12) {
+            cuboPie
+                .frame(width: 40, height: 38)
+                .background(azul.opacity(0.10), in: RoundedRectangle(cornerRadius: 11))
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Generado por")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundStyle(secundario)
+                Text("CuvoTimer")
+                    .font(.system(size: 19, weight: .heavy, design: .rounded))
+            }
+            Spacer()
+            plumonPie.frame(width: 38, height: 34)
+        }
     }
 
     private var cuboPie: some View {

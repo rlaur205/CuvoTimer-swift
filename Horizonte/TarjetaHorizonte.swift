@@ -113,7 +113,7 @@ struct TarjetaHorizonte: View {
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(dnf ? paleta.peligro : paleta.advertencia)
                     if let tiempoBase {
-                        Text("((tiempoBase))")
+                        Text(verbatim: "(\(tiempoBase))")
                             .font(.system(size: 12, weight: .medium, design: .monospaced))
                             .foregroundStyle(paleta.secundario)
                     }
@@ -187,10 +187,15 @@ struct TarjetaHorizonte: View {
         VStack(alignment: .leading, spacing: 0) {
             titulo("Scramble")
             if let imagen {
-                Image(uiImage: imagen)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
+                let pegatinas = Image(uiImage: imagen).resizable().interpolation(.high).scaledToFit()
+                pegatinas
+                    .overlay {
+                        Image(PaletaHorizonte.nombreTexturaPincel)
+                            .resizable()
+                            .opacity(paleta.oscura ? 0.24 : 0.30)
+                            .blendMode(.softLight)
+                            .mask(pegatinas)
+                    }
                     .frame(width: 235, height: 166)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
@@ -267,19 +272,31 @@ struct TarjetaHorizonte: View {
     private var firma: some View {
         VStack(spacing: 12) {
             divisor
-            HStack(spacing: 10) {
-                LogoCuvoTimerSlot(estilo: .horizonte(paleta), tamano: 34)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Generado por")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(paleta.secundario)
-                    Text("CuvoTimer")
-                        .font(.system(size: 17, weight: .bold, design: .serif))
-                }
-                Spacer()
+            if case .scramble = detalle {
+                FirmaTarjetaIndividual(edicion: "Horizonte Edition", tinta: tintaPaisaje,
+                                        secundario: paleta.secundario, acento: paleta.secundario,
+                                        fondoSello: paleta.acento.opacity(0.15),
+                                        fuente: .system(size: 17, weight: .bold, design: .serif),
+                                        forma: AnyShape(Capsule()))
+            } else {
+                firmaPromedio
             }
-            .frame(height: 34)
         }
+    }
+
+    private var firmaPromedio: some View {
+        HStack(spacing: 10) {
+            LogoCuvoTimerSlot(estilo: .horizonte(paleta), tamano: 34)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Generado por")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(paleta.secundario)
+                Text("CuvoTimer")
+                    .font(.system(size: 17, weight: .bold, design: .serif))
+            }
+            Spacer()
+        }
+        .frame(height: 34)
     }
 
     private func color(_ hex: UInt32) -> Color {

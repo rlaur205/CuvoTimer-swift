@@ -54,9 +54,16 @@ struct TarjetaCompartirTerminal<Detalle: View>: View {
                 .padding(.top, esPromedio ? 14 : 16)
                 .padding(.bottom, 18)
 
-            Text("CuvoTimer")
-                .font(TerminalFuente.negrita.font(12.5))
-                .foregroundStyle(paleta.azul)
+            Group {
+                if esPromedio {
+                    Text("CuvoTimer").font(TerminalFuente.negrita.font(12.5)).foregroundStyle(paleta.azul)
+                } else {
+                    FirmaTarjetaIndividual(edicion: "Terminal Edition", tinta: paleta.texto,
+                                            secundario: paleta.secundario, acento: paleta.azul,
+                                            fuente: TerminalFuente.negrita.font(15),
+                                            etiqueta: TerminalFuente.media.font(10), forma: AnyShape(Rectangle()))
+                }
+            }
                 .padding(.horizontal, 24)
                 .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
                 .background(paleta.superficie)

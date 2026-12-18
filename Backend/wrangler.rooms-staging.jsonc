@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cuvotimer-rooms-staging",
-  "main": "src/rooms-staging.ts",
+  "main": "src/rooms-only.ts",
   "compatibility_date": "2026-12-04",
   "workers_dev": true,
   "preview_urls": false,

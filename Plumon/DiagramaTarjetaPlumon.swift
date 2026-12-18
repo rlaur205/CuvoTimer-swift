@@ -5,6 +5,16 @@ enum DiagramaTarjetaPlumon {
     case cubo([[Int]], lado: Int)
     case imagen(UIImage)
 
+    init?(scramble: String, categoria: String) {
+        guard !scramble.isEmpty, let cubo = CuboDiagramaTerminal(categoria: categoria, scramble: scramble) else { return nil }
+        let caras = [0, 4, 2, 1, 5, 3].map { cara in
+            (0..<(cubo.n * cubo.n)).map { indice in
+                cubo.pegatina(cara, indice / cubo.n, indice % cubo.n)
+            }
+        }
+        self = .cubo(caras, lado: cubo.n)
+    }
+
     init?(_ foto: UIImage, categoria: String, nocturno: Bool) {
         guard let captura = ImagenDiagramaCompartido(foto) else { return nil }
         let partes = categoria.split(separator: " ", maxSplits: 1)

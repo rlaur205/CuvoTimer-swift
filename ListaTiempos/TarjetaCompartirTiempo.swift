@@ -121,6 +121,54 @@ struct LogoCuvoTimerSlot: View {
     }
 }
 
+// MARK: - Firma de la resolución individual
+
+let fechaTarjetaIndividual: Date.FormatStyle = .dateTime.day().month(.abbreviated).year().hour().minute()
+
+struct FirmaTarjetaIndividual: View {
+    let edicion: String
+    let tinta: Color
+    let secundario: Color
+    let acento: Color
+    var fondoSello: Color? = nil
+    var tintaSello: Color? = nil
+    var fuente: Font = .system(size: 16, weight: .bold, design: .rounded)
+    var etiqueta: Font = .system(size: 10, weight: .semibold, design: .rounded)
+    var forma: AnyShape = AnyShape(RoundedRectangle(cornerRadius: 7))
+    var tamanoLogo: CGFloat = 34
+    var sombra: Color? = nil
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image("LogoCuvoTarjeta")
+                .resizable()
+                .interpolation(.high)
+                .frame(width: tamanoLogo, height: tamanoLogo)
+                .clipShape(RoundedRectangle(cornerRadius: 9))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Generado por").font(etiqueta).foregroundStyle(secundario)
+                Text(verbatim: "CuvoTimer").font(fuente).foregroundStyle(tinta)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            Spacer(minLength: 8)
+            Text(verbatim: edicion)
+                .font(etiqueta)
+                .foregroundStyle(tintaSello ?? acento)
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .frame(height: 22)
+                .background {
+                    if let sombra { forma.fill(sombra).offset(x: 2, y: 2) }
+                    forma.fill(fondoSello ?? acento.opacity(0.12))
+                }
+                .overlay { forma.stroke(acento.opacity(0.7), lineWidth: 1) }
+                .fixedSize()
+        }
+    }
+}
+
 // MARK: - Vista principal de la tarjeta
 
 struct TarjetaCompartirTiempoView: View {
@@ -154,7 +202,9 @@ struct TarjetaCompartirTiempoView: View {
                                 Image(uiImage: diagramaConColor).resizable().scaledToFit().frame(width: 216, height: 150)
                             }
                             Text(tiempo.scramble).font(TerminalFuente.media.font(datos.tamanoFuenteScramble))
+                                .fixedSize(horizontal: false, vertical: true)
                                 .lineLimit(14).frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 8)
                         }
                     }
                 }
@@ -171,7 +221,9 @@ struct TarjetaCompartirTiempoView: View {
                                     .frame(width: 216, height: 152).frame(maxWidth: .infinity)
                             }
                             Text(tiempo.scramble).font(TerminalFuente.media.font(datos.tamanoFuenteScramble))
+                                .fixedSize(horizontal: false, vertical: true)
                                 .lineLimit(14).frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 8)
                         }
                         .padding(.vertical, 8)
                     }
@@ -203,14 +255,14 @@ struct TarjetaCompartirTiempoView: View {
                     datoSello: datos.tiempoBase, fuenteTimer: fuenteTimer
                 ) {
                     if !tiempo.scramble.isEmpty {
-                        PanelTarjetaDiario(titulo: "Scramble", paleta: paleta) {
+                        PanelTarjetaDiario(titulo: "Scramble", paleta: paleta, cuaderno: true) {
                             VStack(spacing: 8) {
                                 if let diagramaConColor {
                                     Image(uiImage: diagramaConColor).resizable().scaledToFit()
                                         .frame(width: 220, height: 154).padding(.top, 10)
                                     paleta.regla.frame(height: 1)
                                 }
-                                Text(tiempo.scramble)
+                                Text(paleta.mezcla(tiempo.scramble))
                                     .font(TerminalFuente.media.font(datos.tamanoFuenteScramble))
                                     .lineLimit(14)
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -253,7 +305,7 @@ struct TarjetaCompartirTiempoView: View {
                     penalizacion: datos.etiquetaPenalizacion, tiempoBase: datos.tiempoBase,
                     detalle: .scramble(
                         texto: tiempo.scramble,
-                        imagen: diagrama.flatMap { ImagenDiagramaCompartido($0)?.imagen(opacidad: paleta.oscura ? 210 : 130) },
+                        imagen: diagrama.flatMap { ImagenDiagramaCompartido($0)?.imagen(opacidad: paleta.oscura ? 232 : 244) },
                         tamano: datos.tamanoFuenteScramble
                     ),
                     paleta: paleta, fuenteTimer: fuenteTimer
@@ -265,7 +317,8 @@ struct TarjetaCompartirTiempoView: View {
                     penalizacion: datos.etiquetaPenalizacion, tiempoBase: datos.tiempoBase,
                     detalle: .scramble(
                         tiempo.scramble,
-                        diagrama.flatMap { DiagramaTarjetaPlumon($0, categoria: categoria, nocturno: paleta.oscura) },
+                        DiagramaTarjetaPlumon(scramble: tiempo.scramble, categoria: categoria)
+                            ?? diagrama.flatMap { DiagramaTarjetaPlumon($0, categoria: categoria, nocturno: paleta.oscura) },
                         datos.tamanoFuenteScramble
                     ),
                     paleta: paleta, fuenteTimer: fuenteTimer
@@ -519,26 +572,10 @@ private struct TarjetaCompartirClasica: View {
                 .fill(tema.linea.opacity(0.45))
                 .frame(height: 1)
 
-            HStack(spacing: 12) {
-                LogoCuvoTimerSlot(estilo: .clasico(tema))
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Generado por")
-                        .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                        .foregroundStyle(tema.texto.opacity(0.58))
-                    Text("CuvoTimer")
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
-                        .foregroundStyle(tema.texto)
-                }
-
-                Spacer(minLength: 8)
-
-                HStack(spacing: 6) {
-                    Circle().fill(tema.acento).frame(width: 7, height: 7)
-                    Circle().fill(acentoTerciario).frame(width: 7, height: 7)
-                    Circle().fill(acentoSecundario).frame(width: 7, height: 7)
-                }
-            }
+            FirmaTarjetaIndividual(edicion: "Clasic Edition", tinta: tema.texto,
+                                    secundario: tema.texto.opacity(0.70), acento: tema.texto,
+                                    fondoSello: tema.acento.opacity(0.16),
+                                    forma: AnyShape(Capsule()), tamanoLogo: 36)
         }
     }
 }
@@ -724,40 +761,14 @@ private struct TarjetaCompartirRetro: View {
         VStack(spacing: 14) {
             lineaPunteada
 
-            HStack(spacing: 12) {
-                LogoCuvoTimerSlot(estilo: .retro(paleta))
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Generado por")
-                        .textCase(.uppercase)
-                        .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
-                        .tracking(1)
-                        .foregroundStyle(paleta.secundario)
-                    Text("CuvoTimer")
-                        .font(.system(size: 18, weight: .black, design: .default))
-                        .tracking(-0.8)
-                        .foregroundStyle(paleta.texto)
-                }
-
-                Spacer(minLength: 8)
-
-                HStack(spacing: 5) {
-                    registroColor(paleta.lima)
-                    registroColor(paleta.amarillo)
-                    registroColor(paleta.coral)
-                }
-            }
+            FirmaTarjetaIndividual(edicion: "Retro Edition", tinta: paleta.texto,
+                                    secundario: paleta.secundario, acento: paleta.linea,
+                                    fondoSello: paleta.lima, tintaSello: paleta.tinta,
+                                    fuente: .system(size: 18, weight: .black),
+                                    etiqueta: .system(size: 10, weight: .heavy, design: .monospaced),
+                                    forma: AnyShape(RoundedRectangle(cornerRadius: 5)),
+                                    tamanoLogo: 36, sombra: paleta.sombra)
         }
-    }
-
-    private func registroColor(_ color: Color) -> some View {
-        RoundedRectangle(cornerRadius: 3, style: .continuous)
-            .fill(color)
-            .frame(width: 11, height: 11)
-            .overlay {
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .strokeBorder(paleta.linea, lineWidth: 1.3)
-            }
     }
 
     private var lineaPunteada: some View {
