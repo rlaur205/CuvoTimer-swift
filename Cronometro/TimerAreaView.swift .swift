@@ -131,9 +131,11 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
     let tiempoEspera: TimeInterval
     var inspeccionForzada: Bool? = nil
     var fondoTactil: Color? = nil
+    var inicioHabilitado = true
     var alCambiarContacto: ((Bool) -> Void)? = nil
     @ViewBuilder var contenido: (String, Color?) -> Contenido
 
+    private var puedeIniciar: Bool { inicioHabilitado && vm.scrambleListo }
     private var inspeccionActivada: Bool { inspeccionForzada ?? preferenciaInspeccion }
     private var estiloEditorial: Bool {
         temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano
@@ -147,7 +149,7 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
         Group {
             if vm.timerState.estaCorriendo {
                 area.onTapGesture(perform: vm.detenerResolucion)
-            } else if vm.scrambleListo {
+            } else if puedeIniciar {
                 area.gesture(gestoInicio)
             } else {
                 area
@@ -157,7 +159,13 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: contactoActivo) { _, activo in
             if !activo { limpiarContacto() }
-            alCambiarContacto?(activo && vm.scrambleListo)
+            alCambiarContacto?(activo && puedeIniciar)
+        }
+        .onChange(of: inicioHabilitado) { _, habilitado in
+            if !habilitado {
+                limpiarContacto()
+                alCambiarContacto?(false)
+            }
         }
         .onDisappear { limpiarContacto() }
     }
@@ -177,7 +185,7 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
     private func vistaLectura(texto: String, masDos: Bool) -> some View {
         let oscuro = colorScheme == .dark
         let presionado = (inspeccionActivada || mantenerParaIniciar) && contactoActivo
-            && vm.scrambleListo && !vm.timerState.estaCorriendo
+            && puedeIniciar && !vm.timerState.estaCorriendo
         let verde = oscuro ? Color(red: 0.51, green: 0.93, blue: 0.60) : Color(red: 0.03, green: 0.45, blue: 0.22)
         let amarillo = oscuro ? Color(red: 1, green: 0.83, blue: 0.36) : Color(red: 0.57, green: 0.38, blue: 0)
         let color = presionado ? (contactoPreparado ? amarillo : verde) : nil
@@ -224,7 +232,7 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
         DragGesture(minimumDistance: 0)
             .updating($contactoActivo) { _, activo, _ in activo = true }
             .onChanged { _ in
-                guard inicioContacto == nil, vm.scrambleListo else { return }
+                guard inicioContacto == nil, puedeIniciar else { return }
                 inicioContacto = ContinuousClock().now
                 if !mantenerParaIniciar && (vm.timerState.enInspeccion || !inspeccionActivada) {
                     vm.iniciarResolucion(desdeInspeccion: vm.timerState.enInspeccion)
@@ -248,7 +256,7 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
                 let inicio = inicioContacto
                 let inspeccion = inspeccionContacto
                 limpiarContacto()
-                guard mantenerParaIniciar, let inicio, contactoVigente(inspeccion),
+                guard puedeIniciar, mantenerParaIniciar, let inicio, contactoVigente(inspeccion),
                       inicio.duration(to: ContinuousClock().now) >= .seconds(tiempoEspera) else { return }
                 vm.iniciarResolucion(desdeInspeccion: inspeccion != nil)
             }

@@ -8,6 +8,7 @@ struct SalasOnlineView: View {
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
     @Environment(\.dismiss) private var volver
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var modelo = SalasOnlineViewModel()
     @State private var nombre = ""
     @State private var codigo = ""
@@ -96,6 +97,9 @@ struct SalasOnlineView: View {
         .tint(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
         .navigationTitle(Text(modelo.sala == nil ? LocalizedStringKey("Jugar con amigos") : LocalizedStringKey("Sala privada")))
         .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: scenePhase, initial: true) { _, fase in
+            modelo.actualizarPrimerPlano(fase == .active)
+        }
         .toolbar(diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? .hidden : .automatic, for: .navigationBar)
         .safeAreaInset(edge: .top, spacing: 0) {
             if diseno == .plano {
@@ -174,10 +178,11 @@ struct SalasOnlineView: View {
         }
         .onChange(of: modelo.sala?.ronda?.id) { _, rondaID in
             if rondaID != nil { mostrarRonda(true) }
+            else if modelo.salaCaducada { mostrarRonda(false) }
         }
         .fullScreenCover(isPresented: $presentarRonda, onDismiss: {
             if modelo.sala?.ronda != nil { modelo.salir() }
-            if diseno == .terminal { cambiarPantallaTerminal { volver() } }
+            if diseno == .terminal, !modelo.salaCaducada { cambiarPantallaTerminal { volver() } }
         }) {
             if let ronda = modelo.sala?.ronda {
                 ContenedorSalaView(ronda: ronda, modelo: modelo, diseno: diseno) {
@@ -524,11 +529,8 @@ struct SalasOnlineView: View {
 
             HStack(spacing: 10) {
                 GlifoTerminal(sistema: "cube.transparent", tamano: 24)
-                Group {
-                    if sala.categoriaConfirmada { Text(sala.categoria) }
-                    else { Text("Categoría pendiente de confirmar") }
-                }
-                .font(editorial ? .system(size: 16, weight: .medium) : TerminalFuente.seminegrita.font(16))
+                categoriaVisible(sala)
+                    .font(editorial ? .system(size: 16, weight: .medium) : TerminalFuente.seminegrita.font(16))
             }
             .tarjetaSala(diseno: diseno)
 
@@ -550,7 +552,7 @@ struct SalasOnlineView: View {
                             .accessibilityHidden(true)
                         }
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(jugador.nombre).font(editorial ? .system(size: 16, weight: .medium) : TerminalFuente.seminegrita.font(16))
+                            Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)).font(editorial ? .system(size: 16, weight: .medium) : TerminalFuente.seminegrita.font(16))
                             Text(jugador.rol == .anfitrion ? "Anfitrión" : "Invitado")
                                 .font(editorial ? .system(size: 12) : TerminalFuente.media.font(12))
                                 .foregroundStyle(secundario)
@@ -564,11 +566,6 @@ struct SalasOnlineView: View {
             Text(modelo.desconectada ? "Desconectado" : modelo.conectando ? "Conectando" : "Conectado")
                 .font(editorial ? .system(size: 16) : TerminalFuente.media.font(16))
                 .foregroundStyle(secundario)
-            if !sala.categoriaConfirmada {
-                Text("Esta versión del servidor todavía no confirma la categoría de la sala.")
-                    .font(TerminalFuente.media.font(14))
-                    .foregroundStyle(editorial ? diario.acento(.bermellon) : paleta.rojo)
-            }
             if modelo.desconectada {
                 accion("Reconectar", id: "salas-reconectar", destacado: false, deshabilitado: modelo.conectando) {
                     Task { await modelo.reconectar() }
@@ -576,7 +573,7 @@ struct SalasOnlineView: View {
             }
             if sala.esAnfitrion {
                 accion("Empezar ronda", id: "salas-empezar-ronda", destacado: true,
-                       deshabilitado: modelo.iniciandoRonda || modelo.desconectada || modelo.conectando) {
+                       deshabilitado: !modelo.puedeIniciarPrimeraRonda) {
                     Task { await modelo.iniciarRonda() }
                 }
                 if modelo.iniciandoRonda {
@@ -589,6 +586,12 @@ struct SalasOnlineView: View {
                 confirmarSalidaTerminal = true
             }
         }
+    }
+
+    private func categoriaVisible(_ sala: SalaOnline) -> Text {
+        if let categoria = sala.categoria { return Text(verbatim: categoria) }
+        if let provisional = sala.categoriaProvisional { return Text("\(provisional) (por confirmar)") }
+        return Text("Categoría pendiente de confirmar")
     }
 
     private func salaView(_ sala: SalaOnline) -> some View {
@@ -636,21 +639,31 @@ struct SalasOnlineView: View {
             Group {
                 if estiloPlumon {
                     HStack(spacing: 10) {
-                        IconoPuzzle(categoria: sala.categoria, size: 22, multiplicadorTrazo: 1.4)
-                            .foregroundStyle(plumon.azul)
-                            .accessibilityHidden(true)
+                        Group {
+                            if let categoria = sala.categoria ?? sala.categoriaProvisional {
+                                IconoPuzzle(categoria: categoria, size: 22, multiplicadorTrazo: 1.4)
+                            } else {
+                                Image(systemName: "cube.transparent")
+                            }
+                        }
+                        .foregroundStyle(plumon.azul)
+                        .accessibilityHidden(true)
                         Text("Categoría")
                             .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
                             .foregroundStyle(plumon.secundario)
                         Spacer(minLength: 8)
-                        Text(sala.categoria)
+                        categoriaVisible(sala)
                             .font(PlumonTipografia.cifra(.headline, peso: .bold))
                             .foregroundStyle(plumon.tinta)
                     }
                     .accessibilityElement(children: .combine)
                 } else {
-                    Label(sala.categoria, systemImage: "cube")
-                        .font(.headline)
+                    Label {
+                        categoriaVisible(sala)
+                    } icon: {
+                        Image(systemName: "cube")
+                    }
+                    .font(.headline)
                 }
             }
             .tarjetaSala(diseno: diseno, semilla: 1525)
@@ -676,7 +689,7 @@ struct SalasOnlineView: View {
                             .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? (participante.rol == .anfitrion ? plumon.azul : plumon.tinta) : tema.acento)))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(participante.nombre)
+                            Text(modelo.nombreVisible(participante.nombre, id: participante.id))
                                 .font(estiloPlumon ? PlumonTipografia.etiqueta(.body, peso: .bold) : .body.weight(.semibold))
                             HStack(spacing: 4) {
                                 if estiloPlumon && participante.rol == .anfitrion {
@@ -699,7 +712,7 @@ struct SalasOnlineView: View {
 
             if sala.esAnfitrion {
                 accion("Empezar ronda", id: "salas-empezar-ronda", destacado: true,
-                       deshabilitado: modelo.iniciandoRonda || modelo.desconectada || modelo.conectando) {
+                       deshabilitado: !modelo.puedeIniciarPrimeraRonda) {
                     Task { await modelo.iniciarRonda() }
                 }
                 if modelo.iniciandoRonda {

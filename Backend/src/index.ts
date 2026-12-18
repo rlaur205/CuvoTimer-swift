@@ -16,6 +16,7 @@ interface Participant {
 
 const reconnectWindow = 30_000;
 const heartbeatTimeout = 45_000;
+const roomIdleTimeout = 24 * 60 * 60 * 1000;
 
 interface OfflinePlayer {
   since: number;
@@ -28,15 +29,30 @@ interface RoundPlayer {
   role: "host" | "guest";
   status: "ready" | "inspecting" | "solving" | "finished";
   milliseconds: number | null;
+  attemptId?: string;
+  inspectionPlusTwo?: true;
 }
 
+type DnfReason = "inspection_timeout" | "interrupted" | "host_closed";
+
+interface HistoryResult {
+  roundNumber: number;
+  milliseconds: number | null;
+  category?: string;
+  dnfReason?: DnfReason;
+  inspectionPlusTwo?: true;
+}
+
+type StoredResult = Omit<HistoryResult, "roundNumber"> & { roundId: string; playerId: string; forced?: boolean; attemptId?: string };
+
 interface PlayerStats {
+  name?: string;
   solveCount: number;
   validCount: number;
   totalMilliseconds: string;
   lastMilliseconds: number | null;
   lastIsDnf: boolean;
-  recentResults?: { roundNumber: number; milliseconds: number | null; category?: string }[];
+  recentResults?: HistoryResult[];
   points?: number;
   lastWinRound?: number;
   categories?: Record<string, PlayerStats>;
@@ -48,14 +64,19 @@ function emptyStats(): PlayerStats {
   return { solveCount: 0, validCount: 0, totalMilliseconds: "0", lastMilliseconds: null, lastIsDnf: false, recentResults: [] };
 }
 
-function recordResult(stats: PlayerStats, milliseconds: number | null, roundNumber: number, category = "3x3"): PlayerStats {
+function recordResult(stats: PlayerStats, milliseconds: number | null, roundNumber: number, category = "3x3",
+  dnfReason?: DnfReason, inspectionPlusTwo?: true): PlayerStats {
   return {
     solveCount: stats.solveCount + 1,
     validCount: stats.validCount + (milliseconds === null ? 0 : 1),
     totalMilliseconds: (BigInt(stats.totalMilliseconds) + BigInt(milliseconds ?? 0)).toString(),
     lastMilliseconds: milliseconds,
     lastIsDnf: milliseconds === null,
-    recentResults: [{ roundNumber, milliseconds, ...(category === "3x3" ? {} : { category }) }, ...(stats.recentResults ?? [])].slice(0, 5),
+    recentResults: [
+      { roundNumber, milliseconds, ...(category === "3x3" ? {} : { category }),
+        ...(dnfReason ? { dnfReason } : {}), ...(inspectionPlusTwo ? { inspectionPlusTwo } : {}) },
+      ...(stats.recentResults ?? []),
+    ].slice(0, 5),
     points: stats.points ?? 0,
     lastWinRound: stats.lastWinRound,
     categories: stats.categories,
@@ -70,7 +91,7 @@ function awardRound(round: Round, stats: RoomStats): boolean {
   for (const player of valid) {
     if (Math.floor(player.milliseconds! / 10) !== best) continue;
     const summary = playerStats(player, stats, round.number ?? 1, round.category ?? "3x3");
-    savePlayerStats(stats, player.id, round.category ?? "3x3", { ...summary, points: (summary.points ?? 0) + 1, lastWinRound: round.number ?? 1 });
+    savePlayerStats(stats, player, round.category ?? "3x3", { ...summary, points: (summary.points ?? 0) + 1, lastWinRound: round.number ?? 1 });
   }
   round.pointsAwarded = true;
   round.lastScoredRound = round.number ?? 1;
@@ -86,39 +107,54 @@ function playerStats(player: RoundPlayer, stats: RoomStats, roundNumber: number,
   if (saved) return saved;
   // Finished rounds saved before statistics were introduced already contain one result.
   if (player.status === "finished" && player.milliseconds !== null) {
-    return recordResult(emptyStats(), player.milliseconds, roundNumber);
+    return recordResult(emptyStats(), player.milliseconds, roundNumber, category, undefined, player.inspectionPlusTwo);
   }
   return emptyStats();
 }
 
-function savePlayerStats(stats: RoomStats, id: string, category: string, value: PlayerStats): void {
+function savePlayerStats(stats: RoomStats, player: RoundPlayer, category: string, value: PlayerStats): void {
+  const saved = stats[player.id] ?? emptyStats();
+  const name = saved.name ?? player.name;
   if (category === "3x3") {
-    stats[id] = value;
+    stats[player.id] = { ...value, name };
     return;
   }
-  const saved = stats[id] ?? emptyStats();
-  const { categories: _categories, points: _points, lastWinRound: _lastWinRound, ...categoryStats } = value;
-  stats[id] = { ...saved, points: value.points, lastWinRound: value.lastWinRound,
+  const { name: _name, categories: _categories, points: _points, lastWinRound: _lastWinRound, ...categoryStats } = value;
+  stats[player.id] = { ...saved, name, points: value.points, lastWinRound: value.lastWinRound,
     categories: { ...saved.categories, [category]: categoryStats } };
 }
 
+function hasHistory(stats: PlayerStats): boolean {
+  return stats.solveCount > 0 || (stats.points ?? 0) > 0 ||
+    Object.values(stats.categories ?? {}).some(category => category.solveCount > 0);
+}
+
 function roundWithStats(round: Round, stats: RoomStats) {
+  const category = round.category ?? "3x3";
+  const number = round.number ?? 1;
+  const roster = round.players ?? [];
+  const rosterIds = new Set(roster.map(player => player.id));
+  const summarize = ({ attemptId: _attemptId, ...player }: RoundPlayer) => {
+    const summary = playerStats(player, stats, number, category);
+    const count = BigInt(summary.validCount);
+    const averageMilliseconds = count === 0n ? null
+      : Number((BigInt(summary.totalMilliseconds) + count / 2n) / count);
+    return { ...player, solveCount: summary.solveCount, averageMilliseconds,
+      lastMilliseconds: summary.lastMilliseconds, lastIsDnf: summary.lastIsDnf,
+      recentResults: summary.recentResults, points: summary.points ?? 0,
+      lastWinRound: summary.lastWinRound ?? null };
+  };
+  const nonRoundPlayers = Object.entries(stats).flatMap(([id, entry]) =>
+    !rosterIds.has(id) && entry.name && hasHistory(entry)
+      ? [summarize({ id, name: entry.name, role: "guest", status: "ready", milliseconds: null })] : []);
   return {
     ...round,
-    number: round.number ?? 1,
-    category: round.category ?? "3x3",
+    number,
+    category,
     inspection: round.inspection ?? false,
     lastScoredRound: round.lastScoredRound ?? null,
-    players: (round.players ?? []).map(player => {
-      const summary = playerStats(player, stats, round.number ?? 1, round.category ?? "3x3");
-      const count = BigInt(summary.validCount);
-      const averageMilliseconds = count === 0n ? null
-        : Number((BigInt(summary.totalMilliseconds) + count / 2n) / count);
-      return { ...player, solveCount: summary.solveCount, averageMilliseconds,
-        lastMilliseconds: summary.lastMilliseconds, lastIsDnf: summary.lastIsDnf,
-        recentResults: summary.recentResults, points: summary.points ?? 0,
-        lastWinRound: summary.lastWinRound ?? null };
-    }),
+    players: roster.map(summarize),
+    nonRoundPlayers,
   };
 }
 
@@ -129,6 +165,7 @@ interface Round {
   inspection?: boolean;
   number?: number;
   previousRoundId?: string;
+  attemptProtocol?: 1;
   players?: RoundPlayer[];
   pointsAwarded?: boolean;
   lastScoredRound?: number | null;
@@ -176,8 +213,8 @@ function tokenMatches(expected: string, actual: string): boolean {
   return difference === 0;
 }
 
-function json(data: unknown, status = 200): Response {
-  return Response.json(data, { status });
+function json(data: unknown, status = 200, headers?: HeadersInit): Response {
+  return Response.json(data, { status, headers });
 }
 
 async function readPayload(request: Request): Promise<Record<string, unknown> | null> {
@@ -236,8 +273,9 @@ export default {
       if (!code) return json({ version: 1, error: "invalid_room_code" }, 400);
       const room = env.ROOMS.get(env.ROOMS.idFromName(code));
       if (match[2]) return room.fetch(request);
-      const response = await room.fetch(new Request("https://room/internal/status"));
-      return response.ok ? json({ version: 1, code }) : response;
+      const headers = new Headers(request.headers);
+      headers.set("X-Cuvo-Room-Code", code);
+      return room.fetch(new Request("https://room/internal/status", { headers }));
     }
     return json({ version: 1, error: "not_found" }, 404);
   },
@@ -259,7 +297,9 @@ export class Room extends DurableObject<Env> {
       if (category && !categories.has(category)) return json({ version: 1, error: "invalid_category" }, 400);
       const created = await this.ctx.storage.transaction(async transaction => {
         if (await transaction.get<boolean>("created")) return false;
-        await transaction.put({ created: true, hostHash, ...(category ? { category } : {}) });
+        const expiresAt = Date.now() + roomIdleTimeout;
+        await transaction.put({ created: true, hostHash, expiresAt, ...(category ? { category } : {}) });
+        await transaction.setAlarm(expiresAt);
         return true;
       });
       if (!created) return json({ version: 1, error: "room_exists" }, 409);
@@ -268,7 +308,20 @@ export class Room extends DurableObject<Env> {
     if (!(await this.ctx.storage.get<boolean>("created"))) {
       return json({ version: 1, error: "room_not_found" }, 404);
     }
-    if (url.pathname === "/internal/status" && request.method === "GET") return json({ version: 1 });
+    if (url.pathname === "/internal/status" && request.method === "GET") {
+      return this.ctx.blockConcurrencyWhile(async () => {
+        const availability = await this.roomAvailability();
+        const error = await this.accessError(availability, request);
+        if (error) return error;
+        return json({ version: 1, code: request.headers.get("X-Cuvo-Room-Code"),
+          ...(availability.paused ? { paused: true, expiresAt: availability.expiresAt } : {}) },
+          200, { "Cache-Control": "no-store" });
+      });
+    }
+    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+      const expiresAt = await this.ctx.storage.get<number>("expiresAt");
+      if (expiresAt !== undefined && expiresAt <= Date.now()) return this.expiredRoom();
+    }
     const history = url.pathname.match(/\/history\/([^/]+)$/);
     if (history && request.method === "GET") {
       const playerId = history[1];
@@ -290,21 +343,32 @@ export class Room extends DurableObject<Env> {
         const round = await transaction.get<Round>("round");
         if (!round) return { error: "round_not_found", status: 404 } as const;
         const player = round.players?.find(entry => entry.id === playerId);
-        if (!player && (requesterId !== playerId || !(await transaction.get<number>(`joined:${playerId}`)))) {
-          return { error: "player_not_in_round", status: 404 } as const;
+        if (!player) {
+          const stats = (await transaction.get<RoomStats>("playerStats"))?.[playerId];
+          const ownHistory = requesterId === playerId && (await transaction.get<number>(`joined:${playerId}`));
+          if (!(stats && hasHistory(stats)) && !ownHistory) {
+            return { error: "player_not_in_round", status: 404 } as const;
+          }
         }
         const current = round.number ?? 1;
         const before = beforeText === null ? current + 1 : Math.min(Number(beforeText), current + 1);
         const end = Math.min(current, before - 1);
         const start = Math.max(1, end - 95);
         const keys = Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => `result:${end - index}:${playerId}`);
-        const stored = keys.length ? await transaction.get<{ milliseconds: number | null; category?: string }>(keys) : new Map();
-        const results: { roundNumber: number; milliseconds: number | null; category?: string }[] = [];
+        const stored = keys.length ? await transaction.get<StoredResult>(keys) : new Map();
+        const results: HistoryResult[] = [];
         for (let number = end; number >= start; number--) {
           const result = stored.get(`result:${number}:${playerId}`);
-          if (result) results.push({ roundNumber: number, milliseconds: result.milliseconds, ...(result.category && result.category !== "3x3" ? { category: result.category } : {}) });
-          else if (number === current && player?.status === "finished") {
-            results.push({ roundNumber: number, milliseconds: player.milliseconds, ...(round.category && round.category !== "3x3" ? { category: round.category } : {}) });
+          if (result) {
+            const dnfReason = result.dnfReason ?? (result.forced ? "host_closed" : undefined);
+            results.push({ roundNumber: number, milliseconds: result.milliseconds,
+              ...(result.category && result.category !== "3x3" ? { category: result.category } : {}),
+              ...(dnfReason ? { dnfReason } : {}),
+              ...(result.inspectionPlusTwo ? { inspectionPlusTwo: true } : {}) });
+          } else if (number === current && player?.status === "finished") {
+            results.push({ roundNumber: number, milliseconds: player.milliseconds,
+              ...(round.category && round.category !== "3x3" ? { category: round.category } : {}),
+              ...(player.inspectionPlusTwo ? { inspectionPlusTwo: true } : {}) });
           }
         }
         return { results, nextBefore: start > 1 ? start : null } as const;
@@ -372,9 +436,10 @@ export class Room extends DurableObject<Env> {
           if (existing.number === undefined) {
             for (const player of existing.players ?? []) {
               if (!stats[player.id]) stats[player.id] = playerStats(player, stats, existing.number ?? 1);
-              if (player.milliseconds !== null || stats[player.id].lastIsDnf) {
-                await transaction.put(`result:1:${player.id}`,
-                  { roundId: existing.id, playerId: player.id, milliseconds: player.milliseconds });
+              const key = `result:1:${player.id}`;
+              if (player.status === "finished" && (player.milliseconds !== null || stats[player.id].lastIsDnf) &&
+                  !(await transaction.get<StoredResult>(key))) {
+                await transaction.put(key, { roundId: existing.id, playerId: player.id, milliseconds: player.milliseconds });
               }
             }
             await transaction.put("playerStats", stats);
@@ -384,21 +449,30 @@ export class Room extends DurableObject<Env> {
             for (const player of existing.players ?? []) {
               if (player.status === "finished") continue;
               const previousCategory = existing.category ?? "3x3";
-              savePlayerStats(stats, player.id, previousCategory,
-                recordResult(playerStats(player, stats, existing.number ?? 1, previousCategory), null, existing.number ?? 1, previousCategory));
+              savePlayerStats(stats, player, previousCategory,
+                recordResult(playerStats(player, stats, existing.number ?? 1, previousCategory), null, existing.number ?? 1, previousCategory, "host_closed"));
               player.status = "finished";
               player.milliseconds = null;
               await transaction.put(`result:${existing.number ?? 1}:${player.id}`,
-                { roundId: existing.id, playerId: player.id, milliseconds: null, forced: true, ...(previousCategory === "3x3" ? {} : { category: previousCategory }) });
+                { roundId: existing.id, playerId: player.id, milliseconds: null, forced: true, dnfReason: "host_closed", ...(previousCategory === "3x3" ? {} : { category: previousCategory }) });
             }
             await transaction.put("playerStats", stats);
           }
-          if (awardRound(existing, stats)) await transaction.put("playerStats", stats);
+          let statsChanged = awardRound(existing, stats);
+          for (const player of existing.players ?? []) {
+            const summary = stats[player.id];
+            if (summary && !summary.name && hasHistory(summary)) {
+              summary.name = player.name;
+              statsChanged = true;
+            }
+          }
+          if (statsChanged) await transaction.put("playerStats", stats);
         } else if (previousRoundId !== undefined) {
           return { error: "round_conflict", status: 409 } as const;
         }
         const created: Round = { id: crypto.randomUUID(), scramble, category, inspection, number: existing ? (existing.number ?? 1) + 1 : 1,
-          ...(existing ? { previousRoundId: existing.id, lastScoredRound: existing.lastScoredRound ?? null } : {}), players: [...players.values()] };
+          ...(existing ? { previousRoundId: existing.id, lastScoredRound: existing.lastScoredRound ?? null } : {}),
+          attemptProtocol: 1, players: [...players.values()] };
         await transaction.put({ round: created, category });
         return { round: roundWithStats(created, stats) } as const;
       });
@@ -412,6 +486,12 @@ export class Room extends DurableObject<Env> {
       const payload = await readPayload(request);
       const roundId = payload?.roundId;
       if (typeof roundId !== "string" || !/^[0-9a-f-]{36}$/.test(roundId)) return json({ version: 1, error: "invalid_round" }, 400);
+      const suppliedAttemptId = payload?.attemptId;
+      if (suppliedAttemptId !== undefined &&
+          (typeof suppliedAttemptId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(suppliedAttemptId))) {
+        return json({ version: 1, error: "invalid_attempt" }, 400);
+      }
+      const attemptId = typeof suppliedAttemptId === "string" ? suppliedAttemptId.toLowerCase() : undefined;
       const isResult = url.pathname.endsWith("/result");
       const requestedStatus = payload?.status ?? "solving";
       if (!isResult && requestedStatus !== "inspecting" && requestedStatus !== "solving") {
@@ -419,7 +499,12 @@ export class Room extends DurableObject<Env> {
       }
       const milliseconds = payload?.milliseconds;
       const isDnf = payload?.dnf === true;
+      const dnfReason = payload?.dnfReason;
+      const inspectionPlusTwo = payload?.inspectionPlusTwo === true ? true : undefined;
       if (isResult && ((payload?.dnf !== undefined && typeof payload.dnf !== "boolean") ||
+          (dnfReason !== undefined && (!isDnf || (dnfReason !== "inspection_timeout" && dnfReason !== "interrupted"))) ||
+          (payload?.inspectionPlusTwo !== undefined &&
+            (inspectionPlusTwo !== true || isDnf || typeof milliseconds !== "number" || milliseconds < 2010)) ||
           (isDnf ? milliseconds !== undefined && milliseconds !== null
             : typeof milliseconds !== "number" || !Number.isSafeInteger(milliseconds) || milliseconds < 10))) {
         return json({ version: 1, error: "invalid_result" }, 400);
@@ -431,8 +516,10 @@ export class Room extends DurableObject<Env> {
           if (!isResult || !saved) return { error: "round_not_found", status: 404 } as const;
           const number = await transaction.get<number>(`roundNumber:${roundId}`);
           const receipt = number === undefined ? undefined :
-            await transaction.get<{ roundId: string; milliseconds: number | null; forced?: boolean }>(`result:${number}:${playerId}`);
-          if (receipt?.roundId !== roundId || receipt.forced || receipt.milliseconds !== (isDnf ? null : milliseconds)) {
+            await transaction.get<StoredResult>(`result:${number}:${playerId}`);
+          if (receipt?.roundId !== roundId || receipt.forced ||
+              (receipt.attemptId !== undefined && receipt.attemptId !== attemptId) ||
+              receipt.milliseconds !== (isDnf ? null : milliseconds) || receipt.inspectionPlusTwo !== inspectionPlusTwo) {
             return { error: "round_closed", status: 409 } as const;
           }
           const stats = await transaction.get<RoomStats>("playerStats") ?? {};
@@ -442,19 +529,34 @@ export class Room extends DurableObject<Env> {
         const player = round.players.find(entry => entry.id === playerId);
         if (!player) return { error: "not_round_player", status: 403 } as const;
         if (!isResult && requestedStatus === "inspecting" && !round.inspection) return { error: "inspection_disabled", status: 409 } as const;
+        if (player.attemptId !== undefined && player.attemptId !== attemptId) {
+          return { error: "attempt_conflict", status: 409 } as const;
+        }
+        if (round.attemptProtocol === 1 && attemptId === undefined) {
+          return { error: "attempt_required", status: 409 } as const;
+        }
         const stats = await transaction.get<RoomStats>("playerStats") ?? {};
         if (player.status !== "finished") {
+          // The first status or result claims the attempt in the same transaction as the update.
+          if (attemptId !== undefined) player.attemptId = attemptId;
           if (isResult) {
+            if ((dnfReason === "inspection_timeout" || inspectionPlusTwo) && !round.inspection) {
+              return { error: "inspection_disabled", status: 409 } as const;
+            }
             const result = isDnf ? null : milliseconds as number;
+            const reason = dnfReason === "inspection_timeout" || dnfReason === "interrupted" ? dnfReason : undefined;
             const category = round.category ?? "3x3";
-            savePlayerStats(stats, playerId, category,
-              recordResult(playerStats(player, stats, round.number ?? 1, category), result, round.number ?? 1, category));
+            savePlayerStats(stats, player, category,
+              recordResult(playerStats(player, stats, round.number ?? 1, category), result, round.number ?? 1, category, reason, inspectionPlusTwo));
             player.status = "finished";
             player.milliseconds = result;
+            if (inspectionPlusTwo) player.inspectionPlusTwo = inspectionPlusTwo;
             awardRound(round, stats);
             await transaction.put("playerStats", stats);
             await transaction.put(`result:${round.number ?? 1}:${playerId}`,
-              { roundId: round.id, playerId, milliseconds: result, ...(category === "3x3" ? {} : { category }) });
+              { roundId: round.id, playerId, milliseconds: result, ...(attemptId ? { attemptId } : {}),
+                ...(category === "3x3" ? {} : { category }), ...(reason ? { dnfReason: reason } : {}),
+                ...(inspectionPlusTwo ? { inspectionPlusTwo } : {}) });
           } else {
             if (requestedStatus === "solving") player.status = "solving";
             else if (requestedStatus === "inspecting" && player.status === "ready") player.status = "inspecting";
@@ -513,12 +615,26 @@ export class Room extends DurableObject<Env> {
     }
     const id = playerToken ? await hashToken(playerToken) : crypto.randomUUID();
     return this.ctx.blockConcurrencyWhile(async () => {
+      const availability = await this.roomAvailability();
+      const error = await this.accessError(availability, request, id, role === "host");
+      if (error) return error;
+      if (availability.paused && await this.ctx.storage.get("hostId")) {
+        await this.ctx.storage.put("hostDeadline", Date.now() + reconnectWindow);
+      }
       await this.updateHost();
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       const joinedKey = `joined:${id}`;
       const joinedAt = playerToken ? await this.ctx.storage.get<number>(joinedKey) ?? Date.now() : Date.now();
-      if (playerToken) await this.ctx.storage.put(joinedKey, joinedAt);
+      if (playerToken) {
+        await this.ctx.storage.put(joinedKey, joinedAt);
+        const stats = await this.ctx.storage.get<RoomStats>("playerStats");
+        const saved = stats?.[id];
+        if (saved && hasHistory(saved) && saved.name !== name) {
+          saved.name = name;
+          await this.ctx.storage.put("playerStats", stats);
+        }
+      }
       if (playerToken && role === "host" && !(await this.ctx.storage.get("hostId"))) {
         await this.ctx.storage.put("legacyHostId", id);
         await this.assignHost(id);
@@ -526,11 +642,67 @@ export class Room extends DurableObject<Env> {
       const heartbeatSince = url.searchParams.get("presence") === "1" ? Date.now() : undefined;
       server.serializeAttachment({ id, name, role, authenticated: playerToken !== null, joinedAt, heartbeatSince } satisfies Participant);
       this.ctx.acceptWebSocket(server);
+      await this.ctx.storage.put("hasOpened", true);
+      await this.ctx.storage.delete("expiresAt");
       if (playerToken) await this.ctx.storage.delete(`offline:${id}`);
       await this.updateHost();
       await this.broadcast();
       return new Response(null, { status: 101, webSocket: client });
     });
+  }
+
+  private expiredRoom(): Response {
+    return json({ version: 1, error: "room_expired" }, 410, { "Cache-Control": "no-store" });
+  }
+
+  private async roomAvailability(excluded?: WebSocket): Promise<{ expiresAt?: number; paused: boolean }> {
+    let expiresAt = await this.ctx.storage.get<number>("expiresAt");
+    if (expiresAt !== undefined && expiresAt <= Date.now()) return { expiresAt, paused: true };
+    if (this.activeSockets(excluded).length) {
+      if (expiresAt !== undefined) await this.ctx.storage.delete("expiresAt");
+      return { paused: false };
+    }
+    let hasOpened = await this.ctx.storage.get<boolean>("hasOpened");
+    if (hasOpened === undefined) {
+      hasOpened = Boolean(await this.ctx.storage.get("hostId") || await this.ctx.storage.get("round"));
+      await this.ctx.storage.put("hasOpened", hasOpened);
+    }
+    if (expiresAt === undefined) {
+      const deadline = Date.now() + roomIdleTimeout;
+      await this.ctx.storage.transaction(async transaction => {
+        await transaction.put("expiresAt", deadline);
+        await transaction.setAlarm(deadline);
+      });
+      expiresAt = deadline;
+    }
+    return { expiresAt, paused: hasOpened };
+  }
+
+  private async accessError(
+    availability: { expiresAt?: number; paused: boolean },
+    request: Request,
+    playerId?: string,
+    validHostToken?: boolean,
+  ): Promise<Response | undefined> {
+    const { expiresAt, paused } = availability;
+    if (expiresAt === undefined) return;
+    if (expiresAt <= Date.now()) return this.expiredRoom();
+    if (!paused) return;
+    const playerToken = request.headers.get("X-Cuvo-Player-Token");
+    playerId ??= playerToken && /^[0-9a-f]{64}$/.test(playerToken) ? await hashToken(playerToken) : undefined;
+    if (playerId) {
+      if ((await this.ctx.storage.get<number>(`joined:${playerId}`)) !== undefined) return;
+      const round = await this.ctx.storage.get<Round>("round");
+      if (round?.players?.some(player => player.id === playerId)) return;
+    }
+    if (!(await this.ctx.storage.get("hostId"))) {
+      // Legacy hosts used the room's host token as their only credential.
+      const hostToken = request.headers.get("X-Cuvo-Host-Token");
+      const hostHash = hostToken && await this.ctx.storage.get<string>("hostHash");
+      if (validHostToken || (hostToken && hostHash && /^[0-9a-f]{64}$/.test(hostToken) &&
+          tokenMatches(hostHash, await hashToken(hostToken)))) return;
+    }
+    return json({ version: 1, error: "room_paused", expiresAt }, 423, { "Cache-Control": "no-store" });
   }
 
   private heartbeatExpiry(socket: WebSocket): number {
@@ -592,6 +764,8 @@ export class Room extends DurableObject<Env> {
           socket.close(4000, "heartbeat_timeout");
         }
       }
+      const { expiresAt } = await this.roomAvailability();
+      if (expiresAt !== undefined && expiresAt <= Date.now()) return;
       await this.updateHost();
       await this.broadcast();
     });
@@ -604,6 +778,7 @@ export class Room extends DurableObject<Env> {
   async webSocketClose(socket: WebSocket, _code: number, reason: string): Promise<void> {
     await this.ctx.blockConcurrencyWhile(async () => {
       await this.noteOffline(socket, reason === "leave");
+      await this.roomAvailability(socket);
       await this.updateHost(socket);
       await this.broadcast(socket);
     });
@@ -612,13 +787,54 @@ export class Room extends DurableObject<Env> {
   async webSocketError(socket: WebSocket): Promise<void> {
     await this.ctx.blockConcurrencyWhile(async () => {
       await this.noteOffline(socket, false);
+      await this.roomAvailability(socket);
       await this.updateHost(socket);
       await this.broadcast(socket);
     });
   }
 
+  private async aliasTags(players: { id: string; name: string }[], hasTags: boolean): Promise<Record<string, number>> {
+    const groups = new Map<string, Set<string>>();
+    const ids = new Set<string>();
+    for (const { id, name } of players) {
+      const alias = name.normalize("NFC").toLowerCase();
+      const group = groups.get(alias) ?? new Set<string>();
+      group.add(id);
+      groups.set(alias, group);
+      ids.add(id);
+    }
+    const duplicates = [...new Set([...groups.values()].filter(group => group.size > 1).flatMap(group => [...group]))];
+    if (!hasTags && !duplicates.length) return {};
+
+    const tags = new Map<string, number>();
+    const keys = [...ids].map(id => `aliasTag:${id}`);
+    for (let start = 0; start < keys.length; start += 100) {
+      for (const [key, tag] of await this.ctx.storage.get<number>(keys.slice(start, start + 100))) {
+        tags.set(key.slice("aliasTag:".length), tag);
+      }
+    }
+    const missing = duplicates.filter(id => !tags.has(id));
+    if (missing.length) {
+      const assigned = await this.ctx.storage.transaction(async transaction => {
+        let next = await transaction.get<number>("nextAliasTag") ?? 1;
+        const assigned = new Map<string, number>();
+        for (const id of missing) {
+          const key = `aliasTag:${id}`;
+          const previous = await transaction.get<number>(key);
+          const tag = previous ?? next++;
+          if (previous === undefined) await transaction.put(key, tag);
+          assigned.set(id, tag);
+        }
+        await transaction.put("nextAliasTag", next);
+        return assigned;
+      });
+      for (const [id, tag] of assigned) tags.set(id, tag);
+    }
+    return Object.fromEntries(tags);
+  }
+
   private async broadcast(excluded?: WebSocket): Promise<void> {
-    const stored = await this.ctx.storage.get<Round | RoomStats | string>(["round", "playerStats", "category"]);
+    const stored = await this.ctx.storage.get<Round | RoomStats | string | number>(["round", "playerStats", "category", "nextAliasTag"]);
     const saved = stored.get("round") as Round | undefined;
     const stats = stored.get("playerStats") as RoomStats | undefined ?? {};
     const round = saved ? roundWithStats(saved, stats) : null;
@@ -628,14 +844,18 @@ export class Room extends DurableObject<Env> {
       id: participant.id, name: participant.name,
       role: host ? (participant.id === host ? "host" : "guest") : participant.role,
     }])).values()];
-    const category = stored.get("category") as string | undefined ?? saved?.category ?? "3x3";
+    const category = stored.get("category") as string | undefined ?? round?.category;
+    const standings = [...(round?.players ?? []), ...(round?.nonRoundPlayers ?? [])];
+    const aliasTags = await this.aliasTags([...participants, ...standings], stored.has("nextAliasTag"));
     const connectedIds = new Set(participants.map(p => p.id));
     const now = Date.now();
     const deadline = await this.ctx.storage.get<number>("hostDeadline");
     const deadlines = sockets.map(socket => this.heartbeatExpiry(socket));
+    const expiresAt = await this.ctx.storage.get<number>("expiresAt");
+    if (expiresAt !== undefined && expiresAt > now) deadlines.push(expiresAt);
     if (deadline !== undefined && deadline > now) deadlines.push(deadline);
     const presence: Record<string, string> = {};
-    const absent = (round?.players ?? []).filter(p => !connectedIds.has(p.id));
+    const absent = standings.filter(p => !connectedIds.has(p.id));
     for (let start = 0; start < absent.length; start += 100) {
       const group = absent.slice(start, start + 100);
       const records = await this.ctx.storage.get<OfflinePlayer>(group.map(p => `offline:${p.id}`));
@@ -655,7 +875,8 @@ export class Room extends DurableObject<Env> {
         if (current === null || current <= Date.now() || current > next) await transaction.setAlarm(next);
       });
     }
-    const message = JSON.stringify({ version: 1, type: "room_state", managedHost: true, participants, category, round, presence, hostReconnecting: deadline !== undefined && deadline > now });
+    const message = JSON.stringify({ version: 1, type: "room_state", managedHost: true, participants, category, round,
+      presence, aliasTags, hostReconnecting: deadline !== undefined && deadline > now });
     for (const socket of sockets) {
       try {
         socket.send(message);

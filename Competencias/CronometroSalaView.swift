@@ -9,31 +9,43 @@ private final class CronometroSala: ObservableObject, FuenteSuperficieCronometro
     private let categoria: String
     private let puedeParticipar: Bool
     private let inspeccion: Bool
+    private let alPrepararIntento: () -> Bool
     private let alInspeccionar: () -> Void
-    private let alTerminar: (Int?) -> Void
+    private let alResolver: () -> Void
+    private let alTerminar: (Int?, Bool) -> Void
+    private let alInterrumpir: () -> Void
     private var vencimiento: Task<Void, Never>?
+    private var fueraDePrimerPlanoDesde: ContinuousClock.Instant?
     let finalizadoSinTiempo: Bool
 
-    init(scramble: String, categoria: String, inspeccion: Bool, puedeParticipar: Bool, resultado: Int?, finalizado: Bool,
-         alInspeccionar: @escaping () -> Void, alTerminar: @escaping (Int?) -> Void) {
+    init(scramble: String, categoria: String, inspeccion: Bool, puedeParticipar: Bool, resultado: Int?, penalizacionInspeccionMasDos: Bool, finalizado: Bool,
+         alPrepararIntento: @escaping () -> Bool, alInspeccionar: @escaping () -> Void,
+         alResolver: @escaping () -> Void, alTerminar: @escaping (Int?, Bool) -> Void,
+         alInterrumpir: @escaping () -> Void) {
         self.scramble = scramble
         self.categoria = categoria
         self.inspeccion = inspeccion
         self.puedeParticipar = puedeParticipar
+        self.alPrepararIntento = alPrepararIntento
         self.alInspeccionar = alInspeccionar
+        self.alResolver = alResolver
         self.alTerminar = alTerminar
+        self.alInterrumpir = alInterrumpir
         self.finalizadoSinTiempo = finalizado && resultado == nil
         if let resultado {
-            resultadoCronometro = Tiempo(tiempo: Double(resultado) / 1000, scramble: scramble, fecha: Date(), categoria: categoria)
+            let masDos = penalizacionInspeccionMasDos && resultado >= 2_010
+            let base = resultado - (masDos ? 2_000 : 0)
+            resultadoCronometro = Tiempo(tiempo: Double(base) / 1000, scramble: scramble, fecha: Date(),
+                                         categoria: categoria, penalizacion: masDos ? .masDos : .ninguna)
         }
     }
 
     var scrambleListo: Bool { puedeParticipar && resultadoCronometro == nil && !finalizadoSinTiempo }
 
     func iniciarInspeccion() {
-        guard scrambleListo, !timerState.intentoActivo else { return }
         let reloj = ContinuousClock()
         let inicio = reloj.now
+        guard scrambleListo, !timerState.intentoActivo, fueraDePrimerPlanoDesde == nil, alPrepararIntento() else { return }
         timerState.fase = .inspeccion(inicio)
         alInspeccionar()
         vencimiento = Task { [weak self] in
@@ -44,7 +56,7 @@ private final class CronometroSala: ObservableObject, FuenteSuperficieCronometro
     }
 
     func iniciarResolucion(desdeInspeccion: Bool) {
-        guard scrambleListo else { return }
+        guard scrambleListo, fueraDePrimerPlanoDesde == nil else { return }
         let ahora = ContinuousClock().now
         if desdeInspeccion {
             guard case .inspeccion(let inicio) = timerState.fase else { return }
@@ -56,28 +68,58 @@ private final class CronometroSala: ObservableObject, FuenteSuperficieCronometro
             vencimiento = nil
             timerState.fase = .resolucion(ahora, penalizacion)
         } else {
-            guard !inspeccion, !timerState.intentoActivo else { return }
+            guard !inspeccion, !timerState.intentoActivo, alPrepararIntento() else { return }
             timerState.fase = .resolucion(ahora, .ninguna)
         }
+        alResolver()
     }
 
     func detenerResolucion() {
-        guard case .resolucion(let inicio, let penalizacion) = timerState.fase else { return }
+        guard fueraDePrimerPlanoDesde == nil, case .resolucion(let inicio, let penalizacion) = timerState.fase else { return }
         let segundos = TimerState.segundos(desde: inicio)
         guard segundos >= 0.01 else { return }
         let resultado = Tiempo(tiempo: segundos, scramble: scramble, fecha: Date(), categoria: categoria, penalizacion: penalizacion)
         resultadoCronometro = resultado
         timerState.fase = .reposo
-        alTerminar(resultado.segundosValidos.map { Int(($0 * 1000).nextUp) })
+        alTerminar(resultado.segundosValidos.map { Int(($0 * 1000).nextUp) }, penalizacion == .masDos)
+    }
+
+    func actualizarPrimerPlano(_ activo: Bool) {
+        let ahora = ContinuousClock().now
+        guard activo else {
+            if fueraDePrimerPlanoDesde == nil { fueraDePrimerPlanoDesde = ahora }
+            return
+        }
+        guard let salida = fueraDePrimerPlanoDesde else { return }
+        fueraDePrimerPlanoDesde = nil
+        guard timerState.intentoActivo else { return }
+        if salida.duration(to: ahora) >= .seconds(5) {
+            mostrarDNF()
+            alInterrumpir()
+        } else if case .inspeccion(let inicio) = timerState.fase,
+                  inicio.duration(to: ahora) >= TimerState.finInspeccion {
+            vencerInspeccion(inicio: inicio)
+        }
     }
 
     private func vencerInspeccion(inicio: ContinuousClock.Instant) {
-        guard case .inspeccion(let actual) = timerState.fase, actual == inicio else { return }
+        guard fueraDePrimerPlanoDesde == nil, case .inspeccion(let actual) = timerState.fase, actual == inicio else { return }
+        mostrarDNF()
+        alTerminar(nil, false)
+    }
+
+    func cancelarIntentoRechazado() {
+        vencimiento?.cancel()
+        vencimiento = nil
+        timerState.fase = .reposo
+        resultadoCronometro = nil
+    }
+
+    private func mostrarDNF() {
         vencimiento?.cancel()
         vencimiento = nil
         resultadoCronometro = Tiempo(tiempo: 0, scramble: scramble, fecha: Date(), categoria: categoria, penalizacion: .dnf)
         timerState.fase = .reposo
-        alTerminar(nil)
     }
 }
 
@@ -91,6 +133,9 @@ struct CronometroSalaView: View {
 
     @StateObject private var cronometro: CronometroSala
     @State private var tocaCronometro = false
+    @State private var confirmarCierre = false
+    @State private var mostrarPendientesDiario = false
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
@@ -117,9 +162,19 @@ struct CronometroSalaView: View {
         let guardado = modelo.resultadoGuardado(en: ronda.id)
         _cronometro = StateObject(wrappedValue: CronometroSala(
             scramble: ronda.scramble, categoria: ronda.categoria, inspeccion: ronda.inspeccion,
-            puedeParticipar: jugador != nil, resultado: jugador?.milisegundos ?? guardado.milisegundos, finalizado: jugador?.estado == .terminado || guardado.pendiente,
+            puedeParticipar: jugador != nil, resultado: jugador?.milisegundos ?? guardado.milisegundos,
+            penalizacionInspeccionMasDos: jugador?.estado == .terminado
+                ? jugador?.penalizacionInspeccionMasDos == true : guardado.penalizacionInspeccionMasDos,
+            finalizado: jugador?.estado == .terminado || guardado.pendiente,
+            alPrepararIntento: { modelo.prepararIntento(rondaID: ronda.id) },
             alInspeccionar: { Task { await modelo.avisarInspeccion(rondaID: ronda.id) } },
-            alTerminar: { milisegundos in modelo.enviarResultado(rondaID: ronda.id, milisegundos: milisegundos) }
+            alResolver: { Task { await modelo.avisarInicio(rondaID: ronda.id) } },
+            alTerminar: { milisegundos, masDos in
+                modelo.enviarResultado(rondaID: ronda.id, milisegundos: milisegundos,
+                                       motivoDNF: milisegundos == nil ? .inspeccion : nil,
+                                       penalizacionInspeccionMasDos: masDos)
+            },
+            alInterrumpir: { modelo.interrumpirIntento(rondaID: ronda.id) }
         ))
     }
 
@@ -136,6 +191,21 @@ struct CronometroSalaView: View {
     private var fondo: Color { estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.fondo : (estiloPlumon ? plumon.fondo : tema.fondo)) }
     private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)) }
 
+    private var esEspectador: Bool {
+        guard let jugador = modelo.jugadorLocalID else { return false }
+        return !rondaActual.jugadores.contains { $0.id == jugador }
+    }
+
+    private var esperandoAnfitrion: Bool {
+        modelo.relevoPendiente || modelo.sala?.participantes.contains { $0.rol == .anfitrion } == false
+    }
+
+    private var mensajeEspectador: LocalizedStringKey {
+        if modelo.desconectada || modelo.conectando { return "Reconecta para jugar en la siguiente ronda." }
+        if esperandoAnfitrion { return "Esperando al anfitrión o su relevo" }
+        return "Esta ronda ya empezó. Jugarás en la siguiente."
+    }
+
     private var vistaActiva: Bool { tocaCronometro || cronometro.timerState.intentoActivo }
 
     private var estiloEditorial: Bool {
@@ -146,6 +216,18 @@ struct CronometroSalaView: View {
         !vistaActiva && modelo.puedeIniciarSiguienteRonda &&
             (cronometro.resultadoCronometro == nil ||
              rondaActual.jugadores.contains { $0.id == modelo.jugadorLocalID && $0.estado == .terminado })
+    }
+
+    private var esperaConexionParaIniciar: Bool {
+        !modelo.conexionConfirmada && !cronometro.timerState.intentoActivo &&
+            !modelo.resultadoPendiente && modelo.rondaIntentoRechazado != rondaActual.id &&
+            cronometro.scrambleListo && rondaActual.jugadores.contains {
+                $0.id == modelo.jugadorLocalID && $0.estado == .listo
+            }
+    }
+
+    private var intentosPendientes: [JugadorRonda] {
+        rondaActual.jugadores.filter { $0.estado != .terminado }
     }
 
     var body: some View {
@@ -164,7 +246,25 @@ struct CronometroSalaView: View {
                     }
                     if mostrarScramble { mezcla }
                 }
-                instrumento
+                if esEspectador {
+                    panelEspectador
+                } else {
+                    if !vistaActiva, modelo.rondaListaTrasEspectar == rondaActual.id,
+                       cronometro.scrambleListo, !modelo.resultadoPendiente, modelo.conexionConfirmada {
+                        Text("Ya puedes resolver")
+                            .font(diseno == .terminal ? TerminalFuente.media.font(14) : .subheadline.weight(.semibold))
+                            .padding(.top, 8)
+                            .accessibilityIdentifier("salas-ronda-disponible")
+                    }
+                    instrumento
+                    if esperaConexionParaIniciar {
+                        Text("Esperando conexión para empezar")
+                            .font(diseno == .terminal ? TerminalFuente.media.font(12) : .caption)
+                            .multilineTextAlignment(.center)
+                            .padding(.bottom, 4)
+                            .accessibilityIdentifier("salas-ronda-espera-conexion")
+                    }
+                }
                 if !vistaActiva { controlesRonda }
             }
             .padding(.horizontal, vistaActiva ? 0 : (estiloEditorial ? 16 : diseno == .terminal ? 14 : 12))
@@ -190,13 +290,37 @@ struct CronometroSalaView: View {
             $0.animation = nil
             $0.disablesAnimations = true
         }
-        .onChange(of: cronometro.timerState.estaCorriendo) { _, activa in
-            if activa {
-                Task { await modelo.avisarInicio(rondaID: ronda.id) }
+        .onChange(of: scenePhase, initial: true) { _, fase in
+            if fase != .active { tocaCronometro = false }
+            cronometro.actualizarPrimerPlano(fase == .active)
+        }
+        .onChange(of: modelo.rondaIntentoRechazado) { _, rechazada in
+            if rechazada == ronda.id {
+                tocaCronometro = false
+                cronometro.cancelarIntentoRechazado()
             }
         }
         .onChange(of: vistaActiva, initial: true) { _, activo in
             alCambiarIntento(activo)
+        }
+        .onChange(of: puedeAvanzar) { _, disponible in
+            if !disponible { confirmarCierre = false }
+        }
+        .onChange(of: intentosPendientes.isEmpty) { _, sinPendientes in
+            if sinPendientes {
+                confirmarCierre = false
+                mostrarPendientesDiario = false
+            }
+        }
+        .alert(intentosPendientes.count == 1
+               ? String(localized: "Cerrar ronda con 1 intento pendiente")
+               : String(localized: "Cerrar ronda con \(intentosPendientes.count) intentos pendientes"),
+               isPresented: $confirmarCierre) {
+            Button("Esperar", role: .cancel) {}
+            Button("Cerrar ronda", role: .destructive) { avanzarRonda(confirmado: true) }
+        } message: {
+            let nombres = intentosPendientes.map { modelo.nombreVisible($0.nombre, id: $0.id) }
+            Text(String(localized: "Los intentos pendientes se registrarán como DNF.") + "\n\n" + nombres.joined(separator: "\n"))
         }
     }
 
@@ -244,9 +368,11 @@ struct CronometroSalaView: View {
                 clasificacionArcade
             } else {
                 VStack(spacing: 8) {
-                    datoDiario("Puntos", valor: lider.map { "1. \($0.nombre) (\($0.puntos))" } ?? "—", tinta: .ocre)
-                    datoDiario("Media", valor: liderMedia.map { "1. \($0.nombre) · \(tiempo($0.mediaEnMilisegundos))" } ?? "—", tinta: .cobalto)
+                    datoDiario("Puntos", valor: lider.map { "1. \(modelo.nombreVisible($0.nombre, id: $0.id)) (\($0.puntos))" } ?? "—", tinta: .ocre)
+                    datoDiario("Media", valor: liderMedia.map { "1. \(modelo.nombreVisible($0.nombre, id: $0.id)) · \(tiempo($0.mediaEnMilisegundos))" } ?? "—", tinta: .cobalto)
                     datoDiario("Último", valor: local?.ultimoEsDNF == true ? "DNF" : tiempo(local?.ultimoEnMilisegundos), tinta: .esmeralda)
+                    Divider()
+                    progresoRondaDiario
                 }
                 .padding(12)
                 .panelDiarioOArcade(tema, profundo: true)
@@ -266,7 +392,7 @@ struct CronometroSalaView: View {
                     .foregroundStyle(oro)
                 ForEach(rondaActual.jugadoresPorPuntos.prefix(5)) { jugador in
                     HStack(spacing: 4) {
-                        Text(jugador.nombre).lineLimit(1)
+                        Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)).lineLimit(1)
                         Spacer(minLength: 2)
                         Text("\(jugador.puntos)").foregroundStyle(oro)
                     }
@@ -287,7 +413,7 @@ struct CronometroSalaView: View {
                 ForEach(Array(jugadores.enumerated()), id: \.element.id) { indice, jugador in
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("\(indice + 1). \(jugador.nombre)").lineLimit(1)
+                            Text("\(indice + 1). \(modelo.nombreVisible(jugador.nombre, id: jugador.id))").lineLimit(1)
                             Text(estadoVisible(jugador)).foregroundStyle(paleta.secundario).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -301,6 +427,49 @@ struct CronometroSalaView: View {
             }
             .padding(8)
             .panelDiarioOArcade(tema, profundo: true)
+        }
+    }
+
+    @ViewBuilder
+    private var progresoRondaDiario: some View {
+        let progreso = Text("\(terminados) de \(rondaActual.jugadores.count) terminaron")
+            .font(.system(size: 12, weight: .semibold))
+        if intentosPendientes.isEmpty {
+            progreso
+                .foregroundStyle(tema.paletaDiario.acento(.esmeralda))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            DisclosureGroup(isExpanded: $mostrarPendientesDiario) {
+                ViewThatFits(in: .vertical) {
+                    filasPendientesDiario.fixedSize(horizontal: false, vertical: true)
+                    ScrollView { filasPendientesDiario }
+                }
+                .frame(maxHeight: 110)
+                .padding(.top, 6)
+            } label: {
+                progreso
+                    .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+            }
+            .tint(tema.paletaDiario.acento(.cobalto))
+            .accessibilityIdentifier("salas-diario-progreso")
+        }
+    }
+
+    private var filasPendientesDiario: some View {
+        VStack(spacing: 6) {
+            ForEach(intentosPendientes) { jugador in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(modelo.nombreVisible(jugador.nombre, id: jugador.id))
+                        .fontWeight(.semibold)
+                        .lineLimit(2)
+                    Spacer(minLength: 4)
+                    Text(estadoVisible(jugador))
+                        .foregroundStyle(tema.paletaDiario.secundario)
+                        .layoutPriority(1)
+                }
+                .font(.caption)
+                .accessibilityElement(children: .combine)
+            }
         }
     }
 
@@ -355,7 +524,7 @@ struct CronometroSalaView: View {
                     LazyVStack(spacing: 4) {
                         ForEach(lideres) { jugador in
                             HStack(spacing: 3) {
-                                Text(jugador.nombre).lineLimit(1)
+                                Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)).lineLimit(1)
                                 Spacer(minLength: 0)
                                 Text("\(jugador.puntos)")
                                     .font(TerminalFuente.negrita.font(11.5))
@@ -387,7 +556,7 @@ struct CronometroSalaView: View {
                                 VStack(alignment: .leading, spacing: 1) {
                                     HStack(spacing: 2) {
                                         Text("\(indice + 1).").foregroundStyle(paleta.secundario)
-                                        Text(jugador.nombre).lineLimit(1)
+                                        Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)).lineLimit(1)
                                         Text("(\(jugador.solves))").foregroundStyle(paleta.secundario)
                                         if jugador.id == modelo.jugadorLocalID {
                                             Text("Tú").foregroundStyle(paleta.azul)
@@ -588,7 +757,7 @@ struct CronometroSalaView: View {
                                 .frame(height: 6)
                         }
                         HStack(spacing: 3) {
-                            Text(jugador.nombre)
+                            Text(modelo.nombreVisible(jugador.nombre, id: jugador.id))
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(estiloPlumon ? plumon.tinta : texto)
                                 .lineLimit(1)
@@ -640,7 +809,7 @@ struct CronometroSalaView: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 2) {
-                    Text(jugador.nombre).lineLimit(1)
+                    Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)).lineLimit(1)
                     Text("(\(jugador.solves))").fixedSize()
                     if jugador.id == modelo.jugadorLocalID {
                         Text("Tú")
@@ -809,6 +978,23 @@ struct CronometroSalaView: View {
         }
     }
 
+    private var panelEspectador: some View {
+        VStack(spacing: 6) {
+            Text("Espectador")
+                .font(diseno == .terminal ? TerminalFuente.negrita.font(22) : .title3.bold())
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("salas-espectador")
+            Text(mensajeEspectador)
+                .font(diseno == .terminal ? TerminalFuente.media.font(14) : .subheadline)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("salas-espectador-descripcion")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     private var instrumento: some View {
         SuperficieCronometro(
             vm: cronometro,
@@ -816,6 +1002,7 @@ struct CronometroSalaView: View {
             tiempoEspera: AjustesInicioCronometro.esperaValida(espera),
             inspeccionForzada: rondaActual.inspeccion,
             fondoTactil: fondo.opacity(0.04),
+            inicioHabilitado: modelo.conexionConfirmada || cronometro.timerState.intentoActivo,
             alCambiarContacto: { tocaCronometro = $0 }
         ) { lectura, color in
             Text(cronometro.finalizadoSinTiempo ? "DNF" : lectura)
@@ -843,7 +1030,8 @@ struct CronometroSalaView: View {
                 .accessibilityIdentifier("salas-cronometro-ronda")
                 .padding(.horizontal, 12)
         }
-        .allowsHitTesting(!modelo.iniciandoRonda && (!modelo.resultadoPendiente || cronometro.timerState.intentoActivo))
+        .allowsHitTesting(scenePhase == .active && !modelo.iniciandoRonda && modelo.rondaIntentoRechazado != rondaActual.id &&
+                          (!modelo.resultadoPendiente || cronometro.timerState.intentoActivo))
     }
 
     private var textoScramble: some View {
@@ -855,7 +1043,8 @@ struct CronometroSalaView: View {
     @ViewBuilder
     private var controlesRonda: some View {
         VStack(spacing: 6) {
-            if modelo.relevoPendiente { Text("Esperando al anfitrión o su relevo").font(.caption) }
+            if modelo.relevoPendiente, !esEspectador { Text("Esperando al anfitrión o su relevo").font(.caption) }
+            if modelo.rondaInterrumpida == rondaActual.id { Text("Intento interrumpido").font(.caption) }
             if let aviso = modelo.avisoResultado {
                 Text(aviso).font(.caption)
             }
@@ -901,9 +1090,10 @@ struct CronometroSalaView: View {
     private var botonSiguienteRonda: some View {
         Button {
             guard puedeAvanzar else { return }
-            Task {
-                guard puedeAvanzar else { return }
-                await modelo.iniciarSiguienteRonda(forzar: true, rondaID: ronda.id)
+            if intentosPendientes.isEmpty {
+                avanzarRonda(confirmado: false)
+            } else {
+                confirmarCierre = true
             }
         } label: {
             Text("Siguiente ronda").frame(maxWidth: .infinity, minHeight: 44)
@@ -911,6 +1101,15 @@ struct CronometroSalaView: View {
         .disabled(!puedeAvanzar)
         .opacity(puedeAvanzar ? 1 : 0.55)
         .accessibilityIdentifier("salas-siguiente-ronda")
+    }
+
+    private func avanzarRonda(confirmado: Bool) {
+        Task {
+            guard puedeAvanzar else { return }
+            let quedanPendientes = !intentosPendientes.isEmpty
+            guard confirmado || !quedanPendientes else { return }
+            await modelo.iniciarSiguienteRonda(forzar: quedanPendientes, rondaID: ronda.id)
+        }
     }
 
 }

@@ -9,6 +9,11 @@ import { setTimeout as delay } from "node:timers/promises";
 import { WebSocket } from "ws";
 import { createHash } from "node:crypto";
 
+function attemptFor(token) {
+  const suffix = createHash("sha256").update(token ?? "").digest("hex").slice(0, 12);
+  return `08d50f7b-5dde-4281-b333-${suffix}`;
+}
+
 async function freePort() {
   const server = createServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -59,7 +64,7 @@ function connect(base, code, name, hostToken, playerToken) {
 
 async function waitFor(check, message) {
   for (let attempt = 0; attempt < 100; attempt++) {
-    if (check()) return;
+    if (await check()) return;
     await delay(50);
   }
   throw new Error(message);
@@ -69,6 +74,68 @@ function names(client) {
   const states = client.messages.filter((message) => message.type === "room_state");
   return states.at(-1)?.participants.map((participant) => participant.name).sort();
 }
+
+test("duplicate aliases keep distinct room numbers across reconnects and host transfer", { timeout: 30000 }, async (t) => {
+  const storage = await mkdtemp(join(tmpdir(), "cuvo-room-aliases-"));
+  const server = await startServer(await freePort(), storage);
+  const clients = [];
+  t.after(async () => {
+    for (const client of clients) client.socket.close();
+    await stopServer(server);
+    await rm(storage, { recursive: true, force: true });
+  });
+  const { code, hostToken } = await createRoom(server.url);
+  const hostPlayer = "1".repeat(64);
+  const firstPlayer = "2".repeat(64);
+  const secondPlayer = "3".repeat(64);
+  const host = connect(server.url, code, "Moderador", hostToken, hostPlayer);
+  const state = client => client.messages.at(-1);
+  clients.push(host);
+  await waitFor(() => names(host)?.length === 1, "host did not connect");
+  const alias = "Álias de prueba muy largo";
+  const first = connect(server.url, code, alias, undefined, firstPlayer);
+  const samePlayer = connect(server.url, code, alias, undefined, firstPlayer);
+  clients.push(first, samePlayer);
+  await waitFor(() => state(samePlayer)?.participants?.length === 2, "repeat socket added a participant");
+  assert.deepEqual(state(samePlayer).aliasTags, {});
+
+  const second = connect(server.url, code, alias.toUpperCase().normalize("NFD"), undefined, secondPlayer);
+  clients.push(second);
+  await waitFor(() => Object.keys(state(host).aliasTags).length === 2, "duplicate aliases were not numbered");
+  const tags = state(host).aliasTags;
+  const id = token => createHash("sha256").update(token).digest("hex");
+  const firstId = id(firstPlayer);
+  const secondId = id(secondPlayer);
+  assert.ok(tags[firstId] > 0);
+  assert.ok(tags[secondId] > 0);
+  assert.notEqual(tags[firstId], tags[secondId]);
+  assert.deepEqual(state(second).aliasTags, tags);
+  assert.equal(state(host).participants.filter(participant => participant.id === firstId).length, 1);
+
+  const room = `${server.url}/v1/rooms/${code}`;
+  const post = (route, token, body) => fetch(`${room}/${route}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Cuvo-Player-Token": token },
+    body: JSON.stringify(body),
+  });
+  const started = await post("round", hostPlayer, { scramble: "R U" });
+  assert.equal(started.status, 200);
+  const { round } = await started.json();
+  assert.equal((await post("round/result", firstPlayer, { roundId: round.id, attemptId: attemptFor(firstPlayer), milliseconds: 12500 })).status, 200);
+  assert.equal((await post("host", hostPlayer, { playerId: secondId })).status, 200);
+
+  second.socket.close(1000, "leave");
+  await waitFor(() => state(host).participants.every(participant => participant.id !== secondId), "player did not disconnect");
+  assert.deepEqual(state(host).aliasTags, tags);
+  const reconnected = connect(server.url, code, alias, undefined, secondPlayer);
+  clients.push(reconnected);
+  await waitFor(() => state(reconnected)?.round?.id === round.id, "player did not recover the round");
+  const recovered = state(reconnected);
+  assert.deepEqual(recovered.aliasTags, tags);
+  assert.equal(recovered.participants.find(participant => participant.id === secondId).role, "host");
+  assert.equal(recovered.round.players.find(player => player.id === firstId).milliseconds, 12500);
+  assert.equal(recovered.round.players.find(player => player.id === secondId).milliseconds, null);
+});
 
 async function createRoom(url) {
   const response = await fetch(`${url}/v1/rooms`, { method: "POST" });
@@ -164,7 +231,13 @@ test("legacy UUID rooms remain accessible after upgrade", { timeout: 30000 }, as
   await writeFile(fixture, `
     import { DurableObject } from "cloudflare:workers";
     export class Room extends DurableObject {
-      async fetch() { await this.ctx.storage.put("created", true); return new Response("ok"); }
+      async fetch(request) {
+        await this.ctx.storage.put("created", true);
+        if (new URL(request.url).searchParams.has("expired")) {
+          await this.ctx.storage.put({ hasOpened: true, expiresAt: Date.now() - 1 });
+        }
+        return new Response("ok");
+      }
     }
     export default { async fetch(request, env) {
       const id = env.ROOMS.idFromName(new URL(request.url).pathname.slice(1));
@@ -185,16 +258,89 @@ test("legacy UUID rooms remain accessible after upgrade", { timeout: 30000 }, as
     await rm(storage, { recursive: true, force: true });
   });
   const code = crypto.randomUUID();
+  const expired = crypto.randomUUID();
   assert.equal((await fetch(`${server.url}/${code}`)).status, 200);
+  assert.equal((await fetch(`${server.url}/${expired}?expired`)).status, 200);
   await stopServer(server);
   server = await startServer(port, storage);
   const lookup = await fetch(`${server.url}/v1/rooms/${code.toUpperCase()}`);
   assert.equal(lookup.status, 200);
   assert.deepEqual(await lookup.json(), { version: 1, code });
+  const expiredLookup = await fetch(`${server.url}/v1/rooms/${expired}`);
+  assert.equal(expiredLookup.status, 410);
+  assert.deepEqual(await expiredLookup.json(), { version: 1, error: "room_expired" });
+  assert.equal(await rejectedConnection(server.url, expired, "Invitado"), 410);
+  const expiredRound = await fetch(`${server.url}/v1/rooms/${expired}/round`, { method: "POST" });
+  assert.equal(expiredRound.status, 410);
   const guest = connect(server.url, code, "Invitado");
   clients.push(guest);
   await waitFor(() => JSON.stringify(names(guest)) === '["Invitado"]', "legacy room did not connect");
   assert.equal(guest.messages.at(-1).participants[0].role, "guest");
+});
+
+test("an empty room pauses for 24 hours and only a former member can reopen it", { timeout: 30000 }, async (t) => {
+  const storage = await mkdtemp(join(tmpdir(), "cuvo-room-pause-"));
+  const server = await startServer(await freePort(), storage);
+  const clients = [];
+  t.after(async () => {
+    for (const client of clients) client.socket.close();
+    await stopServer(server);
+    await rm(storage, { recursive: true, force: true });
+  });
+  const { code, hostToken } = await createRoom(server.url);
+  const room = `${server.url}/v1/rooms/${code}`;
+  const anaToken = "a".repeat(64);
+  const luisToken = "b".repeat(64);
+  const guestToken = "c".repeat(64);
+  const ana = connect(server.url, code, "Ana", hostToken, anaToken);
+  await waitFor(() => names(ana)?.length === 1, "host did not enter");
+  const luis = connect(server.url, code, "Luis", undefined, luisToken);
+  clients.push(ana, luis);
+  await waitFor(() => names(luis)?.length === 2, "guest did not enter");
+  const post = (route, token, body) => fetch(`${room}/${route}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Cuvo-Player-Token": token },
+    body: JSON.stringify(body),
+  });
+  const created = await post("round", anaToken, { scramble: "R U R'" });
+  assert.equal(created.status, 200);
+  const { round } = await created.json();
+  const luisId = createHash("sha256").update(luisToken).digest("hex");
+  assert.equal((await post("host", anaToken, { playerId: luisId })).status, 200);
+  assert.equal((await post("round/result", luisToken, { roundId: round.id, attemptId: attemptFor(luisToken), milliseconds: 12500 })).status, 200);
+  const beforeLeaving = Date.now();
+  ana.socket.close(1000, "leave");
+  luis.socket.close(1000, "leave");
+  let paused;
+  await waitFor(async () => {
+    const lookup = await fetch(room);
+    if (lookup.status !== 423) return false;
+    paused = await lookup.json();
+    return true;
+  }, "room did not pause");
+  assert.equal(paused.error, "room_paused");
+  const idleTimeout = 24 * 60 * 60 * 1000;
+  assert.ok(paused.expiresAt >= beforeLeaving + idleTimeout && paused.expiresAt <= Date.now() + idleTimeout);
+  assert.equal(await rejectedConnection(server.url, code, "Luis", { "X-Cuvo-Player-Token": guestToken }), 423);
+  assert.equal(await rejectedConnection(server.url, code, "Ana", {
+    "X-Cuvo-Player-Token": guestToken, "X-Cuvo-Host-Token": hostToken,
+  }), 423);
+  const memberLookup = await fetch(room, { headers: { "X-Cuvo-Player-Token": anaToken } });
+  assert.equal(memberLookup.status, 200);
+  assert.deepEqual(await memberLookup.json(), { version: 1, code, paused: true, expiresAt: paused.expiresAt });
+  const recovered = connect(server.url, code, "Ana", hostToken, anaToken);
+  clients.push(recovered);
+  await waitFor(() => names(recovered)?.length === 1, "former member could not reopen room");
+  const state = recovered.messages.at(-1);
+  assert.equal(state.participants[0].role, "guest");
+  assert.equal(state.hostReconnecting, true);
+  assert.equal(state.round.id, round.id);
+  assert.equal(state.round.players.find(p => p.id === luisId).milliseconds, 12500);
+  const reconnectedHost = connect(server.url, code, "Luis", undefined, luisToken);
+  clients.push(reconnectedHost);
+  await waitFor(() => names(reconnectedHost)?.length === 2, "current host could not return");
+  assert.equal(reconnectedHost.messages.at(-1).participants.find(p => p.id === luisId).role, "host");
+  assert.deepEqual(await (await fetch(room)).json(), { version: 1, code });
 });
 
 test("only the host starts a round and all clients recover the same scramble", { timeout: 30000 }, async (t) => {
@@ -213,6 +359,8 @@ test("only the host starts a round and all clients recover the same scramble", {
   clients.push(host, guest);
   await waitFor(() => names(host)?.length === 2 && names(guest)?.length === 2, "clients did not connect");
   assert.equal(host.messages.at(-1).round, null);
+  assert.equal(host.messages.at(-1).category, undefined);
+  assert.equal(guest.messages.at(-1).category, undefined);
 
   const start = (scramble, token) => fetch(`${server.url}/v1/rooms/${code.toLowerCase()}/round`, {
     method: "POST",
@@ -241,6 +389,8 @@ test("only the host starts a round and all clients recover the same scramble", {
   assert.equal(legacyResult.status, 403);
   assert.equal((await legacyResult.json()).error, "not_round_player");
   await waitFor(() => host.messages.at(-1)?.round?.id === round.id && guest.messages.at(-1)?.round?.id === round.id, "round was not synchronized");
+  assert.equal(host.messages.at(-1).category, "3x3");
+  assert.equal(guest.messages.at(-1).category, "3x3");
   assert.deepEqual(host.messages.at(-1).round, guest.messages.at(-1).round);
   const retry = await start("B U2", hostToken);
   assert.deepEqual((await retry.json()).round, round);
@@ -324,7 +474,7 @@ test("players synchronize results across retries and reconnects", { timeout: 300
   const update = (kind, token, body) => fetch(`${server.url}/v1/rooms/${code}/round/${kind}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(token ? { "X-Cuvo-Player-Token": token } : {}) },
-    body: JSON.stringify({ roundId: round.id, ...body }),
+    body: JSON.stringify({ roundId: round.id, attemptId: attemptFor(token), ...body }),
   });
   const forbidden = await update("status", outsiderToken, {});
   assert.equal(forbidden.status, 403);
@@ -501,7 +651,7 @@ test("points are awarded once at round completion, including ties and DNF", { ti
   const submit = async (roundId, token, milliseconds) => {
     const response = await fetch(`${server.url}/v1/rooms/${code}/round/result`, {
       method: "POST", headers: { "Content-Type": "application/json", "X-Cuvo-Player-Token": token },
-      body: JSON.stringify({ roundId, ...(milliseconds === null ? { dnf: true } : { milliseconds }) }),
+      body: JSON.stringify({ roundId, attemptId: attemptFor(token), ...(milliseconds === null ? { dnf: true } : { milliseconds }) }),
     });
     assert.equal(response.status, 200);
     return (await response.json()).round;
@@ -557,7 +707,7 @@ test("host advances completed rounds once and includes late arrivals", { timeout
   });
   const result = (roundId, token, milliseconds) => fetch(`${server.url}/v1/rooms/${code}/round/result`, {
     method: "POST", headers: { "Content-Type": "application/json", "X-Cuvo-Player-Token": token },
-    body: JSON.stringify({ roundId, milliseconds }),
+    body: JSON.stringify({ roundId, attemptId: attemptFor(token), milliseconds }),
   });
   const first = (await (await start({ scramble: "R U" })).json()).round;
   assert.equal(first.number, 1);
@@ -628,9 +778,146 @@ test("host advances completed rounds once and includes late arrivals", { timeout
   server = await startServer(port, storage, config);
   const history = await (await fetch(`${server.url}/${code}`)).json();
   const hostId = createHash("sha256").update(hostPlayer).digest("hex");
-  assert.deepEqual(history[`result:1:${hostId}`], { roundId: first.id, playerId: hostId, milliseconds: 10000 });
-  assert.deepEqual(history[`result:2:${hostId}`], { roundId: second.id, playerId: hostId, milliseconds: 20000 });
+  assert.deepEqual(history[`result:1:${hostId}`], { roundId: first.id, playerId: hostId, milliseconds: 10000, attemptId: attemptFor(hostPlayer) });
+  assert.deepEqual(history[`result:2:${hostId}`], { roundId: second.id, playerId: hostId, milliseconds: 20000, attemptId: attemptFor(hostPlayer) });
   assert.equal(Object.keys(history).length, 5);
+});
+
+test("room standings and history include players outside the current round", { timeout: 30000 }, async (t) => {
+  const storage = await mkdtemp(join(tmpdir(), "cuvo-room-standings-"));
+  const server = await startServer(await freePort(), storage);
+  const created = await fetch(`${server.url}/v1/rooms`, { method: "POST",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category: "4x4" }) });
+  assert.equal(created.status, 201);
+  const { code, hostToken } = await created.json();
+  const hostPlayer = "a".repeat(64), guestPlayer = "b".repeat(64), newcomer = "c".repeat(64);
+  const playerId = token => createHash("sha256").update(token).digest("hex");
+  const guestId = playerId(guestPlayer);
+  const host = connect(server.url, code, "Ana", hostToken, hostPlayer);
+  const guest = connect(server.url, code, "Luis", undefined, guestPlayer);
+  const sockets = [host, guest];
+  t.after(async () => {
+    sockets.forEach(client => client.socket.close());
+    await stopServer(server);
+    await rm(storage, { recursive: true, force: true });
+  });
+  const url = `${server.url}/v1/rooms/${code}`;
+  const post = (path, token, body) => fetch(url + path, {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Cuvo-Player-Token": token },
+    body: JSON.stringify(body),
+  });
+  const start = async body => {
+    const response = await post("/round", hostPlayer, { scramble: "Rw U", category: "4x4", ...body });
+    assert.equal(response.status, 200);
+    return (await response.json()).round;
+  };
+  const result = (id, token, milliseconds) =>
+    post("/round/result", token, { roundId: id, attemptId: crypto.randomUUID(), milliseconds });
+  const history = (token, id) => fetch(`${url}/history/${id}`, { headers: { "X-Cuvo-Player-Token": token } });
+  const state = client => client.messages.at(-1);
+
+  await waitFor(() => names(host)?.length === 2, "players did not enter");
+  const first = await start({});
+  assert.equal((await result(first.id, hostPlayer, 24000)).status, 200);
+  assert.equal((await result(first.id, guestPlayer, 15000)).status, 200);
+  guest.socket.close(1000, "leave");
+  await waitFor(() => names(host)?.length === 1, "guest did not leave");
+
+  const second = await start({ previousRoundId: first.id });
+  assert.deepEqual(second.players.map(p => p.id), [playerId(hostPlayer)]);
+  const [archived] = second.nonRoundPlayers;
+  assert.deepEqual(
+    [archived.id, archived.name, archived.solveCount, archived.averageMilliseconds, archived.points],
+    [guestId, "Luis", 1, 15000, 1],
+  );
+  await waitFor(() => state(host)?.round?.id === second.id && !!state(host)?.presence[guestId], "missing disconnected classification");
+  const back = connect(server.url, code, "Luis", undefined, guestPlayer);
+  const spectator = connect(server.url, code, "Visitante", undefined, newcomer);
+  sockets.push(back, spectator);
+  await waitFor(() => names(back)?.length === 3, "guest did not return as spectator");
+  assert.equal(state(back).round.id, second.id);
+  assert.ok(!state(back).round.players.some(p => p.id === guestId));
+  assert.ok(!state(back).presence[guestId]);
+  assert.deepEqual(state(back).round.nonRoundPlayers, [archived]);
+  assert.equal((await result(second.id, guestPlayer, 11000)).status, 403);
+  const expected = { version: 1, results: [{ roundNumber: 1, milliseconds: 15000, category: "4x4" }], nextBefore: null };
+  assert.deepEqual(await (await history(guestPlayer, guestId)).json(), expected);
+  assert.deepEqual(await (await history(hostPlayer, guestId)).json(), expected);
+  assert.equal((await history(hostPlayer, "f".repeat(64))).status, 404);
+  assert.equal((await history("d".repeat(64), guestId)).status, 403);
+
+  assert.equal((await result(second.id, hostPlayer, 22000)).status, 200);
+  const third = await start({ previousRoundId: second.id });
+  assert.equal(third.players.filter(p => p.id === guestId).length, 1);
+  assert.deepEqual(third.nonRoundPlayers, []);
+  assert.equal(third.players.find(p => p.id === guestId).solveCount, 1);
+  assert.deepEqual(await (await history(guestPlayer, guestId)).json(), expected);
+});
+
+test("one attempt per identity and round survives reconnect and lost acknowledgements", { timeout: 30000 }, async (t) => {
+  const storage = await mkdtemp(join(tmpdir(), "cuvo-attempt-"));
+  const server = await startServer(await freePort(), storage);
+  const { code, hostToken } = await createRoom(server.url);
+  const hostPlayer = "a".repeat(64);
+  const playerToken = "b".repeat(64);
+  const host = connect(server.url, code, "Ana", hostToken, hostPlayer);
+  const guest = connect(server.url, code, "Luis", undefined, playerToken);
+  const clients = [host, guest];
+  t.after(async () => {
+    clients.forEach(client => client.socket.close());
+    await stopServer(server);
+    await rm(storage, { recursive: true, force: true });
+  });
+  await waitFor(() => names(host)?.length === 2, "guest did not join");
+  const post = (path, token, body) => fetch(`${server.url}/v1/rooms/${code}/round${path}`, {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Cuvo-Player-Token": token },
+    body: JSON.stringify(body),
+  });
+  const start = body => post("", hostPlayer, { scramble: "R U", ...body });
+  const first = (await (await start({ inspection: true })).json()).round;
+  const action = (path, body) => post(path, playerToken, { roundId: first.id, ...body });
+  assert.equal((await action("/status", { attemptId: "bad-id" })).status, 400);
+  assert.equal((await action("/status", {})).status, 409);
+
+  const choices = [crypto.randomUUID(), crypto.randomUUID()];
+  const responses = await Promise.all(choices.map(attemptId => action("/status", { attemptId, status: "inspecting" })));
+  assert.deepEqual(responses.map(response => response.status).sort(), [200, 409]);
+  const winning = responses.findIndex(response => response.ok);
+  const active = choices[winning];
+  const rejected = choices[1 - winning];
+  assert.equal((await responses[1 - winning].json()).error, "attempt_conflict");
+  // The app may lose the successful reply and send the same start again.
+  assert.equal((await action("/status", { attemptId: active, status: "inspecting" })).status, 200);
+  assert.equal((await action("/status", { attemptId: active, status: "solving" })).status, 200);
+  guest.socket.terminate();
+  const back = connect(server.url, code, "Luis", undefined, playerToken);
+  clients.push(back);
+  const own = round => round.players.find(player => player.name === "Luis");
+  await waitFor(() => back.messages.at(-1)?.round?.id === first.id, "same membership did not reconnect");
+  assert.equal(own(back.messages.at(-1).round).status, "solving");
+  assert.ok(!JSON.stringify(back.messages).includes(active));
+  const lateInspection = await action("/status", { attemptId: active, status: "inspecting" });
+  assert.equal(own((await lateInspection.json()).round).status, "solving");
+  assert.equal((await action("/status", { attemptId: rejected, status: "solving" })).status, 409);
+  assert.equal((await action("/result", { attemptId: rejected, milliseconds: 910 })).status, 409);
+  assert.equal((await action("/result", { dnf: true, dnfReason: "interrupted" })).status, 409);
+
+  const recovery = { attemptId: active, dnf: true, dnfReason: "interrupted" };
+  for (const response of await Promise.all([action("/result", recovery), action("/result", recovery)])) {
+    assert.equal(response.status, 200);
+    const saved = own((await response.json()).round);
+    assert.equal(saved.solveCount, 1);
+    assert.deepEqual(saved.recentResults, [{ roundNumber: 1, milliseconds: null, dnfReason: "interrupted" }]);
+  }
+  assert.equal((await action("/result", { attemptId: rejected, milliseconds: 900 })).status, 409);
+  const done = await post("/result", hostPlayer, { roundId: first.id, attemptId: crypto.randomUUID(), milliseconds: 1200 });
+  assert.equal(done.status, 200); // A legitimate result may arrive ahead of its status request.
+  const second = (await (await start({ previousRoundId: first.id, inspection: false })).json()).round;
+  assert.equal((await action("/result", recovery)).status, 200);
+  assert.equal((await action("/result", { ...recovery, attemptId: rejected })).status, 409);
+  const secondResult = await post("/result", playerToken, { roundId: second.id, attemptId: crypto.randomUUID(), milliseconds: 1350 });
+  assert.equal(secondResult.status, 200);
+  assert.equal(own((await secondResult.json()).round).solveCount, 2);
 });
 
 test("forcing a round records pending players as DNF exactly once", { timeout: 30000 }, async (t) => {
@@ -652,7 +939,7 @@ test("forcing a round records pending players as DNF exactly once", { timeout: 3
     method: "POST", headers: { "Content-Type": "application/json", "X-Cuvo-Host-Token": token }, body: JSON.stringify(payload),
   });
   const action = (roundId, token, path, extra = {}) => fetch(`${server.url}/v1/rooms/${code}/round/${path}`, {
-    method: "POST", headers: { "Content-Type": "application/json", "X-Cuvo-Player-Token": token }, body: JSON.stringify({ roundId, ...extra }),
+    method: "POST", headers: { "Content-Type": "application/json", "X-Cuvo-Player-Token": token }, body: JSON.stringify({ roundId, attemptId: attemptFor(token), ...extra }),
   });
   assert.equal((await start({ scramble: "R U", force: true })).status, 400);
   assert.equal((await start({ scramble: "R U", force: "true" })).status, 400);
@@ -686,7 +973,7 @@ test("forcing a round records pending players as DNF exactly once", { timeout: 3
   assert.deepEqual([ana.solveCount, ana.lastMilliseconds, ana.averageMilliseconds], [2, 12000, 11000]);
   assert.deepEqual([mia.solveCount, mia.lastMilliseconds, mia.lastIsDnf, mia.averageMilliseconds], [2, null, true, 10000]);
   assert.deepEqual(mia.recentResults, [
-    { roundNumber: 2, milliseconds: null }, { roundNumber: 1, milliseconds: 10000 },
+    { roundNumber: 2, milliseconds: null, dnfReason: "host_closed" }, { roundNumber: 1, milliseconds: 10000 },
   ]);
   assert.equal(luis.solveCount, 2);
   if (racingResult.status === 200) {
@@ -720,7 +1007,7 @@ test("forcing a round records pending players as DNF exactly once", { timeout: 3
   const records = await history(lateToken);
   assert.equal(records.status, 200);
   assert.deepEqual(await records.json(), { version: 1, results: [
-    { roundNumber: 2, milliseconds: null }, { roundNumber: 1, milliseconds: 10000 },
+    { roundNumber: 2, milliseconds: null, dnfReason: "host_closed" }, { roundNumber: 1, milliseconds: 10000 },
   ], nextBefore: null });
   assert.deepEqual(await (await history(hostPlayer, "?before=2")).json(), {
     version: 1, results: [{ roundNumber: 1, milliseconds: 10000 }], nextBefore: null,
@@ -736,11 +1023,11 @@ test("forcing a round records pending players as DNF exactly once", { timeout: 3
   }
   const hostAfterSkipping = current.players.find(player => player.name === "Ana");
   assert.deepEqual([hostAfterSkipping.solveCount, hostAfterSkipping.lastIsDnf, hostAfterSkipping.averageMilliseconds], [7, true, 11000]);
-  assert.deepEqual(hostAfterSkipping.recentResults, [7, 6, 5, 4, 3].map(roundNumber => ({ roundNumber, milliseconds: null })));
+  assert.deepEqual(hostAfterSkipping.recentResults, [7, 6, 5, 4, 3].map(roundNumber => ({ roundNumber, milliseconds: null, dnfReason: "host_closed" })));
   const recent = current.players.find(player => player.name === "Mia");
   assert.equal(recent.solveCount, 7);
   assert.equal(recent.averageMilliseconds, 10000);
-  assert.deepEqual(recent.recentResults, [7, 6, 5, 4, 3].map(roundNumber => ({ roundNumber, milliseconds: null })));
+  assert.deepEqual(recent.recentResults, [7, 6, 5, 4, 3].map(roundNumber => ({ roundNumber, milliseconds: null, dnfReason: "host_closed" })));
 });
 
 test("history pagination advances across empty rounds", { timeout: 30000 }, async (t) => {
@@ -819,7 +1106,7 @@ test("room category remains fixed and inspection changes between rounds", { time
   });
   const action = (id, token, endpoint, data = {}) => fetch(`${server.url}/v1/rooms/${code}/round/${endpoint}`, {
     method: "POST", headers: { "Content-Type": "application/json", "X-Cuvo-Player-Token": token },
-    body: JSON.stringify({ roundId: id, ...data }),
+    body: JSON.stringify({ roundId: id, attemptId: attemptFor(token), ...data }),
   });
   assert.equal((await start({ scramble: "R U", category: "unknown" })).status, 400);
   assert.equal((await start({ scramble: "R U", inspection: "true" })).status, 400);
@@ -827,6 +1114,10 @@ test("room category remains fixed and inspection changes between rounds", { time
   const first = (await (await start({ scramble: "Rw U" })).json()).round;
   assert.equal(first.category, "4x4");
   assert.equal(first.inspection, false);
+  assert.equal((await action(first.id, hostPlayer, "result", { milliseconds: 10000, inspectionPlusTwo: true })).status, 409);
+  assert.equal((await action(first.id, hostPlayer, "result", { dnf: true, dnfReason: "inspection_timeout" })).status, 409);
+  assert.equal((await action(first.id, hostPlayer, "result", { dnf: true, dnfReason: "host_closed" })).status, 400);
+  assert.equal((await action(first.id, hostPlayer, "result", { milliseconds: 10000, dnfReason: "interrupted" })).status, 400);
   assert.equal((await action(first.id, hostPlayer, "status", { status: "inspecting" })).status, 409);
   assert.equal((await action(first.id, hostPlayer, "result", { milliseconds: 10000 })).status, 200);
   assert.equal((await action(first.id, guestToken, "result", { milliseconds: 12000 })).status, 200);
@@ -842,23 +1133,49 @@ test("room category remains fixed and inspection changes between rounds", { time
   assert.equal((await action(second.id, hostPlayer, "status")).status, 200);
   const delayed = await action(second.id, hostPlayer, "status", { status: "inspecting" });
   assert.equal((await delayed.json()).round.players.find(player => player.name === "Ana").status, "solving");
-  assert.equal((await action(second.id, hostPlayer, "result", { milliseconds: 30000 })).status, 200);
+  assert.equal((await action(second.id, hostPlayer, "result", { dnf: true, inspectionPlusTwo: true })).status, 400);
+  assert.equal((await action(second.id, hostPlayer, "result", { milliseconds: 2009, inspectionPlusTwo: true })).status, 400);
+  assert.equal((await action(second.id, hostPlayer, "result", { milliseconds: 30000, inspectionPlusTwo: "+2" })).status, 400);
+  const penalized = { milliseconds: 30000, inspectionPlusTwo: true };
+  const confirmed = await action(second.id, hostPlayer, "result", penalized);
+  assert.equal(confirmed.status, 200);
+  const posted = (await confirmed.json()).round.players.find(player => player.name === "Ana");
+  assert.equal(posted.inspectionPlusTwo, true);
+  assert.deepEqual(posted.recentResults[0], { roundNumber: 2, category: "4x4", ...penalized });
+  await waitFor(() => guest.messages.at(-1)?.round?.players.find(player => player.name === "Ana")?.inspectionPlusTwo,
+    "other players did not receive the penalty");
+  assert.equal((await action(second.id, hostPlayer, "result", penalized)).status, 200);
   assert.equal((await action(second.id, guestToken, "result", { milliseconds: 25000 })).status, 200);
   const third = (await (await start({ scramble: "Rw R'", previousRoundId: second.id, category: "4x4", inspection: false })).json()).round;
   const ana = third.players.find(player => player.name === "Ana");
   assert.deepEqual([ana.solveCount, ana.averageMilliseconds, ana.points], [2, 20000, 1]);
+  assert.equal(ana.inspectionPlusTwo, undefined);
+  assert.deepEqual(ana.recentResults[0], { roundNumber: 2, category: "4x4", ...penalized });
+  assert.equal((await action(second.id, hostPlayer, "result", penalized)).status, 200);
+  assert.equal((await action(second.id, hostPlayer, "result", { milliseconds: 30000 })).status, 409);
   assert.equal(third.players.find(player => player.name === "Luis").points, 1);
   const hostId = createHash("sha256").update(hostPlayer).digest("hex");
   const history = await fetch(`${server.url}/v1/rooms/${code}/history/${hostId}`, { headers: { "X-Cuvo-Player-Token": hostPlayer } });
   assert.deepEqual((await history.json()).results, [
-    { roundNumber: 2, milliseconds: 30000, category: "4x4" },
+    { roundNumber: 2, category: "4x4", ...penalized },
     { roundNumber: 1, milliseconds: 10000, category: "4x4" },
   ]);
   await waitFor(() => guest.messages.at(-1)?.round?.id === third.id, "rules were not broadcast");
   assert.equal((await start({ scramble: "(1,-2) /", previousRoundId: third.id, category: "Square 1", force: true })).status, 409);
-  const fourth = (await (await start({ scramble: "Rw U", previousRoundId: third.id, force: true })).json()).round;
+  assert.equal((await action(third.id, hostPlayer, "result", { dnf: true, dnfReason: "interrupted" })).status, 200);
+  const fourth = (await (await start({ scramble: "Rw U", previousRoundId: third.id, inspection: true, force: true })).json()).round;
   assert.equal(fourth.category, "4x4");
-  assert.equal(fourth.inspection, false);
+  assert.equal(fourth.inspection, true);
+  const reasons = Object.fromEntries(fourth.players.map(player => [player.name, player.recentResults[0].dnfReason]));
+  assert.deepEqual(reasons, { Ana: "interrupted", Luis: "host_closed" });
+  assert.equal((await action(fourth.id, hostPlayer, "status", { status: "inspecting" })).status, 200);
+  assert.equal((await action(fourth.id, hostPlayer, "result", { dnf: true, dnfReason: "inspection_timeout" })).status, 200);
+  assert.equal((await action(fourth.id, hostPlayer, "result", { dnf: true, dnfReason: "interrupted" })).status, 200);
+  const dnfHistory = await fetch(`${server.url}/v1/rooms/${code}/history/${hostId}`, { headers: { "X-Cuvo-Player-Token": hostPlayer } });
+  assert.deepEqual((await dnfHistory.json()).results.slice(0, 2), [
+    { roundNumber: 4, milliseconds: null, category: "4x4", dnfReason: "inspection_timeout" },
+    { roundNumber: 3, milliseconds: null, category: "4x4", dnfReason: "interrupted" },
+  ]);
 });
 
 test("the oldest connected player takes over after the host grace period and can transfer the role", { timeout: 90_000 }, async (t) => {
@@ -894,7 +1211,7 @@ test("the oldest connected player takes over after the host grace period and can
   const firstRound = await post("round", hostPlayer, { scramble: "R U" });
   assert.equal(firstRound.status, 200);
   const { round } = await firstRound.json();
-  assert.equal((await post("round/result", hostPlayer, { roundId: round.id, milliseconds: 1000 })).status, 200);
+  assert.equal((await post("round/result", hostPlayer, { roundId: round.id, attemptId: attemptFor(hostPlayer), milliseconds: 1000 })).status, 200);
   disconnect(host);
   await waitFor(() => hostName(first) === undefined, "host still shown as connected");
   const hostId = snapshot(first).round.players.find(player => player.name === "Ana").id;
@@ -960,14 +1277,14 @@ test("heartbeats, voluntary departure and reconnect leave the round result intac
   });
   const { round } = await (await post("", "a".repeat(64), { scramble: "R U" })).json();
   const id = round.players.find(player => player.name === "Luis").id;
-  assert.equal((await post("/status", guestToken, { roundId: round.id })).status, 200);
+  assert.equal((await post("/status", guestToken, { roundId: round.id, attemptId: attemptFor(guestToken) })).status, 200);
   guest.close(1000, "leave");
   await waitFor(() => host.messages.at(-1)?.presence[id] === "left", "voluntary departure missing");
   assert.equal(host.messages.at(-1).round.players.find(player => player.id === id).status, "solving");
   const back = connect(server.url, code, "Luis", undefined, guestToken);
   clients.push(back.socket);
   await waitFor(() => names(host)?.length === 2 && !host.messages.at(-1)?.presence[id], "rejoin did not clear presence");
-  assert.equal((await post("/result", guestToken, { roundId: round.id, milliseconds: 1750 })).status, 200);
+  assert.equal((await post("/result", guestToken, { roundId: round.id, attemptId: attemptFor(guestToken), milliseconds: 1750 })).status, 200);
   back.socket.close(1000, "leave");
   await waitFor(() => host.messages.at(-1)?.presence[id] === "left", "departure after result missing");
   const saved = host.messages.at(-1).round.players.find(player => player.id === id);

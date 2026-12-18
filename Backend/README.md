@@ -6,7 +6,11 @@ Requiere Node.js 22 o posterior. Ejecuta `npm ci` y después `npm test` para ver
 
 Las salas persisten en el almacenamiento local de Wrangler. Los participantes representan conexiones activas y cambian al desconectarse.
 
+Después de publicar el Worker de salas de pruebas, ejecuta `npm run verify:rooms -- <URL_DEL_WORKER_DE_PRUEBAS>`. La prueba crea una sala 4×4 con tres participantes, verifica la categoría desde el primer mensaje y la vuelve a comprobar al avanzar y reconectar.
+
 El anfitrión inicia una ronda 3×3 enviando `POST /v1/rooms/{codigo}/round` con `X-Cuvo-Host-Token` y el cuerpo `{ "scramble": "R U R'" }`. La respuesta contiene `version` y `round` con `id` y `scramble`. Las actualizaciones `room_state` incluyen `round`, con valor `null` antes de empezar. La primera ronda queda guardada en la sala; los reintentos devuelven la misma ronda y los jugadores que se reconectan reciben el mismo scramble.
+
+Cada jugador guarda un UUID v4 al iniciar el intento y lo envía como `attemptId` junto con `roundId` en `POST /v1/rooms/{codigo}/round/status` y `POST /v1/rooms/{codigo}/round/result`. El servidor reserva el primer identificador recibido para ese jugador y ronda. Reenviar el mismo identificador permite continuar la inspección, confirmar un tiempo o recuperar el intento como DNF. Un identificador diferente recibe HTTP 409 `attempt_conflict`. Las rondas nuevas requieren una versión de la app que envíe este campo. Las rondas guardadas antes del cambio conservan sus resultados y pueden completarse con el formato anterior si el intento aún carece de identificador.
 
 ## Cuentas con Apple y Google
 

@@ -7,6 +7,7 @@
     "dev": "wrangler dev --local --var AUTH_MODE:local --var AUTH_PEPPER:local-development-only-key",
     "migrate:local": "wrangler d1 migrations apply cuvotimer-auth --local",
     "typecheck": "tsc --noEmit",
+    "verify:rooms": "node scripts/verificar-categoria-salas.mjs",
     "test": "npm run typecheck && node --test --test-concurrency=1 test/*.test.mjs"
   },
   "devDependencies": {

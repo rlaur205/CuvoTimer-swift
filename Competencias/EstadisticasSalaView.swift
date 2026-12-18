@@ -1,17 +1,13 @@
 import SwiftUI
 
-extension RondaSala {
-    var jugadoresPorMedia: [JugadorRonda] {
-        jugadores.sorted { izquierda, derecha in
-            switch (izquierda.mediaEnMilisegundos, derecha.mediaEnMilisegundos) {
-            case let (a?, b?) where a != b: return a < b
-            case (_?, nil): return true
-            case (nil, _?): return false
-            default:
-                let orden = izquierda.nombre.localizedCaseInsensitiveCompare(derecha.nombre)
-                return orden == .orderedSame ? izquierda.id < derecha.id : orden == .orderedAscending
-            }
+private extension SalasOnlineViewModel {
+    func estadoClasificacion(_ id: String) -> LocalizedStringKey? {
+        guard let sala, let ronda = sala.ronda else { return nil }
+        if presencia[id] != nil { return "Desconectado" }
+        if !ronda.jugadores.contains(where: { $0.id == id }) {
+            return sala.participantes.contains(where: { $0.id == id }) ? "Espectador" : "Desconectado"
         }
+        return nil
     }
 }
 
@@ -31,7 +27,8 @@ struct ContenedorSalaView: View {
     @State private var esquemaSistema: ColorScheme?
     @State private var animarSeleccionPlumon = false
     @State private var intentoActivo = false
-    @State private var confirmarSalidaTerminal = false
+    @State private var confirmarSalida = false
+    @State private var confirmarSalidaConAlerta = false
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
@@ -154,48 +151,54 @@ struct ContenedorSalaView: View {
         .statusBarHidden(intentoActivo)
         .background((estiloRetro ? paletaSala.fondo : (estiloHorizonte ? horizonteSala.fondo : (estiloPlumon ? plumonSala.fondo : temaSala.fondo))).ignoresSafeArea())
         .overlay {
-            if confirmarSalidaTerminal && diseno == .plano {
+            if confirmarSalida && diseno == .plano {
                 DialogoPlano(titulo: "¿Salir de la sala?",
                              detalle: Text(modelo.resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala."),
                              aceptar: "Salir", cancelarTitulo: "Quedarme", estiloSala: true) {
-                    confirmarSalidaTerminal = false
+                    confirmarSalida = false
                 } confirmar: {
-                    confirmarSalidaTerminal = false
+                    confirmarSalida = false
                     salir()
                 }
-            } else if confirmarSalidaTerminal && diseno == .ticket {
+            } else if confirmarSalida && diseno == .ticket {
                 DialogoTicket(titulo: "¿Salir de la sala?",
                               detalle: Text(modelo.resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala."),
                               aceptar: "Salir") {
-                    confirmarSalidaTerminal = false
+                    confirmarSalida = false
                 } confirmar: {
-                    confirmarSalidaTerminal = false
+                    confirmarSalida = false
                     salir()
                 }
-            } else if confirmarSalidaTerminal && diseno == .arcade {
+            } else if confirmarSalida && diseno == .arcade {
                 DialogoArcade(titulo: "¿Salir de la sala?",
                               detalle: Text(modelo.resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala."),
                               confirmarTitulo: "Salir") {
-                    confirmarSalidaTerminal = false
+                    confirmarSalida = false
                 } confirmar: {
-                    confirmarSalidaTerminal = false
+                    confirmarSalida = false
                     salir()
                 }
-            } else if confirmarSalidaTerminal && diseno == .diario {
+            } else if confirmarSalida && diseno == .diario {
                 ConfirmacionSalidaSalaDiario(resultadoPendiente: modelo.resultadoPendiente) {
-                    confirmarSalidaTerminal = false
+                    confirmarSalida = false
                 } confirmar: {
-                    confirmarSalidaTerminal = false
+                    confirmarSalida = false
                     salir()
                 }
-            } else if confirmarSalidaTerminal {
+            } else if confirmarSalida {
                 ConfirmacionSalidaSalaTerminal(resultadoPendiente: modelo.resultadoPendiente) {
-                    confirmarSalidaTerminal = false
+                    confirmarSalida = false
                 } confirmar: {
-                    confirmarSalidaTerminal = false
+                    confirmarSalida = false
                     salir()
                 }
             }
+        }
+        .alert("¿Salir de la sala?", isPresented: $confirmarSalidaConAlerta) {
+            Button("Cancelar", role: .cancel) {}
+            Button("Salir", role: .destructive, action: salir)
+        } message: {
+            Text(modelo.resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala.")
         }
         .aparienciaTerminal(temaSala)
         .environment(\.temaApp, temaSala)
@@ -214,9 +217,9 @@ struct ContenedorSalaView: View {
     }
 
     private var estadisticas: some View {
-        EstadisticasSalaView(modelo: modelo, diseno: diseno, salir: {
-            if diseno == .terminal { pestanaSeleccionada = .cronometro } else { salir() }
-        })
+        EstadisticasSalaView(modelo: modelo, diseno: diseno) {
+            pestanaSeleccionada = .cronometro
+        }
     }
 
     private var ajustes: some View {
@@ -226,8 +229,12 @@ struct ContenedorSalaView: View {
     }
 
     private func solicitarSalida() {
-        if diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano { confirmarSalidaTerminal = true }
-        else { salir() }
+        switch diseno {
+        case .terminal, .diario, .arcade, .ticket, .plano:
+            confirmarSalida = true
+        default:
+            confirmarSalidaConAlerta = true
+        }
     }
 
     @ViewBuilder
@@ -427,7 +434,7 @@ struct ContenedorSalaView: View {
 private struct EstadisticasSalaView: View {
     @ObservedObject var modelo: SalasOnlineViewModel
     let diseno: DisenoApp
-    let salir: () -> Void
+    let volverAlCronometro: () -> Void
 
     @State private var jugadorSeleccionado: String?
     @State private var ordenarPorPuntos = true
@@ -442,7 +449,7 @@ private struct EstadisticasSalaView: View {
 
     private var jugadores: [JugadorRonda] {
         guard let ronda = modelo.sala?.ronda else { return [] }
-        return ordenarPorPuntos ? ronda.jugadoresPorPuntos : ronda.jugadoresPorMedia
+        return ronda.clasificacionOrdenada(porPuntos: ordenarPorPuntos)
     }
 
     private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)) }
@@ -462,20 +469,20 @@ private struct EstadisticasSalaView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if diseno == .plano {
                 CabeceraPlano(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador") {
-                    HerramientaPlano(titulo: jugadorSeleccionado == nil ? "Salir de la sala" : "Volver",
+                    HerramientaPlano(titulo: jugadorSeleccionado == nil ? "Volver al cronómetro" : "Volver",
                                      icono: jugadorSeleccionado == nil ? "xmark" : "chevron.left", color: tema.paletaPlano.coral) {
-                        if jugadorSeleccionado == nil { salir() } else { jugadorSeleccionado = nil }
+                        if jugadorSeleccionado == nil { volverAlCronometro() } else { jugadorSeleccionado = nil }
                     }
                 }
             } else if diseno == .ticket {
                 CabeceraTicket(titulo: "Estadísticas") {
-                    BotonIconoTicket(titulo: "Salir de la sala", icono: "xmark", accion: salir)
+                    BotonIconoTicket(titulo: "Volver al cronómetro", icono: "xmark", accion: volverAlCronometro)
                 }
             } else if diseno == .arcade {
                 CabeceraArcade(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
                               volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil }) {
                     if jugadorSeleccionado == nil {
-                        ArcadePulsador(titulo: "Volver al cronómetro", icono: "xmark", tinta: .rojo, accion: salir)
+                        ArcadePulsador(titulo: "Volver al cronómetro", icono: "xmark", tinta: .rojo, accion: volverAlCronometro)
                     }
                 }
             } else if diseno == .diario {
@@ -483,7 +490,7 @@ private struct EstadisticasSalaView: View {
                               volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil },
                               iconoVolver: "chevron.left") {
                     if jugadorSeleccionado == nil {
-                        SelloDiario(titulo: "Volver al cronómetro", icono: "xmark", tinta: .bermellon, rellenoPapel: true, neutral: true, accion: salir)
+                        SelloDiario(titulo: "Volver al cronómetro", icono: "xmark", tinta: .bermellon, rellenoPapel: true, neutral: true, accion: volverAlCronometro)
                             .accessibilityIdentifier("salas-salir")
                     }
                 }
@@ -493,7 +500,7 @@ private struct EstadisticasSalaView: View {
                 PestanaTerminal(titulo: Text(detalle ? "Jugador" : "Estadísticas"),
                                 volver: detalle ? { jugadorSeleccionado = nil } : nil) {
                     if !detalle {
-                        BotonTerminal("Volver al cronómetro", icono: "xmark", color: tema.texto, accion: salir)
+                        BotonTerminal("Volver al cronómetro", icono: "xmark", color: tema.texto, accion: volverAlCronometro)
                             .accessibilityIdentifier("salas-salir")
                     }
                 }
@@ -551,10 +558,10 @@ private struct EstadisticasSalaView: View {
             }
             Spacer()
             if estiloPlumon {
-                IconoBotonPlumon(titulo: "Salir de la sala", icono: "xmark", colorAcento: plumon.tinta, semilla: 1803, accion: salir)
+                IconoBotonPlumon(titulo: "Volver al cronómetro", icono: "xmark", colorAcento: plumon.tinta, semilla: 1803, accion: volverAlCronometro)
                     .accessibilityIdentifier("salas-salir")
             } else {
-                Button(action: salir) {
+                Button(action: volverAlCronometro) {
                     Image(systemName: "xmark")
                         .font(.headline)
                         .frame(width: 44, height: 44)
@@ -566,7 +573,7 @@ private struct EstadisticasSalaView: View {
                             else if estiloHorizonte { RoundedRectangle(cornerRadius: 14).strokeBorder(horizonte.borde, lineWidth: 1) }
                         }
                 }
-                .accessibilityLabel("Salir de la sala")
+                .accessibilityLabel("Volver al cronómetro")
                 .accessibilityIdentifier("salas-salir")
             }
         }
@@ -696,7 +703,7 @@ private struct EstadisticasSalaView: View {
                                 }
                             VStack(alignment: .leading, spacing: 4) {
                                 ((diseno == .terminal || diseno == .diario || diseno == .arcade) && jugador.id == modelo.jugadorLocalID
-                                 ? Text("\(Text(jugador.nombre)) · \(Text("Tú"))") : Text(jugador.nombre))
+                                 ? Text("\(Text(modelo.nombreVisible(jugador.nombre, id: jugador.id))) · \(Text("Tú"))") : Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)))
                                     .font(diseno == .arcade ? FuenteArcade.pixel(15) : diseno == .diario ? FuenteDiario.negrita.font(18) : diseno == .terminal ? TerminalFuente.negrita.font(16)
                                           : estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .bold) : .subheadline.bold())
                                     .lineLimit(diseno == .terminal ? 2 : 1)
@@ -714,6 +721,11 @@ private struct EstadisticasSalaView: View {
                                 }
                                 .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .medium) : .caption)
                                 .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
+                                if let estado = modelo.estadoClasificacion(jugador.id) {
+                                    Text(estado)
+                                        .font(.caption)
+                                        .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
+                                }
                             }
                             Spacer(minLength: 4)
                             VStack(alignment: .trailing, spacing: 2) {
@@ -806,7 +818,7 @@ private struct EstadisticasSalaView: View {
                         fichaTiempo(jugador.ultimoEsDNF ? "DNF" : tiempoSala(jugador.ultimoEnMilisegundos), reciente: true)
                     } else {
                         ForEach(Array(recientes.enumerated()), id: \.element.id) { indice, resultado in
-                            fichaTiempo(resultado.milisegundos == nil ? "DNF" : tiempoSala(resultado.milisegundos),
+                            fichaTiempo(tiempoResultadoSala(resultado),
                                         reciente: indice == recientes.count - 1)
                         }
                     }
@@ -926,10 +938,15 @@ private struct DetalleJugadorSalaView: View {
                             }
                     }
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(jugador.nombre)
+                        Text(modelo.nombreVisible(jugador.nombre, id: jugador.id))
                             .font(diseno == .terminal ? TerminalFuente.negrita.font(22) : estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) : .title3.bold())
                             .lineLimit(1)
                             .accessibilityIdentifier("salas-estadisticas-detalle")
+                        if let estado = modelo.estadoClasificacion(jugador.id) {
+                            Text(estado)
+                                .font(.caption)
+                                .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
+                        }
                         if diseno == .terminal {
                             HStack(spacing: 5) {
                                 contadorSolves(jugador.solves)
@@ -1019,11 +1036,20 @@ private struct DetalleJugadorSalaView: View {
                                                 .font(.caption)
                                                 .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
                                         }
+                                        if let motivo = resultado.explicacionDNF {
+                                            Text(motivo)
+                                                .font(.caption)
+                                                .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
+                                        } else if let base = resultado.milisegundosBase {
+                                            Text("Base: \(tiempoSala(base))")
+                                                .font(.caption)
+                                                .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
+                                        }
                                     }
                                     Spacer()
                                     if estiloPlumon {
                                         VStack(alignment: .trailing, spacing: 1) {
-                                            Text(esDNF ? "DNF" : tiempoSala(resultado.milisegundos))
+                                            Text(tiempoResultadoSala(resultado))
                                                 .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
                                                 .monospacedDigit()
                                                 .foregroundStyle(esDNF ? plumon.rojo : plumon.tinta)
@@ -1035,7 +1061,7 @@ private struct DetalleJugadorSalaView: View {
                                             }
                                         }
                                     } else {
-                                        Text(esDNF ? "DNF" : tiempoSala(resultado.milisegundos))
+                                        Text(tiempoResultadoSala(resultado))
                                             .font(.subheadline.monospacedDigit().weight(.bold))
                                     }
                                 }
@@ -1183,6 +1209,11 @@ private struct DetalleJugadorSalaView: View {
             }
         }
     }
+}
+
+private func tiempoResultadoSala(_ resultado: ResultadoHistorialSala) -> String {
+    guard let milisegundos = resultado.milisegundos else { return "DNF" }
+    return tiempoSala(milisegundos) + (resultado.milisegundosBase == nil ? "" : " +2")
 }
 
 private func tiempoSala(_ milisegundos: Int?) -> String {

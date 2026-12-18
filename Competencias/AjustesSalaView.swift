@@ -18,7 +18,6 @@ struct AjustesSalaView: View {
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
-    @State private var confirmarSalida = false
     @State private var codigoCopiado = false
 
     private var estiloRetro: Bool { diseno == .retro }
@@ -35,10 +34,6 @@ struct AjustesSalaView: View {
             }
         }
         .foregroundStyle(texto)
-        .alert("¿Salir de la sala?", isPresented: $confirmarSalida) {
-            Button("Cancelar", role: .cancel) {}
-            Button("Salir", role: .destructive, action: salir)
-        }
     }
 
     private var ajustesClasicos: some View {
@@ -284,14 +279,14 @@ struct AjustesSalaView: View {
                 .tarjetaAjustesSala(diseno: diseno, semilla: 1931)
 
                 if estiloPlumon {
-                    Button(role: .destructive) { confirmarSalida = true } label: {
+                    Button(role: .destructive, action: salir) {
                         Label("Salir de la sala", systemImage: "rectangle.portrait.and.arrow.right")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(BotonPlumon(color: plumon.rojo, semilla: 1941))
                     .accessibilityIdentifier("salas-ajustes-salir")
                 } else {
-                    Button(role: .destructive) { confirmarSalida = true } label: {
+                    Button(role: .destructive, action: salir) {
                         Label("Salir de la sala", systemImage: "rectangle.portrait.and.arrow.right")
                             .font(.subheadline.weight(.bold))
                             .frame(maxWidth: .infinity, minHeight: 48)
@@ -621,7 +616,7 @@ struct CederAnfitrionSalaView: View {
                 .disabled(modelo.cediendoAnfitrion)
                 .confirmationDialog("Elige al nuevo anfitrión", isPresented: $eligiendo, titleVisibility: .visible) {
                     ForEach(modelo.candidatosAnfitrion) { candidato in
-                        Button(candidato.nombre) {
+                        Button(modelo.nombreVisible(candidato.nombre, id: candidato.id)) {
                             Task { await modelo.cederAnfitrion(a: candidato.id) }
                         }
                     }
