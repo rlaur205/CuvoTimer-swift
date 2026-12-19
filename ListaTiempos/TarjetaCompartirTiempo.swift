@@ -52,80 +52,41 @@ private struct DatosTiempoCompartido {
     }
 }
 
-// MARK: - Espacio reservado para el logo
+// MARK: - Firma de la tarjeta compartida
 
-struct LogoCuvoTimerSlot: View {
-    let estilo: EstiloTarjetaCompartir
-    var tamano: CGFloat = 36
+struct FechaTarjetaCompartida: View {
+    let fecha: Date
+    @Environment(\.locale) private var locale
+    @Environment(\.timeZone) private var zonaHoraria
 
-    // TODO: Reemplazar con el logo oficial de CuvoTimer cuando esté disponible (p. ej. Image("LogoCuvoTimer")).
     var body: some View {
-        switch estilo {
-        case .clasico(let tema):
-            let esOscuro = tema.colorScheme == .dark
-            let forma = RoundedRectangle(cornerRadius: 10, style: .continuous)
-            ZStack {
-                forma.fill(tema.acento.opacity(esOscuro ? 0.16 : 0.12))
-                forma.strokeBorder(tema.acento.opacity(0.42), lineWidth: 1.2)
-                emblemaCubo(color: tema.acento, lado: tamano * 0.56)
-            }
-            .frame(width: tamano, height: tamano)
-
-        case .retro(let paleta):
-            let forma = RoundedRectangle(cornerRadius: 9, style: .continuous)
-            ZStack {
-                forma.fill(paleta.sombra).offset(x: 2, y: 2)
-                forma.fill(paleta.lima)
-                forma.strokeBorder(paleta.linea, lineWidth: 1.6)
-                emblemaCubo(color: paleta.tinta, lado: tamano * 0.54)
-            }
-            .frame(width: tamano, height: tamano)
-
-        case .horizonte(let paleta):
-            let forma = RoundedRectangle(cornerRadius: 11, style: .continuous)
-            ZStack {
-                forma.fill(paleta.acento.opacity(paleta.oscura ? 0.22 : 0.14))
-                forma.strokeBorder(paleta.acento.opacity(0.45), lineWidth: 1.2)
-                emblemaCubo(color: paleta.acento, lado: tamano * 0.54)
-            }
-            .frame(width: tamano, height: tamano)
-
-        case .plumon(let paleta):
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(paleta.fondo)
-                PlumonCajaForma(semilla: 641, grosor: 2.2, radio: 10, irregularidad: 1.0)
-                    .fill(paleta.tinta)
-                emblemaCubo(color: paleta.azul, lado: tamano * 0.50)
-            }
-            .frame(width: tamano, height: tamano)
-        }
+        Text(verbatim: fechaFormateada)
+            .lineLimit(1)
+            .minimumScaleFactor(0.72)
     }
 
-    private func emblemaCubo(color: Color, lado: CGFloat) -> some View {
-        let paso = lado / 3
-        let separacion = max(1.4, lado * 0.1)
-        let celda = paso - separacion
-        return VStack(spacing: separacion) {
-            ForEach(0..<3, id: \.self) { fila in
-                HStack(spacing: separacion) {
-                    ForEach(0..<3, id: \.self) { columna in
-                        let opacidad = (fila == 1 && columna == 1) ? 0.45 : 1.0
-                        RoundedRectangle(cornerRadius: max(1.2, celda * 0.25), style: .continuous)
-                            .fill(color.opacity(opacidad))
-                            .frame(width: celda, height: celda)
-                    }
-                }
-            }
+    private var fechaFormateada: String {
+        let formato = DateFormatter()
+        formato.locale = locale
+        formato.timeZone = zonaHoraria
+        formato.setLocalizedDateFormatFromTemplate("yMMMd")
+        var dia = formato.string(from: fecha)
+        formato.setLocalizedDateFormatFromTemplate("jm")
+        var hora = formato.string(from: fecha)
+        if locale.language.languageCode?.identifier == "es" {
+            dia = dia.replacingOccurrences(of: ".", with: "")
+            hora = hora.lowercased().replacingOccurrences(
+                of: #"\s*([ap])\s*\.?\s*m\.?$"#, with: " $1.m.", options: .regularExpression
+            )
         }
+        return "\(dia), \(hora)"
     }
 }
 
-// MARK: - Firma de la resolución individual
+struct FirmaTarjetaCompartida: View {
+    private static let margenVertical: CGFloat = 16
+    @Environment(\.colorScheme) private var esquema
 
-let fechaTarjetaIndividual: Date.FormatStyle = .dateTime.day().month(.abbreviated).year().hour().minute()
-
-struct FirmaTarjetaIndividual: View {
     let edicion: String
     let tinta: Color
     let secundario: Color
@@ -135,15 +96,17 @@ struct FirmaTarjetaIndividual: View {
     var fuente: Font = .system(size: 16, weight: .bold, design: .rounded)
     var etiqueta: Font = .system(size: 10, weight: .semibold, design: .rounded)
     var forma: AnyShape = AnyShape(RoundedRectangle(cornerRadius: 7))
-    var tamanoLogo: CGFloat = 34
     var sombra: Color? = nil
+    var desplazamientoSombra = CGSize(width: 2, height: 2)
+    var bordeSello: Color? = nil
+    var grosorBorde: CGFloat = 1
 
     var body: some View {
         HStack(spacing: 10) {
-            Image("LogoCuvoTarjeta")
+            Image(esquema == .dark ? "LogoCuvoTarjetaClaro" : "LogoCuvoTarjeta")
                 .resizable()
                 .interpolation(.high)
-                .frame(width: tamanoLogo, height: tamanoLogo)
+                .frame(width: 34, height: 34)
                 .clipShape(RoundedRectangle(cornerRadius: 9))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
@@ -160,12 +123,13 @@ struct FirmaTarjetaIndividual: View {
                 .padding(.horizontal, 10)
                 .frame(height: 22)
                 .background {
-                    if let sombra { forma.fill(sombra).offset(x: 2, y: 2) }
+                    if let sombra { forma.fill(sombra).offset(desplazamientoSombra) }
                     forma.fill(fondoSello ?? acento.opacity(0.12))
                 }
-                .overlay { forma.stroke(acento.opacity(0.7), lineWidth: 1) }
+                .overlay { forma.stroke(bordeSello ?? acento.opacity(0.7), lineWidth: grosorBorde) }
                 .fixedSize()
         }
+        .padding(.vertical, Self.margenVertical)
     }
 }
 
@@ -255,14 +219,14 @@ struct TarjetaCompartirTiempoView: View {
                     datoSello: datos.tiempoBase, fuenteTimer: fuenteTimer
                 ) {
                     if !tiempo.scramble.isEmpty {
-                        PanelTarjetaDiario(titulo: "Scramble", paleta: paleta, cuaderno: true) {
+                        PanelTarjetaDiario(titulo: "Scramble", paleta: paleta) {
                             VStack(spacing: 8) {
                                 if let diagramaConColor {
                                     Image(uiImage: diagramaConColor).resizable().scaledToFit()
                                         .frame(width: 220, height: 154).padding(.top, 10)
                                     paleta.regla.frame(height: 1)
                                 }
-                                Text(paleta.mezcla(tiempo.scramble))
+                                Text(tiempo.scramble)
                                     .font(TerminalFuente.media.font(datos.tamanoFuenteScramble))
                                     .lineLimit(14)
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -358,7 +322,8 @@ private struct TarjetaCompartirClasica: View {
                 }
                 pieBranding
             }
-            .padding(24)
+            .padding(.horizontal, 24)
+            .padding(.top, 24)
             .background(fondoTarjeta)
             .overlay(bordeTarjeta)
             .shadow(
@@ -465,7 +430,7 @@ private struct TarjetaCompartirClasica: View {
 
             Spacer(minLength: 8)
 
-            Text(tiempo.fecha, format: .dateTime.day().month(.abbreviated).year().hour().minute())
+            FechaTarjetaCompartida(fecha: tiempo.fecha)
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(tema.texto.opacity(0.62))
                 .lineLimit(1)
@@ -567,15 +532,15 @@ private struct TarjetaCompartirClasica: View {
     }
 
     private var pieBranding: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 0) {
             Rectangle()
                 .fill(tema.linea.opacity(0.45))
                 .frame(height: 1)
 
-            FirmaTarjetaIndividual(edicion: "Clasic Edition", tinta: tema.texto,
+            FirmaTarjetaCompartida(edicion: "Clasic Edition", tinta: tema.texto,
                                     secundario: tema.texto.opacity(0.70), acento: tema.texto,
                                     fondoSello: tema.acento.opacity(0.16),
-                                    forma: AnyShape(Capsule()), tamanoLogo: 36)
+                                    forma: AnyShape(Capsule()))
         }
     }
 }
@@ -612,7 +577,8 @@ private struct TarjetaCompartirRetro: View {
                 }
                 pieTalon
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
             .background(paleta.papel, in: formaTarjeta)
             .background {
                 formaTarjeta.fill(paleta.sombra).offset(x: 5, y: 5)
@@ -672,7 +638,7 @@ private struct TarjetaCompartirRetro: View {
 
             Spacer(minLength: 8)
 
-            Text(tiempo.fecha, format: .dateTime.day().month(.abbreviated).year().hour().minute())
+            FechaTarjetaCompartida(fecha: tiempo.fecha)
                 .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(paleta.secundario)
                 .lineLimit(1)
@@ -758,16 +724,15 @@ private struct TarjetaCompartirRetro: View {
     }
 
     private var pieTalon: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 0) {
             lineaPunteada
 
-            FirmaTarjetaIndividual(edicion: "Retro Edition", tinta: paleta.texto,
+            FirmaTarjetaCompartida(edicion: "Retro Edition", tinta: paleta.texto,
                                     secundario: paleta.secundario, acento: paleta.linea,
                                     fondoSello: paleta.lima, tintaSello: paleta.tinta,
                                     fuente: .system(size: 18, weight: .black),
                                     etiqueta: .system(size: 10, weight: .heavy, design: .monospaced),
-                                    forma: AnyShape(RoundedRectangle(cornerRadius: 5)),
-                                    tamanoLogo: 36, sombra: paleta.sombra)
+                                    forma: AnyShape(RoundedRectangle(cornerRadius: 5)), sombra: paleta.sombra)
         }
     }
 

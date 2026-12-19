@@ -54,16 +54,10 @@ struct TarjetaCompartirTerminal<Detalle: View>: View {
                 .padding(.top, esPromedio ? 14 : 16)
                 .padding(.bottom, 18)
 
-            Group {
-                if esPromedio {
-                    Text("CuvoTimer").font(TerminalFuente.negrita.font(12.5)).foregroundStyle(paleta.azul)
-                } else {
-                    FirmaTarjetaIndividual(edicion: "Terminal Edition", tinta: paleta.texto,
-                                            secundario: paleta.secundario, acento: paleta.azul,
-                                            fuente: TerminalFuente.negrita.font(15),
-                                            etiqueta: TerminalFuente.media.font(10), forma: AnyShape(Rectangle()))
-                }
-            }
+            FirmaTarjetaCompartida(edicion: "Terminal Edition", tinta: paleta.texto,
+                                    secundario: paleta.secundario, acento: paleta.azul,
+                                    fuente: TerminalFuente.negrita.font(15),
+                                    etiqueta: TerminalFuente.media.font(10), forma: AnyShape(Rectangle()))
                 .padding(.horizontal, 24)
                 .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
                 .background(paleta.superficie)
@@ -91,9 +85,9 @@ struct TarjetaCompartirTerminal<Detalle: View>: View {
             .overlay(alignment: .top) { paleta.azul.frame(height: 2.5) }
             .overlay(alignment: .trailing) { paleta.borde.frame(width: 1) }
             Spacer(minLength: 12)
-            Text(fecha, format: .dateTime.year().month(.abbreviated).day().hour().minute())
+            FechaTarjetaCompartida(fecha: fecha)
                 .font(TerminalFuente.media.font(11))
-                .foregroundStyle(paleta.secundario)
+                .foregroundStyle(paleta.texto.opacity(0.78))
                 .padding(.trailing, 24)
         }
         .background(paleta.superficie)
@@ -161,25 +155,10 @@ struct FilasTarjetaTerminal: View {
         VStack(spacing: 0) {
             EncabezadoPanelTerminal(titulo: "Tiempos", acento: paleta.oro)
             ForEach(filas, id: \.numero) { fila in
-                HStack {
-                    let color = fila.dnf || fila.peor ? paleta.rojo : fila.mejor ? paleta.verde : fila.penalizada ? paleta.oro : paleta.texto
-                    Text(verbatim: "#\(fila.numero)")
-                        .font(TerminalFuente.media.font(11.5))
-                        .foregroundStyle(paleta.secundario)
-                        .frame(width: 32, alignment: .leading)
-                    Text(fila.valor)
-                        .font(TerminalFuente.negrita.font(14))
-                        .foregroundStyle(color)
-                    Spacer()
-                    if fila.mejor || fila.peor || fila.penalizada {
-                        Text(verbatim: fila.mejor ? "BEST" : fila.peor ? "WORST" : "+2")
-                            .font(TerminalFuente.negrita.font(10.5))
-                            .foregroundStyle(color)
-                    }
-                }
-                .padding(.horizontal, 14)
-                .frame(minHeight: 38)
-                .overlay(alignment: .top) { paleta.divisor.frame(height: 1) }
+                FilaEditorialPromedio(fila: fila, texto: paleta.texto, secundario: paleta.secundario,
+                                      mejor: paleta.verde, peor: paleta.rojo, masDos: paleta.oro,
+                                      alto: 38, margen: 14, forma: AnyShape(Rectangle()))
+                    .overlay(alignment: .top) { paleta.divisor.frame(height: 1) }
             }
         }
         .panelTerminal(paleta)

@@ -25,16 +25,13 @@ struct ContenedorSalaView: View {
     @State private var temaSeleccionado: TemaTemporalSala?
     @State private var mostrarScramble = true
     @State private var esquemaSistema: ColorScheme?
-    @State private var animarSeleccionPlumon = false
     @State private var intentoActivo = false
     @State private var confirmarSalida = false
-    @State private var confirmarSalidaConAlerta = false
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
     @Environment(\.colorScheme) private var esquemaHeredado
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     private var estiloRetro: Bool { diseno == .retro }
     private var estiloHorizonte: Bool { diseno == .horizonte }
     private var estiloPlumon: Bool { diseno == .plumon }
@@ -84,64 +81,26 @@ struct ContenedorSalaView: View {
             case .diario: FondoPapelDiario(paleta: temaSala.paletaDiario).ignoresSafeArea()
             default: Color.clear
             }
-            ZStack {
-                cronometro
-                    .opacity(pestanaSeleccionada == .cronometro ? 1 : 0)
-                    .allowsHitTesting(pestanaSeleccionada == .cronometro)
-                    .accessibilityHidden(pestanaSeleccionada != .cronometro)
-                if pestanaSeleccionada == .estadisticas { estadisticas }
-                if pestanaSeleccionada == .ajustes { ajustes }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if !intentoActivo {
-                    switch diseno {
-                    case .diario, .arcade, .ticket, .plano: barraEditorial
-                    case .terminal: barraTerminal
-                    case .plumon: barraPlumon
-                    default: barraRetro
+            if diseno == .clasico || estiloHorizonte {
+                navegacionNativa
+            } else if [.plano, .ticket, .arcade, .diario, .terminal, .plumon].contains(diseno) {
+                contenidoSala
+                    .safeAreaPadding(.bottom, intentoActivo ? 0 : 82)
+                    .overlay(alignment: .bottom) {
+                        if !intentoActivo { dockFlotante }
                     }
-                }
+            } else {
+                contenidoSala
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        if !intentoActivo { dockFlotante }
+                    }
             }
         }
         .statusBarHidden(intentoActivo)
         .background((estiloRetro ? paletaSala.fondo : (estiloHorizonte ? horizonteSala.fondo : (estiloPlumon ? plumonSala.fondo : temaSala.fondo))).ignoresSafeArea())
         .overlay {
-            if confirmarSalida && diseno == .plano {
-                DialogoPlano(titulo: "¿Salir de la sala?",
-                             detalle: Text(modelo.resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala."),
-                             aceptar: "Salir", cancelarTitulo: "Quedarme", estiloSala: true) {
-                    confirmarSalida = false
-                } confirmar: {
-                    confirmarSalida = false
-                    salir()
-                }
-            } else if confirmarSalida && diseno == .ticket {
-                DialogoTicket(titulo: "¿Salir de la sala?",
-                              detalle: Text(modelo.resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala."),
-                              aceptar: "Salir") {
-                    confirmarSalida = false
-                } confirmar: {
-                    confirmarSalida = false
-                    salir()
-                }
-            } else if confirmarSalida && diseno == .arcade {
-                DialogoArcade(titulo: "¿Salir de la sala?",
-                              detalle: Text(modelo.resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala."),
-                              confirmarTitulo: "Salir") {
-                    confirmarSalida = false
-                } confirmar: {
-                    confirmarSalida = false
-                    salir()
-                }
-            } else if confirmarSalida && diseno == .diario {
-                ConfirmacionSalidaSalaDiario(resultadoPendiente: modelo.resultadoPendiente) {
-                    confirmarSalida = false
-                } confirmar: {
-                    confirmarSalida = false
-                    salir()
-                }
-            } else if confirmarSalida {
-                ConfirmacionSalidaSalaTerminal(resultadoPendiente: modelo.resultadoPendiente) {
+            if confirmarSalida && diseno != .clasico {
+                ConfirmacionSalidaSalaTematica(diseno: diseno, resultadoPendiente: modelo.resultadoPendiente) {
                     confirmarSalida = false
                 } confirmar: {
                     confirmarSalida = false
@@ -149,11 +108,14 @@ struct ContenedorSalaView: View {
                 }
             }
         }
-        .alert("¿Salir de la sala?", isPresented: $confirmarSalidaConAlerta) {
-            Button("Cancelar", role: .cancel) {}
+        .alert("¿Salir de la sala?", isPresented: Binding(
+            get: { diseno == .clasico && confirmarSalida },
+            set: { confirmarSalida = $0 }
+        )) {
+            Button("Quedarme", role: .cancel) {}
             Button("Salir", role: .destructive, action: salir)
         } message: {
-            Text(modelo.resultadoPendiente ? "Hay un tiempo pendiente de envío." : "Saldrás de esta sala.")
+            Text(modelo.resultadoPendiente ? "Tu tiempo seguirá pendiente para cuando vuelvas a esta sala." : "Saldrás de esta sala.")
         }
         .aparienciaTerminal(temaSala)
         .environment(\.temaApp, temaSala)
@@ -172,9 +134,7 @@ struct ContenedorSalaView: View {
     }
 
     private var estadisticas: some View {
-        EstadisticasSalaView(modelo: modelo, diseno: diseno) {
-            pestanaSeleccionada = .cronometro
-        }
+        EstadisticasSalaView(modelo: modelo, diseno: diseno, salirSala: solicitarSalida)
     }
 
     private var ajustes: some View {
@@ -184,92 +144,91 @@ struct ContenedorSalaView: View {
     }
 
     private func solicitarSalida() {
-        switch diseno {
-        case .terminal, .diario, .arcade, .ticket, .plano:
-            confirmarSalida = true
-        default:
-            confirmarSalidaConAlerta = true
+        confirmarSalida = true
+    }
+
+    private var navegacionNativa: some View {
+        TabView(selection: $pestanaSeleccionada) {
+            cronometro
+                .background { fondoPestanaNativa }
+                .toolbar(intentoActivo ? .hidden : .automatic, for: .tabBar)
+                .tabItem { Image(systemName: "stopwatch.fill").accessibilityLabel("Cronómetro") }
+                .tag(PestanaSala.cronometro)
+            estadisticas
+                .background { fondoPestanaNativa }
+                .tabItem { Image(systemName: "chart.bar").accessibilityLabel("Estadísticas") }
+                .tag(PestanaSala.estadisticas)
+            ajustes
+                .background { fondoPestanaNativa }
+                .tabItem { Image(systemName: "gearshape").accessibilityLabel("Ajustes") }
+                .tag(PestanaSala.ajustes)
         }
+        .tint(estiloHorizonte ? horizonteSala.acento : temaSala.acento)
+        .toolbarColorScheme(esquemaSala, for: .tabBar)
     }
 
     @ViewBuilder
-    private var barraEditorial: some View {
-        if diseno == .plano {
-            let p = temaSala.paletaPlano
-            HStack(spacing: 0) {
-                pestanaPlano(.cronometro, titulo: "Cronómetro", icono: "stopwatch", color: p.cian)
-                pestanaPlano(.estadisticas, titulo: "Estadísticas", icono: "chart.bar.xaxis", color: p.esmeralda)
-                pestanaPlano(.ajustes, titulo: "Ajustes", icono: "gearshape", color: p.lila)
-            }
-            .padding(.horizontal, 8).padding(.vertical, 6).frame(height: 60)
-            .placaPlano(p, corte: 10, grosor: 1.6)
-            .padding(.horizontal, 16).padding(.bottom, 8)
-        } else if diseno == .ticket {
-            DockTicket(opciones: [
-                (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", .indigo),
-                (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", .coral),
-                (.ajustes, "Ajustes", "slider.horizontal.3", "slider.horizontal.3", .teal),
-            ], seleccion: pestanaSeleccionada, prefijo: "salas-tab") { pestanaSeleccionada = $0 }
-                .padding(.horizontal, 14)
-                .padding(.bottom, 8)
+    private var fondoPestanaNativa: some View {
+        if estiloHorizonte {
+            HorizontePaisajeView(modo: .completo(atenuado: intentoActivo), oscuraOverride: esquemaSala == .dark)
+                .ignoresSafeArea()
         } else {
-            barraDiarioArcade
+            PaletaSalaClasica(tema: temaSala).fondo.ignoresSafeArea()
         }
     }
 
-    private func pestanaPlano(_ pestana: PestanaSala, titulo: LocalizedStringKey, icono: String, color: Color) -> some View {
-        let p = temaSala.paletaPlano
-        let activa = pestanaSeleccionada == pestana
-        return Button { pestanaSeleccionada = pestana } label: {
-            GlifoTerminal(sistema: icono, tamano: 22)
-                .foregroundStyle(activa ? p.sobre(color) : p.secundario)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(activa ? color : .clear, in: ChaflanPlano(corte: 6))
-                .contentShape(Rectangle())
+    private var contenidoSala: some View {
+        ZStack {
+            cronometro
+                .opacity(pestanaSeleccionada == .cronometro ? 1 : 0)
+                .allowsHitTesting(pestanaSeleccionada == .cronometro)
+                .accessibilityHidden(pestanaSeleccionada != .cronometro)
+            if pestanaSeleccionada == .estadisticas { estadisticas }
+            if pestanaSeleccionada == .ajustes { ajustes }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(titulo)
-        .accessibilityAddTraits(activa ? .isSelected : [])
-        .accessibilityIdentifier("salas-tab-\(pestana)")
+        .frame(maxHeight: .infinity)
     }
 
-    private var barraDiarioArcade: some View {
-        let paleta = temaSala.paletaDiario
-        let arcade = temaSala.paletaArcade
-        let opciones: [(PestanaSala, LocalizedStringKey, String)] = [
-            (.cronometro, "Cronómetro", "stopwatch"),
-            (.estadisticas, "Estadísticas", "chart.bar.xaxis"),
-            (.ajustes, "Ajustes", "slider.horizontal.3")
-        ]
-        return HStack(spacing: 0) {
-            ForEach(opciones.indices, id: \.self) { indice in
-                let (pestana, titulo, icono) = opciones[indice]
-                let activa = pestanaSeleccionada == pestana
-                Button {
-                    pestanaSeleccionada = pestana
-                } label: {
-                    GlifoTerminal(sistema: icono, tamano: 22)
-                        .foregroundStyle(activa ? (diseno == .arcade ? arcade.sobre(.rojo) : paleta.sobre(.bermellon)) : temaSala.texto)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background {
-                            if activa && diseno == .arcade {
-                                BrilloArcade(paleta: arcade, color: arcade.tinta(.rojo)).frame(width: 44, height: 42)
-                            } else if activa {
-                                RoundedRectangle(cornerRadius: 6).fill(paleta.acento(.bermellon))
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(titulo)
-                .accessibilityAddTraits(activa ? .isSelected : [])
-                .accessibilityIdentifier("salas-tab-\(pestana)")
-            }
+    @ViewBuilder
+    private var dockFlotante: some View {
+        let seleccionar: (PestanaSala) -> Void = { pestanaSeleccionada = $0 }
+        switch diseno {
+        case .retro:
+            BarraRetro(opciones: [
+                (.cronometro, "Cronómetro", "stopwatch"),
+                (.estadisticas, "Estadísticas", "chart.bar.xaxis"),
+                (.ajustes, "Ajustes", "slider.horizontal.3"),
+            ], pestana: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionar)
+                .padding(.bottom, 8)
+        case .plano:
+            let p = temaSala.paletaPlano
+            BarraPlano(opciones: [
+                (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", p.cian),
+                (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", p.esmeralda),
+                (.ajustes, "Ajustes", "gearshape", "gearshape.fill", p.lila),
+            ], seleccion: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionar)
+        case .ticket:
+            DockTicket(opciones: [
+                (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", .coral),
+                (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", .teal),
+                (.ajustes, "Ajustes", "gearshape", "gearshape.fill", .violeta),
+            ], seleccion: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionar)
+        case .arcade:
+            BarraArcade(opciones: [
+                (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", .rojo),
+                (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", .amarillo),
+                (.ajustes, "Ajustes", "gearshape", "gearshape.fill", .magenta),
+            ], pestana: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionar)
+        case .diario:
+            BarraDiario(opciones: [
+                (.cronometro, "Cronómetro", "stopwatch", .bermellon),
+                (.estadisticas, "Estadísticas", "chart.bar.xaxis", .esmeralda),
+                (.ajustes, "Ajustes", "gearshape", .ciruela),
+            ], pestana: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionar)
+        case .terminal: barraTerminal
+        case .plumon: barraPlumon
+        case .clasico, .horizonte: EmptyView()
         }
-        .padding(4)
-        .panelDiarioOArcade(temaSala)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
     }
 
     private var barraTerminal: some View {
@@ -279,117 +238,33 @@ struct ContenedorSalaView: View {
             (.estadisticas, "Estadísticas", "chart.bar.xaxis"),
             (.ajustes, "Ajustes", "slider.horizontal.3")
         ]
-        return BarraTerminal(paleta: paleta, proyectaSombra: false) {
+        return BarraTerminal(paleta: paleta, indiceActivo: opciones.firstIndex { $0.0 == pestanaSeleccionada }, cantidadOpciones: opciones.count) {
             ForEach(opciones.indices, id: \.self) { indice in
                 let (pestana, titulo, icono) = opciones[indice]
-                BotonPestanaTerminal(titulo: titulo, icono: icono, activa: pestanaSeleccionada == pestana, paleta: paleta) {
+                BotonPestanaTerminal(titulo: titulo, icono: icono, activa: pestanaSeleccionada == pestana, paleta: paleta, usaIndicadorCompartido: true) {
                     pestanaSeleccionada = pestana
                 }
                 .accessibilityIdentifier("salas-tab-\(pestana)")
             }
         }
         .padding(.horizontal, 16)
-        .padding(.bottom, 8)
-    }
-
-    private var barraRetro: some View {
-        HStack(spacing: 6) {
-            pestana("Cronómetro", icono: "stopwatch.fill", seleccionada: pestanaSeleccionada == .cronometro, id: "salas-tab-cronometro") {
-                pestanaSeleccionada = .cronometro
-            }
-            pestana("Estadísticas", icono: "chart.bar.fill", seleccionada: pestanaSeleccionada == .estadisticas, id: "salas-tab-estadisticas") {
-                pestanaSeleccionada = .estadisticas
-            }
-            pestana("Ajustes", icono: "gearshape.fill", seleccionada: pestanaSeleccionada == .ajustes, id: "salas-tab-ajustes") {
-                pestanaSeleccionada = .ajustes
-            }
-        }
-        .padding(6)
-        .background {
-            RoundedRectangle(cornerRadius: estiloRetro ? 12 : (estiloHorizonte ? 24 : 18))
-                .fill(estiloRetro ? paletaSala.papel : (estiloHorizonte ? horizonteSala.superficieTranslucida : temaSala.superficie))
-                .shadow(color: estiloRetro ? paletaSala.sombra : (estiloHorizonte ? Color.black.opacity(horizonteSala.oscura ? 0.35 : 0.1) : temaSala.linea.opacity(0.08)), radius: estiloRetro ? 0 : 8, x: estiloRetro ? 2 : 0, y: estiloRetro ? 3 : 2)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: estiloRetro ? 12 : (estiloHorizonte ? 24 : 18))
-                .strokeBorder(estiloRetro ? paletaSala.linea : (estiloHorizonte ? horizonteSala.borde : temaSala.linea.opacity(0.3)), lineWidth: estiloRetro ? 1.5 : 1)
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
-    }
-
-    private func pestana(_ titulo: LocalizedStringKey, icono: String, seleccionada: Bool, id: String, accion: @escaping () -> Void) -> some View {
-        Button(action: accion) {
-            Image(systemName: icono)
-                .font(.system(size: estiloHorizonte ? 20 : 23, weight: .bold))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
-                .foregroundStyle(seleccionada ? (estiloRetro ? paletaSala.tinta : (estiloHorizonte ? horizonteSala.textoSobreAcento : temaSala.textoSobreAcento)) : (estiloRetro ? paletaSala.texto : (estiloHorizonte ? horizonteSala.texto : temaSala.texto)))
-                .background(seleccionada ? (estiloRetro ? paletaSala.lima : (estiloHorizonte ? horizonteSala.acento : temaSala.acento)) : .clear,
-                            in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : (estiloHorizonte ? 19 : 13)))
-                .overlay {
-                    if estiloRetro && seleccionada {
-                        RoundedRectangle(cornerRadius: 8).strokeBorder(paletaSala.linea, lineWidth: 1.2)
-                    }
-                }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(titulo))
-        .accessibilityIdentifier(id)
-        .accessibilityAddTraits(seleccionada ? .isSelected : [])
+        .padding(.bottom, 10)
     }
 
     private var barraPlumon: some View {
-        let opciones: [(PestanaSala, LocalizedStringKey, String, String)] = [
+        BarraPlumon(opciones: [
             (.cronometro, "Cronómetro", "stopwatch", "salas-tab-cronometro"),
             (.estadisticas, "Estadísticas", "chart.bar", "salas-tab-estadisticas"),
-            (.ajustes, "Ajustes", "gearshape", "salas-tab-ajustes")
-        ]
-        return HStack(spacing: 2) {
-            ForEach(Array(opciones.enumerated()), id: \.offset) { idx, item in
-                let (opcion, titulo, icono, id) = item
-                let elegida = pestanaSeleccionada == opcion
-                Button {
-                    guard opcion != pestanaSeleccionada else { return }
-                    animarSeleccionPlumon = true
-                    pestanaSeleccionada = opcion
-                } label: {
-                    ZStack {
-                        if elegida {
-                            CirculoPestanaPlumon(
-                                semilla: 1610 + idx,
-                                color: plumonSala.azul,
-                                animarAlAparecer: animarSeleccionPlumon,
-                                reducirMovimiento: reducirMovimiento
-                            )
-                        }
-                        Image(systemName: icono)
-                            .font(.system(size: 19, weight: elegida ? .bold : .semibold))
-                            .foregroundStyle(elegida ? plumonSala.azul : plumonSala.tinta.opacity(0.82))
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(titulo))
-                .accessibilityIdentifier(id)
-                .accessibilityAddTraits(elegida ? .isSelected : [])
-            }
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
-        .background(plumonSala.fondo, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .marcoPlumon(color: plumonSala.tinta, semilla: 1601, grosor: 3.4, radio: 26)
-        .padding(.horizontal, 18)
-        .padding(.top, 4)
-        .padding(.bottom, 8)
+            (.ajustes, "Ajustes", "gearshape", "salas-tab-ajustes"),
+        ], pestana: pestanaSeleccionada) { pestanaSeleccionada = $0 }
+            .padding(.bottom, 8)
     }
 }
 
 private struct EstadisticasSalaView: View {
     @ObservedObject var modelo: SalasOnlineViewModel
     let diseno: DisenoApp
-    let volverAlCronometro: () -> Void
+    let salirSala: () -> Void
 
     @State private var jugadorSeleccionado: String?
     @State private var ordenarPorPuntos = true
@@ -410,8 +285,37 @@ private struct EstadisticasSalaView: View {
     private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)) }
 
     var body: some View {
+        if diseno == .clasico {
+            NavigationStack {
+                contenido
+                    .fondoSalaClasica(tema)
+                    .barraSuperiorSalaClasica(tema)
+                    .navigationTitle(jugadorSeleccionado == nil ? "Estadísticas" : "Jugador")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        if jugadorSeleccionado != nil {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button("Volver", systemImage: "chevron.left") { jugadorSeleccionado = nil }
+                                    .labelStyle(.iconOnly)
+                                    .accessibilityIdentifier("salas-estadisticas-volver")
+                            }
+                        } else {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button("Salir de la sala", systemImage: "xmark", action: salirSala)
+                                    .labelStyle(.iconOnly)
+                                    .accessibilityIdentifier("salas-salir")
+                            }
+                        }
+                    }
+            }
+        } else {
+            contenido
+        }
+    }
+
+    private var contenido: some View {
         VStack(spacing: 0) {
-            if diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano { encabezado }
+            if diseno == .retro || estiloHorizonte || estiloPlumon { encabezado }
             if let id = jugadorSeleccionado, let jugador = jugadores.first(where: { $0.id == id }) {
                 DetalleJugadorSalaView(jugador: jugador, numeroRonda: modelo.sala?.ronda?.numero ?? 1,
                                        modelo: modelo, diseno: diseno)
@@ -423,21 +327,24 @@ private struct EstadisticasSalaView: View {
         .padding(.horizontal, 16)
         .safeAreaInset(edge: .top, spacing: 0) {
             if diseno == .plano {
-                CabeceraPlano(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador") {
-                    HerramientaPlano(titulo: jugadorSeleccionado == nil ? "Volver al cronómetro" : "Volver",
-                                     icono: jugadorSeleccionado == nil ? "xmark" : "chevron.left", color: tema.paletaPlano.coral) {
-                        if jugadorSeleccionado == nil { volverAlCronometro() } else { jugadorSeleccionado = nil }
+                CabeceraPlano(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
+                              volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil }, herramientasSolidas: true) {
+                    if jugadorSeleccionado == nil {
+                        HerramientaPlano(titulo: "Salir de la sala", icono: "xmark", color: tema.paletaPlano.coral, fondoSolido: true, accion: salirSala)
                     }
                 }
             } else if diseno == .ticket {
-                CabeceraTicket(titulo: "Estadísticas") {
-                    BotonIconoTicket(titulo: "Volver al cronómetro", icono: "xmark", accion: volverAlCronometro)
+                CabeceraTicket(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
+                               volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil }) {
+                    if jugadorSeleccionado == nil {
+                        BotonIconoTicket(titulo: "Salir de la sala", icono: "xmark", accion: salirSala)
+                    }
                 }
             } else if diseno == .arcade {
                 CabeceraArcade(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
                               volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil }) {
                     if jugadorSeleccionado == nil {
-                        ArcadePulsador(titulo: "Volver al cronómetro", icono: "xmark", tinta: .rojo, accion: volverAlCronometro)
+                        ArcadePulsador(titulo: "Salir de la sala", icono: "xmark", tinta: .rojo, accion: salirSala)
                     }
                 }
             } else if diseno == .diario {
@@ -445,7 +352,7 @@ private struct EstadisticasSalaView: View {
                               volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil },
                               iconoVolver: "chevron.left") {
                     if jugadorSeleccionado == nil {
-                        SelloDiario(titulo: "Volver al cronómetro", icono: "xmark", tinta: .bermellon, rellenoPapel: true, neutral: true, accion: volverAlCronometro)
+                        SelloDiario(titulo: "Salir de la sala", icono: "xmark", tinta: .bermellon, rellenoPapel: true, neutral: true, accion: salirSala)
                             .accessibilityIdentifier("salas-salir")
                     }
                 }
@@ -455,7 +362,7 @@ private struct EstadisticasSalaView: View {
                 PestanaTerminal(titulo: Text(detalle ? "Jugador" : "Estadísticas"),
                                 volver: detalle ? { jugadorSeleccionado = nil } : nil) {
                     if !detalle {
-                        BotonTerminal("Volver al cronómetro", icono: "xmark", color: tema.texto, accion: volverAlCronometro)
+                        BotonTerminal("Salir de la sala", icono: "xmark", color: tema.texto, accion: salirSala)
                             .accessibilityIdentifier("salas-salir")
                     }
                 }
@@ -463,11 +370,6 @@ private struct EstadisticasSalaView: View {
         }
         .frame(maxWidth: 650)
         .frame(maxWidth: .infinity)
-        .background {
-            if estiloHorizonte {
-                HorizontePaisajeView(modo: .sutil(altura: 110))
-            }
-        }
         .foregroundStyle(texto)
     }
 
@@ -509,107 +411,102 @@ private struct EstadisticasSalaView: View {
                 }
             } else {
                 Text(jugadorSeleccionado == nil ? "Estadísticas" : "Jugador")
-                    .font(estiloHorizonte ? HorizonteTipografia.titulo(.title3, peso: .bold) : .headline.weight(.bold))
+                    .font(estiloHorizonte ? HorizonteTipografia.titulo(.title3, peso: .bold) : .system(size: 22, weight: .bold))
             }
             Spacer()
-            if estiloPlumon {
-                IconoBotonPlumon(titulo: "Volver al cronómetro", icono: "xmark", colorAcento: plumon.tinta, semilla: 1803, accion: volverAlCronometro)
+            if jugadorSeleccionado == nil {
+                if estiloPlumon {
+                    IconoBotonPlumon(titulo: "Salir de la sala", icono: "xmark", colorAcento: plumon.tinta, semilla: 1803, accion: salirSala)
+                        .accessibilityIdentifier("salas-salir")
+                } else {
+                    Button(action: salirSala) {
+                        Image(systemName: "xmark")
+                            .font(.headline)
+                            .frame(width: 44, height: 44)
+                            .background(estiloRetro ? paleta.amarillo : (estiloHorizonte ? horizonte.superficieTranslucida : tema.superficie),
+                                        in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
+                            .foregroundStyle(estiloRetro ? paleta.tinta : texto)
+                            .overlay {
+                                if estiloRetro { RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.5) }
+                                else if estiloHorizonte { RoundedRectangle(cornerRadius: 14).strokeBorder(horizonte.borde, lineWidth: 1) }
+                            }
+                    }
+                    .accessibilityLabel("Salir de la sala")
                     .accessibilityIdentifier("salas-salir")
-            } else {
-                Button(action: volverAlCronometro) {
-                    Image(systemName: "xmark")
-                        .font(.headline)
-                        .frame(width: 44, height: 44)
-                        .background(estiloRetro ? paleta.amarillo : (estiloHorizonte ? horizonte.superficieTranslucida : tema.superficie),
-                                    in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
-                        .foregroundStyle(estiloRetro ? paleta.tinta : texto)
-                        .overlay {
-                            if estiloRetro { RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.5) }
-                            else if estiloHorizonte { RoundedRectangle(cornerRadius: 14).strokeBorder(horizonte.borde, lineWidth: 1) }
-                        }
                 }
-                .accessibilityLabel("Volver al cronómetro")
-                .accessibilityIdentifier("salas-salir")
             }
         }
         .padding(.vertical, 10)
     }
 
+    private var tituloClasificacion: some View {
+        let fuente: Font = switch diseno {
+        case .arcade: FuenteArcade.pixel(13)
+        case .plano: FuentePlano.titulo(20)
+        case .ticket: FuenteTicket.titulo(21)
+        case .diario: FuenteDiario.negrita.font(21)
+        case .terminal: TerminalFuente.negrita.font(19)
+        case .plumon: PlumonTipografia.titulo(.title3, peso: .bold)
+        case .horizonte: HorizonteTipografia.titulo(.title3, peso: .bold)
+        default: .title3.bold()
+        }
+        return VStack(alignment: .leading, spacing: 3) {
+            Text("Clasificación").font(fuente)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("salas-estadisticas-clasificacion")
+            if estiloPlumon {
+                PlumonSubrayadoForma(semilla: 1812, grosor: 2.2)
+                    .fill(plumon.azul).frame(width: 68, height: 3).accessibilityHidden(true)
+            }
+        }
+    }
+
+    private var controlOrden: some View {
+        let titulo: LocalizedStringKey = ordenarPorPuntos ? "Orden: Puntos" : "Orden: Media"
+        let boton = Button(titulo) { ordenarPorPuntos.toggle() }
+        return Group {
+            switch diseno {
+            case .arcade: boton.buttonStyle(BotonArcade(tinta: .cian, relleno: false, anchoCompleto: true))
+            case .plano: boton.buttonStyle(BotonPlano(relleno: false, mayusculas: false))
+            case .ticket: boton.buttonStyle(BotonTicket(tinta: .indigo, relleno: false))
+            case .diario: boton.buttonStyle(BotonDiario())
+            case .terminal:
+                boton.font(TerminalFuente.media.font(13))
+                    .padding(.horizontal, 12).frame(minHeight: 44)
+                    .panelTerminal(tema.paletaTerminal).buttonStyle(.plain)
+            case .plumon: boton.buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1813))
+            case .horizonte: boton.buttonStyle(BotonHorizonte(estilo: .secundario))
+            case .retro: boton.buttonStyle(BotonRetro())
+            case .clasico: boton.buttonSalaNativo()
+            }
+        }
+        .accessibilityIdentifier("salas-estadisticas-orden")
+    }
+
     private var lista: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: estiloPlumon ? 10 : 14) {
-                HStack(spacing: 10) {
-                    if !estiloPlumon && diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano {
-                        Image(systemName: "chart.bar.fill")
-                            .font(.headline)
-                            .frame(width: 40, height: 40)
-                            .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
-                            .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.12)),
-                                        in: RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12))
-                            .overlay {
-                                if estiloRetro { RoundedRectangle(cornerRadius: 8).strokeBorder(paleta.linea, lineWidth: 1.4) }
-                            }
+                if diseno == .arcade {
+                    VStack(alignment: .leading, spacing: 8) {
+                        tituloClasificacion
+                        controlOrden
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Clasificación")
-                            .font(diseno == .ticket ? FuenteTicket.titulo(22) : diseno == .arcade ? FuenteArcade.pixel(16) : diseno == .diario ? FuenteDiario.negrita.font(22) : diseno == .terminal ? TerminalFuente.negrita.font(20) : estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) : .title3.bold())
-                            .accessibilityIdentifier("salas-estadisticas-clasificacion")
-                        if estiloPlumon {
-                            PlumonSubrayadoForma(semilla: 1812, grosor: 2.2)
-                                .fill(plumon.azul)
-                                .frame(width: 68, height: 3)
-                                .accessibilityHidden(true)
+                    .padding(.top, 4)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            tituloClasificacion.fixedSize(horizontal: true, vertical: false)
+                            Spacer(minLength: 0)
+                            controlOrden.fixedSize(horizontal: true, vertical: false)
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            tituloClasificacion
+                            controlOrden
                         }
                     }
-                    Spacer()
-                    if diseno == .arcade {
-                        Button(ordenarPorPuntos ? "Orden: Puntos" : "Orden: Media") { ordenarPorPuntos.toggle() }
-                            .buttonStyle(BotonRectangularArcade(anchoCompleto: false, alto: 36))
-                            .accessibilityIdentifier("salas-estadisticas-orden")
-                    } else if diseno == .diario {
-                        Button(ordenarPorPuntos ? "Orden: Puntos" : "Orden: Media") { ordenarPorPuntos.toggle() }
-                            .buttonStyle(BotonDiario())
-                            .accessibilityIdentifier("salas-estadisticas-orden")
-                    } else if diseno == .terminal {
-                        Button { ordenarPorPuntos.toggle() } label: {
-                            Text(ordenarPorPuntos ? "Orden: Puntos" : "Orden: Media")
-                                .font(TerminalFuente.media.font(14))
-                                .foregroundStyle(tema.paletaTerminal.secundario)
-                                .padding(.horizontal, 14)
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("salas-estadisticas-orden")
-                    } else {
-                        Menu {
-                            Button("Puntos") { ordenarPorPuntos = true }
-                            Button("Media") { ordenarPorPuntos = false }
-                        } label: {
-                            if estiloPlumon {
-                                Label(ordenarPorPuntos ? "Puntos" : "Media", systemImage: "chevron.up.chevron.down")
-                                    .font(PlumonTipografia.etiqueta(.caption, peso: .bold))
-                                    .foregroundStyle(plumon.azul)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                    .overlay {
-                                        PlumonCajaForma(semilla: 1813, grosor: 2.0, radio: 10, irregularidad: 1.8)
-                                            .fill(plumon.azul)
-                                            .allowsHitTesting(false)
-                                    }
-                            } else {
-                                Label(ordenarPorPuntos ? "Puntos" : "Media", systemImage: "chevron.up.chevron.down")
-                                    .font(.caption.weight(.bold))
-                            }
-                        }
-                        .accessibilityIdentifier("salas-estadisticas-orden")
-                    }
+                    .padding(.top, 4)
                 }
                 ForEach(Array(jugadores.enumerated()), id: \.element.id) { posicion, jugador in
-                    if estiloPlumon {
-                        PlumonDivisorTrazo(semilla: semillaPlumonEstable(jugador.id, salto: 31), grosor: 1.8, corto: false)
-                    }
                     Button {
                         jugadorSeleccionado = jugador.id
                     } label: {
@@ -657,11 +554,12 @@ private struct EstadisticasSalaView: View {
                                         }
                                 }
                             VStack(alignment: .leading, spacing: 4) {
-                                ((diseno == .terminal || diseno == .diario || diseno == .arcade) && jugador.id == modelo.jugadorLocalID
+                                (jugador.id == modelo.jugadorLocalID
                                  ? Text("\(Text(modelo.nombreVisible(jugador.nombre, id: jugador.id))) · \(Text("Tú"))") : Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)))
                                     .font(diseno == .arcade ? FuenteArcade.pixel(15) : diseno == .diario ? FuenteDiario.negrita.font(18) : diseno == .terminal ? TerminalFuente.negrita.font(16)
                                           : estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .bold) : .subheadline.bold())
-                                    .lineLimit(diseno == .terminal ? 2 : 1)
+                                    .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 HStack(spacing: 5) {
                                     contadorSolves(jugador.solves)
                                     Text("·")
@@ -685,10 +583,10 @@ private struct EstadisticasSalaView: View {
                             Spacer(minLength: 4)
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text("Media")
-                                    .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption2, peso: .semibold) : .caption2.weight(.semibold))
+                                    .font(diseno == .terminal ? TerminalFuente.media.font(11) : estiloPlumon ? PlumonTipografia.etiqueta(.caption2, peso: .semibold) : .caption2.weight(.semibold))
                                     .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.65))
                                 Text(tiempoSala(jugador.mediaEnMilisegundos))
-                                    .font(estiloPlumon ? PlumonTipografia.cifra(.headline, peso: .heavy) : .subheadline.monospacedDigit().weight(.heavy))
+                                    .font(diseno == .terminal ? TerminalFuente.seminegrita.cifras(16) : estiloPlumon ? PlumonTipografia.cifra(.headline, peso: .heavy) : .subheadline.monospacedDigit().weight(.heavy))
                                     .monospacedDigit()
                                     .foregroundStyle(estiloRetro ? texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
                             }
@@ -698,25 +596,11 @@ private struct EstadisticasSalaView: View {
                             }
                             resultadosRecientes(jugador)
                         }
-                        .padding(diseno == .terminal || diseno == .diario || diseno == .arcade ? 16 : estiloPlumon ? 6 : 12)
+                        .padding(16)
                         .frame(maxWidth: .infinity)
                         .background {
-                            if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
-                                Color.clear.panelDiarioOArcade(tema)
-                            } else if diseno == .terminal {
-                                tema.superficie
-                            } else if !estiloPlumon {
-                                RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
-                                    .fill(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.amarillo.opacity(0.13)) : (estiloHorizonte ? horizonte.superficieSecundaria.opacity(0.55) : tema.acento.opacity(0.045)))
-                            }
-                        }
-                        .overlay {
-                            if diseno == .terminal {
-                                Rectangle().strokeBorder(tema.linea, lineWidth: 1)
-                            } else if !estiloPlumon && diseno != .diario && diseno != .arcade {
-                                RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
-                                    .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.linea.opacity(0.18)), lineWidth: estiloRetro ? 1.2 : 0.8)
-                            }
+                            Color.clear.tarjetaEstadisticasSala(diseno: diseno,
+                                semilla: semillaPlumonEstable(jugador.id, salto: 31))
                         }
                         .contentShape(Rectangle())
                     }
@@ -735,14 +619,7 @@ private struct EstadisticasSalaView: View {
                     }
                 }
             }
-            .padding(diseno == .terminal || diseno == .diario || diseno == .arcade ? 0 : 14)
-            .padding(.top, diseno == .terminal || diseno == .diario || diseno == .arcade ? 10 : 0)
-            .background {
-                if diseno != .terminal && diseno != .diario && diseno != .arcade {
-                    Color.clear.tarjetaEstadisticasSala(diseno: diseno)
-                }
-            }
-            .padding(.bottom, 8)
+            .padding(.vertical, 10)
         }
     }
 
@@ -763,7 +640,7 @@ private struct EstadisticasSalaView: View {
                 .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.65))
 
             if recientes.isEmpty && !tieneUltimoAnterior {
-                Text(diseno == .terminal || diseno == .diario || diseno == .arcade ? "—" : "Aún no hay tiempos")
+                Text("Aún no hay tiempos")
                     .font(diseno == .terminal ? TerminalFuente.media.font(14) : .caption)
                     .foregroundStyle(texto.opacity(0.65))
                     .frame(minHeight: 34, alignment: .leading)
@@ -777,11 +654,9 @@ private struct EstadisticasSalaView: View {
                                         reciente: indice == recientes.count - 1)
                         }
                     }
-                    if diseno != .terminal {
-                        ForEach(0..<max(0, 5 - (tieneUltimoAnterior ? 1 : recientes.count)), id: \.self) { _ in
-                            Color.clear.frame(maxWidth: .infinity, minHeight: 34)
-                                .accessibilityHidden(true)
-                        }
+                    ForEach(0..<max(0, 5 - (tieneUltimoAnterior ? 1 : recientes.count)), id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity, minHeight: 34)
+                            .accessibilityHidden(true)
                     }
                 }
             }
@@ -860,6 +735,8 @@ private struct DetalleJugadorSalaView: View {
     private var estiloPlumon: Bool { diseno == .plumon }
 
     private var texto: Color { estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)) }
+    @ScaledMetric(relativeTo: .caption) private var anchoMinimoMetrica: CGFloat = 90
+
     private var validos: [Int] { historial.filter { $0.categoria == categoriaActual }.compactMap(\.milisegundos) }
     private var categoriaActual: String { modelo.sala?.ronda?.categoria ?? "3x3" }
     private var tiemposCategoria: [Tiempo] {
@@ -880,59 +757,58 @@ private struct DetalleJugadorSalaView: View {
                             .background(tema.fondo)
                             .overlay { Rectangle().strokeBorder(tema.acento) }
                             .accessibilityHidden(true)
+                    } else if estiloPlumon {
+                        Image(systemName: "person.crop.circle")
+                            .font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(plumon.azul)
+                            .frame(width: 42, height: 42)
+                            .background(plumon.azul.opacity(plumon.oscura ? 0.12 : 0.14), in: RoundedRectangle(cornerRadius: 12))
+                            .accessibilityHidden(true)
                     } else {
-                        Image(systemName: "person.fill")
-                            .font(.title3.bold())
+                        Image(systemName: "person.crop.circle")
+                            .font(.system(size: 22, weight: .semibold))
                             .frame(width: 46, height: 46)
-                            .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : (estiloPlumon ? plumon.fondo : tema.acento.opacity(0.12))),
-                                        in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : (estiloPlumon ? 12 : 14)))
-                            .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
+                            .background(estiloRetro ? paleta.lavanda : (estiloHorizonte ? horizonte.acento.opacity(0.14) : tema.acento.opacity(0.12)),
+                                        in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
+                            .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : tema.acento))
                             .overlay {
                                 if estiloRetro { RoundedRectangle(cornerRadius: 9).strokeBorder(paleta.linea, lineWidth: 1.3) }
-                                else if estiloPlumon { PlumonCajaForma(semilla: 1833, grosor: 2.4, radio: 12, irregularidad: 1.8).fill(plumon.azul) }
                             }
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         Text(modelo.nombreVisible(jugador.nombre, id: jugador.id))
-                            .font(diseno == .terminal ? TerminalFuente.negrita.font(22) : estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) : .title3.bold())
-                            .lineLimit(1)
+                            .font(fuenteNombreDetalle)
+                            .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("salas-estadisticas-detalle")
                         if let estado = modelo.estadoClasificacion(jugador.id) {
                             Text(estado)
                                 .font(.caption)
                                 .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
                         }
-                        if diseno == .terminal {
-                            HStack(spacing: 5) {
-                                contadorSolves(jugador.solves)
-                                Text("·")
-                                Text("\(jugador.puntos) puntos")
-                            }
-                            .font(TerminalFuente.media.font(14))
-                            .foregroundStyle(tema.paletaTerminal.secundario)
-                        } else {
-                            contadorSolves(jugador.solves)
-                                .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .semibold) : .caption.weight(.medium))
-                                .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
-                        }
+                        let puntos = jugador.puntos == 1 ? Text("1 punto") : Text("\(jugador.puntos) puntos")
+                        Text("\(contadorSolves(jugador.solves)) · \(puntos)")
+                            .font(diseno == .terminal ? TerminalFuente.media.font(14) : estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .medium) : .subheadline)
+                            .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.76))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(diseno == .terminal ? 18 : 14)
+                .padding(18)
                 .frame(maxWidth: .infinity)
-                .tarjetaEstadisticasSala(diseno: diseno, semilla: 1831)
+                .background {
+                    if estiloPlumon {
+                        papelDetallePlumon(semilla: 1831)
+                    } else {
+                        Color.clear.tarjetaEstadisticasSala(diseno: diseno, semilla: 1831)
+                    }
+                }
 
                 if estiloPlumon {
                     bloqueMetricasPlumon
                         .redacted(reason: cargando ? .placeholder : [])
                 } else {
-                    HStack(spacing: 8) {
-                        cifra("Media", valor: tiempoSala(jugador.mediaEnMilisegundos), color: paleta.lima, id: "salas-estadisticas-media")
-                        cifra("Mejor", valor: tiempoSala(validos.min()), color: paleta.menta, id: "salas-estadisticas-mejor")
-                        cifra("Peor", valor: tiempoSala(validos.max()), color: paleta.amarillo, id: "salas-estadisticas-peor")
-                        cifra("Último", valor: jugador.ultimoEsDNF ? "DNF" : tiempoSala(jugador.ultimoEnMilisegundos), color: paleta.lavanda, id: "salas-estadisticas-ultimo")
-                    }
-                    .redacted(reason: cargando ? .placeholder : [])
+                    metricasPrincipales
+                        .redacted(reason: cargando ? .placeholder : [])
 
                     HStack(spacing: 8) {
                         cifra("Mo3", valor: EstiloVisual.promedio(mo3(tiempos: tiemposCategoria)), color: paleta.menta, id: "salas-estadisticas-mo3")
@@ -941,12 +817,14 @@ private struct DetalleJugadorSalaView: View {
                     .redacted(reason: cargando ? .placeholder : [])
                 }
 
-                VStack(alignment: .leading, spacing: 10) {
-                    if diseno == .terminal {
-                        Text("Historial").font(TerminalFuente.negrita.font(20))
+                VStack(alignment: .leading, spacing: 12) {
+                    if diseno == .plano {
+                        EtiquetaPlano(titulo: "Historial", color: tema.paletaPlano.cian)
+                            .frame(maxWidth: .infinity)
                     } else {
-                        Label("Historial", systemImage: "clock.arrow.circlepath")
-                            .font(estiloPlumon ? PlumonTipografia.titulo(.headline, peso: .bold) : .headline)
+                        Text("Historial")
+                            .font(diseno == .terminal ? TerminalFuente.negrita.font(20)
+                                  : estiloPlumon ? PlumonTipografia.titulo(.headline, peso: .bold) : .system(size: 20, weight: .bold))
                     }
                     if cargando {
                         ProgressView("Cargando")
@@ -976,21 +854,16 @@ private struct DetalleJugadorSalaView: View {
                                 .frame(maxWidth: .infinity, minHeight: 80)
                         }
                     } else {
-                        LazyVStack(spacing: estiloPlumon ? 0 : 6) {
-                            ForEach(Array(historial.enumerated()), id: \.element.id) { idx, resultado in
-                                if estiloPlumon && idx > 0 {
-                                    PlumonDivisorTrazo(semilla: 1860 &+ resultado.numeroRonda * 13, grosor: 1.5, corto: false)
-                                }
+                        LazyVStack(spacing: 12) {
+                            ForEach(historial) { resultado in
                                 let esDNF = resultado.milisegundos == nil
                                 HStack {
                                     VStack(alignment: .leading) {
                                         Text("Solve \(resultado.numeroRonda)")
-                                            .font(estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .semibold) : .subheadline.weight(.semibold))
-                                        if diseno == .terminal || resultado.categoria != categoriaActual {
-                                            Text(resultado.categoria)
-                                                .font(.caption)
-                                                .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
-                                        }
+                                            .font(diseno == .terminal ? TerminalFuente.media.font(15) : estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .semibold) : .subheadline.weight(.semibold))
+                                        Text(resultado.categoria)
+                                            .font(diseno == .terminal ? TerminalFuente.media.font(12) : .caption)
+                                            .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
                                         if let motivo = resultado.explicacionDNF {
                                             Text(motivo)
                                                 .font(.caption)
@@ -1017,31 +890,23 @@ private struct DetalleJugadorSalaView: View {
                                         }
                                     } else {
                                         Text(tiempoResultadoSala(resultado))
-                                            .font(.subheadline.monospacedDigit().weight(.bold))
+                                            .font(diseno == .terminal ? TerminalFuente.seminegrita.cifras(15) : .subheadline.monospacedDigit().weight(.bold))
                                     }
                                 }
-                                .padding(.horizontal, estiloPlumon ? 4 : 12)
-                                .frame(minHeight: 40)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
                                 .background {
-                                    if !estiloPlumon {
-                                        RoundedRectangle(cornerRadius: estiloRetro ? 7 : 10)
-                                            .fill(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.menta.opacity(0.2)) : (estiloHorizonte ? horizonte.superficieSecundaria.opacity(0.55) : tema.acento.opacity(0.045)))
+                                    let semilla = 1860 &+ resultado.numeroRonda * 13
+                                    if estiloPlumon {
+                                        papelDetallePlumon(semilla: semilla, radio: 13)
+                                    } else {
+                                        Color.clear.tarjetaEstadisticasSala(diseno: diseno, semilla: semilla)
                                     }
-                                }
-                                .overlay {
-                                    if estiloRetro { RoundedRectangle(cornerRadius: 7).strokeBorder(paleta.linea, lineWidth: 1) }
-                                    else if estiloHorizonte { RoundedRectangle(cornerRadius: 10).strokeBorder(horizonte.borde, lineWidth: 0.8) }
                                 }
                                 .accessibilityElement(children: .combine)
                                 .accessibilityIdentifier("salas-historial-ronda-\(resultado.numeroRonda)")
                             }
                         }
-                    }
-                }
-                .padding(14)
-                .background {
-                    if diseno != .terminal {
-                        Color.clear.tarjetaEstadisticasSala(diseno: diseno, semilla: 1851)
                     }
                 }
             }
@@ -1063,6 +928,45 @@ private struct DetalleJugadorSalaView: View {
         }
     }
 
+    private var fuenteNombreDetalle: Font {
+        switch diseno {
+        case .arcade: FuenteArcade.pixel(17)
+        case .plano: FuentePlano.titulo(21)
+        case .ticket: FuenteTicket.titulo(24)
+        case .diario: FuenteDiario.negrita.font(23)
+        case .terminal: TerminalFuente.negrita.font(22)
+        case .plumon: PlumonTipografia.titulo(.title3, peso: .bold)
+        case .horizonte: HorizonteTipografia.titulo(.title3, peso: .bold)
+        default: .title3.bold()
+        }
+    }
+
+    private var metricasPrincipales: some View {
+        let media = cifra("Media", valor: tiempoSala(jugador.mediaEnMilisegundos), color: paleta.lima, id: "salas-estadisticas-media")
+        let mejor = cifra("Mejor", valor: tiempoSala(validos.min()), color: paleta.menta, id: "salas-estadisticas-mejor")
+        let peor = cifra("Peor", valor: tiempoSala(validos.max()), color: paleta.amarillo, id: "salas-estadisticas-peor")
+        let ultimo = cifra("Último", valor: jugador.ultimoEsDNF ? "DNF" : tiempoSala(jugador.ultimoEnMilisegundos), color: paleta.lavanda, id: "salas-estadisticas-ultimo")
+        let minimo = anchoMinimoMetrica * (diseno == .arcade ? 1.20 : 1)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                media.frame(minWidth: minimo)
+                mejor.frame(minWidth: minimo)
+                peor.frame(minWidth: minimo)
+                ultimo.frame(minWidth: minimo)
+            }
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    media
+                    mejor
+                }
+                HStack(spacing: 8) {
+                    peor
+                    ultimo
+                }
+            }
+        }
+    }
+
     private var bloqueMetricasPlumon: some View {
         let valorMedia = tiempoSala(jugador.mediaEnMilisegundos)
         let valorMejor = tiempoSala(validos.min())
@@ -1071,17 +975,37 @@ private struct DetalleJugadorSalaView: View {
         let valorMo3 = EstiloVisual.promedio(mo3(tiempos: tiemposCategoria))
         let valorAo5 = EstiloVisual.promedio(avg(tiempos: tiemposCategoria, cantidad: 5))
 
+        let media = celdaPlumon("Media", valor: valorMedia, color: valorMedia == "—" ? plumon.terciario : plumon.azul, subrayar: valorMedia != "—", id: "salas-estadisticas-media", semilla: 1844)
+        let mejor = celdaPlumon("Mejor", valor: valorMejor, color: valorMejor == "—" ? plumon.terciario : plumon.verde, subrayar: false, id: "salas-estadisticas-mejor", semilla: 1846)
+        let peor = celdaPlumon("Peor", valor: valorPeor, color: valorPeor == "—" ? plumon.terciario : plumon.rojo, subrayar: valorPeor != "—", id: "salas-estadisticas-peor", semilla: 1848)
+        let ultimo = celdaPlumon("Último", valor: valorUltimo, color: jugador.ultimoEsDNF ? plumon.rojo : (valorUltimo == "—" ? plumon.terciario : plumon.tinta), subrayar: jugador.ultimoEsDNF, id: "salas-estadisticas-ultimo", semilla: 1850)
+        let minimo = anchoMinimoMetrica + 10
         return VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                celdaPlumon("Media", valor: valorMedia, color: valorMedia == "—" ? plumon.terciario : plumon.azul, subrayar: valorMedia != "—", id: "salas-estadisticas-media", semilla: 1844)
-                divisorVerticalPlumon(semilla: 1845)
-                celdaPlumon("Mejor", valor: valorMejor, color: valorMejor == "—" ? plumon.terciario : plumon.verde, subrayar: false, id: "salas-estadisticas-mejor", semilla: 1846)
-                divisorVerticalPlumon(semilla: 1847)
-                celdaPlumon("Peor", valor: valorPeor, color: valorPeor == "—" ? plumon.terciario : plumon.rojo, subrayar: valorPeor != "—", id: "salas-estadisticas-peor", semilla: 1848)
-                divisorVerticalPlumon(semilla: 1849)
-                celdaPlumon("Último", valor: valorUltimo, color: jugador.ultimoEsDNF ? plumon.rojo : (valorUltimo == "—" ? plumon.terciario : plumon.tinta), subrayar: jugador.ultimoEsDNF, id: "salas-estadisticas-ultimo", semilla: 1850)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) {
+                    media.frame(minWidth: minimo)
+                    divisorVerticalPlumon(semilla: 1845)
+                    mejor.frame(minWidth: minimo)
+                    divisorVerticalPlumon(semilla: 1847)
+                    peor.frame(minWidth: minimo)
+                    divisorVerticalPlumon(semilla: 1849)
+                    ultimo.frame(minWidth: minimo)
+                }
+                VStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        media
+                        divisorVerticalPlumon(semilla: 1845)
+                        mejor
+                    }
+                    PlumonDivisorTrazo(semilla: 1847, grosor: 1.8, corto: false)
+                        .padding(.horizontal, 8)
+                    HStack(spacing: 0) {
+                        peor
+                        divisorVerticalPlumon(semilla: 1849)
+                        ultimo
+                    }
+                }
             }
-            .fixedSize(horizontal: false, vertical: true)
 
             PlumonDivisorTrazo(semilla: 1843, grosor: 1.8, corto: false)
                 .padding(.horizontal, 8)
@@ -1094,8 +1018,13 @@ private struct DetalleJugadorSalaView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 8)
-        .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .marcoPlumon(color: plumon.tinta, semilla: 1841, grosor: 3.4, radio: 18)
+        .background { papelDetallePlumon(semilla: 1841) }
+    }
+
+    private func papelDetallePlumon(semilla: Int, radio: CGFloat = 16) -> some View {
+        RoundedRectangle(cornerRadius: radio).fill(plumon.fondo)
+            .bordePlumon(color: plumon.tinta, semilla: semilla, grosor: 3, radio: radio, irregularidad: 1.5)
+            .padding(5)
     }
 
     private func divisorVerticalPlumon(semilla: Int) -> some View {
@@ -1109,16 +1038,16 @@ private struct DetalleJugadorSalaView: View {
     private func celdaPlumon(_ titulo: LocalizedStringKey, valor: String, color: Color, subrayar: Bool, id: String, semilla: Int) -> some View {
         VStack(spacing: 3) {
             Text(titulo)
-                .font(PlumonTipografia.etiqueta(.caption2, peso: .bold))
+                .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
                 .foregroundStyle(plumon.secundario)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(valor)
-                .font(PlumonTipografia.cifra(.subheadline, peso: .heavy))
+                .font(PlumonTipografia.cifra(.title3, peso: .heavy))
                 .monospacedDigit()
                 .foregroundStyle(color)
                 .lineLimit(1)
-                .minimumScaleFactor(0.55)
+                .minimumScaleFactor(0.65)
                 .accessibilityIdentifier(id)
             if subrayar {
                 PlumonSubrayadoForma(semilla: semilla, grosor: 1.9)
@@ -1127,7 +1056,7 @@ private struct DetalleJugadorSalaView: View {
                     .accessibilityHidden(true)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 54)
+        .frame(maxWidth: .infinity, minHeight: 64)
         .padding(.horizontal, 4)
     }
 
@@ -1148,19 +1077,97 @@ private struct DetalleJugadorSalaView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 65)
             .panelTerminal(paleta)
+        } else if diseno == .clasico {
+            let colores = PaletaSalaClasica(tema: tema)
+            VStack(spacing: 5) {
+                Text(titulo).font(.subheadline.weight(.medium)).foregroundStyle(colores.secundario)
+                Text(valor).font(.title3.monospacedDigit().weight(.bold))
+                    .foregroundStyle(valor == "DNF" ? colores.peligro : tema.texto)
+                    .accessibilityIdentifier(id)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 66)
+            .superficieSalaClasica(tema, radio: 12)
+        } else if diseno == .diario {
+            let papel = tema.paletaDiario
+            let forma = RoundedRectangle(cornerRadius: 6)
+            VStack(spacing: 6) {
+                Text(titulo).font(.system(size: 14, weight: .semibold))
+                Text(valor)
+                    .font(FuenteDiario.negrita.font(20).monospacedDigit())
+                    .accessibilityIdentifier(id)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(papel.texto)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 66)
+            .background(papel.superficie, in: forma)
+            .overlay { forma.strokeBorder(papel.borde, lineWidth: 1.5).allowsHitTesting(false) }
+        } else if diseno == .ticket {
+            let ticket = tema.paletaTicket
+            VStack(spacing: 6) {
+                Text(titulo)
+                    .font(FuenteTicket.titulo(14))
+                    .foregroundStyle(ticket.secundario)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Text(valor)
+                    .font(FuenteTicket.titulo(21).monospacedDigit())
+                    .foregroundStyle(ticket.tinta(.coral))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                    .accessibilityIdentifier(id)
+            }
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 65)
+            .marcoTicket(ticket, corte: .lateral(0.5), radio: 9, mordida: 3.5)
+        } else if diseno == .arcade || diseno == .plano {
+            let arcade = tema.paletaArcade
+            let plano = tema.paletaPlano
+            VStack(spacing: 6) {
+                Text(titulo)
+                    .font(diseno == .plano ? FuentePlano.cuerpo(14) : .subheadline.weight(.semibold))
+                    .foregroundStyle(tema.texto.opacity(0.75))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(valor)
+                    .font(diseno == .plano ? TerminalFuente.negrita.cifras(20) : FuenteArcade.pixel(16))
+                    .foregroundStyle(diseno == .plano ? plano.cian : arcade.tinta(.cian))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                    .accessibilityIdentifier(id)
+            }
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 65)
+            .background {
+                if diseno == .plano {
+                    Color.clear.placaPlano(plano, fondo: plano.superficie, corte: 6)
+                } else {
+                    Color.clear.marcoArcade(arcade, fondo: arcade.profunda, paso: 3, doble: false)
+                }
+            }
         } else {
             VStack(spacing: 6) {
-                Text(titulo).font(.caption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
-                Text(valor).font(.caption.monospacedDigit().weight(.black)).lineLimit(1).minimumScaleFactor(0.6)
+                Text(titulo).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                Text(valor).font(.title3.monospacedDigit().weight(.bold)).lineLimit(1).minimumScaleFactor(0.65)
                     .accessibilityIdentifier(id)
             }
             .frame(maxWidth: .infinity, minHeight: 65)
             .foregroundStyle(estiloRetro ? paleta.tinta : texto)
-            .background(estiloRetro ? color : (estiloHorizonte ? horizonte.superficie : tema.superficie),
-                        in: RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14))
-            .overlay {
-                RoundedRectangle(cornerRadius: estiloRetro ? 9 : 14)
-                    .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.linea.opacity(0.25)), lineWidth: estiloRetro ? 1.3 : 1)
+            .background {
+                if estiloRetro {
+                    Color.clear.cajaRetro(color, radio: 10, desplazamiento: 3)
+                } else {
+                    let forma = RoundedRectangle(cornerRadius: diseno == .clasico ? 10 : 14)
+                    forma.fill(estiloHorizonte ? horizonte.superficie : tema.superficie)
+                        .overlay {
+                            if estiloHorizonte { forma.strokeBorder(horizonte.borde) }
+                            else if diseno == .clasico { forma.strokeBorder(tema.linea.opacity(0.28)) }
+                        }
+                }
             }
         }
     }
@@ -1193,28 +1200,33 @@ private struct TarjetaEstadisticasSala: ViewModifier {
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
 
+    @ViewBuilder
     func body(content: Content) -> some View {
         let retro = diseno == .retro
         let esHorizonte = diseno == .horizonte
         let esPlumon = diseno == .plumon
-        content
-            .background {
-                if diseno == .arcade || diseno == .ticket || diseno == .plano { Color.clear.panelDiarioOArcade(tema) } else {
-                RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : (esPlumon ? 18 : 20), style: .continuous)
-                    .fill(retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie)))
-                    .shadow(color: retro ? paleta.sombra : ((esHorizonte || esPlumon || diseno == .terminal) ? .clear : tema.linea.opacity(0.08)),
-                            radius: retro ? 0 : 8, x: retro ? 3 : 0, y: retro ? 3 : 4)
+        if diseno == .clasico {
+            content.superficieSalaClasica(tema, radio: 18)
+        } else {
+            content
+                .background {
+                    if diseno == .arcade || diseno == .ticket || diseno == .plano || diseno == .diario { Color.clear.panelDiarioOArcade(tema) } else {
+                    RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : (esPlumon ? 18 : 20), style: .continuous)
+                        .fill(retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie)))
+                        .shadow(color: retro ? paleta.sombra : ((esHorizonte || esPlumon || diseno == .terminal) ? .clear : tema.linea.opacity(0.08)),
+                                radius: retro ? 0 : 8, x: retro ? 3 : 0, y: retro ? 3 : 4)
+                    }
                 }
-            }
-            .overlay {
-                if esPlumon {
-                    PlumonMarcoSeccionForma(semilla: semilla, grosor: 3.4, radio: 18)
-                        .fill(plumon.tinta)
-                        .allowsHitTesting(false)
-                } else if diseno != .arcade && diseno != .ticket && diseno != .plano {
-                    RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : 20)
-                        .strokeBorder(diseno == .terminal ? tema.linea : retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: retro ? 1.6 : 1)
+                .overlay {
+                    if esPlumon {
+                        PlumonMarcoSeccionForma(semilla: semilla, grosor: 3.4, radio: 18)
+                            .fill(plumon.tinta)
+                            .allowsHitTesting(false)
+                    } else if diseno != .arcade && diseno != .ticket && diseno != .plano && diseno != .diario {
+                        RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : 20)
+                            .strokeBorder(diseno == .terminal ? tema.linea : retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: retro ? 1.6 : 1)
+                    }
                 }
-            }
+        }
     }
 }

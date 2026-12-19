@@ -258,6 +258,7 @@ struct EtiquetaPlano: View {
     let titulo: String
     let color: Color
     var relleno = false
+    var fondoSolido = false
     @Environment(\.temaApp) private var tema
 
     var body: some View {
@@ -266,7 +267,8 @@ struct EtiquetaPlano: View {
             .foregroundStyle(relleno ? Color.white : color)
             .lineLimit(1).minimumScaleFactor(0.55)
             .padding(.horizontal, 9).frame(minHeight: 34)
-            .placaPlano(p, fondo: relleno ? p.hero : p.suave(color), borde: color, corte: 7)
+            .placaPlano(p, fondo: relleno ? p.hero : fondoSolido ? p.superficie : p.suave(color),
+                        borde: color, corte: 7, grosor: fondoSolido ? 1.8 : 1.4)
     }
 }
 
@@ -274,6 +276,7 @@ struct CabeceraPlano<Acciones: View>: View {
     let titulo: LocalizedStringKey
     var subtitulo: Text? = nil
     var volver: (() -> Void)? = nil
+    var herramientasSolidas = false
     @ViewBuilder var acciones: () -> Acciones
     @Environment(\.temaApp) private var tema
 
@@ -281,7 +284,9 @@ struct CabeceraPlano<Acciones: View>: View {
         let p = tema.paletaPlano
         VStack(spacing: 8) {
             HStack(spacing: 6) {
-                if let volver { HerramientaPlano(titulo: "Volver", icono: "chevron.left", accion: volver) }
+                if let volver {
+                    HerramientaPlano(titulo: "Volver", icono: "chevron.left", fondoSolido: herramientasSolidas, accion: volver)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(titulo).font(FuentePlano.titulo(32)).accessibilityAddTraits(.isHeader)
                     subtitulo?.font(TerminalFuente.seminegrita.font(14)).foregroundStyle(p.secundario)
@@ -312,6 +317,7 @@ struct HerramientaPlano: View {
     let titulo: LocalizedStringKey
     let icono: String
     var color: Color? = nil
+    var fondoSolido = false
     var accion: () -> Void
     @Environment(\.temaApp) private var tema
     @Environment(\.isEnabled) private var habilitado
@@ -323,7 +329,8 @@ struct HerramientaPlano: View {
             GlifoTerminal(sistema: icono, tamano: 18)
                 .foregroundStyle(habilitado ? tinta : p.terciario)
                 .frame(width: 38, height: 38)
-                .placaPlano(p, fondo: habilitado ? p.suave(tinta) : p.profunda, borde: habilitado ? tinta : p.bordeSuave, corte: 6, grosor: 1.2)
+                .placaPlano(p, fondo: habilitado ? (fondoSolido ? p.superficie : p.suave(tinta)) : p.profunda,
+                            borde: habilitado ? tinta : p.bordeSuave, corte: 6, grosor: fondoSolido ? 1.8 : 1.2)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PulsacionPlano(escala: 0.92))

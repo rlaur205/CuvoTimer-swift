@@ -123,7 +123,7 @@ struct TarjetaPlumon: View {
             .background(azul.opacity(0.085), in: RoundedRectangle(cornerRadius: 10))
             .overlay { PlumonCajaForma(semilla: 703, grosor: 1.5, radio: 10, irregularidad: 1.8).fill(tintaLinea) }
             Spacer(minLength: 12)
-            Text(fecha, format: .dateTime.day().month(.abbreviated).year().hour().minute())
+            FechaTarjetaCompartida(fecha: fecha)
                 .font(.system(size: 12.5, weight: .bold, design: .rounded))
                 .foregroundStyle(secundario)
                 .lineLimit(1)
@@ -288,93 +288,17 @@ struct TarjetaPlumon: View {
     }
 
     private var pie: some View {
-        VStack(spacing: 17) {
+        VStack(spacing: 0) {
             ReglaTarjetaPlumon(color: tintaLinea.opacity(0.55), semilla: 746, grosor: 1.8)
                 .frame(height: 4)
-            if case .scramble = detalle {
-                FirmaTarjetaIndividual(edicion: "Plumon Edition", tinta: tinta,
-                                        secundario: secundario, acento: azul,
-                                        fuente: .system(size: 19, weight: .heavy, design: .rounded),
-                                        forma: AnyShape(PlumonMarcoSeccionForma(semilla: 746, grosor: 1.1, radio: 6, intensidad: 0.5)),
-                                        tamanoLogo: 38)
-            } else {
-                firmaPromedio
-            }
-            Spacer(minLength: 0)
+            FirmaTarjetaCompartida(edicion: "Plumon Edition", tinta: tinta,
+                                    secundario: secundario, acento: azul,
+                                    fuente: .system(size: 19, weight: .heavy, design: .rounded),
+                                    forma: AnyShape(PlumonMarcoSeccionForma(semilla: 746, grosor: 1.1, radio: 6, intensidad: 0.5)))
         }
-        .frame(width: ancho, height: 93, alignment: .top)
+        .padding(.bottom, 20)
+        .frame(width: ancho)
     }
-
-    private var firmaPromedio: some View {
-        HStack(spacing: 12) {
-            cuboPie
-                .frame(width: 40, height: 38)
-                .background(azul.opacity(0.10), in: RoundedRectangle(cornerRadius: 11))
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Generado por")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .foregroundStyle(secundario)
-                Text("CuvoTimer")
-                    .font(.system(size: 19, weight: .heavy, design: .rounded))
-            }
-            Spacer()
-            plumonPie.frame(width: 38, height: 34)
-        }
-    }
-
-    private var cuboPie: some View {
-        Canvas { ctx, _ in
-            let a = CGPoint(x: 9, y: 12), b = CGPoint(x: 20, y: 6), c = CGPoint(x: 31, y: 12)
-            let d = CGPoint(x: 20, y: 18), e = CGPoint(x: 9, y: 25), f = CGPoint(x: 20, y: 31), g = CGPoint(x: 31, y: 25)
-            let silueta = Path { p in
-                p.addLines([a, b, c, g, f, e])
-                p.closeSubpath()
-                p.addLines([a, d, c])
-                p.addLines([d, f])
-            }
-            ctx.stroke(silueta, with: .color(tintaLinea), style: StrokeStyle(lineWidth: 1.65, lineCap: .round, lineJoin: .round))
-            for (p1, p2, p3, p4) in [(a, b, c, d), (a, d, f, e), (d, c, g, f)] {
-                for paso in [1.0 / 3, 2.0 / 3] {
-                    func punto(_ ini: CGPoint, _ fin: CGPoint) -> CGPoint {
-                        CGPoint(x: ini.x + (fin.x - ini.x) * paso, y: ini.y + (fin.y - ini.y) * paso)
-                    }
-                    let lineas = Path { p in
-                        p.addLines([punto(p1, p2), punto(p4, p3)])
-                        p.addLines([punto(p1, p4), punto(p2, p3)])
-                    }
-                    ctx.stroke(lineas, with: .color(tintaLinea), lineWidth: 0.75)
-                }
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private var plumonPie: some View {
-        Canvas { ctx, _ in
-            let mancha = Path { p in
-                p.move(to: CGPoint(x: 2, y: 30))
-                p.addQuadCurve(to: CGPoint(x: 20, y: 25), control: CGPoint(x: 13, y: 28))
-            }
-            ctx.stroke(mancha, with: .color(amarillo), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-            var cuerpo = ctx
-            cuerpo.translateBy(x: 20, y: 14)
-            cuerpo.rotate(by: .degrees(-38))
-            let rect = CGRect(x: -11, y: -5, width: 26, height: 10)
-            cuerpo.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(azul.opacity(0.11)))
-            cuerpo.fill(PlumonCajaForma(semilla: 751, grosor: 1.35, radio: 2, irregularidad: 0.55).path(in: rect), with: .color(tintaLinea))
-            let partes = Path { p in
-                p.addLines([
-                    CGPoint(x: -11, y: -3), CGPoint(x: -16, y: -1.8),
-                    CGPoint(x: -17, y: 1.4), CGPoint(x: -11, y: 3),
-                ])
-                p.move(to: CGPoint(x: 9, y: -5))
-                p.addQuadCurve(to: CGPoint(x: 9, y: 5), control: CGPoint(x: 8, y: 0))
-            }
-            cuerpo.stroke(partes, with: .color(tintaLinea), style: StrokeStyle(lineWidth: 1.35, lineCap: .round, lineJoin: .round))
-        }
-        .accessibilityHidden(true)
-    }
-
     private func cuadriculado(paso: CGFloat) -> some View {
         Canvas { ctx, size in
             let lineas = Path { p in

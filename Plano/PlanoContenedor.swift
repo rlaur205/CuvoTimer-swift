@@ -32,7 +32,6 @@ struct PlanoContenedor: View {
                         (PestanaCuvoTimer.allCases.firstIndex(of: pestana) ?? 0) ? 1 : -1
                     pestana = nueva
                 }
-                .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, -3)
                 .transition(reducir ? .identity : .asymmetric(
                     insertion: .offset(y: 72).animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.22))),
                     removal: .offset(y: 72).animation(.terminalResorteRapido).combined(with: .opacity.animation(.terminalFundido(0.14)))))
@@ -117,6 +116,10 @@ struct BarraPlano<Destino: Hashable>: View {
         .padding(.horizontal, 6).padding(.vertical, 5)
         .frame(height: Self.altura)
         .placaPlano(p)
+        .background {
+            ChaflanPlano(corte: 9).fill(p.superficie)
+                .shadow(color: .black.opacity(p.oscura ? 0.66 : 0.29), radius: 6, y: 5)
+        }
         .overlay {
             Canvas { dibujo, s in
                 for (indice, x) in stride(from: CGFloat(19), to: s.width - 9, by: 10).enumerated() {
@@ -125,6 +128,9 @@ struct BarraPlano<Destino: Hashable>: View {
             }
             .allowsHitTesting(false)
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, -3)
     }
 }
 

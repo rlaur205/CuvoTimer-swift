@@ -370,6 +370,8 @@ struct BotonArcade: ButtonStyle {
     var tinta: PaletaArcade.Tinta = .cian
     var relleno = true
     var anchoCompleto = false
+    var tamanoTexto: CGFloat = 12
+    var salidaSala = false
     @Environment(\.temaApp) private var tema
     @Environment(\.isEnabled) private var habilitado
 
@@ -377,8 +379,8 @@ struct BotonArcade: ButtonStyle {
         let paleta = tema.paletaArcade
         let color = paleta.tinta(tinta)
         configuration.label
-            .font(FuenteArcade.pixel(12))
-            .foregroundStyle(relleno && habilitado ? paleta.sobre(tinta) : paleta.texto)
+            .font(FuenteArcade.pixel(tamanoTexto))
+            .foregroundStyle(relleno && habilitado ? paleta.sobre(tinta) : salidaSala && !paleta.oscura ? paleta.tinta(.rojo) : paleta.texto)
             .padding(.horizontal, 12)
             .frame(minHeight: 42)
             .frame(maxWidth: anchoCompleto ? .infinity : nil)

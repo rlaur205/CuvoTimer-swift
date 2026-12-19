@@ -32,8 +32,6 @@ struct TicketContenedor: View {
                         (PestanaCuvoTimer.allCases.firstIndex(of: pestana) ?? 0) ? 1 : -1
                     pestana = nueva
                 }
-                .padding(.horizontal, 14)
-                .padding(.bottom, 10)
                 .transition(reducir ? .identity : .asymmetric(
                     insertion: .offset(y: 58).animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.22))),
                     removal: .offset(y: 58).animation(.terminalResorteRapido).combined(with: .opacity.animation(.terminalFundido(0.14)))))
@@ -119,5 +117,12 @@ struct DockTicket<Destino: Hashable>: View {
         }
         .frame(height: 56)
         .marcoTicket(paleta, corte: .rifa(cantidad), mordida: 3.5)
+        .background {
+            FormaBoleto(radio: 12, mordida: 3.5, corte: .rifa(cantidad))
+                .fill(paleta.superficie)
+                .shadow(color: .black.opacity(paleta.oscura ? 0.66 : 0.27), radius: 6, y: 5)
+        }
+        .padding(.horizontal, 14)
+        .padding(.bottom, 10)
     }
 }

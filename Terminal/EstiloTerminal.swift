@@ -502,7 +502,7 @@ struct DialogoTerminal: View {
     }
 }
 
-private struct InterruptorTerminal: ToggleStyle {
+struct InterruptorTerminal: ToggleStyle {
     let paleta: PaletaTerminal
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 

@@ -39,7 +39,8 @@ struct TarjetaHorizonte: View {
             firma
         }
         .frame(width: ancho)
-        .padding(22)
+        .padding(.horizontal, 22)
+        .padding(.top, 22)
         .background {
             RoundedRectangle(cornerRadius: 23).fill(papel)
                 .shadow(color: .black.opacity(0.17), radius: 12, y: 5)
@@ -70,7 +71,7 @@ struct TarjetaHorizonte: View {
 
             Spacer(minLength: 6)
 
-            Text(fecha, format: .dateTime.day().month(.abbreviated).year().hour().minute())
+            FechaTarjetaCompartida(fecha: fecha)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(paleta.secundario)
                 .lineLimit(1)
@@ -270,33 +271,14 @@ struct TarjetaHorizonte: View {
     }
 
     private var firma: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
             divisor
-            if case .scramble = detalle {
-                FirmaTarjetaIndividual(edicion: "Horizonte Edition", tinta: tintaPaisaje,
-                                        secundario: paleta.secundario, acento: paleta.secundario,
-                                        fondoSello: paleta.acento.opacity(0.15),
-                                        fuente: .system(size: 17, weight: .bold, design: .serif),
-                                        forma: AnyShape(Capsule()))
-            } else {
-                firmaPromedio
-            }
+            FirmaTarjetaCompartida(edicion: "Horizonte Edition", tinta: tintaPaisaje,
+                                    secundario: paleta.secundario, acento: paleta.secundario,
+                                    fondoSello: paleta.acento.opacity(0.15),
+                                    fuente: .system(size: 17, weight: .bold, design: .serif),
+                                    forma: AnyShape(Capsule()))
         }
-    }
-
-    private var firmaPromedio: some View {
-        HStack(spacing: 10) {
-            LogoCuvoTimerSlot(estilo: .horizonte(paleta), tamano: 34)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Generado por")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(paleta.secundario)
-                Text("CuvoTimer")
-                    .font(.system(size: 17, weight: .bold, design: .serif))
-            }
-            Spacer()
-        }
-        .frame(height: 34)
     }
 
     private func color(_ hex: UInt32) -> Color {

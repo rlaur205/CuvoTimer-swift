@@ -33,7 +33,6 @@ struct PlumonContenedor: View {
     @Binding var pestana: PestanaCuvoTimer
     @Environment(\.colorScheme) private var esquema
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @State private var animarSeleccion = false
 
     private var paleta: PaletaPlumon { PaletaPlumon(oscura: esquema == .dark) }
 
@@ -62,11 +61,6 @@ struct PlumonContenedor: View {
         .environment(\.plumon, paleta)
         .environment(\.temaApp, paleta.oscura ? .oscuro : .claro)
         .environment(\.colorScheme, paleta.oscura ? .dark : .light)
-        .onChange(of: vm.timerState.intentoActivo) { _, activo in
-            if activo {
-                animarSeleccion = false
-            }
-        }
         .onChange(of: pestana) { _, nueva in
             if nueva != .ajustes {
                 vm.actualizarVista()
@@ -100,13 +94,29 @@ struct PlumonContenedor: View {
     }
 
     private var barraPlumon: some View {
+        BarraPlumon(opciones: PestanaCuvoTimer.allCases.map {
+            ($0, $0.tituloPlumon, $0.iconoPlumon, $0.idAccesibilidadPlumon)
+        }, pestana: pestana) { pestana = $0 }
+    }
+}
+
+struct BarraPlumon<Destino: Hashable>: View {
+    let opciones: [(Destino, LocalizedStringKey, String, String?)]
+    let pestana: Destino
+    let seleccionar: (Destino) -> Void
+    @State private var animarSeleccion = false
+    @Environment(\.plumon) private var paleta
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+
+    var body: some View {
         HStack(spacing: 2) {
-            ForEach(Array(PestanaCuvoTimer.allCases.enumerated()), id: \.element) { idx, opcion in
+            ForEach(opciones.indices, id: \.self) { idx in
+                let (opcion, titulo, icono, id) = opciones[idx]
                 let elegida = pestana == opcion
                 let boton = Button {
                     guard opcion != pestana else { return }
                     animarSeleccion = true
-                    pestana = opcion
+                    seleccionar(opcion)
                 } label: {
                     ZStack {
                         if elegida {
@@ -117,7 +127,7 @@ struct PlumonContenedor: View {
                                 reducirMovimiento: reducirMovimiento
                             )
                         }
-                        Image(systemName: opcion.iconoPlumon)
+                        Image(systemName: icono)
                             .font(.system(size: 19, weight: elegida ? .bold : .semibold))
                             .foregroundStyle(elegida ? paleta.azul : paleta.tinta.opacity(0.82))
                     }
@@ -125,10 +135,10 @@ struct PlumonContenedor: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(opcion.tituloPlumon)
+                .accessibilityLabel(titulo)
                 .accessibilityAddTraits(elegida ? .isSelected : [])
 
-                if let id = opcion.idAccesibilidadPlumon {
+                if let id {
                     boton.accessibilityIdentifier(id)
                 } else {
                     boton

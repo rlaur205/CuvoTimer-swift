@@ -353,17 +353,20 @@ struct CorteSeccionTicket: View {
 struct BotonTicket: ButtonStyle {
     var tinta: PaletaTicket.Tinta = .coral
     var relleno = true
+    var estiloSalaEspera = false
     @Environment(\.temaApp) private var tema
     @Environment(\.isEnabled) private var habilitado
     func makeBody(configuration: Configuration) -> some View {
         let paleta = tema.paletaTicket
         let fondo = relleno ? paleta.tinta(tinta) : paleta.superficie
+        let texto = estiloSalaEspera && !relleno && tinta == .indigo ? paleta.texto : paleta.tinta(tinta)
         PulsacionTicket(escala: 0.97, hundimiento: 1.5).makeBody(configuration: configuration)
             .font(FuenteTicket.titulo(15)).tracking(0.6)
-            .foregroundStyle(relleno ? paleta.sobre(tinta) : paleta.tinta(tinta))
+            .textCase(estiloSalaEspera ? .uppercase : nil)
+            .foregroundStyle(relleno ? paleta.sobre(tinta) : texto)
             .padding(.horizontal, 13)
-            .frame(minHeight: 44)
-            .marcoTicket(paleta, corte: .esquinas, fondo: fondo, borde: paleta.tinta(tinta))
+            .frame(minHeight: estiloSalaEspera ? 48 : 44)
+            .marcoTicket(paleta, corte: .esquinas, fondo: fondo, borde: estiloSalaEspera ? paleta.borde : paleta.tinta(tinta))
             .opacity(habilitado ? 1 : 0.46)
             .contentShape(Rectangle())
     }

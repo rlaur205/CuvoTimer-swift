@@ -1,43 +1,43 @@
-# Graph Report - rubik-timer-swift  (2026-12-18)
+# Graph Report - rubik-timer-swift  (2026-12-19)
 
 ## Corpus Check
-- 197 files · ~197,899 words
+- 198 files · ~196,611 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 30 file(s) not represented in the graph (top: .ttf 11, .jsonc 6, .bin 5)
 
 ## Summary
-- 4529 nodes · 11660 edges · 211 communities (183 shown, 28 thin omitted)
-- Extraction: 82% EXTRACTED · 18% INFERRED · 0% AMBIGUOUS · INFERRED: 2047 edges (avg confidence: 0.85)
+- 4602 nodes · 11765 edges · 208 communities (183 shown, 25 thin omitted)
+- Extraction: 83% EXTRACTED · 17% INFERRED · 0% AMBIGUOUS · INFERRED: 2033 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ac1f50f2`
+- Built from commit: `88007dc7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - informe.md
 - PlumonEstadisticas
-- .body
+- PaletaTerminal
 - ImportarTiemposView
-- puntos
+- String
 - TemaApp
 - Int
-- View
-- Tiempo
-- EstiloTerminal.swift
-- MezclasCiegasCore.cpp
+- CuentaView
+- CronometroSala
+- Item
+- Modelo
 - HorizonteDetalleTiempo
 - RubikViewModel
-- TimerAreaView
+- TarjetaRondaCompetencia
 - PlumonTrazos.swift
 - PaletaPlano
-- FilaSesionPlano
-- TipoPromedioEstadistico
-- .font
+- TamanoScramble
+- CaseIterable
+- PanelOrden
 - Alinear
 - PaletaHorizonte
-- ServicioCuenta
+- AjustesView
 - provider-auth.ts
 - avg
 - SuperficieCronometro
@@ -45,293 +45,290 @@
 - GeneradoresNativos
 - Bloques
 - TarjetaPlumon
-- .opcion
-- GeneradorFto
+- Bloques
+- Final
 - IconoTerminal
 - TarjetaPromedioClasica
 - ExportarTiemposView
 - EstadoMarcaPlumon
-- EstadoCargaHistorial
+- PlumonContenedor
 - HorizonteEstilo.swift
-- TarjetaResumenCompetencia
-- PanelOrden
-- ListaTiemposView
+- DisenoApp
+- DisenoApp
+- .body
 - rooms.test.mjs
-- ScrambleEngineError
-- PaletaArcade
+- .scramble
+- ImagenScrambleView
 - CronometroCompetenciaView
-- TimerState
-- CuentaView.swift
+- AjustesSalaView
+- PaletaArcade
 - index.ts
-- .titulo
+- .body
 - RetroEstilo.swift
 - .generar
-- HistorialCompetenciasView
+- .body
 - DiarioContenedor
-- .titulo
-- AjustesView
-- SwiftUI
-- PaletaDiario
-- AnchoPestanaTerminal
-- EstiloDiario.swift
-- Forma
-- CuadriculaTiempos
-- PaletaTicket
-- ImagenScrambleView
+- Foundation
+- SalasOnlineView
+- EstadisticasView
 - Miniatura
-- TarjetaPromedioRetro
+- PlumonDetalleTiempo
+- colorPlano
+- Forma
+- Corte
+- TicketCronometro
+- DetalleCompetenciaView
+- RetroContenedor
+- .body
 - RetroAjustes
-- Identifiable
+- RondaSala
 - ArcadeCronometro
-- CompetenciaSimulada
-- Codable
-- PlanoCronometro
-- FormatoCompetencia
-- ErrorCuenta
+- GeneradorFto
+- CoordenadasColor
+- .texto
+- Sendable
+- ViewModifier
 - HorizonteAjustes
 - TarjetaHorizonte
 - ErrorLectura
-- AlturaPromediosTerminal
-- TrazadoProgresoDiario
+- IdiomaAjuste
+- Ruta
 - Generador4x4
 - CuvoTimer · Informe de uso y arquitectura
-- Item
+- UIKit
 - HorizonteCronometro
-- TamanoScramble
-- LlaveroCuenta
+- FuenteScrambleAjuste
+- PlanoCronometro
 - PlumonAjustes
 - ConfiguracionCompetenciaView
-- String
-- PlumonCronometro
+- Codable
+- View
 - handleAuth
 - PaletaPlumon
-- TiempoDetalleView
-- AjustesTarjetaTema
+- EstiloTerminal.swift
+- TarjetaCompartirArcade
 - Room
 - HorizonteEstadisticas
 - CrearCategoriaView
 - CronometroSalaView
 - TemporizadorSeccion
-- .etiqueta
-- ArcadeContenedor
+- PlumonSubrayadoForma
+- CompetenciasView
 - RetroDetalleTiempo
 - ViewModifier
-- LectorAparienciaSistema
+- Busqueda
 - ExportadorTiempos
-- FuenteSelectorFila
-- IconoBotonRetro
-- TicketCronometro
-- FuenteScrambleAjuste
-- .esperaValida
-- PestanaCuvoTimer
-- PlanoEstadisticas
-- ViewModifier
+- EstiloPlano.swift
+- .body
+- U32
 - ErrorLectura
-- PlanoContenedor
+- EstadisticasCronometroView
+- EstadisticasView
+- PlanoEstadisticas
+- ArcadeContenedor
+- VariantePlumon
+- ErrorLectura
+- BarraPlano
 - Estado
 - RetroEstadisticas
-- TamanoScramble
-- DiarioCronometro
+- View
+- TarjetaCompartirClasica
 - FuenteTimerAjuste
 - PaletaRetro
-- DisenoApp
-- TerminalContenedor
-- tiempoCompactoCronometro
-- InicioProveedorCuenta
-- SalasOnlineView
-- CronometroView
 - .body
-- SalasOnlineViewModel
-- DetalleCompetenciaView
-- EstadoPegatinasScramble
-- CompetenciasView
-- GeneradorFto
-- TarjetaCompartirPlano
-- Corte
-- ImagenDiagramaCompartido
+- TerminalContenedor
+- EspecificacionFuente
 - UIKit
-- AjustesSalaView
-- View
-- IdiomaAjuste
-- ImagenScrambleView
-- EstiloTerminal.swift
-- TarjetaCompartirClasica
-- DiagramaTarjetaPlumon
-- Find Skills
-- ReglaTarjetaPlumon
-- FTOCore.cpp
-- AjustesSalaView.swift
-- .promedio
-- SquareOneCore.cpp
-- .clasificacionArcade
-- .font
-- Panel
-- PlumonContenedor
-- TarjetaCompartirTerminal
-- AjustesView
-- .texto
-- CodingKeys
-- ArchivoCompetencias
-- Fase
+- SalasOnlineView.swift
 - AjustesInicioCronometro
-- TonoHorizonte
-- ArchivoHistorial
-- ErrorLectura
-- compilerOptions
-- InterruptorTerminal
-- FuenteSuperficieCronometro
-- CronometroSala
-- EstadisticasView
+- Fase
+- SalasOnlineViewModel
+- TimerAreaView
+- EstadoPegatinasScramble
+- .presentar
+- MetricaView
+- TarjetaCompartirPlano
+- PaletaTicket
+- BotonRetro
 - ContentView
-- IconoPuzzle
+- Panel
+- ContenedorSalaView
+- CuvoTimer
+- AlturaPromediosTerminal
+- EstiloTerminal.swift
 - TicketContenedor
-- PlumonDetalleTiempo
-- ContentView
-- SimuladorCompetencia
-- TerminalFuente
-- .mezcla
-- Panel
-- ButtonStyle
-- TicketEstadisticas
-- Panel
+- RetroCronometro
+- Find Skills
+- TiempoDetalleView
+- FTOCore.cpp
+- IconoBotonRetro
+- ConfiguracionCompetencia
+- SquareOneCore.cpp
+- TrazadoProgresoDiario
+- .titulo
+- TimerState
+- CodingKeys
+- Pegatina
+- Tiempo
 - Tinta
+- .texto
+- FuenteAjuste
+- IconoBotonPlumon
+- FuenteSelectorFila
+- AjustesTarjetaTema
+- IconoPuzzle
+- CodingKeys
+- ArchivoHistorial
+- FuenteSuperficieCronometro
+- compilerOptions
+- puntos
+- .arco
+- Panel
+- CirculoPestanaPlumon
+- GlifoTerminal
+- .placeSubviews
+- PaletaDiario
+- EncabezadoHojaAjustesTerminal
+- SimuladorCompetencia
+- Salas locales
+- BloqueTema
+- Guía de uso
+- Serie
+- SwiftUI
+- HorizonteEstilo.swift
+- Estado
+- .init
 - ScrambleService
 - ErrorSala
-- .arco
-- Salas locales
-- VarianteHorizonte
-- FormaBoleto
-- PlumonTrazoMotor
-- AvisoCompetencia
-- .grano
-- Guía de uso
-- Modo
 - Galería
+- Cancelacion
+- VarianteHorizonte
+- RecortePNGTicket
+- PresionBarraTerminal
 - Animation
-- .scramble
+- .init
+- RubikAppViewModel.swift
 - Generación de scrambles y diagramas
 - Compilación y mantenimiento
+- .scramble
+- Penalizaciones y cálculos
+- Ruta
 - AGENTS.md
 - build-3x3-tables.py
-- PaletaTerminal
 - CodingKeys
 
 ## God Nodes (most connected - your core abstractions)
 1. `Tiempo` - 166 edges
-2. `TemaApp` - 125 edges
-3. `RubikViewModel` - 119 edges
-4. `SalasOnlineViewModel` - 79 edges
-5. `DisenoApp` - 68 edges
+2. `TemaApp` - 131 edges
+3. `RubikViewModel` - 111 edges
+4. `SalasOnlineViewModel` - 78 edges
+5. `DisenoApp` - 67 edges
 6. `FuenteTimerAjuste` - 63 edges
-7. `CompetenciaSimulada` - 61 edges
-8. `PaletaArcade` - 59 edges
-9. `CronometroSalaView` - 59 edges
-10. `PaletaDiario` - 58 edges
+7. `CronometroSalaView` - 61 edges
+8. `CompetenciaSimulada` - 61 edges
+9. `PaletaArcade` - 60 edges
+10. `PaletaHorizonte` - 57 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Modelo de datos y persistencia` --references--> `Tiempo`  [INFERRED]
   informe.md → CuvoTimer/ModeloTiempos.swift
 - `Arquitectura y recorrido de una resolución` --references--> `RubikViewModel`  [INFERRED]
   informe.md → CuvoTimer/RubikAppViewModel.swift
-- `.fondoTarjeta` --references--> `TemaApp`  [INFERRED]
-  ListaTiempos/TarjetaCompartirTiempo.swift → Ajustes/TemaApp.swift
-- `.bordeTarjeta` --references--> `TemaApp`  [INFERRED]
-  ListaTiempos/TarjetaCompartirTiempo.swift → Ajustes/TemaApp.swift
-- `.bloqueScramble` --references--> `TemaApp`  [INFERRED]
-  ListaTiempos/TarjetaCompartirTiempo.swift → Ajustes/TemaApp.swift
+- `Arquitectura y recorrido de una resolución` --references--> `RetroContenedor`  [INFERRED]
+  informe.md → Retro/RetroContenedor.swift
+- `.ajustesTematicos` --calls--> `CabeceraPlano`  [INFERRED]
+  Competencias/AjustesSalaView.swift → Plano/EstiloPlano.swift
+- `.totalTiempos` --references--> `RubikViewModel`  [INFERRED]
+  Ajustes/Pantallas/ExportarTiemposView.swift → CuvoTimer/RubikAppViewModel.swift
 
 ## Import Cycles
 - None detected.
 
-## Communities (211 total, 28 thin omitted)
+## Communities (208 total, 25 thin omitted)
 
 ### Community 0 - "informe.md"
 Cohesion: 0.20
 Nodes (6): Documentación de CuvoTimer, Compilar en Xcode, Funciones, Primeros pasos, Tablas de los generadores locales, Avisos de fuentes incluidas
 
 ### Community 1 - "PlumonEstadisticas"
-Cohesion: 0.19
-Nodes (11): PlumonEstadisticas, ItemPlumon, .promedios, .records, .resumen, .tiempos, VentanaPlumon, .id (+3 more)
+Cohesion: 0.18
+Nodes (12): PlumonEstadisticas, ItemPlumon, .progreso, .promedios, .records, .resumen, .tiempos, VentanaPlumon (+4 more)
 
-### Community 2 - ".body"
-Cohesion: 0.43
-Nodes (5): .body, InterruptorArcade, EstiloInterruptorSala, InterruptorDiario, InterruptorPlano
+### Community 2 - "PaletaTerminal"
+Cohesion: 0.10
+Nodes (24): PaletaTerminal, .azul, .borde, .cian, .codigo, .divisor, .elevada, .fondo (+16 more)
 
 ### Community 3 - "ImportarTiemposView"
-Cohesion: 0.12
-Nodes (13): ImportarTiemposView, .alturaPanel, .body, .contenidoClasico, .sesionesNuevas, CryptoKit, FuenteImportacion, csTimer (+5 more)
-
-### Community 4 - "puntos"
-Cohesion: 0.22
-Nodes (7): puntos, GraficoTerminal, .body, Serie, .primero, .rango, .ultimo
+Cohesion: 0.16
+Nodes (10): ImportarTiemposView, .alturaPanel, .body, .contenidoClasico, .contenidoTerminal, .sesionesNuevas, FuenteImportacion, csTimer (+2 more)
 
 ### Community 5 - "TemaApp"
 Cohesion: 0.03
-Nodes (66): Color, .textoContraste, EnvironmentValues, .temaApp, TemaApp, arcadeClaro, arcadeOscuro, arena (+58 more)
+Nodes (66): EnvironmentValues, .temaApp, TemaApp, .acento, arcadeClaro, arcadeOscuro, arena, atardecer (+58 more)
 
 ### Community 6 - "Int"
-Cohesion: 0.10
-Nodes (30): aplicarGirosTernarios(), CuboDiagramaTerminal, DibujoCuboTarjetaTerminal, .body, DibujoCuboTerminal, DibujoFTOTerminal, DibujoMegaminxTerminal, Cara (+22 more)
+Cohesion: 0.09
+Nodes (31): aplicarGirosTernarios(), CuboDiagramaTerminal, DibujoCuboTarjetaTerminal, .body, DibujoCuboTerminal, DibujoFTOTerminal, DibujoMegaminxTerminal, Cara (+23 more)
 
-### Community 7 - "View"
-Cohesion: 0.14
-Nodes (12): CuentaView, .body, .botonCerrarSesion, .contenido, .estiloHorizonte, .estiloPlumon, .estiloRetro, .formularioNombre (+4 more)
+### Community 7 - "CuentaView"
+Cohesion: 0.05
+Nodes (34): BotonCuentaEditorial, CuentaView, .body, .botonCerrarSesion, .contenido, .estiloHorizonte, .estiloPlumon, .estiloRetro (+26 more)
 
-### Community 8 - "Tiempo"
+### Community 8 - "CronometroSala"
+Cohesion: 0.15
+Nodes (4): CronometroSala, .scrambleListo, .body, .botonSiguienteRonda
+
+### Community 9 - "Item"
+Cohesion: 0.12
+Nodes (15): Item, .id, .pantalla, GraficoTicket, .body, MetricaTicket, SelloGomaTicket, .body (+7 more)
+
+### Community 10 - "Modelo"
 Cohesion: 0.07
-Nodes (33): DireccionOrden, ascendente, descendente, OrdenLista, OrdenSesiones, cantidad, categoria, fecha (+25 more)
-
-### Community 9 - "EstiloTerminal.swift"
-Cohesion: 0.19
-Nodes (17): .contenidoTerminal, .contenidoTerminal, BotonPestanaTerminal, BotonTerminal, .body, cambiarPantallaTerminal(), CeldaSelectorTerminal, .body (+9 more)
-
-### Community 10 - "MezclasCiegasCore.cpp"
-Cohesion: 0.06
-Nodes (33): Camino, cubo(), cuvo_bld_ajuste3(), cuvo_bld_formatear(), formatear(), Giro, Giro4, ancho (+25 more)
+Nodes (27): Camino, cubo(), cuvo_bld_ajuste3(), cuvo_bld_formatear(), formatear(), Atajo, ajuste, camino (+19 more)
 
 ### Community 11 - "HorizonteDetalleTiempo"
-Cohesion: 0.10
-Nodes (14): .body, HorizonteTipografia, InsigniaPenalizacionHorizonte, .body, HorizonteDetalleTiempo, .body, .categoriaActual, .encabezado (+6 more)
+Cohesion: 0.15
+Nodes (10): .body, HorizonteTipografia, InsigniaPenalizacionHorizonte, .body, HorizonteDetalleTiempo, .body, .categoriaActual, .encabezado (+2 more)
 
 ### Community 12 - "RubikViewModel"
-Cohesion: 0.07
-Nodes (11): .totalTiempos, .body, sesiones, AvisoHistorialPractica, guardado, recuperado, RubikViewModel, .puedeEditarHistorial (+3 more)
+Cohesion: 0.08
+Nodes (8): .body, RubikViewModel, .puedeEditarHistorial, .resultadoCronometro, .scrambleActual, .scrambleListo, .body, .accionesTiempo
 
-### Community 13 - "TimerAreaView"
-Cohesion: 0.27
-Nodes (4): EtiquetaRecordCronometro, .body, TimerAreaView, .body
+### Community 13 - "TarjetaRondaCompetencia"
+Cohesion: 0.11
+Nodes (18): nombreRondaCompetencia(), TarjetaRondaCompetencia, .colorSecundario, .colorTexto, .editable, .encabezado, .estiloHorizonte, .estiloPlumon (+10 more)
 
 ### Community 14 - "PlumonTrazos.swift"
-Cohesion: 0.12
-Nodes (27): .body, .scramble, .contenido, .progreso, .body, BordePlumonModifier, BotonPlumon, EnvironmentValues (+19 more)
+Cohesion: 0.15
+Nodes (20): .scramble, BordeRasgadoDiario, BordePlumonModifier, BotonPlumon, EnvironmentValues, .escalaPanelAjustes, EscalaPanelAjustesKey, MarcoPlumonModifier (+12 more)
 
 ### Community 15 - "PaletaPlano"
-Cohesion: 0.05
-Nodes (49): .body, IdiomaSelectorPlano, .body, .contenidoDiario, .aparienciaPlano, .contenidoPlano, BotonDiario, .detallePlano (+41 more)
+Cohesion: 0.19
+Nodes (18): PaletaPlano, .acento, .amarillo, .borde, .bordeSuave, .cian, .coral, .esmeralda (+10 more)
 
-### Community 16 - "FilaSesionPlano"
-Cohesion: 0.10
-Nodes (11): .contenidoEditorial, .body, FilaSesionPlano, FilaTiempoPlano, .body, FilaSesionTicket, .body, FilaTiempoTicket (+3 more)
+### Community 16 - "TamanoScramble"
+Cohesion: 0.14
+Nodes (9): TamanoScramble, grande, .id, mediano, .nombre, pequeno, .tamanoFuente, TextoSeccion (+1 more)
 
-### Community 17 - "TipoPromedioEstadistico"
-Cohesion: 0.10
-Nodes (18): TiemposActualesView, .body, .columnas, calcularMo3Estadistico(), DetalleTiemposSheet, .body, .detalleArcade, .detalleDiario (+10 more)
+### Community 17 - "CaseIterable"
+Cohesion: 0.09
+Nodes (20): DireccionOrden, ascendente, descendente, OrdenLista, OrdenSesiones, cantidad, categoria, fecha (+12 more)
 
-### Community 18 - ".font"
-Cohesion: 0.08
-Nodes (23): EncabezadoHojaAjustesTerminal, .body, IdiomaSelectorTerminal, .body, .aparienciaTerminal, .body, EtiquetaArcade, .body (+15 more)
+### Community 18 - "PanelOrden"
+Cohesion: 0.13
+Nodes (11): PanelOrden, .body, .fondo, Lista, sesiones, tiempos, .opciones, .texto (+3 more)
 
 ### Community 19 - "Alinear"
-Cohesion: 0.07
-Nodes (33): Alinear, canonicas, CANT_SIM, giros_triplet, Posicion, bloques, centros, esquinas (+25 more)
+Cohesion: 0.10
+Nodes (20): Alinear, canonicas, CANT_SIM, giros_triplet, Posicion, bloques, centros, esquinas (+12 more)
 
 ### Community 20 - "PaletaHorizonte"
 Cohesion: 0.06
-Nodes (36): EnvironmentValues, .horizonte, .body, HorizonteFondoPintura, .body, .body, .paletaActiva, .body (+28 more)
+Nodes (36): .fondoPestanaNativa, HorizonteFondoPintura, .body, HorizontePaisajeView, .body, .esOscura, .paletaActiva, .body (+28 more)
 
-### Community 21 - "ServicioCuenta"
-Cohesion: 0.14
-Nodes (11): CuentaViewModel, DesafioProveedor, ProveedorCuenta, apple, google, ServicioCuenta, .baseURL, RespuestaError (+3 more)
+### Community 21 - "AjustesView"
+Cohesion: 0.10
+Nodes (16): CategoriasView, .interfazOriginal, ListaTiemposView, .animacionOrden, DetalleSeleccionado, .id, .lista, .listaDiario (+8 more)
 
 ### Community 22 - "provider-auth.ts"
 Cohesion: 0.16
@@ -339,34 +336,34 @@ Nodes (18): fetch(), activeSession(), encoder, fail(), handleProviderAuth(), key
 
 ### Community 23 - "avg"
 Cohesion: 0.12
-Nodes (21): TiemposPBView, .body, .columnas, .pbMo3, avg(), calcularAvg(), calcularMo3(), desviacion() (+13 more)
+Nodes (23): .folio, TiemposPBView, .body, .columnas, .pbMo3, avg(), calcularAvg(), calcularMo3() (+15 more)
 
 ### Community 24 - "SuperficieCronometro"
 Cohesion: 0.15
 Nodes (9): SuperficieCronometro, .area, .body, .estiloEditorial, .gestoInicio, .inspeccionActivada, .lecturaCronometro, .puedeIniciar (+1 more)
 
 ### Community 25 - "Path"
-Cohesion: 0.30
+Cohesion: 0.31
 Nodes (3): Path, SemillaPlumon, .body
 
 ### Community 26 - "GeneradoresNativos"
-Cohesion: 0.17
+Cohesion: 0.16
 Nodes (7): GeneradoresNativos, EstadoEsquinas, MapaEsquinas, Modelo, Punto, .coordenadas, .opuesto
 
 ### Community 27 - "Bloques"
-Cohesion: 0.07
-Nodes (29): Bloques, distancias, estados, giros, giros_forma, id_forma, ids, libre (+21 more)
+Cohesion: 0.14
+Nodes (13): canonico(), clave_reduccion(), Distancias, forma(), HashHexagonos, Hexagonos, aristas, centros (+5 more)
 
 ### Community 28 - "TarjetaPlumon"
+Cohesion: 0.05
+Nodes (26): ImagenDiagramaCompartido, DiagramaTarjetaPlumon, cubo, imagen, DibujoDiagramaPlumon, .body, Color, MarcoDetallePlumon (+18 more)
+
+### Community 29 - "Bloques"
 Cohesion: 0.11
-Nodes (19): TarjetaPlumon, .amarillo, .azul, .body, .cuadricula, .cuboPie, Detalle, scramble (+11 more)
+Nodes (13): Bloques, distancias, estados, giros, giros_forma, id_forma, ids, libre (+5 more)
 
-### Community 29 - ".opcion"
-Cohesion: 0.14
-Nodes (11): BotonReiniciarCompetencia, IconoSalaDiario, .body, MenuCompetirView, .accion, .confirmacionDiario, .confirmacionTerminal, .estiloHorizonte (+3 more)
-
-### Community 30 - "GeneradorFto"
-Cohesion: 0.15
+### Community 30 - "Final"
+Cohesion: 0.18
 Nodes (10): Esquinas, estados, giros, ids, Final, anillos, distancias, giros (+2 more)
 
 ### Community 31 - "IconoTerminal"
@@ -374,308 +371,316 @@ Cohesion: 0.06
 Nodes (31): .body, Forma, IconoTerminal, ajustesSala, .ancho, arrowUpRight, back, chartBar (+23 more)
 
 ### Community 32 - "TarjetaPromedioClasica"
-Cohesion: 0.11
-Nodes (17): .paletaBloques, TarjetaPromedioClasica, .acentoSecundario, .acentoTerciario, .bloqueHero, .bloqueLista, .body, .bordeTarjeta (+9 more)
+Cohesion: 0.12
+Nodes (16): .paletaBloques, TarjetaPromedioClasica, .acentoSecundario, .acentoTerciario, .bloqueHero, .bloqueLista, .body, .bordeTarjeta (+8 more)
 
 ### Community 33 - "ExportarTiemposView"
-Cohesion: 0.11
-Nodes (10): DocumentoExportacion, .readableContentTypes, ExportarTiemposView, .body, .contenidoClasico, .contenidoDiario, .contenidoTerminal, FilaArchivoTerminal (+2 more)
+Cohesion: 0.09
+Nodes (13): DocumentoExportacion, .readableContentTypes, ExportarTiemposView, .body, .contenidoClasico, .tiemposOmitidosTwisty, .totalTiempos, FilaArchivoTerminal (+5 more)
 
 ### Community 34 - "EstadoMarcaPlumon"
-Cohesion: 0.13
-Nodes (14): .estadoFinal, .distintivo, EstadoMarcaPlumon, campeon, clasifica, eliminado, enCurso, finalista (+6 more)
+Cohesion: 0.14
+Nodes (13): .distintivo, EstadoMarcaPlumon, campeon, clasifica, eliminado, enCurso, finalista, noClasifica (+5 more)
 
-### Community 35 - "EstadoCargaHistorial"
-Cohesion: 0.33
-Nodes (5): EstadoCargaHistorial, cargando, error, listo, pendiente
+### Community 35 - "PlumonContenedor"
+Cohesion: 0.16
+Nodes (10): .barraPlumon, BarraPlumon, PestanaCuvoTimer, .iconoPlumon, .idAccesibilidadPlumon, .tituloPlumon, PlumonContenedor, .barraPlumon (+2 more)
 
 ### Community 36 - "HorizonteEstilo.swift"
-Cohesion: 0.13
-Nodes (20): .body, .body, .body, Color, ConfirmacionHorizonte, .body, HorizonteEncabezado, HorizonteEtiquetaSeccion (+12 more)
+Cohesion: 0.09
+Nodes (19): .body, .encabezado, .body, ConfirmacionHorizonte, .body, HorizonteEncabezado, .body, HorizontePanel (+11 more)
 
-### Community 37 - "TarjetaResumenCompetencia"
-Cohesion: 0.05
-Nodes (48): BotonTarjetaCompetencia, .etiqueta, DistintivoCompetencia, .body, .color, .estiloHorizonte, .estiloRetro, FondoTarjetaCompetencia (+40 more)
+### Community 37 - "DisenoApp"
+Cohesion: 0.07
+Nodes (34): BotonTarjetaCompetencia, .etiqueta, DistintivoCompetencia, .body, .color, .estiloHorizonte, .estiloRetro, FondoTarjetaCompetencia (+26 more)
 
-### Community 38 - "PanelOrden"
-Cohesion: 0.20
-Nodes (8): PanelOrden, .body, .fondo, Lista, sesiones, tiempos, .opciones, .texto
+### Community 38 - "DisenoApp"
+Cohesion: 0.11
+Nodes (16): BotonCuentaStyle, CampoCuentaStyle, View, TarjetaSala, DisenoApp, arcade, clasico, diario (+8 more)
 
-### Community 39 - "ListaTiemposView"
-Cohesion: 0.13
-Nodes (14): .detalleClasico, ListaTiemposView, .animacionOrden, DetalleSeleccionado, .id, .lista, .listaDiario, .listaTerminal (+6 more)
+### Community 39 - ".body"
+Cohesion: 0.10
+Nodes (21): PulsacionMetricaArcade, .contenidoTicket, .detalleArcade, .body, .body, .body, .body, CodigoBarrasTicket (+13 more)
 
 ### Community 40 - "rooms.test.mjs"
 Cohesion: 0.05
 Nodes (29): dependencies, jose@^6.3.0, devDependencies, @cloudflare/workers-types@5.20261202.1, typescript@7.0.2, wrangler@4.171.0, ws@8.23.1, name (+21 more)
 
-### Community 41 - "ScrambleEngineError"
+### Community 41 - ".scramble"
 Cohesion: 0.09
 Nodes (8): GeneradorCiegas, GeneradorPyraminx, Modelo, GeneradorSquareOne, ScrambleEngineError, .errorDescription, generacion, recursosNoEncontrados
 
-### Community 42 - "PaletaArcade"
-Cohesion: 0.06
-Nodes (48): .pantalla, .body, ArcadeEstadisticas, .body, .resumen, .tiempos, ArcadeMetrica, .body (+40 more)
+### Community 42 - "ImagenScrambleView"
+Cohesion: 0.13
+Nodes (14): .diagrama, .diagramaTerminal, CapturadorDiagrama, Estado, cargando, error, listo, DiagramaSegunSolicitud (+6 more)
 
 ### Community 43 - "CronometroCompetenciaView"
-Cohesion: 0.10
-Nodes (18): CronometroCompetenciaView, Carga, .configuracion, .diagramaEditorial, .esFinal, .estiloHorizonte, .estiloPlumon, .estiloRetro (+10 more)
+Cohesion: 0.09
+Nodes (19): CronometroCompetenciaView, .body, Carga, .configuracion, .diagramaEditorial, .esFinal, .estiloHorizonte, .estiloPlumon (+11 more)
 
-### Community 44 - "TimerState"
+### Community 44 - "AjustesSalaView"
+Cohesion: 0.07
+Nodes (28): .body, InterruptorArcade, AjustesSalaView, .ajustesTematicos, .body, .estiloHorizonte, .estiloPlumon, .estiloRetro (+20 more)
+
+### Community 45 - "PaletaArcade"
 Cohesion: 0.19
-Nodes (8): TimerState, .enInspeccion, .estaCorriendo, Fase, inspeccion, reposo, resolucion, .intentoActivo
-
-### Community 45 - "CuentaView.swift"
-Cohesion: 0.25
-Nodes (4): BotonCuentaEditorial, BotonCuentaStyle, CampoCuentaStyle, View
+Nodes (11): PaletaArcade, .acento, .borde, .fondo, .profunda, .secundario, .sombra, .superficie (+3 more)
 
 ### Community 46 - "index.ts"
 Cohesion: 0.10
 Nodes (28): awardRound(), categories, DnfReason, emptyStats(), Env, fetch(), hasHistory(), hashToken() (+20 more)
 
-### Community 47 - ".titulo"
-Cohesion: 0.17
-Nodes (31): .body, .pantalla, ArcadePulsador, CabeceraArcade, .body, DialogoArcade, FondoArcade, .body (+23 more)
+### Community 47 - ".body"
+Cohesion: 0.08
+Nodes (56): .body, .pantalla, .encabezado, .body, ArcadePulsador, .body, BotonRectangularArcade, BrilloArcade (+48 more)
 
 ### Community 48 - "RetroEstilo.swift"
-Cohesion: 0.12
-Nodes (15): .bloqueScramble, .body, AparienciaRetro, CajaRetro, Color, EncabezadoRetro, .body, .textoTitulo (+7 more)
+Cohesion: 0.09
+Nodes (21): .bloqueScramble, .body, .body, AparienciaRetro, CajaRetro, Color, ConfirmacionRetro, .body (+13 more)
 
 ### Community 49 - ".generar"
 Cohesion: 0.21
 Nodes (6): Generadores6x6y7x7, Cubo, .longitud, seis, siete, Modelo
 
-### Community 50 - "HistorialCompetenciasView"
-Cohesion: 0.13
-Nodes (16): colorEstado(), colorEstadoHorizonte(), colorEstadoRetro(), estadoTexto(), HistorialCompetenciasView, .body, .estiloRetro, .listaClasica (+8 more)
+### Community 50 - ".body"
+Cohesion: 0.16
+Nodes (11): .pantalla, ArcadeEstadisticas, .resumen, .tiempos, ArcadeMetrica, GraficoArcade, .body, TrazoArcade (+3 more)
 
 ### Community 51 - "DiarioContenedor"
+Cohesion: 0.10
+Nodes (13): .transicion, BarraDiario, .body, .margenInferior, DesplazamientoDiario, .animatableData, DiarioContenedor, .barra (+5 more)
+
+### Community 52 - "Foundation"
+Cohesion: 0.14
+Nodes (7): Foundation, EstadoCargaHistorial, cargando, error, listo, pendiente, RespaldoTwistyTimer
+
+### Community 53 - "SalasOnlineView"
+Cohesion: 0.06
+Nodes (26): .accionesInvitacion, .ajustesNativos, CederAnfitrionSalaView, .body, IconoSalaDiario, .body, BotonSalaClasica, GrupoAccionesSalaClasica (+18 more)
+
+### Community 54 - "EstadisticasView"
 Cohesion: 0.13
-Nodes (9): .transicion, DesplazamientoDiario, .animatableData, DiarioContenedor, .barra, .body, .pantalla, .transicion (+1 more)
+Nodes (10): EntradaPanelEstadisticoTerminal, EstadisticasView, .actual, .body, .contenidoTerminal, .estiloProgreso, .estiloPromedios, .estiloRecords (+2 more)
 
-### Community 52 - ".titulo"
-Cohesion: 0.23
-Nodes (13): .aparienciaTicket, .contenidoTicket, .contenidoTicket, BotonTicket, CorteSeccionTicket, .body, PerforacionTicket, .body (+5 more)
+### Community 55 - "Miniatura"
+Cohesion: 0.09
+Nodes (19): SelectorDiseno, .columnas, .cuadricula, Miniatura, arcade, clasico, diario, .diseno (+11 more)
 
-### Community 53 - "AjustesView"
-Cohesion: 0.14
-Nodes (7): .secciones, SeccionAjustes, View, AcercaDeSeccion, .body, DatosSeccion, .body
-
-### Community 54 - "SwiftUI"
-Cohesion: 0.07
-Nodes (21): Charts, .body, BloqueTema, progreso, promedios, records, resumen, EncabezadoBloqueEstadistico (+13 more)
-
-### Community 55 - "PaletaDiario"
-Cohesion: 0.14
-Nodes (20): .acento, .body, .body, PaletaDiario, .borde, .fondo, .regla, .secundario (+12 more)
-
-### Community 57 - "EstiloDiario.swift"
+### Community 56 - "PlumonDetalleTiempo"
 Cohesion: 0.12
-Nodes (16): .body, .cabecera, .textoMezcla, .body, DialogoDiario, .body, FuenteDiario, cursiva (+8 more)
+Nodes (12): .pantalla, PlumonDetalleTiempo, .categoriaActual, .colorHero, .colorSubrayadoFirma, .esMejor, .tiempo, PlumonFilaTiempo (+4 more)
 
 ### Community 58 - "Forma"
 Cohesion: 0.08
 Nodes (23): Forma, cima, corte, distancia, fondo, giros, paridad, Giro (+15 more)
 
-### Community 59 - "CuadriculaTiempos"
-Cohesion: 0.11
-Nodes (9): .body, CuadriculaTiempos, .body, .columnas, .separacion, FondoTarjetaTiempo, VistaHistorialTiempo, .cabeceraDiario (+1 more)
+### Community 59 - "Corte"
+Cohesion: 0.18
+Nodes (11): FormaBoleto, Corte, cabecera, esquinas, exportacion, lateral, recibo, rifa (+3 more)
 
-### Community 60 - "PaletaTicket"
-Cohesion: 0.14
-Nodes (22): .body, .body, PaletaTicket, .acento, .borde, .fondo, .hero, .secundario (+14 more)
+### Community 60 - "TicketCronometro"
+Cohesion: 0.15
+Nodes (11): DialogoTicket, DigitosTicket, .body, TicketCronometro, .activo, .body, .encabezado, .paleta (+3 more)
 
-### Community 61 - "ImagenScrambleView"
-Cohesion: 0.21
-Nodes (6): CapturadorDiagrama, Estado, cargando, error, listo, .body
+### Community 61 - "DetalleCompetenciaView"
+Cohesion: 0.13
+Nodes (19): .nombres, colorEstado(), colorEstadoHorizonte(), colorEstadoRetro(), corteEn(), DetalleCompetenciaView, .body, .detalleClasico (+11 more)
 
-### Community 62 - "Miniatura"
+### Community 62 - "RetroContenedor"
+Cohesion: 0.20
+Nodes (8): BarraRetro, PestanaCuvoTimer, .icono, .titulo, RetroContenedor, .barra, .body, .paleta
+
+### Community 63 - ".body"
 Cohesion: 0.09
-Nodes (18): SelectorDiseno, .columnas, .cuadricula, Miniatura, arcade, clasico, diario, .diseno (+10 more)
-
-### Community 63 - "TarjetaPromedioRetro"
-Cohesion: 0.09
-Nodes (25): DatosPromedioCompartido, .filasMarcadas, FilaPromedio, .id, GeneradorImagenPromedio, ModoCompartirPromedio, imagen, texto (+17 more)
+Nodes (26): FilasPNGArcade, FilasTarjetaDiario, DatosPromedioCompartido, .filasMarcadas, ExportadorTextoPromedio, extremosPromedio(), FilaEditorialPromedio, .body (+18 more)
 
 ### Community 64 - "RetroAjustes"
-Cohesion: 0.14
-Nodes (11): InterruptorRetro, RetroAjustes, .acerca, .apariencia, .cuentaSeccion, .datos, .temporizador, .texto (+3 more)
+Cohesion: 0.15
+Nodes (9): InterruptorRetro, RetroAjustes, .acerca, .apariencia, .cuentaSeccion, .datos, .temporizador, .texto (+1 more)
 
-### Community 65 - "Identifiable"
+### Community 65 - "RondaSala"
 Cohesion: 0.14
-Nodes (19): ErrorRemoto, EstadoSalaRemoto, JugadorRonda, PaginaHistorialSala, ParticipanteRemoto, ParticipanteSala, ResultadoHistorialSala, .explicacionDNF (+11 more)
+Nodes (21): ErrorRemoto, EstadoSalaRemoto, JugadorRonda, PaginaHistorialSala, ParticipanteRemoto, ParticipanteSala, ResultadoHistorialSala, .explicacionDNF (+13 more)
 
 ### Community 66 - "ArcadeCronometro"
-Cohesion: 0.11
-Nodes (10): ArcadeCronometro, .activo, .body, .encabezado, .esquinas, .marcador, .paleta, .textoMezcla (+2 more)
-
-### Community 67 - "CompetenciaSimulada"
-Cohesion: 0.09
-Nodes (22): CompetenciaSimulada, .cantidadDNF, .esValida, .mejorPromedio, .mejorTiempo, .metaUltimoIntento, .peorTiempo, .resultado (+14 more)
-
-### Community 68 - "Codable"
-Cohesion: 0.14
-Nodes (14): Estado, inspeccionando, listo, .orden, resolviendo, terminado, Rol, anfitrion (+6 more)
-
-### Community 69 - "PlanoCronometro"
 Cohesion: 0.12
-Nodes (10): DialogoPlano, DigitosPlano, .body, PlanoCronometro, .activo, .body, .encabezado, .p (+2 more)
+Nodes (10): ArcadeCronometro, .activo, .body, .esquinas, .marcador, .paleta, .textoMezcla, .tiempos (+2 more)
 
-### Community 70 - "FormatoCompetencia"
-Cohesion: 0.14
-Nodes (11): FormatoCompetencia, ao5, .cantidadIntentos, mo3, PromedioCompetencia, .centesimas, dnf, pendiente (+3 more)
+### Community 67 - "GeneradorFto"
+Cohesion: 0.11
+Nodes (19): Cancelacion, contexto, Estado, aristas, centros_a, centros_b, esquinas, GeneradorFto (+11 more)
 
-### Community 71 - "ErrorCuenta"
-Cohesion: 0.29
-Nodes (7): ErrorCuenta, almacenamiento, cancelado, configuracion, .errorDescription, respuesta, servidor
+### Community 68 - "CoordenadasColor"
+Cohesion: 0.20
+Nodes (9): CoordenadasColor, colores_del_par, giros_pares, giros_simples, indices, mascaras_id, pares, mascaras() (+1 more)
+
+### Community 69 - ".texto"
+Cohesion: 0.16
+Nodes (7): CuadriculaTiempos, .body, .columnas, .separacion, FondoTarjetaTiempo, .body, InsigniaPenalizacionPlumon
+
+### Community 70 - "Sendable"
+Cohesion: 0.21
+Nodes (5): CryptoKit, ImportacionTiempos, Registro, Sesion, LectorArchivoImportacion
+
+### Community 71 - "ViewModifier"
+Cohesion: 0.20
+Nodes (7): AparicionHojaTerminal, CeldaSelectorTerminal, .body, FondoHojaTerminal, HojaTerminalVisible, PanelAncladoTerminal, View
 
 ### Community 72 - "HorizonteAjustes"
-Cohesion: 0.15
-Nodes (11): HorizonteAjustes, .acerca, .apariencia, .cuentaSeccion, .datos, .temporizador, .texto, HorizonteSeccion (+3 more)
+Cohesion: 0.16
+Nodes (10): HorizonteAjustes, .acerca, .apariencia, .cuentaSeccion, .datos, .temporizador, .texto, HorizonteSeccion (+2 more)
 
 ### Community 73 - "TarjetaHorizonte"
-Cohesion: 0.08
-Nodes (18): CifrasTarjetaArcade, .body, FilasPNGArcade, FilasTarjetaDiario, .body, FilaTarjetaCompartida, .body, TarjetaHorizonte (+10 more)
+Cohesion: 0.14
+Nodes (11): TarjetaHorizonte, .ancho, .body, Detalle, scramble, tiempos, .divisor, .paisaje (+3 more)
 
 ### Community 74 - "ErrorLectura"
 Cohesion: 0.19
 Nodes (9): ImportadorTwistyTimer, ClaveSesion, ErrorLectura, .errorDescription, formato, .mensaje, nombreArchivo, LectorRespaldo (+1 more)
 
-### Community 76 - "TrazadoProgresoDiario"
-Cohesion: 0.23
-Nodes (6): GraficoProgresoDiario, .body, DatosGraficoDiario, TrazadoProgresoDiario, .animatableData, .body
+### Community 75 - "IdiomaAjuste"
+Cohesion: 0.14
+Nodes (11): IdiomaAjuste, chinoSimplificado, chinoTradicional, english, espanol, frances, .id, .locale (+3 more)
+
+### Community 76 - "Ruta"
+Cohesion: 0.14
+Nodes (12): Giro, Giro4, ancho, capa, codigo, eje, firma, Ruta (+4 more)
 
 ### Community 77 - "Generador4x4"
-Cohesion: 0.07
-Nodes (29): Azar, Cancelacion, contexto, Cubo4, cuvo_444_generar(), Estado4, Generador4x4, Atajo (+21 more)
+Cohesion: 0.09
+Nodes (23): Azar, Cancelacion, contexto, Cubo4, cuvo_444_generar(), Estado4, Generador4x4, cierres (+15 more)
 
 ### Community 78 - "CuvoTimer · Informe de uso y arquitectura"
-Cohesion: 0.18
-Nodes (11): Ajustes, Alcance y limitaciones actuales, Competencias simuladas, Contenido, Cuenta y salas privadas, CuvoTimer · Informe de uso y arquitectura, Diseños Clásico y Retro, Formato de una resolución individual (+3 more)
+Cohesion: 0.20
+Nodes (10): Ajustes, Alcance y limitaciones actuales, Arquitectura y recorrido de una resolución, Competencias simuladas, Contenido, Cuenta y salas privadas, CuvoTimer · Informe de uso y arquitectura, Diseños Clásico y Retro (+2 more)
 
-### Community 79 - "Item"
-Cohesion: 0.17
-Nodes (8): EntradaPanelEstadisticoTerminal, Item, .id, GraficoTicket, .body, TrazoTicket, .animatableData, .body
+### Community 79 - "UIKit"
+Cohesion: 0.40
+Nodes (3): AuthenticationServices, GoogleSignIn, UIKit
 
 ### Community 80 - "HorizonteCronometro"
-Cohesion: 0.18
-Nodes (7): HorizonteCronometro, .body, .corriendo, .intentoActivo, .recientes, .resumen, .tiempos
+Cohesion: 0.11
+Nodes (12): .body, HorizonteCronometro, .body, .corriendo, .intentoActivo, .recientes, .resumen, .tiempos (+4 more)
 
-### Community 81 - "TamanoScramble"
-Cohesion: 0.16
-Nodes (8): EspecificacionFuente, .nombrePostScript, postScript, .postScriptDisponible, sistema, FuenteAjuste, .id, .nombreTerminal
+### Community 81 - "FuenteScrambleAjuste"
+Cohesion: 0.11
+Nodes (19): FuenteScrambleAjuste, avenirCompacta, avenirNext, courierNew, courierNewNegrita, .especificacion, .esPredeterminado, helveticaNeue (+11 more)
 
-### Community 82 - "LlaveroCuenta"
-Cohesion: 0.25
-Nodes (3): LlaveroCuenta, .consulta, IntentoVivo
+### Community 82 - "PlanoCronometro"
+Cohesion: 0.17
+Nodes (8): DialogoPlano, DigitosPlano, PlanoCronometro, .activo, .body, .encabezado, .p, .tiempos
 
 ### Community 83 - "PlumonAjustes"
-Cohesion: 0.11
-Nodes (11): PlumonAjustes, .acerca, .apariencia, .body, .cuentaSeccion, .datos, .temporizador, .texto (+3 more)
+Cohesion: 0.09
+Nodes (19): PlumonAjustes, .acerca, .apariencia, .cuentaSeccion, .datos, Panel, cuenta, exportar (+11 more)
 
 ### Community 84 - "ConfiguracionCompetenciaView"
 Cohesion: 0.11
-Nodes (17): ConfiguracionCompetenciaView, .campos, .error, .estiloHorizonte, .estiloPlumon, .estiloRetro, .formato, .iniciarBoton (+9 more)
+Nodes (15): ConfiguracionCompetenciaView, .campos, .error, .estiloHorizonte, .estiloPlumon, .estiloRetro, .formato, .iniciarBoton (+7 more)
 
-### Community 85 - "String"
-Cohesion: 0.17
-Nodes (3): PeticionEstado, PeticionResultado, PeticionSiguienteRonda
+### Community 85 - "Codable"
+Cohesion: 0.22
+Nodes (9): Rol, anfitrion, invitado, MotivoDNF, inspeccion, interrumpido, PeticionResultado, ResultadoGuardado (+1 more)
 
-### Community 86 - "PlumonCronometro"
-Cohesion: 0.16
-Nodes (7): PlumonCronometro, .body, .corriendo, .esRecordPersonalActual, .intentoActivo, .recientes, .tiempos
+### Community 86 - "View"
+Cohesion: 0.14
+Nodes (9): formatoTiempo(), PlumonCronometro, .body, .corriendo, .esRecordPersonalActual, .instrumento, .intentoActivo, .recientes (+1 more)
 
 ### Community 87 - "handleAuth"
 Cohesion: 0.24
 Nodes (14): AuthEnv, body(), failure(), handleAuth(), hmac(), randomCode(), randomToken(), sendCode() (+6 more)
 
 ### Community 88 - "PaletaPlumon"
-Cohesion: 0.06
-Nodes (27): PaletaHorizonteKey, Color, EnvironmentValues, .plumon, PaletaPlumon, .amarillo, .amarilloTexto, .azul (+19 more)
+Cohesion: 0.10
+Nodes (16): EnvironmentValues, .plumon, PaletaPlumon, .amarillo, .amarilloTexto, .azul, .fondo, .rojo (+8 more)
 
-### Community 89 - "TiempoDetalleView"
-Cohesion: 0.31
-Nodes (5): TiempoDetalleView, .body, .contenidoClasico, .contenidoPlano, Edicion
+### Community 89 - "EstiloTerminal.swift"
+Cohesion: 0.15
+Nodes (17): .contenidoTerminal, .cabeceraTerminal, .contenidoTerminal, .listaTerminal, .barraTerminal, .contenidoTerminal, BotonPestanaTerminal, .body (+9 more)
 
-### Community 90 - "AjustesTarjetaTema"
-Cohesion: 0.25
-Nodes (4): AjustesTarjetaTema, .body, .superficieMiniatura, MitadDiagonalTema
+### Community 90 - "TarjetaCompartirArcade"
+Cohesion: 0.15
+Nodes (7): CifrasTarjetaArcade, .body, PanelPNGArcade, .body, TarjetaCompartirArcade, .fondo, .insignia
 
 ### Community 92 - "HorizonteEstadisticas"
 Cohesion: 0.20
 Nodes (11): HorizonteEstadisticas, ItemEditorial, .promedios, .records, .resumen, .tiempos, VentanaHorizonte, .id (+3 more)
 
 ### Community 93 - "CrearCategoriaView"
-Cohesion: 0.19
+Cohesion: 0.21
 Nodes (7): CrearCategoriaView, .body, .contenidoClasico, .puzzle, .textoCrearComo, EventoOption, PuzzleOption
 
 ### Community 94 - "CronometroSalaView"
 Cohesion: 0.08
-Nodes (23): CronometroSalaView, .controlesRonda, .esEspectador, .esperaConexionParaIniciar, .esperandoAnfitrion, .estiloEditorial, .estiloHorizonte, .estiloPlumon (+15 more)
+Nodes (25): CronometroSalaView, .clasificacionTerminal, .encabezado, .esEspectador, .esperaConexionParaIniciar, .esperandoAnfitrion, .estiloEditorial, .estiloHorizonte (+17 more)
 
 ### Community 95 - "TemporizadorSeccion"
 Cohesion: 0.10
-Nodes (17): AjustesDeslizador, .body, AjustesFilaValor, .body, AjustesToggleFila, .body, AjustesVistaPreviaScramble, .body (+9 more)
+Nodes (15): AjustesDeslizador, .body, AjustesToggleFila, .body, AjustesVistaPreviaScramble, .body, AjustesVistaPreviaTimer, .body (+7 more)
 
-### Community 96 - ".etiqueta"
-Cohesion: 0.11
-Nodes (32): .ajustesClasicos, .camposPlumon, .selectorCategoriaPlumon, .selectorRondasPlumon, .encabezado, .clasificacion, .encabezado, .encabezado (+24 more)
+### Community 96 - "PlumonSubrayadoForma"
+Cohesion: 0.12
+Nodes (29): .camposPlumon, .selectorCategoriaPlumon, .selectorRondasPlumon, .encabezado, .clasificacion, .encabezado, .lista, .detallePlumon (+21 more)
 
-### Community 97 - "ArcadeContenedor"
-Cohesion: 0.20
-Nodes (5): ArcadeContenedor, .body, .interfazDiseno, HorizonteContenedor, .paleta
+### Community 97 - "CompetenciasView"
+Cohesion: 0.15
+Nodes (9): CompetenciasView, .estiloHorizonte, .estiloPlumon, .estiloRetro, .fondo, .mostrarTarjeta, .rondaPendiente, .tarjeta (+1 more)
 
 ### Community 98 - "RetroDetalleTiempo"
 Cohesion: 0.15
-Nodes (12): .pantalla, PenalizacionesRetro, RetroDetalleTiempo, .body, .categoriaActual, .encabezado, .tiempo, RetroFilaTiempo (+4 more)
+Nodes (13): .pantalla, .body, PenalizacionesRetro, .body, RetroDetalleTiempo, .categoriaActual, .encabezado, .tiempo (+5 more)
 
 ### Community 99 - "ViewModifier"
-Cohesion: 0.15
-Nodes (6): .contenidoSuperior, .recientes, CajaMezclaTerminal, MetricasCronometroTerminal, .body, RecientesTerminal
-
-### Community 101 - "ExportadorTiempos"
-Cohesion: 0.18
-Nodes (6): .tiemposOmitidosTwisty, ExportadorTiempos, FormatoExportacion, csTimer, csv, twistyTimer
-
-### Community 102 - "FuenteSelectorFila"
-Cohesion: 0.31
-Nodes (7): FuenteSelectorFila, .body, FuenteSelectorTerminal, .body, FuenteSelectorView, .body, .filaFuenteTimer
-
-### Community 103 - "IconoBotonRetro"
 Cohesion: 0.16
-Nodes (13): .body, .body, .body, .body, ConfirmacionRetro, .body, IconoBotonRetro, PanelRetro (+5 more)
+Nodes (4): .contenidoSuperior, CajaMezclaTerminal, MetricasCronometroTerminal, .body
 
-### Community 104 - "TicketCronometro"
-Cohesion: 0.14
-Nodes (12): DialogoTicket, DigitosTicket, .body, TicketCronometro, .activo, .body, .encabezado, .paleta (+4 more)
+### Community 100 - "Busqueda"
+Cohesion: 0.19
+Nodes (9): Busqueda, camino, giroFinal, ordenCuadrado, segundaFase, rango(), Rotaciones, cantidad (+1 more)
 
-### Community 105 - "FuenteScrambleAjuste"
-Cohesion: 0.11
-Nodes (19): FuenteScrambleAjuste, avenirCompacta, avenirNext, courierNew, courierNewNegrita, .especificacion, .esPredeterminado, helveticaNeue (+11 more)
+### Community 102 - "EstiloPlano.swift"
+Cohesion: 0.06
+Nodes (25): .contenidoPlano, .numeroRonda, CoreText, .detallePlano, ChaflanPlano, CotaPlano, .body, EntradaPlano (+17 more)
 
-### Community 106 - ".esperaValida"
-Cohesion: 0.25
-Nodes (5): .esperaConfigurada, .tamanoTimerConfigurado, .contenido, .textoCompleto, .instrumento
+### Community 103 - ".body"
+Cohesion: 0.33
+Nodes (4): RetroNuevaSesion, .body, RetroSesiones, .body
 
-### Community 107 - "PestanaCuvoTimer"
-Cohesion: 0.10
-Nodes (16): PestanaCuvoTimer, ajustes, cronometro, estadisticas, tiempos, Arquitectura y recorrido de una resolución, Mapa del código, .iconoPlumon (+8 more)
+### Community 104 - "U32"
+Cohesion: 0.23
+Nodes (7): CaminoCorto, bits, largo, conjugar(), inversa(), recolorear(), U32
+
+### Community 105 - "ErrorLectura"
+Cohesion: 0.22
+Nodes (7): ErrorExportacion, datosFueraDeRango, .errorDescription, ErrorLectura, demasiadoGrande, .errorDescription, .mensaje
+
+### Community 106 - "EstadisticasCronometroView"
+Cohesion: 0.36
+Nodes (4): EstadisticasCronometroView, .body, .metricas, .tiempos
+
+### Community 107 - "EstadisticasView"
+Cohesion: 0.08
+Nodes (22): ModoCompartirPromedio, imagen, texto, TiemposActualesView, .body, .columnas, calcularMo3Estadistico(), DetalleTiemposSheet (+14 more)
 
 ### Community 108 - "PlanoEstadisticas"
-Cohesion: 0.12
-Nodes (13): mediaTotal(), .pantalla, GraficoPlano, .body, MetricaPlano, PlanoEstadisticas, .categoria, .p (+5 more)
+Cohesion: 0.14
+Nodes (11): GraficoPlano, .body, MetricaPlano, PlanoEstadisticas, .categoria, .p, .resumen, .tiempos (+3 more)
 
-### Community 109 - "ViewModifier"
-Cohesion: 0.22
-Nodes (5): AparicionHojaTerminal, FondoHojaTerminal, HojaTerminalVisible, PanelAncladoTerminal, View
+### Community 109 - "ArcadeContenedor"
+Cohesion: 0.17
+Nodes (7): ArcadeContenedor, .barra, .body, BarraArcade, .body, .margenInferior, IconoDockArcade
+
+### Community 110 - "VariantePlumon"
+Cohesion: 0.20
+Nodes (8): VariantePlumon, claro, .colorScheme, .icono, .id, .nombre, oscuro, sistema
 
 ### Community 111 - "ErrorLectura"
 Cohesion: 0.16
 Nodes (10): ImportadorCSTimer, ErrorLectura, .errorDescription, formato, .mensaje, sesion, Metadatos, Opciones (+2 more)
 
-### Community 112 - "PlanoContenedor"
-Cohesion: 0.19
-Nodes (6): BarraPlano, .body, PlanoContenedor, .body, .transicion, PulsacionIconoBarraPlano
+### Community 112 - "BarraPlano"
+Cohesion: 0.15
+Nodes (7): .dockFlotante, BarraPlano, .body, PlanoContenedor, .body, .pantalla, PulsacionIconoBarraPlano
 
 ### Community 113 - "Estado"
 Cohesion: 0.21
@@ -683,15 +688,15 @@ Nodes (5): Generador3x3, Busqueda, Estado, Modelo, Rotacion
 
 ### Community 114 - "RetroEstadisticas"
 Cohesion: 0.18
-Nodes (12): RetroEstadisticas, .progreso, .promedios, .records, .resumen, .tiempos, VentanaRetro, .id (+4 more)
+Nodes (10): RetroEstadisticas, .promedios, .records, .resumen, .tiempos, VentanaRetro, .id, RetroListaPromedio (+2 more)
 
-### Community 115 - "TamanoScramble"
-Cohesion: 0.17
-Nodes (9): TamanoScramble, grande, .id, mediano, .nombre, pequeno, .tamanoFuente, TextoSeccion (+1 more)
+### Community 115 - "View"
+Cohesion: 0.11
+Nodes (9): estadoTexto(), HistorialCompetenciasView, .body, .estiloRetro, .listaClasica, .listaHorizonte, .listaPlumon, .listaRetro (+1 more)
 
-### Community 116 - "DiarioCronometro"
-Cohesion: 0.13
-Nodes (12): BordeRasgadoDiario, DiarioCronometro, .activo, .diagrama, .folio, .ornamento, .paleta, .recorteMezcla (+4 more)
+### Community 116 - "TarjetaCompartirClasica"
+Cohesion: 0.12
+Nodes (15): .pieBranding, .firma, FirmaTarjetaCompartida, .body, TarjetaCompartirClasica, .bloqueScramble, .bloqueTiempo, .body (+7 more)
 
 ### Community 117 - "FuenteTimerAjuste"
 Cohesion: 0.11
@@ -699,303 +704,299 @@ Nodes (19): FuenteTimerAjuste, avenirCondensed, avenirNext, avenirNextMedia, din
 
 ### Community 118 - "PaletaRetro"
 Cohesion: 0.12
-Nodes (17): TarjetaCompartirRetro, .bannerTiempo, .body, .cabecera, .colorBanner, .fondoCajaScramble, .fondoHalftone, .lineaPunteada (+9 more)
+Nodes (18): .acentoSelector, TarjetaCompartirRetro, .bannerTiempo, .body, .colorBanner, .fondoCajaScramble, .fondoHalftone, .lineaPunteada (+10 more)
 
-### Community 119 - "DisenoApp"
-Cohesion: 0.14
-Nodes (15): CampoSala, TarjetaSala, View, DisenoApp, arcade, clasico, diario, horizonte (+7 more)
+### Community 119 - ".body"
+Cohesion: 0.22
+Nodes (9): HorizonteEtiquetaSeccion, .body, .body, TonoHorizonte, cielo, coral, dorado, lavanda (+1 more)
 
 ### Community 120 - "TerminalContenedor"
-Cohesion: 0.12
-Nodes (10): AnyTransition, .terminalElementoLista, DesplazamientoPestanaTerminal, .animatableData, TerminalContenedor, .barra, .body, .intentoActivo (+2 more)
+Cohesion: 0.09
+Nodes (13): .barraTerminal, BarraTerminal, .body, AnyTransition, .terminalElementoLista, DesplazamientoPestanaTerminal, .animatableData, TerminalContenedor (+5 more)
 
-### Community 121 - "tiempoCompactoCronometro"
+### Community 121 - "EspecificacionFuente"
+Cohesion: 0.27
+Nodes (5): EspecificacionFuente, .nombrePostScript, postScript, .postScriptDisponible, sistema
+
+### Community 123 - "SalasOnlineView.swift"
+Cohesion: 0.18
+Nodes (10): PaletaSalaClasica, .borde, .campo, .fondo, .oscura, .panel, .peligro, .realce (+2 more)
+
+### Community 124 - "AjustesInicioCronometro"
 Cohesion: 0.07
-Nodes (27): .recientes, EstadisticasCronometroView, .body, .metricas, .tiempos, TiemposRecientesCronometro, .fila, .ultimosTiempos (+19 more)
-
-### Community 123 - "SalasOnlineView"
-Cohesion: 0.13
-Nodes (10): AccionSalaPlano, IconoSalaPlano, invitacionSala(), SalasOnlineView, .campoNombre, .entradaTerminal, .estiloHorizonte, .estiloPlumon (+2 more)
-
-### Community 124 - "CronometroView"
-Cohesion: 0.14
-Nodes (12): .mezcla, AlturaMezclaCronometro, CronometroView, .avisoScramble, .diagramaTerminalDisponible, .mezcla, .mezclaVisible, .tituloSesion (+4 more)
-
-### Community 125 - ".body"
-Cohesion: 0.28
-Nodes (3): HorizonteNuevaSesion, .body, HorizonteSesiones
+Nodes (20): AjustesInicioCronometro, .mezcla, AlturaMezclaCronometro, CronometroView, .avisoScramble, .contenido, .diagramaTerminalDisponible, .mezcla (+12 more)
 
 ### Community 126 - "SalasOnlineViewModel"
-Cohesion: 0.14
-Nodes (8): SalasOnlineViewModel, .candidatosAnfitrion, Conexion, .conexionConfirmada, .puedeIniciarPrimeraRonda, .puedeIniciarSiguienteRonda, .sala, SalaGuardada
+Cohesion: 0.13
+Nodes (7): SalasOnlineViewModel, Conexion, .conexionConfirmada, .puedeIniciarPrimeraRonda, .puedeIniciarSiguienteRonda, .sala, SalaGuardada
 
-### Community 127 - "DetalleCompetenciaView"
-Cohesion: 0.19
-Nodes (13): corteEn(), DetalleCompetenciaView, .body, .detalleClasico, .detalleHorizonte, .detalleRetro, .fechaTexto, DialogoHistorialTerminal (+5 more)
+### Community 127 - "TimerAreaView"
+Cohesion: 0.24
+Nodes (5): EtiquetaRecordCronometro, .body, TimerAreaView, .body, .instrumento
 
 ### Community 128 - "EstadoPegatinasScramble"
-Cohesion: 0.18
+Cohesion: 0.20
 Nodes (3): EstadoPegatinasScramble, Generadores5x5Megaminx, Modelo
 
-### Community 129 - "CompetenciasView"
-Cohesion: 0.20
-Nodes (8): CompetenciasView, .estiloHorizonte, .estiloPlumon, .estiloRetro, .fondo, .mostrarTarjeta, .rondaPendiente, .tarjeta
-
-### Community 130 - "GeneradorFto"
-Cohesion: 0.13
-Nodes (17): Estado, aristas, centros_a, centros_b, esquinas, GeneradorFto, a, aristas (+9 more)
+### Community 130 - "MetricaView"
+Cohesion: 0.11
+Nodes (12): .pantalla, DiarioEstadisticas, .paleta, .resumen, .tiempos, DiarioMetrica, EstiloVisual, MetricaView (+4 more)
 
 ### Community 131 - "TarjetaCompartirPlano"
 Cohesion: 0.22
-Nodes (4): .body, CotaCompartirPlano, .body, TarjetaCompartirPlano
+Nodes (3): CotaCompartirPlano, .body, TarjetaCompartirPlano
 
-### Community 132 - "Corte"
-Cohesion: 0.11
-Nodes (17): BotonIconoTicket, .body, .body, FormaBoleto, Corte, cabecera, esquinas, exportacion (+9 more)
-
-### Community 134 - "UIKit"
-Cohesion: 0.29
-Nodes (3): AuthenticationServices, GoogleSignIn, UIKit
-
-### Community 135 - "AjustesSalaView"
+### Community 132 - "PaletaTicket"
 Cohesion: 0.14
-Nodes (12): AjustesSalaView, .body, .estiloHorizonte, .estiloPlumon, .estiloRetro, .texto, TemaTemporalSala, claro (+4 more)
+Nodes (22): .body, .body, PaletaTicket, .acento, .borde, .fondo, .hero, .secundario (+14 more)
 
-### Community 136 - "View"
-Cohesion: 0.06
-Nodes (41): contadorSolves(), ContenedorSalaView, .barraDiarioArcade, .barraEditorial, .barraRetro, .cronometro, .esquemaSala, .estadisticas (+33 more)
+### Community 133 - "BotonRetro"
+Cohesion: 0.19
+Nodes (16): BotonArcade, .accionCeder, .body, .controlesRonda, .controlOrden, AccionSalaPlano, .body, BotonDiario (+8 more)
 
-### Community 137 - "IdiomaAjuste"
+### Community 134 - "ContentView"
 Cohesion: 0.09
-Nodes (19): IdiomaAjuste, chinoSimplificado, chinoTradicional, english, espanol, frances, .id, .locale (+11 more)
+Nodes (14): ContentView, .esquemaActivo, .esquemaManual, .interfazDiseno, .sigueSistema, .temaEfectivo, PestanaCuvoTimer, ajustes (+6 more)
 
-### Community 138 - "ImagenScrambleView"
-Cohesion: 0.21
-Nodes (11): BotonCompetencia, .body, .diagrama, .diagramaTerminal, DiagramaSegunSolicitud, ImagenScrambleView, .body, .colorBordeDiagrama (+3 more)
+### Community 135 - "Panel"
+Cohesion: 0.22
+Nodes (9): Panel, cuenta, exportar, fuenteScramble, fuenteTimer, .id, idioma, importar (+1 more)
 
-### Community 140 - "TarjetaCompartirClasica"
-Cohesion: 0.10
-Nodes (20): .pieBranding, .firma, .firmaPromedio, FirmaTarjetaIndividual, .body, LogoCuvoTimerSlot, .body, TarjetaCompartirClasica (+12 more)
+### Community 136 - "ContenedorSalaView"
+Cohesion: 0.06
+Nodes (41): contadorSolves(), ContenedorSalaView, .contenidoSala, .cronometro, .esquemaSala, .estadisticas, .estiloHorizonte, .estiloPlumon (+33 more)
 
-### Community 141 - "DiagramaTarjetaPlumon"
+### Community 137 - "CuvoTimer"
 Cohesion: 0.20
-Nodes (5): DiagramaTarjetaPlumon, cubo, imagen, DibujoDiagramaPlumon, .body
+Nodes (4): CuvoTimer, .body, AparienciaDiseno, SwiftData
+
+### Community 139 - "EstiloTerminal.swift"
+Cohesion: 0.20
+Nodes (8): EnvironmentValues, MovimientoHojaTerminal, PresentadorHojaTerminal, Coordinador, TerminalFuente, media, negrita, seminegrita
+
+### Community 140 - "TicketContenedor"
+Cohesion: 0.24
+Nodes (3): DockTicket, TicketContenedor, .body
+
+### Community 141 - "RetroCronometro"
+Cohesion: 0.29
+Nodes (5): RetroCronometro, .body, .corriendo, .intentoActivo, .tiempos
 
 ### Community 142 - "Find Skills"
 Cohesion: 0.14
 Nodes (13): Common Skill Categories, Find Skills, How to Help Users Find Skills, Step 1: Understand What They Need, Step 2: Check the Leaderboard First, Step 3: Search for Skills, Step 4: Verify Quality Before Recommending, Step 5: Present Options to the User (+5 more)
 
-### Community 143 - "ReglaTarjetaPlumon"
-Cohesion: 0.21
-Nodes (4): Color, MarcoDetallePlumon, ReglaTarjetaPlumon, .pie
+### Community 143 - "TiempoDetalleView"
+Cohesion: 0.27
+Nodes (7): TiempoDetalleView, .body, .contenidoClasico, .contenidoDiario, .contenidoPlano, .contenidoTicket, Edicion
 
 ### Community 144 - "FTOCore.cpp"
-Cohesion: 0.09
-Nodes (26): acortar(), aplicar(), Atajo, fin, inicio, pasos, Azar, buscarAtajo() (+18 more)
+Cohesion: 0.10
+Nodes (22): acortar(), aplicar(), Atajo, fin, inicio, pasos, Azar, buscarAtajo() (+14 more)
 
-### Community 145 - "AjustesSalaView.swift"
-Cohesion: 0.18
-Nodes (8): CederAnfitrionSalaView, .body, ConfirmacionSalidaSalaDiario, .body, ConfirmacionSalidaSalaTerminal, .body, TarjetaAjustesSala, View
+### Community 145 - "IconoBotonRetro"
+Cohesion: 0.25
+Nodes (7): BotonCompetencia, .body, .cabeceraSala, .body, .encabezado, IconoBotonRetro, .body
 
-### Community 146 - ".promedio"
-Cohesion: 0.08
-Nodes (18): DiarioEstadisticas, .paleta, .resumen, .tiempos, DiarioMetrica, EstiloVisual, MetricaView, .body (+10 more)
+### Community 146 - "ConfiguracionCompetencia"
+Cohesion: 0.07
+Nodes (30): CompetenciaSimulada, .esValida, .mejorPromedio, .metaUltimoIntento, .resultado, .rondaActual, .rondaListaParaConfirmar, .tiempos (+22 more)
 
 ### Community 147 - "SquareOneCore.cpp"
-Cohesion: 0.05
-Nodes (50): Pegatina, normal, punto, rotar(), Vector, acortar(), agregar(), aplicar() (+42 more)
+Cohesion: 0.09
+Nodes (29): acortar(), agregar(), aplicar(), Atajo, fin, inicio, reemplazo, Azar (+21 more)
 
-### Community 148 - ".clasificacionArcade"
-Cohesion: 0.26
-Nodes (4): .clasificacionArcade, .clasificacionTerminal, .filasPendientesDiario, .topPuntos
+### Community 148 - "TrazadoProgresoDiario"
+Cohesion: 0.33
+Nodes (3): TrazadoProgresoDiario, .animatableData, .body
 
-### Community 149 - ".font"
+### Community 149 - ".titulo"
+Cohesion: 0.07
+Nodes (35): .tamanoTimerConfigurado, .body, .contenidoDiario, .contenidoDiario, .body, .contenidoTerminal, .ajustesDesplazables, .fuenteTituloAjuste (+27 more)
+
+### Community 150 - "TimerState"
 Cohesion: 0.17
-Nodes (10): .contenidoDiario, .contenidoDiario, .body, EncabezadoSeccionDiario, .body, tintaPenalizacionDiario(), TramaDiario, .body (+2 more)
+Nodes (8): TimerState, .enInspeccion, .estaCorriendo, Fase, inspeccion, reposo, resolucion, .intentoActivo
 
-### Community 151 - "Panel"
-Cohesion: 0.25
-Nodes (8): Panel, cuenta, exportar, fuenteScramble, fuenteTimer, .id, idioma, importar
+### Community 151 - "CodingKeys"
+Cohesion: 0.29
+Nodes (7): CodingKeys, categoria, fecha, id, penalizacionGuardada, scramble, tiempo
 
-### Community 152 - "PlumonContenedor"
-Cohesion: 0.19
-Nodes (7): .barraPlumon, CirculoPestanaPlumon, .body, PlumonContenedor, .barraPlumon, .body, .paleta
-
-### Community 153 - "TarjetaCompartirTerminal"
-Cohesion: 0.16
-Nodes (8): FilasTarjetaTerminal, .body, ScrambleTarjetaTerminal, .body, .dibujo, TarjetaCompartirTerminal, .body, .cabecera
-
-### Community 154 - "AjustesView"
+### Community 152 - "Pegatina"
 Cohesion: 0.18
-Nodes (6): AjustesView, .filaCuentaTerminal, CategoriasView, .cabeceraTerminal, .interfazOriginal, .pantalla
+Nodes (7): Giro, Giros, Pegatina, normal, punto, rotar(), Vector
+
+### Community 153 - "Tiempo"
+Cohesion: 0.10
+Nodes (27): .recientes, .cantidadDNF, .mejorTiempo, .peorTiempo, .recientes, TiemposRecientesCronometro, .fila, .ultimosTiempos (+19 more)
+
+### Community 154 - "Tinta"
+Cohesion: 0.14
+Nodes (16): .body, .body, .body, .body, FormaArcade, .body, Tinta, amarillo (+8 more)
 
 ### Community 155 - ".texto"
-Cohesion: 0.10
-Nodes (8): UIImage, LinkPresentation, DatosTiempoCompartido, ElementoImagenCompartida, GeneradorImagenTiempo, PresentadorCompartir, TarjetaCompartirTiempoView, .datos
+Cohesion: 0.11
+Nodes (13): UIImage, LinkPresentation, DatosTiempoCompartido, ElementoImagenCompartida, EstiloTarjetaCompartir, clasico, horizonte, plumon (+5 more)
 
-### Community 156 - "CodingKeys"
-Cohesion: 0.15
-Nodes (13): CodingKeys, estado, id, mediaEnMilisegundos, milisegundos, nombre, penalizacionInspeccionMasDos, resultadosRecientes (+5 more)
+### Community 156 - "FuenteAjuste"
+Cohesion: 0.25
+Nodes (6): AjustesAviso, AjustesInformacionApp, .version, FuenteAjuste, .id, .nombreTerminal
 
-### Community 159 - "AjustesInicioCronometro"
-Cohesion: 0.17
-Nodes (8): AjustesAviso, AjustesInformacionApp, .version, AjustesInicioCronometro, View, .tamanoScrambleAjustado, .textoScramble, .textoScramble
+### Community 157 - "IconoBotonPlumon"
+Cohesion: 0.12
+Nodes (19): .body, .body, .body, PlumonNuevaSesion, .body, PlumonSesiones, .body, .body (+11 more)
 
-### Community 160 - "TonoHorizonte"
-Cohesion: 0.20
-Nodes (8): .body, .body, TonoHorizonte, cielo, coral, dorado, lavanda, teal
+### Community 158 - "FuenteSelectorFila"
+Cohesion: 0.36
+Nodes (6): FuenteSelectorFila, .body, FuenteSelectorTerminal, FuenteSelectorView, .body, .filaFuenteTimer
 
-### Community 163 - "ErrorLectura"
-Cohesion: 0.15
-Nodes (8): ErrorExportacion, datosFueraDeRango, .errorDescription, LectorArchivoImportacion, ErrorLectura, demasiadoGrande, .errorDescription, .mensaje
+### Community 159 - "AjustesTarjetaTema"
+Cohesion: 0.25
+Nodes (4): AjustesTarjetaTema, .body, .superficieMiniatura, MitadDiagonalTema
+
+### Community 160 - "IconoPuzzle"
+Cohesion: 0.08
+Nodes (24): .cabecera, .contenidoDiario, IconoPuzzle, .body, SesionTimeView, .contenidoArcade, .contenidoClasico, .contenidoDiario (+16 more)
+
+### Community 161 - "CodingKeys"
+Cohesion: 0.22
+Nodes (9): CodingKeys, categoria, id, inspeccion, jugadores, jugadoresNoConvocados, numero, scramble (+1 more)
+
+### Community 163 - "FuenteSuperficieCronometro"
+Cohesion: 0.28
+Nodes (3): FuenteSuperficieCronometro, RubikViewModel, .esRecordDelUltimoResultado
 
 ### Community 164 - "compilerOptions"
 Cohesion: 0.20
 Nodes (9): compilerOptions, module, moduleResolution, noEmit, skipLibCheck, strict, target, types (+1 more)
 
-### Community 166 - "FuenteSuperficieCronometro"
-Cohesion: 0.40
-Nodes (3): FuenteSuperficieCronometro, RubikViewModel, .esRecordDelUltimoResultado
+### Community 167 - "Panel"
+Cohesion: 0.25
+Nodes (8): Panel, cuenta, exportar, fuenteScramble, fuenteTimer, .id, idioma, importar
 
-### Community 167 - "CronometroSala"
-Cohesion: 0.18
-Nodes (4): CronometroSala, .scrambleListo, .body, .botonSiguienteRonda
+### Community 169 - "CirculoPestanaPlumon"
+Cohesion: 0.27
+Nodes (5): .body, CirculoPestanaPlumon, .body, .body, .body
 
-### Community 168 - "EstadisticasView"
-Cohesion: 0.20
-Nodes (8): EstadisticasView, .actual, .contenidoTerminal, .estiloProgreso, .estiloPromedios, .estiloRecords, .estiloResumen, .vacioTerminal
+### Community 170 - "GlifoTerminal"
+Cohesion: 0.08
+Nodes (29): AjustesView, .esperaConfigurada, .filaCuentaTerminal, .secciones, SeccionAjustes, View, AjustesFilaValor, .body (+21 more)
 
-### Community 169 - "ContentView"
-Cohesion: 0.20
-Nodes (5): ContentView, .esquemaActivo, .esquemaManual, .sigueSistema, .temaEfectivo
+### Community 172 - "PaletaDiario"
+Cohesion: 0.04
+Nodes (55): DiarioCronometro, .activo, .cabecera, .diagrama, .ornamento, .paleta, .recorteMezcla, .reglaOrnamento (+47 more)
 
-### Community 170 - "IconoPuzzle"
-Cohesion: 0.14
-Nodes (8): IconoPuzzle, .body, SesionTimeView, .body, .contenidoClasico, .seleccionada, .cabecera, .cabecera
-
-### Community 171 - "TicketContenedor"
-Cohesion: 0.24
-Nodes (5): DockTicket, TicketContenedor, .body, .pantalla, .transicion
-
-### Community 172 - "PlumonDetalleTiempo"
-Cohesion: 0.07
-Nodes (27): .listaPlumon, .pantalla, .body, .body, PlumonNuevaSesion, PlumonSesiones, .body, PlumonDetalleTiempo (+19 more)
-
-### Community 173 - "ContentView"
-Cohesion: 0.20
-Nodes (4): CuvoTimer, .body, AparienciaDiseno, SwiftData
+### Community 173 - "EncabezadoHojaAjustesTerminal"
+Cohesion: 0.33
+Nodes (3): .body, EncabezadoHojaAjustesTerminal, .body
 
 ### Community 174 - "SimuladorCompetencia"
-Cohesion: 0.11
-Nodes (6): SimuladorCompetencia, .activa, .guardando, .historial, .resultadoCronometro, .scrambleListo
+Cohesion: 0.08
+Nodes (13): Combine, .body, ArchivoCompetencias, AvisoCompetencia, activa, guardado, recuperado, SimuladorCompetencia (+5 more)
 
-### Community 175 - "TerminalFuente"
-Cohesion: 0.50
-Nodes (4): TerminalFuente, media, negrita, seminegrita
+### Community 175 - "Salas locales"
+Cohesion: 0.33
+Nodes (5): Cuentas con Apple y Google, Entorno de prueba para iPhone físico, Inicio de sesión local heredado, Recuperación de cuenta, Salas locales
 
-### Community 177 - "Panel"
-Cohesion: 0.22
-Nodes (9): Panel, cuenta, exportar, fuenteScramble, fuenteTimer, .id, idioma, importar (+1 more)
+### Community 176 - "BloqueTema"
+Cohesion: 0.33
+Nodes (5): BloqueTema, progreso, promedios, records, resumen
 
-### Community 178 - "ButtonStyle"
-Cohesion: 0.09
-Nodes (24): .barra, IconoDockArcade, BotonArcade, BotonRectangularArcade, BrilloArcade, .body, DivisorPelletsArcade, .body (+16 more)
+### Community 177 - "Guía de uso"
+Cohesion: 0.33
+Nodes (6): Cronómetro, Estadísticas, Guía de uso, Inspección y tiempo oculto, Sesiones, Tiempos
 
-### Community 179 - "TicketEstadisticas"
-Cohesion: 0.24
-Nodes (6): .body, MetricaTicket, TicketEstadisticas, .paleta, .pase, .tiempos
+### Community 178 - "Serie"
+Cohesion: 0.21
+Nodes (6): GraficoTerminal, .body, Serie, .primero, .rango, .ultimo
 
-### Community 181 - "Panel"
-Cohesion: 0.22
-Nodes (9): Panel, cuenta, exportar, fuenteScramble, fuenteTimer, .id, idioma, importar (+1 more)
+### Community 179 - "SwiftUI"
+Cohesion: 0.08
+Nodes (17): DatosSeccion, .body, Charts, .body, EncabezadoBloqueEstadistico, .body, EstiloBloqueTema, .borde (+9 more)
 
-### Community 182 - "Tinta"
-Cohesion: 0.25
-Nodes (8): Tinta, bermellon, ciruela, cobalto, esmeralda, ocre, petroleo, terracota
+### Community 180 - "HorizonteEstilo.swift"
+Cohesion: 0.13
+Nodes (14): Color, EnvironmentValues, .horizonte, HorizonteFranjaHorizonte, .body, Modo, completo, encabezado (+6 more)
+
+### Community 181 - "Estado"
+Cohesion: 0.33
+Nodes (6): Estado, inspeccionando, listo, .orden, resolviendo, terminado
 
 ### Community 183 - "ScrambleService"
-Cohesion: 0.10
-Nodes (9): .menuCategoriasTerminal, Foundation, RespaldoTwistyTimer, ScrambleEngine, EstadoScramble, error, listo, preparando (+1 more)
+Cohesion: 0.16
+Nodes (7): .menuCategoriasTerminal, ScrambleEngine, EstadoScramble, error, listo, preparando, ScrambleService
 
 ### Community 184 - "ErrorSala"
 Cohesion: 0.17
 Nodes (10): ErrorSala, codigoInvalido, configuracion, intentoEnConflicto, nombreInvalido, respuesta, rondaCerrada, salaCaducada (+2 more)
 
-### Community 186 - "Salas locales"
-Cohesion: 0.33
-Nodes (5): Cuentas con Apple y Google, Entorno de prueba para iPhone físico, Inicio de sesión local heredado, Recuperación de cuenta, Salas locales
-
-### Community 187 - "VarianteHorizonte"
-Cohesion: 0.09
-Nodes (19): MitadDiagonalHorizonte, TemaSelectorView, .acentoSelector, .body, .columnas, .detentes, .fondoSelector, .temaSeleccionado (+11 more)
-
-### Community 188 - "FormaBoleto"
-Cohesion: 0.19
-Nodes (7): CodigoBarrasTicket, .body, FormaPNGTicket, RecortePNGTicket, TarjetaCompartirTicket, .body, .insignia
-
-### Community 190 - "AvisoCompetencia"
-Cohesion: 0.33
-Nodes (5): Combine, AvisoCompetencia, activa, guardado, recuperado
-
-### Community 192 - "Guía de uso"
-Cohesion: 0.33
-Nodes (6): Cronómetro, Estadísticas, Guía de uso, Inspección y tiempo oculto, Sesiones, Tiempos
-
-### Community 193 - "Modo"
-Cohesion: 0.40
-Nodes (5): Modo, completo, encabezado, miniatura, sutil
-
-### Community 194 - "Galería"
+### Community 185 - "Galería"
 Cohesion: 0.40
 Nodes (5): Ajustes y diagramas, Competencias simuladas, Galería, Historial, estadísticas y sesiones, Salas online y cuenta
 
-### Community 195 - "Animation"
+### Community 186 - "Cancelacion"
+Cohesion: 0.40
+Nodes (4): Cancelacion, cancelado, contexto, visitas
+
+### Community 187 - "VarianteHorizonte"
+Cohesion: 0.09
+Nodes (18): MitadDiagonalHorizonte, TemaSelectorView, .body, .columnas, .detentes, .fondoSelector, .temaSeleccionado, .temaVisible (+10 more)
+
+### Community 190 - "Animation"
 Cohesion: 0.40
 Nodes (3): Animation, .terminalResorte, .terminalResorteRapido
+
+### Community 192 - "RubikAppViewModel.swift"
+Cohesion: 0.50
+Nodes (3): AvisoHistorialPractica, guardado, recuperado
+
+### Community 193 - "Generación de scrambles y diagramas"
+Cohesion: 0.50
+Nodes (4): Categorías disponibles, Diagramas 2D, Generación de scrambles y diagramas, Motor local
+
+### Community 194 - "Compilación y mantenimiento"
+Cohesion: 0.50
+Nodes (4): Compilación y mantenimiento, Comprobación de funcionamiento, Ejecutar la app, Regenerar las tablas de generación
 
 ### Community 196 - ".scramble"
 Cohesion: 0.08
 Nodes (17): Generador4x4, GeneradorFTO, Puzzle, cincoPorCinco, cincoPorCincoCiegas, cuatroPorCuatro, cuatroPorCuatroCiegas, dosPorDos (+9 more)
 
-### Community 197 - "Generación de scrambles y diagramas"
-Cohesion: 0.50
-Nodes (4): Categorías disponibles, Diagramas 2D, Generación de scrambles y diagramas, Motor local
+### Community 197 - "Penalizaciones y cálculos"
+Cohesion: 0.67
+Nodes (3): Formato de una resolución individual, Fórmulas y casos límite, Penalizaciones y cálculos
 
-### Community 198 - "Compilación y mantenimiento"
-Cohesion: 0.50
-Nodes (4): Compilación y mantenimiento, Comprobación de funcionamiento, Ejecutar la app, Regenerar las tablas de generación
+### Community 200 - "Ruta"
+Cohesion: 0.67
+Nodes (3): Ruta, longitud, pasos
 
 ### Community 227 - "build-3x3-tables.py"
 Cohesion: 0.11
 Nodes (8): empaquetar(), main(), palabras(), empaquetar(), main(), empaquetar(), main(), palabras()
 
-### Community 230 - "PaletaTerminal"
-Cohesion: 0.13
-Nodes (21): .barraTerminal, BarraTerminal, .body, PaletaTerminal, .azul, .borde, .cian, .codigo (+13 more)
-
 ### Community 243 - "CodingKeys"
-Cohesion: 0.09
-Nodes (21): CodingKeys, categoria, CodingKeys, resultados, siguienteAntesDe, version, CodingKeys, categoria (+13 more)
+Cohesion: 0.08
+Nodes (25): CodingKeys, categoria, CodingKeys, estado, id, mediaEnMilisegundos, milisegundos, nombre (+17 more)
 
 ## Knowledge Gaps
-- **965 isolated node(s):** `LinkPresentation`, `clasico`, `retro`, `horizonte`, `plumon` (+960 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1585 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **28 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **975 isolated node(s):** `sistema`, `personalizado`, `.estiloRetro`, `.estiloHorizonte`, `.estiloPlumon` (+970 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1607 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **25 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `TemaApp` connect `TemaApp` to `AjustesSalaView`, `Tiempo`, `IdiomaAjuste`, `View`, `TarjetaCompartirClasica`, `PaletaPlano`, `.font`, `AjustesView`, `.opcion`, `TarjetaPromedioClasica`, `TarjetaResumenCompetencia`, `InterruptorTerminal`, `ContentView`, `PaletaArcade`, `ButtonStyle`, `PaletaDiario`, `VarianteHorizonte`, `PaletaTicket`, `TarjetaPromedioRetro`, `RetroAjustes`, `Identifiable`, `HorizonteAjustes`, `TamanoScramble`, `PlumonAjustes`, `String`, `AjustesTarjetaTema`, `ViewModifier`, `PaletaTerminal`, `ViewModifier`?**
-  _High betweenness centrality (0.087) - this node is a cross-community bridge._
+- **Why does `TemaApp` connect `TemaApp` to `PaletaTerminal`, `String`, `PaletaTicket`, `ContentView`, `ContenedorSalaView`, `TarjetaRondaCompetencia`, `PaletaPlano`, `CaseIterable`, `.titulo`, `AjustesView`, `GeneradoresNativos`, `.texto`, `AjustesTarjetaTema`, `TarjetaPromedioClasica`, `IconoPuzzle`, `DisenoApp`, `GlifoTerminal`, `PaletaDiario`, `PaletaArcade`, `AjustesSalaView`, `.body`, `SalasOnlineView`, `VarianteHorizonte`, `.init`, `RetroAjustes`, `RondaSala`, `ViewModifier`, `HorizonteAjustes`, `PlumonAjustes`, `ViewModifier`, `TarjetaCompartirClasica`, `SalasOnlineView.swift`?**
+  _High betweenness centrality (0.090) - this node is a cross-community bridge._
 - **Are the 31 inferred relationships involving `Tiempo` (e.g. with `.recientes` and `.body`) actually correct?**
   _`Tiempo` has 31 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `LinkPresentation`, `clasico`, `retro` to the rest of the system?**
-  _965 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `ImportarTiemposView` be split into smaller, more focused modules?**
-  _Cohesion score 0.1225071225071225 - nodes in this community are weakly interconnected._
-- **Why does `Tiempo` connect `Tiempo` to `PlumonEstadisticas`, `ImportarTiemposView`, `puntos`, `View`, `HorizonteDetalleTiempo`, `RubikViewModel`, `TarjetaCompartirClasica`, `PlumonTrazos.swift`, `PaletaPlano`, `FilaSesionPlano`, `TipoPromedioEstadistico`, `.promedio`, `.font`, `.font`, `avg`, `.texto`, `HorizonteEstilo.swift`, `TarjetaResumenCompetencia`, `CronometroSala`, `EstadisticasView`, `ListaTiemposView`, `PaletaArcade`, `CronometroCompetenciaView`, `PlumonDetalleTiempo`, `SimuladorCompetencia`, `TicketEstadisticas`, `SwiftUI`, `CuadriculaTiempos`, `TarjetaPromedioRetro`, `Identifiable`, `ArcadeCronometro`, `CompetenciaSimulada`, `Codable`, `PlanoCronometro`, `FormatoCompetencia`, `TrazadoProgresoDiario`, `CuvoTimer · Informe de uso y arquitectura`, `Item`, `HorizonteCronometro`, `PlumonCronometro`, `TiempoDetalleView`, `HorizonteEstadisticas`, `.etiqueta`, `RetroDetalleTiempo`, `ViewModifier`, `IconoBotonRetro`, `TicketCronometro`, `PlanoEstadisticas`, `RetroEstadisticas`, `DiarioCronometro`, `PaletaRetro`, `tiempoCompactoCronometro`, `DetalleCompetenciaView`?**
-  _High betweenness centrality (0.078) - this node is a cross-community bridge._
-- **Are the 26 inferred relationships involving `TemaApp` (e.g. with `.body` and `.body`) actually correct?**
-  _`TemaApp` has 26 INFERRED edges - model-reasoned connections that need verification._
-- **Should `TemaApp` be split into smaller, more focused modules?**
-  _Cohesion score 0.02882882882882883 - nodes in this community are weakly interconnected._
+- **What connects `sistema`, `personalizado`, `.estiloRetro` to the rest of the system?**
+  _975 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `PaletaTerminal` be split into smaller, more focused modules?**
+  _Cohesion score 0.09803921568627451 - nodes in this community are weakly interconnected._
+- **Why does `Tiempo` connect `Tiempo` to `PlumonEstadisticas`, `MetricaView`, `CronometroSala`, `ContenedorSalaView`, `Item`, `HorizonteDetalleTiempo`, `RubikViewModel`, `TarjetaRondaCompetencia`, `RetroCronometro`, `TiempoDetalleView`, `CaseIterable`, `ConfiguracionCompetencia`, `.titulo`, `AjustesView`, `CodingKeys`, `avg`, `.texto`, `IconoBotonPlumon`, `DisenoApp`, `.body`, `CronometroCompetenciaView`, `PaletaDiario`, `SimuladorCompetencia`, `.body`, `.body`, `SwiftUI`, `Serie`, `EstadisticasView`, `PlumonDetalleTiempo`, `TicketCronometro`, `DetalleCompetenciaView`, `.body`, `RondaSala`, `ArcadeCronometro`, `.texto`, `Sendable`, `CuvoTimer · Informe de uso y arquitectura`, `HorizonteCronometro`, `PlanoCronometro`, `Codable`, `View`, `HorizonteEstadisticas`, `PlumonSubrayadoForma`, `RetroDetalleTiempo`, `ViewModifier`, `EstiloPlano.swift`, `EstadisticasCronometroView`, `EstadisticasView`, `PlanoEstadisticas`, `RetroEstadisticas`, `TarjetaCompartirClasica`, `PaletaRetro`?**
+  _High betweenness centrality (0.079) - this node is a cross-community bridge._
+- **Are the 28 inferred relationships involving `TemaApp` (e.g. with `.body` and `.body`) actually correct?**
+  _`TemaApp` has 28 INFERRED edges - model-reasoned connections that need verification._
+- **Should `String` be split into smaller, more focused modules?**
+  _Cohesion score 0.14 - nodes in this community are weakly interconnected._

@@ -27,10 +27,7 @@ struct RetroContenedor: View {
     let abrirCompetencia: () -> Void
     @Binding var pestana: PestanaCuvoTimer
     @Environment(\.colorScheme) private var esquema
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-
     private var paleta: PaletaRetro { PaletaRetro(oscura: esquema == .dark) }
-    private let separacionPestanas: CGFloat = 2
 
     var body: some View {
         GeometryReader { espacio in
@@ -76,15 +73,31 @@ struct RetroContenedor: View {
     }
 
     private var barra: some View {
+        BarraRetro(opciones: PestanaCuvoTimer.allCases.map { ($0, $0.titulo, $0.icono) },
+                   pestana: pestana, prefijo: "retro-tab") { pestana = $0 }
+    }
+}
+
+struct BarraRetro<Destino: Hashable>: View {
+    let opciones: [(Destino, LocalizedStringKey, String)]
+    let pestana: Destino
+    let prefijo: String
+    let seleccionar: (Destino) -> Void
+    @Environment(\.retro) private var paleta
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    private let separacionPestanas: CGFloat = 2
+
+    var body: some View {
         HStack(spacing: separacionPestanas) {
-            ForEach(PestanaCuvoTimer.allCases, id: \.self) { opcion in
+            ForEach(opciones.indices, id: \.self) { indice in
+                let (opcion, titulo, icono) = opciones[indice]
                 let elegida = pestana == opcion
                 Button {
                     withAnimation(reducirMovimiento ? nil : .spring(response: 0.40, dampingFraction: 0.78)) {
-                        pestana = opcion
+                        seleccionar(opcion)
                     }
                 } label: {
-                    Image(systemName: opcion.icono)
+                    Image(systemName: icono)
                         .font(.system(size: 21, weight: .bold))
                         .scaleEffect(elegida && !reducirMovimiento ? 1.15 : 1)
                         .offset(y: elegida && !reducirMovimiento ? -1 : 0)
@@ -94,14 +107,14 @@ struct RetroContenedor: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(opcion.titulo)
+                .accessibilityLabel(titulo)
                 .accessibilityAddTraits(elegida ? .isSelected : [])
-                .accessibilityIdentifier("retro-tab-\(opcion)")
+                .accessibilityIdentifier("\(prefijo)-\(opcion)")
             }
         }
         .background {
             GeometryReader { espacio in
-                let pestanas = PestanaCuvoTimer.allCases
+                let pestanas = opciones.map { $0.0 }
                 let ancho = (espacio.size.width - separacionPestanas * CGFloat(pestanas.count - 1)) / CGFloat(pestanas.count)
                 let indice = CGFloat(pestanas.firstIndex(of: pestana) ?? 0)
                 Capsule()

@@ -479,16 +479,17 @@ struct BotonDiario: ButtonStyle {
     var tinta: PaletaDiario.Tinta? = nil
     var relleno = false
     var anchoCompleto = false
+    var papelNeutro = false
     @Environment(\.temaApp) private var tema
     @Environment(\.isEnabled) private var habilitado
 
     func makeBody(configuration: Configuration) -> some View {
         let paleta = tema.paletaDiario
         let color = tinta.map { paleta.acento($0) } ?? paleta.texto
-        let fondo = tinta.map { relleno ? paleta.acento($0) : paleta.suave($0) } ?? paleta.superficie
+        let fondo = tinta.map { relleno ? paleta.acento($0) : papelNeutro ? paleta.superficie : paleta.suave($0) } ?? paleta.superficie
         let forma = RoundedRectangle(cornerRadius: 6)
         configuration.label
-            .font(.system(size: 14, weight: .medium))
+            .font(papelNeutro ? FuenteDiario.negrita.font(15) : .system(size: 14, weight: .medium))
             .padding(.horizontal, 12)
             .frame(minHeight: 46)
             .frame(maxWidth: anchoCompleto ? .infinity : nil)

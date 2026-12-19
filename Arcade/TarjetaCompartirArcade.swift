@@ -15,35 +15,31 @@ struct TarjetaCompartirArcade<Contenido: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             cabecera
-            VStack(spacing: 8) {
+            VStack(spacing: promedio ? 9 : 18) {
                 if promedio { insignia }
-                if !promedio && fuente == .predeterminado {
+                if fuente == .predeterminado {
                     CifrasTarjetaArcade(valor: valor, color: tintaResultado.map(paleta.tinta) ?? paleta.texto)
                 } else {
-                    Text(valor).font(fuente == .predeterminado ? TerminalFuente.negrita.font(62) :
-                                        fuente.font(tamano: 62, pesoPredeterminado: .bold))
+                    Text(valor).font(fuente.font(tamano: 62, pesoPredeterminado: .bold))
                         .monospacedDigit()
                         .foregroundStyle(tintaResultado.map(paleta.tinta) ?? paleta.texto)
                         .lineLimit(1).minimumScaleFactor(0.5)
                 }
                 if !promedio { insignia }
             }
-            .frame(maxWidth: .infinity, minHeight: promedio ? 148 : sello == nil ? 124 : 144)
-            contenido().padding(.top, 14)
-            VStack(spacing: 12) {
+            .padding(.top, promedio ? 18 : sello == nil ? 30 : 22)
+            .frame(maxWidth: .infinity, minHeight: promedio ? 148 : sello == nil ? 124 : 144, alignment: .top)
+            contenido().padding(.top, promedio ? 12 : 14)
+            VStack(spacing: 0) {
                 paleta.borde.opacity(0.5).frame(height: 1.5)
-                if promedio {
-                    Text(verbatim: "CUVOTIMER · ARCADE EDITION")
-                        .font(FuenteArcade.pixel(10)).foregroundStyle(paleta.secundario)
-                } else {
-                    FirmaTarjetaIndividual(edicion: "Arcade Edition", tinta: paleta.texto,
-                                            secundario: paleta.secundario, acento: paleta.tinta(.cian),
-                                            fondoSello: paleta.profunda,
-                                            fuente: FuenteArcade.pixel(14), etiqueta: FuenteArcade.pixel(9),
-                                            forma: AnyShape(FormaArcade(paso: 2.5)), sombra: paleta.sombra)
-                }
+                FirmaTarjetaCompartida(edicion: "Arcade Edition", tinta: paleta.texto,
+                                        secundario: paleta.secundario, acento: paleta.tinta(.cian),
+                                        fondoSello: paleta.profunda,
+                                        fuente: FuenteArcade.pixel(14), etiqueta: FuenteArcade.pixel(10),
+                                        forma: AnyShape(FormaArcade(paso: 2.5)), sombra: paleta.sombra,
+                                        desplazamientoSombra: CGSize(width: 2.5, height: 3.5),
+                                        bordeSello: paleta.tinta(.cian), grosorBorde: 2)
             }
-            .frame(height: promedio ? 42 : 60, alignment: .top)
             .padding(.top, 18)
         }
         .padding(.horizontal, 24)
@@ -71,25 +67,20 @@ struct TarjetaCompartirArcade<Contenido: View>: View {
 
     private var cabecera: some View {
         VStack(spacing: 12) {
-            ZStack {
-                if promedio {
-                    Text(verbatim: "CUVOTIMER").font(FuenteArcade.pixel(15)).offset(x: 16)
+            HStack {
+                HStack(spacing: 6) {
+                    IconoPuzzle(categoria: categoria, size: 15)
+                    Text(categoria).font(FuenteArcade.pixel(11)).lineLimit(1).minimumScaleFactor(0.75)
                 }
-                HStack {
-                    HStack(spacing: 6) {
-                        IconoPuzzle(categoria: categoria, size: 15)
-                        Text(categoria).font(FuenteArcade.pixel(11)).lineLimit(1)
-                    }
-                    .foregroundStyle(paleta.sobre(.amarillo))
-                    .padding(.horizontal, 8)
-                    .frame(minHeight: 28)
-                    .marcoArcade(paleta, fondo: paleta.tinta(.amarillo), borde: paleta.sombra,
-                                 paso: 3.5, escalones: !promedio, sombra: promedio ? .zero : CGSize(width: 2.5, height: 3.5))
-                    Spacer(minLength: 12)
-                    Text(fecha, format: promedio ? .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits) : fechaTarjetaIndividual)
-                        .font(TerminalFuente.media.font(10)).foregroundStyle(paleta.secundario)
-                        .lineLimit(1).minimumScaleFactor(0.75)
-                }
+                .foregroundStyle(paleta.sobre(.amarillo))
+                .padding(.horizontal, 8)
+                .frame(minHeight: 28)
+                .marcoArcade(paleta, fondo: paleta.tinta(.amarillo), borde: paleta.sombra,
+                             paso: 3.5, sombra: CGSize(width: 2.5, height: 3.5))
+                Spacer(minLength: 12)
+                FechaTarjetaCompartida(fecha: fecha)
+                    .font(TerminalFuente.media.font(10)).foregroundStyle(paleta.secundario)
+                    .lineLimit(1).minimumScaleFactor(0.75)
             }
             paleta.borde.opacity(0.45).frame(height: 1.5)
         }
@@ -108,11 +99,11 @@ struct TarjetaCompartirArcade<Contenido: View>: View {
                 }
             }
             .foregroundStyle(promedio && datoSello != nil ? paleta.sobre(.verde) : paleta.tinta(tintaResultado ?? .cian))
-            .padding(.horizontal, 10)
-            .frame(minHeight: 24)
+            .padding(.horizontal, promedio ? 12 : 10)
+            .frame(height: promedio ? 25 : 24)
             .marcoArcade(paleta, fondo: promedio && datoSello != nil ? paleta.tinta(.verde) : paleta.profunda,
-                         borde: paleta.tinta(tintaResultado ?? .cian), paso: 3, escalones: !promedio,
-                         sombra: promedio ? .zero : CGSize(width: 2.5, height: 3.5), grosor: promedio ? 1.2 : 2)
+                         borde: promedio ? (datoSello == nil ? paleta.borde : paleta.sombra) : paleta.tinta(tintaResultado ?? .cian),
+                         paso: 3, sombra: CGSize(width: 2.5, height: 3.5), grosor: 2)
         }
     }
 }
@@ -162,7 +153,6 @@ private struct CifrasTarjetaArcade: View {
 struct FilasPNGArcade: View {
     let filas: [FilaTarjetaCompartida]
     let paleta: PaletaArcade
-    let descartar: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -170,23 +160,11 @@ struct FilasPNGArcade: View {
                 if fila.numero > 1 {
                     paleta.borde.opacity(0.28).frame(height: 1).padding(.horizontal, 10)
                 }
-                let mejor = descartar && fila.mejor
-                let peor = descartar && fila.peor
-                let tinta: PaletaArcade.Tinta? = mejor ? .verde : peor || fila.dnf ? .rojo : fila.penalizada ? .amarillo : nil
-                HStack(spacing: 12) {
-                    Text(verbatim: "#\(fila.numero)")
-                        .font(TerminalFuente.media.font(11))
-                        .foregroundStyle(paleta.secundario)
-                        .frame(width: 28, alignment: .leading)
-                    Text(fila.valor).font(TerminalFuente.negrita.font(14))
-                    Spacer()
-                    if mejor || peor || fila.penalizada {
-                        Text(verbatim: mejor ? "BEST" : peor ? "WORST" : "+2").font(FuenteArcade.pixel(10))
-                    }
-                }
-                .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
-                .padding(.horizontal, 14)
-                .frame(height: 35)
+                FilaEditorialPromedio(fila: fila, texto: paleta.texto, secundario: paleta.secundario,
+                                      mejor: paleta.tinta(.verde), peor: paleta.tinta(.rojo), masDos: paleta.tinta(.amarillo),
+                                      etiqueta: FuenteArcade.pixel(10), margen: 14,
+                                      forma: AnyShape(FormaArcade(paso: 2)),
+                                      grosorSello: 1.2, opacidadBordeSello: 0.85)
             }
         }
         .padding(.vertical, 4)
@@ -206,6 +184,6 @@ struct PanelPNGArcade<Contenido: View>: View {
             paleta.borde.opacity(0.6).frame(height: 1.2)
             contenido()
         }
-        .marcoArcade(paleta, fondo: paleta.profunda, paso: 6, doble: true, sombra: CGSize(width: 2, height: 4))
+        .marcoArcade(paleta, fondo: paleta.profunda, paso: 6, doble: true, sombra: CGSize(width: 2.5, height: 3.5))
     }
 }

@@ -19,15 +19,8 @@ struct ArcadeContenedor: View {
     ]
 
     var body: some View {
-        GeometryReader { espacio in
-            let zonaInferior = espacio.safeAreaInsets.bottom
-            contenido(margenDock: max(8, zonaInferior - 14) - zonaInferior)
-        }
-    }
-
-    private func contenido(margenDock: CGFloat) -> some View {
         let enCurso = pestana == .cronometro && vm.timerState.intentoActivo
-        let espacioDock = altoIconosDock + 2 * rellenoVerticalDock + margenDock
+        let espacioDock = altoIconosDock + 2 * rellenoVerticalDock + BarraArcade<PestanaCuvoTimer>.margenInferior
         return ZStack(alignment: .bottom) {
             FondoArcade(paleta: tema.paletaArcade, intentoActivo: enCurso).ignoresSafeArea()
             ZStack {
@@ -41,9 +34,6 @@ struct ArcadeContenedor: View {
             ZStack {
                 if !enCurso {
                     barra
-                        .padding(.leading, 16)
-                        .padding(.trailing, 18)
-                        .padding(.bottom, margenDock)
                         .transition(reducirMovimiento ? .identity : .asymmetric(
                             insertion: .offset(y: 60).animation(.terminalResorte)
                                 .combined(with: .opacity.animation(.terminalFundido(0.22))),
@@ -85,22 +75,42 @@ struct ArcadeContenedor: View {
     }
 
     private var barra: some View {
+        BarraArcade(opciones: Self.opciones, pestana: pestana, prefijo: "arcade-tab") { nueva in
+            let anterior = Self.opciones.firstIndex { $0.0 == pestana } ?? 0
+            let destino = Self.opciones.firstIndex { $0.0 == nueva } ?? 0
+            direccion = destino >= anterior ? 1 : -1
+            pestana = nueva
+        }
+    }
+}
+
+struct BarraArcade<Destino: Hashable>: View {
+    static var margenInferior: CGFloat { 9 }
+    let opciones: [(Destino, LocalizedStringKey, String, String, PaletaArcade.Tinta)]
+    let pestana: Destino
+    let prefijo: String
+    let seleccionar: (Destino) -> Void
+    @Environment(\.temaApp) private var tema
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    private let altoIconosDock: CGFloat = 48
+    private let rellenoVerticalDock: CGFloat = 6
+
+    var body: some View {
         let paleta = tema.paletaArcade
-        let seleccion = Self.opciones.firstIndex { $0.0 == pestana } ?? 0
+        let seleccion = opciones.firstIndex { $0.0 == pestana } ?? 0
         return GeometryReader { espacio in
-            let ancho = espacio.size.width / CGFloat(Self.opciones.count)
+            let ancho = espacio.size.width / CGFloat(opciones.count)
             ZStack(alignment: .leading) {
-                BrilloArcade(paleta: paleta, color: paleta.tinta(Self.opciones[seleccion].4))
-                    .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: Self.opciones[seleccion].4)
+                BrilloArcade(paleta: paleta, color: paleta.tinta(opciones[seleccion].4))
+                    .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: opciones[seleccion].4)
                     .frame(width: 44, height: 42)
                     .offset(x: ancho * CGFloat(seleccion) + (ancho - 44) / 2)
                     .animation(reducirMovimiento ? nil : .terminalResorteRapido, value: seleccion)
                 HStack(spacing: 0) {
-                    ForEach(Self.opciones.indices, id: \.self) { indice in
-                        let (tab, titulo, icono, activo, tinta) = Self.opciones[indice]
+                    ForEach(opciones.indices, id: \.self) { indice in
+                        let (tab, titulo, icono, activo, tinta) = opciones[indice]
                         Button {
-                            direccion = indice >= seleccion ? 1 : -1
-                            pestana = tab
+                            seleccionar(tab)
                         } label: {
                             GlifoTerminal(sistema: indice == seleccion ? activo : icono, tamano: 22)
                                 .foregroundStyle(indice == seleccion ? paleta.sobre(tinta) : paleta.texto.opacity(0.78))
@@ -109,7 +119,7 @@ struct ArcadeContenedor: View {
                         .buttonStyle(IconoDockArcade())
                         .accessibilityLabel(titulo)
                         .accessibilityAddTraits(indice == seleccion ? .isSelected : [])
-                        .accessibilityIdentifier("arcade-tab-\(tab)")
+                        .accessibilityIdentifier("\(prefijo)-\(tab)")
                     }
                 }
             }
@@ -118,6 +128,9 @@ struct ArcadeContenedor: View {
         .padding(.horizontal, 8)
         .padding(.vertical, rellenoVerticalDock)
         .marcoArcade(paleta, paso: 6, doble: true, sombra: CGSize(width: 2, height: 4))
+        .padding(.leading, 16)
+        .padding(.trailing, 18)
+        .padding(.bottom, Self.margenInferior)
     }
 }
 

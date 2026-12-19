@@ -18,23 +18,13 @@ struct TarjetaCompartirTicket<Contenido: View>: View {
             VStack(spacing: 0) {
                 contenido().padding(.horizontal, 18).padding(.vertical, 8)
                 PerforacionTicket(color: paleta.borde.opacity(0.65)).padding(.horizontal, 15)
-                Group {
-                    if promedio {
-                        HStack {
-                            Text(verbatim: "CUVOTIMER · TICKET")
-                                .font(FuenteTicket.titulo(11)).foregroundStyle(paleta.secundario)
-                            Spacer()
-                            CodigoBarrasTicket(color: paleta.texto.opacity(0.8), barras: 24).frame(width: 80, height: 22)
-                        }
-                    } else {
-                        FirmaTarjetaIndividual(edicion: "Ticket Edition", tinta: paleta.texto,
-                                                secundario: paleta.secundario, acento: paleta.tinta(.indigo),
-                                                fuente: FuenteTicket.titulo(17),
-                                                etiqueta: TerminalFuente.media.font(10),
-                                                forma: AnyShape(FormaBoleto(mordida: 3, corte: .esquinas)))
-                    }
-                }
-                .padding(.horizontal, 18).frame(height: 55)
+                FirmaTarjetaCompartida(edicion: "Ticket Edition", tinta: paleta.texto,
+                                        secundario: paleta.secundario, acento: paleta.tinta(.indigo),
+                                        fuente: FuenteTicket.titulo(17),
+                                        etiqueta: TerminalFuente.media.font(10),
+                                        forma: AnyShape(FormaBoleto(mordida: 3, corte: .esquinas)))
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 5)
                 .background(paleta.talon)
             }
         }
@@ -55,7 +45,7 @@ struct TarjetaCompartirTicket<Contenido: View>: View {
                 .foregroundStyle(.white).padding(.horizontal, 8).frame(height: 27)
                 .background(paleta.acento, in: RoundedRectangle(cornerRadius: 8))
                 Spacer()
-                Text(fecha, format: fechaTarjetaIndividual)
+                FechaTarjetaCompartida(fecha: fecha)
                     .font(TerminalFuente.media.font(10)).foregroundStyle(.white.opacity(0.82))
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
@@ -90,8 +80,8 @@ struct TarjetaCompartirTicket<Contenido: View>: View {
     @ViewBuilder private var insignia: some View {
         if let sello {
             HStack(spacing: 7) {
-                Text(sello.uppercased()).font(FuenteTicket.titulo(14)).tracking(0.7)
-                if let extra { Text(verbatim: "(\(extra))").font(TerminalFuente.media.font(11)) }
+                Text(sello.uppercased()).font(FuenteTicket.titulo(11.5))
+                if let extra { Text(verbatim: "(\(extra))").font(TerminalFuente.media.font(11.5)) }
             }
             .foregroundStyle(Color(red: 0.15, green: 0.09, blue: 0.08))
             .padding(.horizontal, 11).frame(height: 24)

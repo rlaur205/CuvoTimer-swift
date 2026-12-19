@@ -12901,6 +12901,40 @@
         }
       }
     },
+    "Tu tiempo seguirá pendiente para cuando vuelvas a esta sala." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your time will remain pending until you return to this room."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre temps restera en attente jusqu’à votre retour dans cette salle."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu tempo ficará pendente até você voltar a esta sala."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的用时会保留，待你返回此房间后发送。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的用時會保留，待你返回此房間後傳送。"
+          }
+        }
+      }
+    },
     "Una mano" : {
       "extractionState" : "manual",
       "localizations" : {

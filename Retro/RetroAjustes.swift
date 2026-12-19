@@ -284,7 +284,8 @@ struct RetroAjustes: View {
     }
 }
 
-private struct InterruptorRetro: ToggleStyle {
+struct InterruptorRetro: ToggleStyle {
+    var pomoCircular = false
     @Environment(\.retro) private var paleta
 
     func makeBody(configuration: Configuration) -> some View {
@@ -298,14 +299,14 @@ private struct InterruptorRetro: ToggleStyle {
                 Spacer(minLength: 6)
                 HStack(spacing: 0) {
                     if configuration.isOn { Spacer(minLength: 0) }
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(configuration.isOn ? paleta.tinta : paleta.texto)
+                    RoundedRectangle(cornerRadius: pomoCircular ? 10 : 6)
+                        .fill(configuration.isOn || pomoCircular ? paleta.tinta : paleta.texto)
                         .frame(width: 17, height: 16)
                     if !configuration.isOn { Spacer(minLength: 0) }
                 }
                 .padding(4)
                 .frame(width: 48, height: 25)
-                .cajaRetro(configuration.isOn ? paleta.lima : nil, relieve: false, radio: 12)
+                .cajaRetro(configuration.isOn ? paleta.lima : (pomoCircular ? paleta.lavanda : nil), relieve: false, radio: 12)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())

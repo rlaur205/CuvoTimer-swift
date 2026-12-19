@@ -9,46 +9,40 @@ struct DiarioContenedor: View {
     @State private var direccion: CGFloat = 1
 
     var body: some View {
-        GeometryReader { espacio in
-            let margenDock = max(10, espacio.safeAreaInsets.bottom - 10) - espacio.safeAreaInsets.bottom
-            ZStack(alignment: .bottom) {
-                FondoPapelDiario(paleta: tema.paletaDiario).ignoresSafeArea()
-                ZStack {
-                    pantalla
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .padding(.bottom, pestana == .cronometro && !vm.timerState.intentoActivo ? 62.5 + margenDock : 0)
-                        .id(pestana)
-                        .transition(transicion)
-                }
-                .animation(reducirMovimiento ? nil : .terminalResorte, value: pestana)
-                ZStack {
-                    if !(pestana == .cronometro && vm.timerState.intentoActivo) {
-                        barra
-                            .padding(.leading, 16)
-                            .padding(.trailing, 19.5)
-                            .padding(.bottom, margenDock)
-                            .transition(reducirMovimiento ? .identity : .asymmetric(
-                                insertion: .offset(y: 58).animation(.terminalResorte)
-                                    .combined(with: .opacity.animation(.terminalFundido(0.22))),
-                                removal: .offset(y: 58).animation(.terminalResorteRapido)
-                                    .combined(with: .opacity.animation(.terminalFundido(0.14)))
-                            ))
-                    }
-                }
-                .animation(reducirMovimiento ? nil : .terminalResorte, value: vm.timerState.intentoActivo)
+        ZStack(alignment: .bottom) {
+            FondoPapelDiario(paleta: tema.paletaDiario).ignoresSafeArea()
+            ZStack {
+                pantalla
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.bottom, pestana == .cronometro && !vm.timerState.intentoActivo ? 62.5 + BarraDiario<PestanaCuvoTimer>.margenInferior : 0)
+                    .id(pestana)
+                    .transition(transicion)
             }
-            .overlay {
-                if pestana == .cronometro && vm.timerState.estaCorriendo {
-                    Color.clear.contentShape(Rectangle())
-                        .onTapGesture(perform: vm.detenerResolucion)
-                        .ignoresSafeArea(.container)
-                        .accessibilityHidden(true)
+            .animation(reducirMovimiento ? nil : .terminalResorte, value: pestana)
+            ZStack {
+                if !(pestana == .cronometro && vm.timerState.intentoActivo) {
+                    barra
+                        .transition(reducirMovimiento ? .identity : .asymmetric(
+                            insertion: .offset(y: 58).animation(.terminalResorte)
+                                .combined(with: .opacity.animation(.terminalFundido(0.22))),
+                            removal: .offset(y: 58).animation(.terminalResorteRapido)
+                                .combined(with: .opacity.animation(.terminalFundido(0.14)))
+                        ))
                 }
             }
-            .foregroundStyle(tema.texto)
-            .tint(tema.acento)
-            .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: tema.colorScheme)
+            .animation(reducirMovimiento ? nil : .terminalResorte, value: vm.timerState.intentoActivo)
         }
+        .overlay {
+            if pestana == .cronometro && vm.timerState.estaCorriendo {
+                Color.clear.contentShape(Rectangle())
+                    .onTapGesture(perform: vm.detenerResolucion)
+                    .ignoresSafeArea(.container)
+                    .accessibilityHidden(true)
+            }
+        }
+        .foregroundStyle(tema.texto)
+        .tint(tema.acento)
+        .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: tema.colorScheme)
     }
 
     private var transicion: AnyTransition {
@@ -73,7 +67,6 @@ struct DiarioContenedor: View {
     }
 
     private var barra: some View {
-        let paleta = tema.paletaDiario
         let opciones: [(PestanaCuvoTimer, LocalizedStringKey, String, PaletaDiario.Tinta)] = [
             (.cronometro, "Cronómetro", "stopwatch", .bermellon),
             (.tiempos, "Tiempos", "tray", .cobalto),
@@ -81,6 +74,26 @@ struct DiarioContenedor: View {
             (.sesiones, "Sesiones", "archivebox", .ocre),
             (.ajustes, "Ajustes", "gearshape", .ciruela)
         ]
+        return BarraDiario(opciones: opciones, pestana: pestana, prefijo: "diario-tab") { nueva in
+            let anterior = opciones.firstIndex { $0.0 == pestana } ?? 0
+            let destino = opciones.firstIndex { $0.0 == nueva } ?? 0
+            direccion = destino >= anterior ? 1 : -1
+            pestana = nueva
+        }
+    }
+}
+
+struct BarraDiario<Destino: Hashable>: View {
+    static var margenInferior: CGFloat { 9 }
+    let opciones: [(Destino, LocalizedStringKey, String, PaletaDiario.Tinta)]
+    let pestana: Destino
+    let prefijo: String
+    let seleccionar: (Destino) -> Void
+    @Environment(\.temaApp) private var tema
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+
+    var body: some View {
+        let paleta = tema.paletaDiario
         let seleccion = opciones.firstIndex { $0.0 == pestana } ?? 0
         return GeometryReader { espacio in
             let ancho = espacio.size.width / CGFloat(opciones.count)
@@ -97,8 +110,7 @@ struct DiarioContenedor: View {
                         let (opcion, titulo, icono, tinta) = opciones[indice]
                         let activa = opcion == pestana
                         Button {
-                            direccion = indice >= seleccion ? 1 : -1
-                            pestana = opcion
+                            seleccionar(opcion)
                         } label: {
                             GlifoTerminal(sistema: icono, tamano: 22)
                                 .foregroundStyle(activa ? paleta.sobre(tinta) : paleta.texto.opacity(0.76))
@@ -107,7 +119,7 @@ struct DiarioContenedor: View {
                         .buttonStyle(PestanaDiarioBoton())
                         .accessibilityLabel(titulo)
                         .accessibilityAddTraits(activa ? .isSelected : [])
-                        .accessibilityIdentifier("diario-tab-\(opcion)")
+                        .accessibilityIdentifier("\(prefijo)-\(opcion)")
                     }
                 }
             }
@@ -115,6 +127,9 @@ struct DiarioContenedor: View {
         .frame(height: 48)
         .padding(5)
         .recorteDiario(paleta, radio: 28, sombra: 3.5)
+        .padding(.leading, 16)
+        .padding(.trailing, 19.5)
+        .padding(.bottom, Self.margenInferior)
     }
 }
 

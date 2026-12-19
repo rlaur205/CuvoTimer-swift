@@ -57,6 +57,62 @@ struct FilaTarjetaCompartida {
     let dnf: Bool
 }
 
+struct FilaEditorialPromedio: View {
+    let fila: FilaTarjetaCompartida
+    let texto: Color
+    let secundario: Color
+    let mejor: Color
+    let peor: Color
+    let masDos: Color
+    var fuenteValor: Font = TerminalFuente.negrita.font(14)
+    var etiqueta: Font = TerminalFuente.negrita.font(10.5)
+    var alto: CGFloat = 36
+    var margen: CGFloat = 12
+    var forma: AnyShape = AnyShape(RoundedRectangle(cornerRadius: 3))
+    var grosorSello: CGFloat = 0.8
+    var opacidadBordeSello = 0.68
+
+    var body: some View {
+        let destacado: Color? = fila.mejor ? mejor : fila.peor ? peor : nil
+        HStack(spacing: 8) {
+            Text(verbatim: "#\(fila.numero)")
+                .font(TerminalFuente.media.font(11))
+                .foregroundStyle(secundario)
+                .frame(width: 30, alignment: .leading)
+            Text(fila.valor)
+                .font(fuenteValor)
+                .foregroundStyle(fila.dnf ? peor : texto)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+            if fila.penalizada {
+                distintivo(Text(verbatim: "+2"), color: masDos)
+            }
+            Spacer(minLength: 6)
+            if let destacado {
+                distintivo(Text(fila.mejor ? LocalizedStringKey("Mejor") : LocalizedStringKey("Peor")), color: destacado)
+            }
+        }
+        .padding(.horizontal, margen)
+        .frame(height: alto)
+        .background {
+            if let destacado {
+                forma.fill(destacado.opacity(0.14)).padding(.horizontal, 3).padding(.vertical, 2)
+            }
+        }
+    }
+
+    private func distintivo(_ titulo: Text, color: Color) -> some View {
+        titulo.font(etiqueta)
+            .foregroundStyle(texto)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 7)
+            .frame(height: 19)
+            .background(forma.fill(color.opacity(0.18)))
+            .overlay { forma.stroke(color.opacity(opacidadBordeSello), lineWidth: grosorSello) }
+    }
+}
+
 private struct FilaPromedio: Identifiable {
     let numero: Int
     let tiempo: Tiempo
@@ -71,7 +127,6 @@ private struct FilaPromedio: Identifiable {
 }
 
 private struct DatosPromedioCompartido {
-    let esAo: Bool
     let tituloMetrica: String
     let textoResultado: String
     let esDNF: Bool
@@ -97,7 +152,6 @@ private struct DatosPromedioCompartido {
         let resultado = promedio.calcularResultado(tiempos: tiempos)
         let (mejorID, peorID) = extremosPromedio(tiempos: tiempos)
 
-        self.esAo = esAo
         self.tituloMetrica = promedio.titulo
         self.textoResultado = EstiloVisual.promedio(resultado)
         self.esDNF = resultado == .dnf
@@ -160,22 +214,11 @@ struct TarjetaCompartirPromedioView: View {
                     VStack(spacing: 0) {
                         CotaCompartirPlano(titulo: "Tiempos", paleta: p).padding(.bottom, 6)
                         ForEach(datos.filasMarcadas.prefix(17), id: \.numero) { fila in
-                            let mejor = datos.esAo && fila.mejor
-                            let peor = datos.esAo && fila.peor
-                            let color = mejor ? p.esmeralda : peor || fila.dnf ? p.coral : fila.penalizada ? p.amarillo : p.texto
                             if fila.numero > 1 { p.bordeSuave.frame(height: 1) }
-                            HStack {
-                                Text("#\(fila.numero)").font(TerminalFuente.media.font(11.5)).foregroundStyle(p.secundario)
-                                    .frame(width: 34, alignment: .leading)
-                                Text(fila.valor).font(TerminalFuente.negrita.font(14))
-                                Spacer()
-                                if mejor || peor || fila.penalizada {
-                                    Text(verbatim: mejor ? "BEST" : peor ? "WORST" : "+2").font(FuenteTicket.titulo(10))
-                                        .foregroundStyle(.white).padding(.horizontal, 8).frame(height: 22)
-                                        .background(color, in: ChaflanPlano(corte: 4))
-                                }
-                            }
-                            .foregroundStyle(color).frame(height: 33)
+                            FilaEditorialPromedio(fila: fila, texto: p.texto, secundario: p.secundario,
+                                                  mejor: p.esmeralda, peor: p.coral, masDos: p.amarillo,
+                                                  etiqueta: FuenteTicket.titulo(10), alto: 34, margen: 8,
+                                                  forma: AnyShape(ChaflanPlano(corte: 4)))
                         }
                     }
                 }
@@ -188,22 +231,11 @@ struct TarjetaCompartirPromedioView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         Text("Tiempos").textCase(.uppercase).font(FuenteTicket.titulo(12)).foregroundStyle(paleta.tinta(.indigo))
                         ForEach(datos.filasMarcadas, id: \.numero) { fila in
-                            let mejor = datos.esAo && fila.mejor
-                            let peor = datos.esAo && fila.peor
-                            let color = mejor ? paleta.tinta(.teal) : peor || fila.dnf ? paleta.acento : fila.penalizada ? paleta.tinta(.oro) : paleta.texto
                             if fila.numero > 1 { paleta.borde.opacity(0.25).frame(height: 1) }
-                            HStack {
-                                Text("#\(fila.numero)").font(TerminalFuente.media.font(11)).foregroundStyle(paleta.secundario)
-                                    .frame(width: 34, alignment: .leading)
-                                Text(fila.valor).font(TerminalFuente.negrita.font(14))
-                                Spacer()
-                                if mejor || peor || fila.penalizada {
-                                    Text(verbatim: mejor ? "BEST" : peor ? "WORST" : "+2").font(FuenteTicket.titulo(10))
-                                        .foregroundStyle(.white).padding(.horizontal, 7).frame(height: 19)
-                                        .background(color, in: RoundedRectangle(cornerRadius: 5))
-                                }
-                            }
-                            .foregroundStyle(color).frame(minHeight: 26)
+                            FilaEditorialPromedio(fila: fila, texto: paleta.texto, secundario: paleta.secundario,
+                                                  mejor: paleta.tinta(.teal), peor: paleta.acento, masDos: paleta.tinta(.oro),
+                                                  etiqueta: FuenteTicket.titulo(10), alto: 34, margen: 8,
+                                                  forma: AnyShape(RoundedRectangle(cornerRadius: 5)))
                         }
                     }.padding(.vertical, 8)
                 }
@@ -214,7 +246,7 @@ struct TarjetaCompartirPromedioView: View {
                                        sello: datos.tituloMetrica, datoSello: esRecord ? String(localized: "Récord personal") : nil,
                                        promedio: true, fuente: fuenteTimer) {
                     PanelPNGArcade(titulo: "Tiempos", paleta: paleta) {
-                        FilasPNGArcade(filas: datos.filasMarcadas, paleta: paleta, descartar: datos.esAo)
+                        FilasPNGArcade(filas: datos.filasMarcadas, paleta: paleta)
                     }
                 }
             case .clasico(let tema) where tema.esDiario:
@@ -226,7 +258,7 @@ struct TarjetaCompartirPromedioView: View {
                     fuenteTimer: fuenteTimer, esPromedio: true
                 ) {
                     PanelTarjetaDiario(titulo: "Tiempos", paleta: paleta) {
-                        FilasTarjetaDiario(filas: datos.filasMarcadas, paleta: paleta, descartar: datos.esAo)
+                        FilasTarjetaDiario(filas: datos.filasMarcadas, paleta: paleta)
                     }
                 }
             case .clasico(let tema) where tema.esTerminal:
@@ -302,7 +334,8 @@ private struct TarjetaPromedioClasica: View {
                 bloqueLista
                 pieBranding
             }
-            .padding(24)
+            .padding(.horizontal, 24)
+            .padding(.top, 24)
             .background(fondoTarjeta)
             .overlay(bordeTarjeta)
             .shadow(
@@ -409,7 +442,7 @@ private struct TarjetaPromedioClasica: View {
 
             Spacer(minLength: 8)
 
-            Text(datos.fecha, format: .dateTime.day().month(.abbreviated).year().hour().minute())
+            FechaTarjetaCompartida(fecha: datos.fecha)
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(tema.texto.opacity(0.62))
                 .lineLimit(1)
@@ -581,33 +614,15 @@ private struct TarjetaPromedioClasica: View {
     }
 
     private var pieBranding: some View {
-        VStack(spacing: 14) {
-            Rectangle()
-                .fill(tema.linea.opacity(0.45))
-                .frame(height: 1)
-
-            HStack(spacing: 12) {
-                LogoCuvoTimerSlot(estilo: .clasico(tema))
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Generado por")
-                        .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                        .foregroundStyle(tema.texto.opacity(0.58))
-                    Text("CuvoTimer")
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
-                        .foregroundStyle(tema.texto)
-                }
-
-                Spacer(minLength: 8)
-
-                HStack(spacing: 6) {
-                    Circle().fill(tema.acento).frame(width: 7, height: 7)
-                    Circle().fill(acentoTerciario).frame(width: 7, height: 7)
-                    Circle().fill(acentoSecundario).frame(width: 7, height: 7)
-                }
-            }
+        VStack(spacing: 0) {
+            tema.linea.opacity(0.45).frame(height: 1)
+            FirmaTarjetaCompartida(edicion: "Clasic Edition", tinta: tema.texto,
+                                    secundario: tema.texto.opacity(0.70), acento: tema.texto,
+                                    fondoSello: tema.acento.opacity(0.16),
+                                    forma: AnyShape(Capsule()))
         }
     }
+
 }
 
 // MARK: - Diseño Retro (Claro y Oscuro)
@@ -637,7 +652,8 @@ private struct TarjetaPromedioRetro: View {
                 bloqueLista
                 pieTalon
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
             .background(paleta.papel, in: formaTarjeta)
             .background {
                 formaTarjeta.fill(paleta.sombra).offset(x: 5, y: 5)
@@ -697,7 +713,7 @@ private struct TarjetaPromedioRetro: View {
 
             Spacer(minLength: 8)
 
-            Text(datos.fecha, format: .dateTime.day().month(.abbreviated).year().hour().minute())
+            FechaTarjetaCompartida(fecha: datos.fecha)
                 .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(paleta.secundario)
                 .lineLimit(1)
@@ -711,7 +727,7 @@ private struct TarjetaPromedioRetro: View {
                 Text(datos.tituloMetrica)
                     .textCase(.uppercase)
                     .font(.system(size: 12, weight: .black, design: .monospaced))
-                    .foregroundStyle(paleta.tinta)
+                    .foregroundStyle(paleta.texto)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
                     .background(paleta.papel, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -791,9 +807,9 @@ private struct TarjetaPromedioRetro: View {
         return HStack(spacing: 10) {
             Text("\(fila.numero)")
                 .font(.system(size: 12, weight: .black, design: .monospaced))
-                .foregroundStyle(destacado ? paleta.tinta : paleta.texto)
+                .foregroundStyle(paleta.texto)
                 .frame(width: 24, height: 24)
-                .background(destacado ? paleta.papel : paleta.papel, in: formaIndice)
+                .background(paleta.papel, in: formaIndice)
                 .overlay {
                     formaIndice.strokeBorder(paleta.linea, lineWidth: 1.3)
                 }
@@ -838,7 +854,7 @@ private struct TarjetaPromedioRetro: View {
                 Text("Peor")
                     .textCase(.uppercase)
                     .font(.system(size: 10.5, weight: .black, design: .monospaced))
-                    .foregroundStyle(paleta.tinta)
+                    .foregroundStyle(paleta.texto)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
                     .background(paleta.papel, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
@@ -860,43 +876,15 @@ private struct TarjetaPromedioRetro: View {
     }
 
     private var pieTalon: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 0) {
             lineaPunteada
-
-            HStack(spacing: 12) {
-                LogoCuvoTimerSlot(estilo: .retro(paleta))
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Generado por")
-                        .textCase(.uppercase)
-                        .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
-                        .tracking(1)
-                        .foregroundStyle(paleta.secundario)
-                    Text("CuvoTimer")
-                        .font(.system(size: 18, weight: .black, design: .default))
-                        .tracking(-0.8)
-                        .foregroundStyle(paleta.texto)
-                }
-
-                Spacer(minLength: 8)
-
-                HStack(spacing: 5) {
-                    registroColor(paleta.lima)
-                    registroColor(paleta.amarillo)
-                    registroColor(paleta.coral)
-                }
-            }
+            FirmaTarjetaCompartida(edicion: "Retro Edition", tinta: paleta.texto,
+                                    secundario: paleta.secundario, acento: paleta.linea,
+                                    fondoSello: paleta.lima, tintaSello: paleta.tinta,
+                                    fuente: .system(size: 18, weight: .black),
+                                    etiqueta: .system(size: 10, weight: .heavy, design: .monospaced),
+                                    forma: AnyShape(RoundedRectangle(cornerRadius: 5)), sombra: paleta.sombra)
         }
-    }
-
-    private func registroColor(_ color: Color) -> some View {
-        RoundedRectangle(cornerRadius: 3, style: .continuous)
-            .fill(color)
-            .frame(width: 11, height: 11)
-            .overlay {
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .strokeBorder(paleta.linea, lineWidth: 1.3)
-            }
     }
 
     private var lineaPunteada: some View {

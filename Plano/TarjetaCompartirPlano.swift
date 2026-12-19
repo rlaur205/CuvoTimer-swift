@@ -22,13 +22,13 @@ struct TarjetaCompartirPlano<Contenido: View>: View {
                         IconoPuzzle(categoria: categoria, size: 15)
                     }
                     .font(FuenteTicket.titulo(12))
-                    .foregroundStyle(titulo == nil ? colorPlano(0x081B42) : .white)
+                    .foregroundStyle(colorPlano(0x081B42))
                     .padding(.horizontal, 8).frame(height: 28)
-                    .background(titulo == nil ? colorPlano(0x6BDBF7) : paleta.cian,
+                    .background(colorPlano(0x6BDBF7),
                                 in: ChaflanPlano(corte: 6))
                     Spacer()
                     if let fecha {
-                        Text(fecha, format: fechaTarjetaIndividual)
+                        FechaTarjetaCompartida(fecha: fecha)
                             .font(TerminalFuente.media.font(10)).foregroundStyle(colorPlano(0xB9D7F5))
                     }
                 }
@@ -43,7 +43,7 @@ struct TarjetaCompartirPlano<Contenido: View>: View {
                     .frame(maxWidth: .infinity, alignment: titulo != nil && sello != nil ? .leading : .center)
                 if let sello {
                     HStack(spacing: 7) {
-                        Text(sello.uppercased()).font(FuenteTicket.titulo(11))
+                        Text(sello.uppercased()).font(FuenteTicket.titulo(titulo == nil ? 11.5 : 11))
                         if let extra {
                             Text(verbatim: titulo == nil ? "(\(extra))" : extra)
                                 .font(TerminalFuente.media.font(11))
@@ -51,8 +51,8 @@ struct TarjetaCompartirPlano<Contenido: View>: View {
                     }
                     .foregroundStyle(titulo == nil ? colorPlano(0x152448) : colorValor)
                     .padding(.horizontal, 11).frame(height: 24)
-                    .background(titulo == nil ? colorValor : colorValor.opacity(0.22), in: ChaflanPlano(corte: 6))
-                    .overlay { ChaflanPlano(corte: 6).strokeBorder(colorValor.opacity(0.7)) }
+                    .background(titulo == nil ? colorValor : colorValor.opacity(0.22), in: ChaflanPlano(corte: 5))
+                    .overlay { ChaflanPlano(corte: 5).strokeBorder(colorValor.opacity(0.7)) }
                 }
             }
             .padding(.horizontal, 18).padding(.top, 16)
@@ -61,21 +61,11 @@ struct TarjetaCompartirPlano<Contenido: View>: View {
             contenido()
                 .padding(.horizontal, 18).padding(.vertical, 10)
                 .frame(maxWidth: .infinity)
-            Group {
-                if titulo == nil {
-                    FirmaTarjetaIndividual(edicion: "Plano Edition", tinta: paleta.texto,
-                                            secundario: paleta.secundario, acento: paleta.acento,
-                                            fuente: FuenteTicket.titulo(17),
-                                            etiqueta: TerminalFuente.media.font(10), forma: AnyShape(ChaflanPlano(corte: 4)))
-                } else {
-                    HStack {
-                        Text("CUVOTIMER · CAD").font(FuenteTicket.titulo(11)).foregroundStyle(paleta.secundario)
-                        Spacer()
-                        Text("REV 1:1").font(TerminalFuente.negrita.font(10.5)).foregroundStyle(paleta.cian)
-                    }
-                }
-            }
-            .padding(.horizontal, 18).frame(height: 42)
+            FirmaTarjetaCompartida(edicion: "Plano Edition", tinta: paleta.texto,
+                                    secundario: paleta.secundario, acento: paleta.acento,
+                                    fuente: FuenteTicket.titulo(17),
+                                    etiqueta: TerminalFuente.media.font(10), forma: AnyShape(ChaflanPlano(corte: 4)))
+                .padding(.horizontal, 18)
             .background(paleta.profunda)
             .overlay(alignment: .top) { paleta.borde.opacity(0.55).frame(height: 1.2) }
         }
