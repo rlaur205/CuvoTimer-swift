@@ -96,6 +96,9 @@ struct ContenedorSalaView: View {
                     }
             }
         }
+        .onChange(of: modelo.sala?.ronda?.torneo?.finished, initial: true) { _, finalizado in
+            if finalizado == true { pestanaSeleccionada = .estadisticas }
+        }
         .statusBarHidden(intentoActivo)
         .background((estiloRetro ? paletaSala.fondo : (estiloHorizonte ? horizonteSala.fondo : (estiloPlumon ? plumonSala.fondo : temaSala.fondo))).ignoresSafeArea())
         .overlay {
@@ -128,13 +131,86 @@ struct ContenedorSalaView: View {
     }
 
     private var cronometro: some View {
-        CronometroSalaView(ronda: ronda, modelo: modelo, diseno: diseno,
-                           mostrarScramble: mostrarScramble, salir: solicitarSalida) { intentoActivo = $0 }
-            .id(ronda.id)
+        let actual = modelo.sala?.ronda ?? ronda
+        return CronometroSalaView(ronda: actual, modelo: modelo, diseno: diseno,
+                                  mostrarScramble: modelo.esTorneo || mostrarScramble, salir: solicitarSalida) { intentoActivo = $0 }
+            .id(actual.id + (actual.jugadores.contains { $0.id == modelo.jugadorLocalID && $0.resultadoEliminado } ? "-sin-resultado" : ""))
     }
 
+    @ViewBuilder
     private var estadisticas: some View {
-        EstadisticasSalaView(modelo: modelo, diseno: diseno, salirSala: solicitarSalida)
+        if let sala = modelo.sala, let actual = sala.ronda, let torneo = actual.torneo {
+            let vista = ClasificacionTorneoOnlineView(
+                torneo: torneo, categoria: actual.categoria,
+                nombre: { modelo.nombreVisible($0.name, id: $0.id) },
+                repetir: sala.esAnfitrion ? { Task { await modelo.repetirTorneo() } } : nil,
+                puedeRepetir: modelo.puedeRepetirTorneo, errorRepeticion: modelo.error, diseno: diseno
+            )
+            if diseno.arteTorneoOnline {
+                vista
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        cabeceraEstadisticasTorneo
+                    }
+            } else {
+                NavigationStack {
+                    vista.toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Salir de la sala", systemImage: "xmark", action: solicitarSalida).labelStyle(.iconOnly)
+                        }
+                    }
+                }
+            }
+        } else {
+            EstadisticasSalaView(modelo: modelo, diseno: diseno, salirSala: solicitarSalida)
+                .id(modelo.sala?.ronda?.revisionModeracion)
+        }
+    }
+
+    @ViewBuilder
+    private var cabeceraEstadisticasTorneo: some View {
+        switch diseno {
+        case .terminal:
+            PestanaTerminal(titulo: Text("Torneo online")) {
+                BotonTerminal("Salir de la sala", icono: "xmark", accion: solicitarSalida)
+            }
+        case .diario:
+            CabeceraDiario(titulo: "Torneo online", volver: solicitarSalida, tituloVolver: "Salir de la sala", iconoVolver: "xmark") {}
+                .padding(.horizontal, 16)
+        case .arcade:
+            CabeceraArcade(titulo: "Torneo online") {
+                ArcadePulsador(titulo: "Salir de la sala", icono: "xmark", tinta: .rojo, accion: solicitarSalida)
+            }
+        case .ticket:
+            CabeceraTicket(titulo: "Torneo online") {
+                BotonIconoTicket(titulo: "Salir de la sala", icono: "xmark", accion: solicitarSalida)
+            }
+        case .plano:
+            CabeceraPlano(titulo: "Torneo online") {
+                HerramientaPlano(titulo: "Salir de la sala", icono: "xmark", color: temaSala.paletaPlano.coral,
+                                fondoSolido: true, accion: solicitarSalida)
+            }
+        default:
+            Text("Torneo online")
+                .font(.system(size: 17, weight: .semibold, design: diseno.fuenteTituloTorneo))
+                .padding(.horizontal, 54)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .foregroundStyle(estiloHorizonte ? horizonteSala.texto : estiloPlumon ? plumonSala.tinta : paletaSala.texto)
+                .accessibilityAddTraits(.isHeader)
+                .overlay(alignment: .leading) {
+                    Group {
+                        if estiloHorizonte {
+                            IconoBotonHorizonte(titulo: "Salir de la sala", icono: "xmark", accion: solicitarSalida)
+                        } else if estiloPlumon {
+                            IconoBotonPlumon(titulo: "Salir de la sala", icono: "xmark", semilla: 419, accion: solicitarSalida)
+                        } else {
+                            IconoBotonRetro(titulo: "Salir de la sala", icono: "xmark",
+                                            relleno: paletaSala.coral, accion: solicitarSalida)
+                        }
+                    }
+                    .padding(.leading, 16)
+                }
+                .background(estiloHorizonte || estiloPlumon ? .clear : paletaSala.fondo)
+        }
     }
 
     private var ajustes: some View {
@@ -268,6 +344,7 @@ private struct EstadisticasSalaView: View {
 
     @State private var jugadorSeleccionado: String?
     @State private var ordenarPorPuntos = true
+    @State private var soloRondaActual = false
     @State private var historialesRecientes: [String: (solves: Int, categoria: String, resultados: [ResultadoHistorialSala])] = [:]
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
@@ -279,6 +356,7 @@ private struct EstadisticasSalaView: View {
 
     private var jugadores: [JugadorRonda] {
         guard let ronda = modelo.sala?.ronda else { return [] }
+        if soloRondaActual { return ordenarPorPuntos ? ronda.jugadoresPorPuntos : ronda.jugadoresPorMedia }
         return ronda.clasificacionOrdenada(porPuntos: ordenarPorPuntos)
     }
 
@@ -316,7 +394,7 @@ private struct EstadisticasSalaView: View {
     private var contenido: some View {
         VStack(spacing: 0) {
             if diseno == .retro || estiloHorizonte || estiloPlumon { encabezado }
-            if let id = jugadorSeleccionado, let jugador = jugadores.first(where: { $0.id == id }) {
+            if let id = jugadorSeleccionado, let jugador = modelo.sala?.ronda?.clasificacion.first(where: { $0.id == id }) {
                 DetalleJugadorSalaView(jugador: jugador, numeroRonda: modelo.sala?.ronda?.numero ?? 1,
                                        modelo: modelo, diseno: diseno)
                     .id(id)
@@ -451,7 +529,7 @@ private struct EstadisticasSalaView: View {
         default: .title3.bold()
         }
         return VStack(alignment: .leading, spacing: 3) {
-            Text("Clasificación").font(fuente)
+            Text("Clasificación de la sala").font(fuente)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("salas-estadisticas-clasificacion")
             if estiloPlumon {
@@ -463,7 +541,18 @@ private struct EstadisticasSalaView: View {
 
     private var controlOrden: some View {
         let titulo: LocalizedStringKey = ordenarPorPuntos ? "Orden: Puntos" : "Orden: Media"
-        let boton = Button(titulo) { ordenarPorPuntos.toggle() }
+        return botonClasificacion(titulo) { ordenarPorPuntos.toggle() }
+            .accessibilityIdentifier("salas-estadisticas-orden")
+    }
+
+    private var controlAlcance: some View {
+        let titulo: LocalizedStringKey = soloRondaActual ? "En esta ronda" : "Toda la sala"
+        return botonClasificacion(titulo) { soloRondaActual.toggle() }
+            .accessibilityIdentifier("salas-estadisticas-alcance")
+    }
+
+    private func botonClasificacion(_ titulo: LocalizedStringKey, accion: @escaping () -> Void) -> some View {
+        let boton = Button(titulo, action: accion)
         return Group {
             switch diseno {
             case .arcade: boton.buttonStyle(BotonArcade(tinta: .cian, relleno: false, anchoCompleto: true))
@@ -480,32 +569,25 @@ private struct EstadisticasSalaView: View {
             case .clasico: boton.buttonSalaNativo()
             }
         }
-        .accessibilityIdentifier("salas-estadisticas-orden")
     }
 
     private var lista: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: estiloPlumon ? 10 : 14) {
-                if diseno == .arcade {
-                    VStack(alignment: .leading, spacing: 8) {
-                        tituloClasificacion
-                        controlOrden
-                    }
-                    .padding(.top, 4)
-                } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    tituloClasificacion
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 12) {
-                            tituloClasificacion.fixedSize(horizontal: true, vertical: false)
-                            Spacer(minLength: 0)
+                            controlAlcance.fixedSize(horizontal: true, vertical: false)
                             controlOrden.fixedSize(horizontal: true, vertical: false)
                         }
                         VStack(alignment: .leading, spacing: 8) {
-                            tituloClasificacion
+                            controlAlcance
                             controlOrden
                         }
                     }
-                    .padding(.top, 4)
                 }
+                .padding(.top, 4)
                 ForEach(Array(jugadores.enumerated()), id: \.element.id) { posicion, jugador in
                     Button {
                         jugadorSeleccionado = jugador.id
@@ -554,12 +636,22 @@ private struct EstadisticasSalaView: View {
                                         }
                                 }
                             VStack(alignment: .leading, spacing: 4) {
-                                (jugador.id == modelo.jugadorLocalID
-                                 ? Text("\(Text(modelo.nombreVisible(jugador.nombre, id: jugador.id))) · \(Text("Tú"))") : Text(modelo.nombreVisible(jugador.nombre, id: jugador.id)))
-                                    .font(diseno == .arcade ? FuenteArcade.pixel(15) : diseno == .diario ? FuenteDiario.negrita.font(18) : diseno == .terminal ? TerminalFuente.negrita.font(16)
-                                          : estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .bold) : .subheadline.bold())
-                                    .lineLimit(2)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                HStack(spacing: 4) {
+                                    Text(modelo.nombreVisible(jugador.nombre, id: jugador.id))
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                    if jugador.id == modelo.jugadorLocalID {
+                                        HStack(spacing: 4) {
+                                            Text(verbatim: "·").accessibilityHidden(true)
+                                            Text("Tú")
+                                        }
+                                        .fixedSize()
+                                    }
+                                }
+                                .font(diseno == .arcade ? FuenteArcade.pixel(15) : diseno == .diario ? FuenteDiario.negrita.font(18) : diseno == .terminal ? TerminalFuente.negrita.font(16)
+                                      : estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .bold) : .subheadline.bold())
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityElement(children: .combine)
                                 HStack(spacing: 5) {
                                     contadorSolves(jugador.solves)
                                     Text("·")
@@ -912,7 +1004,7 @@ private struct DetalleJugadorSalaView: View {
             }
             .padding(.bottom, 8)
         }
-        .task(id: "\(jugador.id)-\(jugador.solves)-\(numeroRonda)-\(reintento)") {
+        .task(id: "\(jugador.id)-\(jugador.solves)-\(jugador.edicionResultado?.revision ?? 0)-\(numeroRonda)-\(reintento)") {
             cargando = true
             error = false
             do {

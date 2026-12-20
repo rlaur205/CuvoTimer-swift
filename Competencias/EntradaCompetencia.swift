@@ -36,6 +36,7 @@ struct MenuCompetirView: View {
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
     @State private var mostrarSalas = false
+    @State private var mostrarTorneoOnline = false
     @State private var confirmarSimulador = false
     private var estiloHorizonte: Bool { diseno == .horizonte }
     private var estiloPlumon: Bool { diseno == .plumon }
@@ -60,6 +61,11 @@ struct MenuCompetirView: View {
                         }
                     }
                     .accessibilityIdentifier("competir-salas")
+                    opcion("Simular torneo online", detalle: "Torneo con 3 jugadores o más", icono: "trophy.circle.fill",
+                           color: paleta.menta, semilla: 1016, destacadoPlumon: false) {
+                        mostrarTorneoOnline = true
+                    }
+                    .accessibilityIdentifier("competir-torneo-online")
                     opcion("Simular torneo", detalle: (diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano) && simulador.activa != nil ? "Torneo en curso" : "Competencia individual", icono: "trophy.fill", color: paleta.lavanda, semilla: 1021, destacadoPlumon: true) {
                         if simulador.cargaHistorial == .listo && ((diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano) || simulador.activa != nil) {
                             confirmarSimulador = true
@@ -129,6 +135,9 @@ struct MenuCompetirView: View {
             }
             .navigationDestination(isPresented: $mostrarSalas) {
                 SalasOnlineView(diseno: diseno)
+            }
+            .navigationDestination(isPresented: $mostrarTorneoOnline) {
+                SalasOnlineView(diseno: diseno, esTorneo: true)
             }
             .alert(pregunta, isPresented: Binding(
                 get: { diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano && confirmarSimulador },

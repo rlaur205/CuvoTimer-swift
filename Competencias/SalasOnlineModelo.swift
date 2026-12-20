@@ -4,15 +4,42 @@ import CryptoKit
 import Security
 import Network
 
+struct EdicionResultadoSala: Codable, Equatable {
+    enum Penalizacion: String, Codable {
+        case correcto = "ok"
+        case masDos = "plus_two"
+        case dnf
+    }
+
+    let baseMilliseconds: Int
+    let originalInspectionPlusTwo: Bool
+    let penalty: Penalizacion
+    let revision: Int
+
+    var masDosAplicado: Bool { penalty != .dnf && (originalInspectionPlusTwo || penalty == .masDos) }
+    var milisegundos: Int? { penalty == .dnf ? nil : baseMilliseconds + (masDosAplicado ? 2000 : 0) }
+
+    func cambiando(_ penalizacion: Penalizacion) -> Self {
+        Self(baseMilliseconds: baseMilliseconds, originalInspectionPlusTwo: originalInspectionPlusTwo,
+             penalty: penalizacion, revision: revision + 1)
+    }
+}
+
 struct ParticipanteSala: Identifiable, Equatable {
     enum Rol: String, Codable {
         case anfitrion = "host"
         case invitado = "guest"
     }
 
+    enum ModoTorneo: String, Codable {
+        case competidor = "competitor"
+        case espectador = "spectator"
+    }
+
     let id: String
     let nombre: String
     let rol: Rol
+    var modoTorneo: ModoTorneo = .competidor
 }
 
 struct SalaOnline: Equatable {
@@ -22,6 +49,8 @@ struct SalaOnline: Equatable {
     let categoria: String?
     let categoriaProvisional: String?
     let ronda: RondaSala?
+
+    var competidores: [ParticipanteSala] { participantes.filter { $0.modoTorneo == .competidor } }
 }
 
 struct JugadorRonda: Codable, Identifiable, Equatable {
@@ -54,6 +83,8 @@ struct JugadorRonda: Codable, Identifiable, Equatable {
     let resultadosRecientes: [ResultadoHistorialSala]?
     let puntos: Int
     let ultimaRondaGanada: Int?
+    let resultadoEliminado: Bool
+    let edicionResultado: EdicionResultadoSala?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -69,7 +100,11 @@ struct JugadorRonda: Codable, Identifiable, Equatable {
         case resultadosRecientes = "recentResults"
         case puntos = "points"
         case ultimaRondaGanada = "lastWinRound"
+        case resultadoEliminado = "resultRemoved"
+        case edicionResultado = "editableResult"
     }
+
+    private enum ClaveAnterior: String, CodingKey { case edicionTorneo = "tournamentResult" }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -87,6 +122,9 @@ struct JugadorRonda: Codable, Identifiable, Equatable {
         resultadosRecientes = try container.decodeIfPresent([ResultadoHistorialSala].self, forKey: .resultadosRecientes)
         puntos = try container.decodeIfPresent(Int.self, forKey: .puntos) ?? 0
         ultimaRondaGanada = try container.decodeIfPresent(Int.self, forKey: .ultimaRondaGanada)
+        resultadoEliminado = try container.decodeIfPresent(Bool.self, forKey: .resultadoEliminado) ?? false
+        edicionResultado = try container.decodeIfPresent(EdicionResultadoSala.self, forKey: .edicionResultado)
+            ?? decoder.container(keyedBy: ClaveAnterior.self).decodeIfPresent(EdicionResultadoSala.self, forKey: .edicionTorneo)
     }
 
     private init(conservando jugador: JugadorRonda, resultadosRecientes: [ResultadoHistorialSala]?, puntos: Int, ultimaRondaGanada: Int?) {
@@ -103,6 +141,8 @@ struct JugadorRonda: Codable, Identifiable, Equatable {
         self.resultadosRecientes = resultadosRecientes
         self.puntos = puntos
         self.ultimaRondaGanada = ultimaRondaGanada
+        resultadoEliminado = jugador.resultadoEliminado
+        edicionResultado = jugador.edicionResultado
     }
 
     func conservandoResultadosMasCompletos(de otro: JugadorRonda) -> JugadorRonda {
@@ -114,6 +154,20 @@ struct JugadorRonda: Codable, Identifiable, Equatable {
     }
 }
 
+struct JugadorModeracionSala: Decodable, Identifiable, Equatable {
+    let id: String
+    let name: String
+    let connected: Bool
+    let removed: Bool
+    let hasStats: Bool
+}
+
+enum AccionModeracionSala: String {
+    case expulsar = "remove"
+    case borrar = "erase"
+    case readmitir = "readmit"
+}
+
 struct RondaSala: Decodable, Identifiable, Equatable {
     let id: String
     let numero: Int
@@ -123,6 +177,9 @@ struct RondaSala: Decodable, Identifiable, Equatable {
     let jugadores: [JugadorRonda]
     let jugadoresNoConvocados: [JugadorRonda]
     let ultimaRondaPuntuada: Int?
+    let revisionModeracion: Int
+    let torneo: TorneoOnline?
+    let revisionResultado: Int?
 
     enum CodingKeys: String, CodingKey {
         case id, scramble
@@ -132,10 +189,14 @@ struct RondaSala: Decodable, Identifiable, Equatable {
         case jugadores = "players"
         case jugadoresNoConvocados = "nonRoundPlayers"
         case ultimaRondaPuntuada = "lastScoredRound"
+        case revisionModeracion = "moderationRevision"
+        case torneo = "tournament"
+        case revisionResultado = "resultRevision"
+        case revisionTorneoAnterior = "tournamentRevision"
     }
 
     init(id: String, numero: Int = 1, scramble: String, jugadores: [JugadorRonda], ultimaRondaPuntuada: Int? = nil, categoria: String = "3x3", inspeccion: Bool = false,
-         jugadoresNoConvocados: [JugadorRonda] = []) {
+         jugadoresNoConvocados: [JugadorRonda] = [], revisionModeracion: Int = 0, torneo: TorneoOnline? = nil, revisionResultado: Int? = nil) {
         self.id = id
         self.numero = numero
         self.scramble = scramble
@@ -144,6 +205,9 @@ struct RondaSala: Decodable, Identifiable, Equatable {
         self.jugadores = jugadores
         self.jugadoresNoConvocados = jugadoresNoConvocados
         self.ultimaRondaPuntuada = ultimaRondaPuntuada
+        self.revisionModeracion = revisionModeracion
+        self.torneo = torneo
+        self.revisionResultado = revisionResultado
     }
 
     init(from decoder: Decoder) throws {
@@ -158,6 +222,10 @@ struct RondaSala: Decodable, Identifiable, Equatable {
         jugadores = try container.decodeIfPresent([JugadorRonda].self, forKey: .jugadores) ?? []
         jugadoresNoConvocados = try container.decodeIfPresent([JugadorRonda].self, forKey: .jugadoresNoConvocados) ?? []
         ultimaRondaPuntuada = try container.decodeIfPresent(Int.self, forKey: .ultimaRondaPuntuada)
+        revisionModeracion = try container.decodeIfPresent(Int.self, forKey: .revisionModeracion) ?? 0
+        torneo = try container.decodeIfPresent(TorneoOnline.self, forKey: .torneo)
+        revisionResultado = try container.decodeIfPresent(Int.self, forKey: .revisionResultado)
+            ?? container.decodeIfPresent(Int.self, forKey: .revisionTorneoAnterior)
     }
 
     var jugadoresPorPuntos: [JugadorRonda] { ordenar(jugadores, porPuntos: true) }
@@ -204,7 +272,9 @@ struct ResultadoHistorialSala: Codable, Identifiable, Equatable {
         switch motivoDNF {
         case "inspection_timeout": return String(localized: "Se agotó la inspección")
         case "interrupted": return String(localized: "Intento interrumpido")
+        case "manual": return String(localized: "DNF marcado por el jugador")
         case "host_closed": return String(localized: "Ronda cerrada por el anfitrión")
+        case "player_removed": return String(localized: "Expulsado por el anfitrión")
         default: return nil
         }
     }
@@ -243,6 +313,7 @@ private struct ParticipanteRemoto: Decodable {
     let id: String
     let name: String
     let role: ParticipanteSala.Rol?
+    let tournamentRole: ParticipanteSala.ModoTorneo?
 }
 
 private struct EstadoSalaRemoto: Decodable {
@@ -252,9 +323,14 @@ private struct EstadoSalaRemoto: Decodable {
     let presence: [String: String]?
     let hostReconnecting: Bool?
     let aliasTags: [String: Int]?
+    let moderationPlayers: [JugadorModeracionSala]?
     let participants: [ParticipanteRemoto]
     let category: String?
     let round: RondaSala?
+    let tournamentEdition: Int?
+    let tournamentRoleRevision: Int?
+    let previousTournament: TorneoOnline?
+    let reason: String?
 }
 
 private struct RondaIniciada: Decodable {
@@ -285,8 +361,13 @@ private enum ErrorSala: Error {
     case salaNoEncontrada
     case salaEnPausa(Date?)
     case salaCaducada
+    case salaCerrada
     case rondaCerrada
     case intentoEnConflicto
+    case accesoGuardado
+    case expulsado
+    case torneoIniciado
+    case formatoTorneoInvalido
     case respuesta
 }
 
@@ -294,6 +375,9 @@ private enum ErrorSala: Error {
 final class SalasOnlineViewModel: ObservableObject {
     @Published private(set) var sala: SalaOnline? {
         didSet {
+            if let sala, let torneo = sala.ronda?.torneo, torneo.finished, oldValue?.ronda?.torneo?.finished != true {
+                guardarTorneo(torneo, codigo: sala.codigo, categoria: sala.categoria ?? "3x3")
+            }
             guard oldValue?.ronda?.id != sala?.ronda?.id else { return }
             rondaListaTrasEspectar = nil
             rondaInterrumpida = nil
@@ -313,6 +397,9 @@ final class SalasOnlineViewModel: ObservableObject {
     @Published private(set) var error: String?
     @Published private(set) var desconectada = false
     @Published private(set) var iniciandoRonda = false
+    @Published private(set) var repitiendoTorneo = false
+    @Published private(set) var entradaEspectador: (codigo: String, nombre: String)?
+    @Published private(set) var rolTorneoPendiente: String?
     @Published private(set) var jugadorLocalID: String?
     @Published private(set) var resultadoPendiente = false
     @Published private(set) var enviandoResultado = false
@@ -323,6 +410,10 @@ final class SalasOnlineViewModel: ObservableObject {
     @Published var inspeccionSiguiente: Bool?
     @Published private(set) var gestionAnfitrion = false
     @Published private(set) var cediendoAnfitrion = false
+    @Published private(set) var cerrandoSala = false
+    @Published private(set) var errorCierreSala: String?
+    @Published private(set) var jugadoresModeracion: [JugadorModeracionSala]?
+    @Published private(set) var moderando = false
     @Published private(set) var codigoParaVolver: String?
     @Published private(set) var salaCaducada = false
 
@@ -330,15 +421,30 @@ final class SalasOnlineViewModel: ObservableObject {
         let datos: Conexion
         var ofrecerVolver: Bool
     }
-    private let llaveroSala = LlaveroCuenta(servicio: "com.cuvotimer.salas")
+    let esTorneo: Bool
+    private var edicionTorneo = 0
+    private var revisionRolesTorneo = 0
+    @Published var formatoTorneo = FormatoTorneoOnline()
+    private var rutaSalas: String { esTorneo ? "v1/tournaments" : "v1/rooms" }
+    private let llaveroSala: LlaveroCuenta
     private var guardada: SalaGuardada?
 
-    init() {
-        if let datos = try? llaveroSala.leer() {
-            guardada = try? JSONDecoder().decode(SalaGuardada.self, from: datos)
-        }
+    init(esTorneo: Bool = false) {
+        self.esTorneo = esTorneo
+        llaveroSala = LlaveroCuenta(servicio: esTorneo ? "com.cuvotimer.torneos" : "com.cuvotimer.salas")
+        llaveroIntento = LlaveroCuenta(servicio: esTorneo ? "com.cuvotimer.intento-torneo" : "com.cuvotimer.intento-sala")
+        guardada = try? leerSalaGuardada()
         if guardada?.datos.servidor == (try? direccionServidor()), guardada?.ofrecerVolver == true {
             codigoParaVolver = guardada?.datos.codigo
+        }
+    }
+
+    private func leerSalaGuardada() throws -> SalaGuardada? {
+        do {
+            guard let datos = try llaveroSala.leer() else { return nil }
+            return try JSONDecoder().decode(SalaGuardada.self, from: datos)
+        } catch {
+            throw ErrorSala.accesoGuardado
         }
     }
 
@@ -365,7 +471,7 @@ final class SalasOnlineViewModel: ObservableObject {
 
     var candidatosAnfitrion: [ParticipanteSala] {
         guard gestionAnfitrion, sala?.esAnfitrion == true, !desconectada, !conectando else { return [] }
-        return sala?.participantes.filter { $0.id != jugadorLocalID } ?? []
+        return sala?.participantes.filter { $0.id != jugadorLocalID && (!esTorneo || $0.modoTorneo == .competidor) } ?? []
     }
 
     func nombreVisible(_ nombre: String, id: String) -> String {
@@ -381,10 +487,57 @@ final class SalasOnlineViewModel: ObservableObject {
         defer { if revision == version { cediendoAnfitrion = false } }
         do {
             struct Confirmacion: Decodable { let version: Int }
-            let _: Confirmacion = try await solicitar(base: conexion.servidor, ruta: "v1/rooms/\(conexion.codigo)/host",
+            let _: Confirmacion = try await solicitar(base: conexion.servidor, ruta: "\(rutaSalas)/\(conexion.codigo)/host",
                 metodo: "POST", cuerpo: ["playerId": id], playerToken: conexion.playerToken)
         } catch {
             if revision == version { self.error = String(localized: "No se pudo ceder el rol de anfitrión.") }
+        }
+    }
+
+    func cerrarSala() async {
+        guard !cerrandoSala, gestionAnfitrion, conexionConfirmada, sala?.esAnfitrion == true,
+              let conexion else { return }
+        struct Confirmacion: Decodable { let version: Int }
+        let version = revision
+        cerrandoSala = true
+        errorCierreSala = nil
+        defer { if revision == version { cerrandoSala = false } }
+        do {
+            let _: Confirmacion = try await solicitar(
+                base: conexion.servidor, ruta: "\(rutaSalas)/\(conexion.codigo)/close",
+                metodo: "POST", cuerpo: [String: String](), playerToken: conexion.playerToken
+            )
+            finalizarConError(ErrorSala.salaCerrada, version: version, codigo: conexion.codigo)
+        } catch ErrorSala.salaCerrada {
+            finalizarConError(ErrorSala.salaCerrada, version: version, codigo: conexion.codigo)
+        } catch ErrorSala.salaCaducada {
+            finalizarConError(ErrorSala.salaCaducada, version: version, codigo: conexion.codigo)
+        } catch {
+            if revision == version { errorCierreSala = String(localized: "No se pudo cerrar la sala. Inténtalo de nuevo.") }
+        }
+    }
+
+    func moderar(_ jugador: JugadorModeracionSala, accion: AccionModeracionSala, borrarEstadisticas: Bool = false) async -> Bool {
+        guard !moderando, !desconectada, !conectando, sala?.esAnfitrion == true, let conexion,
+              jugadoresModeracion?.contains(where: { $0.id == jugador.id }) == true else { return false }
+        struct Peticion: Encodable {
+            let playerId: String
+            let action: String
+            let eraseStats: Bool?
+        }
+        struct Confirmacion: Decodable { let version: Int }
+        let version = revision
+        moderando = true
+        error = nil
+        defer { if version == revision { moderando = false } }
+        do {
+            let peticion = Peticion(playerId: jugador.id, action: accion.rawValue, eraseStats: accion == .expulsar ? borrarEstadisticas : nil)
+            let _: Confirmacion = try await solicitar(base: conexion.servidor, ruta: "\(rutaSalas)/\(conexion.codigo)/moderation",
+                metodo: "POST", playerToken: conexion.playerToken, datosCuerpo: try JSONEncoder().encode(peticion))
+            return version == revision
+        } catch {
+            if version == revision { self.error = String(localized: "No se pudo actualizar al jugador. Inténtalo de nuevo.") }
+            return false
         }
     }
 
@@ -393,15 +546,21 @@ final class SalasOnlineViewModel: ObservableObject {
         case interrumpido = "interrupted"
     }
 
-    private struct ResultadoPendiente: Codable {
+    private struct ResultadoPendiente: Codable, Equatable {
         let rondaID: String
         let milisegundos: Int?
         let motivoDNF: MotivoDNF?
         let intentoID: String?
         let penalizacionInspeccionMasDos: Bool?
+        var edicionResultado: EdicionResultadoSala? = nil
+
+        enum CodingKeys: String, CodingKey {
+            case rondaID, milisegundos, motivoDNF, intentoID, penalizacionInspeccionMasDos
+            case edicionResultado = "edicionTorneo"
+        }
     }
     private var resultadoPorEnviar: ResultadoPendiente?
-    private let llaveroIntento = LlaveroCuenta(servicio: "com.cuvotimer.intento-sala")
+    private let llaveroIntento: LlaveroCuenta
 
     private struct IntentoVivo {
         let id: String
@@ -456,9 +615,17 @@ final class SalasOnlineViewModel: ObservableObject {
         LlaveroCuenta(servicio: "com.cuvotimer.membresias-sala", cuenta: "\(servidor.absoluteString)/\(codigo)")
     }
 
-    private func leerMembresia(_ servidor: URL, codigo: String) -> Conexion? {
-        guard let datos = try? llaveroMembresia(servidor, codigo: codigo).leer() else { return nil }
-        return try? JSONDecoder().decode(Conexion.self, from: datos)
+    private func conexionGuardada(_ servidor: URL, codigo: String) throws -> Conexion? {
+        if guardada == nil { guardada = try leerSalaGuardada() }
+        if let datos = guardada?.datos, datos.codigo == codigo, datos.servidor == servidor { return datos }
+        do {
+            if let datos = try llaveroMembresia(servidor, codigo: codigo).leer() {
+                return try JSONDecoder().decode(Conexion.self, from: datos)
+            }
+            return try leerResultado(servidor, codigo: codigo)?.conexion
+        } catch {
+            throw ErrorSala.accesoGuardado
+        }
     }
 
     private func leerResultado(_ servidor: URL, codigo: String) throws -> ResultadoGuardado? {
@@ -500,7 +667,8 @@ final class SalasOnlineViewModel: ObservableObject {
         do {
             let nombre = try validarNombre(nombre)
             let base = try direccionServidor()
-            let creada: SalaCreada = try await solicitar(base: base, ruta: "v1/rooms", metodo: "POST", cuerpo: ["category": categoria])
+            if guardada == nil { guardada = try leerSalaGuardada() }
+            let creada: SalaCreada = try await solicitar(base: base, ruta: rutaSalas, metodo: "POST", cuerpo: ["category": categoria])
             guard version == revision else { return }
             guard creada.version == 1, !creada.hostToken.isEmpty else { throw ErrorSala.respuesta }
             let (token, jugadorID) = try generarIdentidadJugador()
@@ -513,23 +681,18 @@ final class SalasOnlineViewModel: ObservableObject {
         }
     }
 
-    func unirse(codigo: String, nombre: String) async {
+    func unirse(codigo: String, nombre: String, comoEspectador: Bool = false) async {
         let version = prepararNuevaOperacion()
         let entrada = codigo.trimmingCharacters(in: .whitespacesAndNewlines)
         let codigo = UUID(uuidString: entrada) == nil ? entrada.uppercased() : entrada.lowercased()
         do {
             let nombre = try validarNombre(nombre)
-            guard !codigo.isEmpty, codigo.count <= 36,
+            guard esTorneo == codigo.hasPrefix("T-"), !codigo.isEmpty, codigo.count <= 36,
                   codigo.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-")).contains($0) }) else {
                 throw ErrorSala.codigoInvalido
             }
             let base = try direccionServidor()
-            let reciente = guardada?.datos
-            let previa = reciente.flatMap { $0.codigo == codigo && $0.servidor == base ? $0 : nil }
-                ?? leerMembresia(base, codigo: codigo)
-                ?? (try? leerResultado(base, codigo: codigo))?.conexion
-            let encontrada = try await comprobarSala(codigo, base: base, datos: previa)
-            guard version == revision else { return }
+            let previa = try conexionGuardada(base, codigo: codigo)
             let datos: Conexion
             if let previa {
                 datos = Conexion(codigo: previa.codigo, nombre: nombre, hostToken: previa.hostToken,
@@ -537,13 +700,55 @@ final class SalasOnlineViewModel: ObservableObject {
                                   jugadorID: previa.jugadorID, servidor: base)
             } else {
                 let (token, jugadorID) = try generarIdentidadJugador()
-                datos = Conexion(codigo: encontrada.code, nombre: nombre, hostToken: nil, categoriaInicial: nil,
+                datos = Conexion(codigo: codigo, nombre: nombre, hostToken: nil, categoriaInicial: nil,
                                   playerToken: token, jugadorID: jugadorID, servidor: base)
             }
+            _ = try await comprobarSala(codigo, base: base, datos: comoEspectador ? datos : previa, espectador: comoEspectador)
+            guard version == revision else { return }
             try guardar(datos, ofrecerVolver: true)
-            try await conectar(datos, base: base, version: version)
+            try await conectar(datos, base: base, version: version, espectador: comoEspectador)
+        } catch ErrorSala.torneoIniciado where !comoEspectador && version == revision {
+            conectando = false
+            entradaEspectador = (codigo, nombre)
         } catch {
             finalizarConError(error, version: version, codigo: codigo)
+        }
+    }
+
+    func cancelarEntradaEspectador() {
+        entradaEspectador = nil
+    }
+
+    func puedeCambiarRolTorneo(_ id: String) -> Bool {
+        esTorneo && conexionConfirmada && sala?.ronda == nil && !iniciandoRonda &&
+            rolTorneoPendiente == nil && (id == jugadorLocalID || sala?.esAnfitrion == true)
+    }
+
+    func cambiarRolTorneo(_ modo: ParticipanteSala.ModoTorneo, id: String) async {
+        guard puedeCambiarRolTorneo(id), let conexion,
+              let participante = sala?.participantes.first(where: { $0.id == id }),
+              participante.modoTorneo != modo else { return }
+        struct Peticion: Encodable {
+            let playerId: String
+            let role: ParticipanteSala.ModoTorneo
+            let tournamentEdition: Int
+        }
+        struct Confirmacion: Decodable { let version: Int }
+        let version = revision
+        let edicion = edicionTorneo
+        rolTorneoPendiente = id
+        error = nil
+        defer { if version == revision { rolTorneoPendiente = nil } }
+        do {
+            let cuerpo = try JSONEncoder().encode(Peticion(playerId: id, role: modo, tournamentEdition: edicion))
+            let _: Confirmacion = try await solicitar(
+                base: conexion.servidor, ruta: "\(rutaSalas)/\(conexion.codigo)/role",
+                metodo: "POST", playerToken: conexion.playerToken, datosCuerpo: cuerpo
+            )
+        } catch {
+            if revision == version && edicionTorneo == edicion && sala?.ronda == nil {
+                self.error = String(localized: "No se pudo cambiar el rol. Inténtalo de nuevo.")
+            }
         }
     }
 
@@ -609,9 +814,9 @@ final class SalasOnlineViewModel: ObservableObject {
         monitor.start(queue: DispatchQueue(label: "com.cuvotimer.salas.conectividad"))
     }
 
-    private func comprobarSala(_ codigo: String, base: URL, datos: Conexion?) async throws -> SalaEncontrada {
-        let encontrada: SalaEncontrada = try await solicitar(base: base, ruta: "v1/rooms/\(codigo)", metodo: "GET",
-                                                               token: datos?.hostToken, playerToken: datos?.playerToken)
+    private func comprobarSala(_ codigo: String, base: URL, datos: Conexion?, espectador: Bool = false) async throws -> SalaEncontrada {
+        let encontrada: SalaEncontrada = try await solicitar(base: base, ruta: "\(rutaSalas)/\(codigo)", metodo: "GET",
+                                                               token: datos?.hostToken, playerToken: datos?.playerToken, espectador: espectador)
         guard encontrada.version == 1, encontrada.code.caseInsensitiveCompare(codigo) == .orderedSame else {
             throw ErrorSala.respuesta
         }
@@ -621,35 +826,66 @@ final class SalasOnlineViewModel: ObservableObject {
     var puedeIniciarPrimeraRonda: Bool {
         guard let sala else { return false }
         return sala.esAnfitrion && sala.ronda == nil && !desconectada && !conectando &&
-            !iniciandoRonda && socket != nil && (sala.categoria != nil || sala.categoriaProvisional != nil)
+            !iniciandoRonda && socket != nil && (sala.categoria != nil || sala.categoriaProvisional != nil) &&
+            (!esTorneo || (sala.competidores.count >= 3 && rolTorneoPendiente == nil))
+    }
+
+    var puedeRepetirTorneo: Bool {
+        esTorneo && sala?.esAnfitrion == true && sala?.ronda?.torneo?.finished == true &&
+            conexionConfirmada && !repitiendoTorneo
+    }
+
+    func repetirTorneo() async {
+        guard puedeRepetirTorneo, let conexion, let rondaID = sala?.ronda?.id else { return }
+        struct Confirmacion: Decodable { let version: Int }
+        let version = revision
+        repitiendoTorneo = true
+        error = nil
+        defer { if version == revision { repitiendoTorneo = false } }
+        do {
+            let _: Confirmacion = try await solicitar(
+                base: conexion.servidor, ruta: "\(rutaSalas)/\(conexion.codigo)/rematch",
+                metodo: "POST", cuerpo: ["roundId": rondaID], playerToken: conexion.playerToken
+            )
+        } catch {
+            if version == revision && sala?.ronda?.id == rondaID {
+                self.error = String(localized: "No se pudo repetir el torneo. Inténtalo de nuevo.")
+            }
+        }
     }
 
     func iniciarRonda() async {
         guard puedeIniciarPrimeraRonda, let conexion, let sala,
               let categoria = sala.categoria ?? sala.categoriaProvisional else { return }
         let version = revision
+        let edicion = edicionTorneo
+        let revisionRoles = revisionRolesTorneo
         iniciandoRonda = true
         error = nil
         defer {
             if version == revision { iniciandoRonda = false }
         }
         do {
-            let inspeccion = inspeccionSiguiente ?? false
+            let inspeccion = esTorneo || (inspeccionSiguiente ?? false)
+            let cortes = esTorneo ? formatoTorneo.cortes : nil
             guard let puzzle = ScrambleEngine.Puzzle(categoria: categoria) else { throw ErrorSala.respuesta }
             let scramble = try await ScrambleEngine.shared.scramble(puzzle: puzzle)
-            guard version == revision, !Task.isCancelled, !desconectada,
+            guard version == revision, edicion == edicionTorneo, !Task.isCancelled, !desconectada,
                   !conectando, socket != nil, self.sala?.ronda == nil else { return }
             let respuesta: RondaIniciada = try await solicitar(
                 base: conexion.servidor,
-                ruta: "v1/rooms/\(conexion.codigo)/round",
+                ruta: "\(rutaSalas)/\(conexion.codigo)/round",
                 metodo: "POST",
                 token: gestionAnfitrion ? nil : conexion.hostToken,
                 playerToken: conexion.playerToken, datosCuerpo: try JSONEncoder().encode(PeticionSiguienteRonda(
                     scramble: scramble.replacingOccurrences(of: "\n", with: " "), previousRoundId: nil, force: false,
-                    category: categoria, inspection: inspeccion
+                    category: categoria, inspection: inspeccion, cuts: cortes,
+                    entrantCount: esTorneo ? sala.competidores.count : nil,
+                    tournamentEdition: esTorneo ? edicion : nil,
+                    tournamentRoleRevision: esTorneo ? revisionRoles : nil
                 ))
             )
-            guard version == revision, !Task.isCancelled, let actual = self.sala else { return }
+            guard version == revision, edicion == edicionTorneo, !Task.isCancelled, let actual = self.sala else { return }
             guard respuesta.version == 1, !respuesta.round.id.isEmpty,
                   !respuesta.round.scramble.isEmpty else { throw ErrorSala.respuesta }
             let ronda = combinarRondas(actual.ronda, respuesta.round)
@@ -657,14 +893,19 @@ final class SalasOnlineViewModel: ObservableObject {
                                    esAnfitrion: actual.esAnfitrion, categoria: ronda?.categoria, categoriaProvisional: nil,
                                    ronda: ronda)
         } catch {
-            guard version == revision, !Task.isCancelled, self.sala?.ronda == nil else { return }
-            self.error = String(localized: "No se pudo iniciar la ronda. Inténtalo de nuevo.")
+            guard version == revision, edicion == edicionTorneo, !Task.isCancelled, self.sala?.ronda == nil else { return }
+            if case ErrorSala.formatoTorneoInvalido = error {
+                self.error = String(localized: "Cambió la lista de competidores. Revisa el formato del torneo y vuelve a intentar.")
+            } else {
+                self.error = String(localized: "No se pudo iniciar la ronda. Inténtalo de nuevo.")
+            }
         }
     }
 
     var puedeIniciarSiguienteRonda: Bool {
         guard let sala, sala.esAnfitrion, let ronda = sala.ronda,
-              !ronda.jugadores.isEmpty, !desconectada, !conectando,
+              (!ronda.jugadores.isEmpty || ronda.revisionModeracion > 0), ronda.torneo?.finished != true,
+              !desconectada, !conectando,
               !iniciandoRonda, !resultadoPendiente, !enviandoResultado,
               socket != nil else { return false }
         return true
@@ -674,6 +915,7 @@ final class SalasOnlineViewModel: ObservableObject {
         guard puedeIniciarSiguienteRonda, let conexion,
               let ronda = sala?.ronda, rondaID == nil || rondaID == ronda.id else { return }
         let version = revision
+        let edicion = edicionTorneo
         iniciandoRonda = true
         error = nil
         defer {
@@ -681,10 +923,15 @@ final class SalasOnlineViewModel: ObservableObject {
         }
         do {
             let categoria = ronda.categoria
-            let inspeccion = inspeccionSiguiente ?? ronda.inspeccion
+            let inspeccion = esTorneo || (inspeccionSiguiente ?? ronda.inspeccion)
             guard let puzzle = ScrambleEngine.Puzzle(categoria: categoria) else { throw ErrorSala.respuesta }
-            let scramble = try await ScrambleEngine.shared.scramble(puzzle: puzzle)
-            guard version == revision, !Task.isCancelled, !desconectada,
+            let scramble: String
+            if let torneo = ronda.torneo, torneo.esFinal && torneo.ultimoIntento {
+                scramble = ronda.scramble
+            } else {
+                scramble = try await ScrambleEngine.shared.scramble(puzzle: puzzle)
+            }
+            guard version == revision, edicion == edicionTorneo, !Task.isCancelled, !desconectada,
                   !conectando, !resultadoPendiente, !enviandoResultado,
                   socket != nil, self.sala?.ronda?.id == ronda.id else { return }
             let cuerpo = try JSONEncoder().encode(PeticionSiguienteRonda(
@@ -693,12 +940,12 @@ final class SalasOnlineViewModel: ObservableObject {
             ))
             let respuesta: RondaIniciada = try await solicitar(
                 base: conexion.servidor,
-                ruta: "v1/rooms/\(conexion.codigo)/round",
+                ruta: "\(rutaSalas)/\(conexion.codigo)/round",
                 metodo: "POST",
                 token: gestionAnfitrion ? nil : conexion.hostToken,
                 playerToken: conexion.playerToken, datosCuerpo: cuerpo
             )
-            guard version == revision, !Task.isCancelled, let actual = self.sala else { return }
+            guard version == revision, edicion == edicionTorneo, !Task.isCancelled, let actual = self.sala else { return }
             guard respuesta.version == 1, !respuesta.round.id.isEmpty,
                   !respuesta.round.scramble.isEmpty else { throw ErrorSala.respuesta }
             let rondaConfirmada = combinarRondas(actual.ronda, respuesta.round)
@@ -747,14 +994,44 @@ final class SalasOnlineViewModel: ObservableObject {
               ronda.jugadores.contains(where: { $0.id == conexion.jugadorID && $0.estado != .terminado }),
               resultadoPorEnviar == nil else { return }
         guard rondaIntentoRechazado != rondaID else { return }
-        let pendiente = ResultadoPendiente(rondaID: rondaID, milisegundos: milisegundos, motivoDNF: motivoDNF,
-                                           intentoID: intentoVivo?.id,
-                                           penalizacionInspeccionMasDos: penalizacionInspeccionMasDos ? true : nil)
+        let edicion: EdicionResultadoSala?
+        if let milisegundos, ronda.revisionResultado != nil {
+            edicion = EdicionResultadoSala(baseMilliseconds: milisegundos - (penalizacionInspeccionMasDos ? 2000 : 0),
+                                            originalInspectionPlusTwo: penalizacionInspeccionMasDos, penalty: .correcto, revision: 0)
+        } else {
+            edicion = nil
+        }
+        encolarResultado(ResultadoPendiente(rondaID: rondaID, milisegundos: milisegundos, motivoDNF: motivoDNF,
+                                            intentoID: intentoVivo?.id,
+                                            penalizacionInspeccionMasDos: penalizacionInspeccionMasDos ? true : nil,
+                                            edicionResultado: edicion), conexion: conexion)
+    }
+
+    func edicionResultado(en rondaID: String) -> EdicionResultadoSala? {
+        guard let ronda = sala?.ronda, ronda.id == rondaID, ronda.revisionResultado != nil,
+              ronda.torneo?.finished != true else { return nil }
+        if let pendiente = resultadoPorEnviar, pendiente.rondaID == rondaID { return pendiente.edicionResultado }
+        return ronda.jugadores.first { $0.id == jugadorLocalID }?.edicionResultado
+    }
+
+    func corregirPenalizacion(_ penalizacion: EdicionResultadoSala.Penalizacion, rondaID: String) {
+        guard let conexion, let edicion = edicionResultado(en: rondaID), edicion.penalty != penalizacion,
+              !iniciandoRonda, rondaIntentoRechazado != rondaID,
+              resultadoPorEnviar == nil || resultadoPorEnviar?.rondaID == rondaID else { return }
+        let corregida = edicion.cambiando(penalizacion)
+        encolarResultado(ResultadoPendiente(rondaID: rondaID, milisegundos: corregida.milisegundos, motivoDNF: nil,
+                                            intentoID: resultadoPorEnviar?.intentoID ?? intentoVivo?.id,
+                                            penalizacionInspeccionMasDos: corregida.masDosAplicado ? true : nil,
+                                            edicionResultado: corregida), conexion: conexion)
+    }
+
+    private func encolarResultado(_ pendiente: ResultadoPendiente, conexion: Conexion) {
         resultadoPorEnviar = pendiente
         resultadoPendiente = true
+        avisoResultado = nil
         do {
             try guardarResultado(pendiente, conexion: conexion)
-            Task { await reintentarResultado() }
+            reenviarResultadoPendiente()
         } catch {
             avisoResultado = String(localized: "No se pudo guardar el tiempo. Puedes reintentarlo.")
         }
@@ -788,26 +1065,28 @@ final class SalasOnlineViewModel: ObservableObject {
                 cuerpo: PeticionResultado(roundId: pendiente.rondaID, milliseconds: pendiente.milisegundos,
                                           dnf: pendiente.milisegundos == nil, dnfReason: pendiente.motivoDNF,
                                           attemptId: pendiente.intentoID,
-                                          inspectionPlusTwo: pendiente.penalizacionInspeccionMasDos)
+                                          inspectionPlusTwo: pendiente.penalizacionInspeccionMasDos,
+                                          editableResult: pendiente.edicionResultado,
+                                          tournamentResult: esTorneo ? pendiente.edicionResultado : nil)
             )
             guard envioResultadoID == envio, respuesta.version == 1, resultadoPorEnviar?.rondaID == pendiente.rondaID else { return }
             if respuesta.round.id != pendiente.rondaID {
-                finalizarResultado(conexion)
+                if resultadoPorEnviar == pendiente { finalizarResultado(conexion) }
             } else if sala?.ronda?.id == pendiente.rondaID {
                 aplicarRonda(respuesta.round, conexion: conexion)
-            } else if let jugador = respuesta.round.jugadores.first(where: { $0.id == conexion.jugadorID && $0.estado == .terminado }) {
+            } else if resultadoPorEnviar == pendiente, let jugador = respuesta.round.jugadores.first(where: { $0.id == conexion.jugadorID && $0.estado == .terminado }) {
                 finalizarResultado(conexion, aviso: jugador.milisegundos == pendiente.milisegundos
                     ? nil : String(localized: "El servidor confirmó un resultado diferente."))
             }
         } catch ErrorSala.rondaCerrada {
-            guard envioResultadoID == envio, resultadoPorEnviar?.rondaID == pendiente.rondaID else { return }
+            guard envioResultadoID == envio, resultadoPorEnviar == pendiente else { return }
             finalizarResultado(conexion, aviso: String(localized: "La ronda se cerró antes de recibir tu tiempo."))
         } catch ErrorSala.intentoEnConflicto {
-            guard envioResultadoID == envio, resultadoPorEnviar?.rondaID == pendiente.rondaID else { return }
+            guard envioResultadoID == envio, resultadoPorEnviar == pendiente else { return }
             finalizarResultado(conexion)
             if sala?.ronda?.id == pendiente.rondaID { rechazarIntento(pendiente.rondaID) }
         } catch {
-            guard envioResultadoID == envio, resultadoPorEnviar?.rondaID == pendiente.rondaID else { return }
+            guard envioResultadoID == envio, resultadoPorEnviar == pendiente else { return }
             avisoResultado = String(localized: "No se pudo enviar tu tiempo. Puedes reintentarlo.")
         }
     }
@@ -853,6 +1132,8 @@ final class SalasOnlineViewModel: ObservableObject {
         let dnfReason: MotivoDNF?
         let attemptId: String?
         let inspectionPlusTwo: Bool?
+        let editableResult: EdicionResultadoSala?
+        let tournamentResult: EdicionResultadoSala?
     }
     private struct PeticionSiguienteRonda: Encodable {
         let scramble: String
@@ -860,6 +1141,10 @@ final class SalasOnlineViewModel: ObservableObject {
         let force: Bool
         let category: String
         let inspection: Bool
+        var cuts: [Int]? = nil
+        var entrantCount: Int? = nil
+        var tournamentEdition: Int? = nil
+        var tournamentRoleRevision: Int? = nil
     }
 
     private func solicitarAccionRonda<Cuerpo: Encodable>(
@@ -867,7 +1152,7 @@ final class SalasOnlineViewModel: ObservableObject {
     ) async throws -> RondaIniciada {
         let datos = try JSONEncoder().encode(cuerpo)
         return try await solicitar(base: conexion.servidor,
-                                   ruta: "v1/rooms/\(conexion.codigo)/round/\(accion)",
+                                   ruta: "\(rutaSalas)/\(conexion.codigo)/round/\(accion)",
                                    metodo: "POST", playerToken: conexion.playerToken, datosCuerpo: datos)
     }
 
@@ -880,7 +1165,7 @@ final class SalasOnlineViewModel: ObservableObject {
         let query = antesDe.map { [URLQueryItem(name: "before", value: String($0))] } ?? []
         let pagina: PaginaHistorialSala = try await solicitar(
             base: conexion.servidor,
-            ruta: "v1/rooms/\(conexion.codigo)/history/\(jugadorID)",
+            ruta: "\(rutaSalas)/\(conexion.codigo)/history/\(jugadorID)",
             metodo: "GET", playerToken: conexion.playerToken, query: query
         )
         guard version == revision, self.sala?.codigo == conexion.codigo,
@@ -928,6 +1213,10 @@ final class SalasOnlineViewModel: ObservableObject {
         }
         gestionAnfitrion = false
         cediendoAnfitrion = false
+        cerrandoSala = false
+        errorCierreSala = nil
+        jugadoresModeracion = nil
+        moderando = false
         revision += 1
         reintentoConexion?.cancel()
         reintentoConexion = nil
@@ -943,6 +1232,11 @@ final class SalasOnlineViewModel: ObservableObject {
         conectando = false
         desconectada = false
         iniciandoRonda = false
+        repitiendoTorneo = false
+        entradaEspectador = nil
+        rolTorneoPendiente = nil
+        edicionTorneo = 0
+        revisionRolesTorneo = 0
         jugadorLocalID = nil
         resultadoPorEnviar = nil
         resultadoPendiente = false
@@ -975,8 +1269,8 @@ final class SalasOnlineViewModel: ObservableObject {
         socket = nil
     }
 
-    private func conectar(_ datos: Conexion, base: URL, version: Int) async throws {
-        var componentes = URLComponents(url: base.appendingPathComponent("v1/rooms/\(datos.codigo)/connect"), resolvingAgainstBaseURL: false)
+    private func conectar(_ datos: Conexion, base: URL, version: Int, espectador: Bool = false) async throws {
+        var componentes = URLComponents(url: base.appendingPathComponent("\(rutaSalas)/\(datos.codigo)/connect"), resolvingAgainstBaseURL: false)
         componentes?.scheme = base.scheme?.lowercased() == "https" ? "wss" : "ws"
         componentes?.queryItems = [URLQueryItem(name: "name", value: datos.nombre), URLQueryItem(name: "presence", value: "1")]
         guard let url = componentes?.url else { throw ErrorSala.configuracion }
@@ -986,6 +1280,7 @@ final class SalasOnlineViewModel: ObservableObject {
             solicitud.setValue(token, forHTTPHeaderField: "X-Cuvo-Host-Token")
         }
         solicitud.setValue(datos.playerToken, forHTTPHeaderField: "X-Cuvo-Player-Token")
+        if espectador { solicitud.setValue("1", forHTTPHeaderField: "X-Cuvo-Spectator") }
         let nuevoSocket = sesion.webSocketTask(with: solicitud)
         socket = nuevoSocket
         nuevoSocket.resume()
@@ -1048,14 +1343,23 @@ final class SalasOnlineViewModel: ObservableObject {
             }
             reenviarResultadoPendiente()
         } catch {
+            if nuevoSocket.closeCode.rawValue == 4003 { throw ErrorSala.expulsado }
+            if nuevoSocket.closeCode.rawValue == 4004 { throw ErrorSala.salaCerrada }
+            if nuevoSocket.closeCode.rawValue == 4005 { throw ErrorSala.salaCaducada }
             nuevoSocket.cancel(with: .goingAway, reason: nil)
             if version == revision, !Task.isCancelled {
                 socket = nil
                 // URLSession puede omitir el cuerpo HTTP de un upgrade rechazado.
                 do {
-                    _ = try await comprobarSala(datos.codigo, base: base, datos: datos)
+                    _ = try await comprobarSala(datos.codigo, base: base, datos: datos, espectador: espectador)
                 } catch ErrorSala.salaCaducada {
                     throw ErrorSala.salaCaducada
+                } catch ErrorSala.salaCerrada {
+                    throw ErrorSala.salaCerrada
+                } catch ErrorSala.expulsado {
+                    throw ErrorSala.expulsado
+                } catch ErrorSala.torneoIniciado {
+                    throw ErrorSala.torneoIniciado
                 } catch ErrorSala.salaEnPausa(let limite) {
                     throw ErrorSala.salaEnPausa(limite)
                 } catch {}
@@ -1075,10 +1379,29 @@ final class SalasOnlineViewModel: ObservableObject {
             }
         } catch {
             guard version == revision, !Task.isCancelled else { return }
+            if case ErrorSala.salaCerrada = error {
+                finalizarConError(error, version: version, codigo: datos.codigo)
+                return
+            }
+            if case ErrorSala.salaCaducada = error {
+                finalizarConError(error, version: version, codigo: datos.codigo)
+                return
+            }
+            if socket.closeCode.rawValue == 4004 || socket.closeCode.rawValue == 4005 {
+                finalizarConError(socket.closeCode.rawValue == 4004 ? ErrorSala.salaCerrada : ErrorSala.salaCaducada,
+                                   version: version, codigo: datos.codigo)
+                return
+            }
+            if socket.closeCode.rawValue == 4003 {
+                finalizarConError(ErrorSala.expulsado, version: version, codigo: datos.codigo)
+                return
+            }
             socket.cancel(with: .goingAway, reason: nil)
             self.socket = nil
             desconectada = true
             conectando = false
+            jugadoresModeracion = nil
+            moderando = false
             latido?.cancel()
             programarReconexion()
         }
@@ -1092,31 +1415,54 @@ final class SalasOnlineViewModel: ObservableObject {
         @unknown default: throw ErrorSala.respuesta
         }
         let estado = try JSONDecoder().decode(EstadoSalaRemoto.self, from: datos)
-        guard estado.version == 1, estado.type == "room_state" else { throw ErrorSala.respuesta }
+        guard estado.version == 1 else { throw ErrorSala.respuesta }
+        if estado.type == "room_closed" {
+            throw estado.reason == "host" ? ErrorSala.salaCerrada : ErrorSala.salaCaducada
+        }
+        guard estado.type == "room_state" else { throw ErrorSala.respuesta }
         return estado
     }
 
     private func actualizarSala(_ estado: EstadoSalaRemoto, datos: Conexion) {
+        let edicion = estado.tournamentEdition ?? 0
+        guard edicion >= edicionTorneo else { return }
+        let cambioDeTorneo = edicion > edicionTorneo
+        let revisionRoles = estado.tournamentRoleRevision ?? 0
+        guard cambioDeTorneo || revisionRoles >= revisionRolesTorneo else { return }
+        edicionTorneo = edicion
+        revisionRolesTorneo = revisionRoles
         let participantes = estado.participants.map {
-            ParticipanteSala(id: $0.id, nombre: $0.name, rol: $0.role ?? .invitado)
+            ParticipanteSala(id: $0.id, nombre: $0.name, rol: $0.role ?? .invitado, modoTorneo: $0.tournamentRole ?? .competidor)
         }
+        let inscritos = participantes.filter { $0.modoTorneo == .competidor }.count
         let anterior = sala?.codigo == datos.codigo ? sala : nil
+        if esTorneo, estado.round == nil, cambioDeTorneo, let previo = estado.previousTournament {
+            formatoTorneo.ajustar(rondas: previo.totalRondas, inscritos: inscritos)
+            for (indice, corte) in previo.cuts.dropLast().enumerated() where indice < formatoTorneo.cortes.count - 1 {
+                formatoTorneo.ajustar(corte: corte, indice: indice, inscritos: inscritos)
+            }
+        } else if esTorneo, estado.round == nil, anterior?.competidores.count != inscritos {
+            formatoTorneo.ajustar(rondas: formatoTorneo.rondas, inscritos: inscritos)
+        }
         let rondaAnterior = anterior?.ronda
-        if let rondaAnterior, let nueva = estado.round,
-              nueva.id != rondaAnterior.id, nueva.numero > rondaAnterior.numero {
+        if cambioDeTorneo || (rondaAnterior != nil && (estado.round?.numero ?? 0) > (rondaAnterior?.numero ?? 0)) {
             error = nil
         }
         presencia = estado.presence ?? [:]
         if let etiquetas = estado.aliasTags {
             aliasTags.merge(etiquetas) { _, entrante in entrante }
         }
+        if let previo = estado.previousTournament {
+            guardarTorneo(previo, codigo: datos.codigo, categoria: estado.category ?? "3x3")
+        }
         relevoPendiente = estado.hostReconnecting == true
         gestionAnfitrion = estado.managedHost == true
         let esAnfitrion = gestionAnfitrion
             ? participantes.contains(where: { $0.id == datos.jugadorID && $0.rol == .anfitrion })
             : datos.hostToken != nil
+        jugadoresModeracion = esAnfitrion ? estado.moderationPlayers : nil
         if sala?.esAnfitrion != esAnfitrion { inspeccionSiguiente = nil }
-        let ronda = combinarRondas(rondaAnterior, estado.round)
+        let ronda = cambioDeTorneo ? estado.round : combinarRondas(rondaAnterior, estado.round)
         let categoria = ronda?.categoria ?? estado.category ?? anterior?.categoria
         sala = SalaOnline(codigo: datos.codigo, participantes: participantes, esAnfitrion: esAnfitrion,
                           categoria: categoria, categoriaProvisional: categoria == nil && esAnfitrion ? datos.categoriaInicial : nil,
@@ -1125,6 +1471,15 @@ final class SalasOnlineViewModel: ObservableObject {
         if let anterior = rondaAnterior, anterior.id != sala?.ronda?.id, conexionConfirmada {
             reenviarResultadoPendiente()
         }
+    }
+
+    private func guardarTorneo(_ torneo: TorneoOnline, codigo: String, categoria: String) {
+        let nombres = torneo.completed.flatMap(\.standings).reduce(into: [String: String]()) { nombres, puesto in
+            nombres[puesto.id] = nombreVisible(puesto.name, id: puesto.id)
+        }
+        let edicion = torneo.edition ?? 0
+        let id = edicion == 0 ? codigo : "\(codigo) #\(edicion + 1)"
+        HistorialTorneoOnline(id: id, categoria: categoria, torneo: torneo, nombres: nombres, fecha: Date()).guardar()
     }
 
     private func aplicarRonda(_ ronda: RondaSala, conexion: Conexion) {
@@ -1138,8 +1493,16 @@ final class SalasOnlineViewModel: ObservableObject {
     private func combinarRondas(_ anterior: RondaSala?, _ nueva: RondaSala?) -> RondaSala? {
         guard let anterior else { return nueva }
         guard let nueva else { return anterior }
+        if anterior.torneo?.finished == true { return anterior }
+        if nueva.torneo?.finished == true { return nueva }
+        if nueva.revisionModeracion < anterior.revisionModeracion { return anterior }
+        if nueva.revisionModeracion > anterior.revisionModeracion && nueva.numero >= anterior.numero { return nueva }
         if nueva.id != anterior.id {
             return nueva.numero > anterior.numero ? nueva : anterior
+        }
+        if let nuevaRevision = nueva.revisionResultado, let anteriorRevision = anterior.revisionResultado,
+           nuevaRevision != anteriorRevision {
+            return nuevaRevision > anteriorRevision ? nueva : anterior
         }
         let jugadores = nueva.jugadores.map { jugador in
             guard let previo = anterior.jugadores.first(where: { $0.id == jugador.id }) else { return jugador }
@@ -1153,7 +1516,15 @@ final class SalasOnlineViewModel: ObservableObject {
                          jugadores: nueva.jugadores.isEmpty ? anterior.jugadores : jugadores,
                          ultimaRondaPuntuada: [anterior.ultimaRondaPuntuada, nueva.ultimaRondaPuntuada].compactMap { $0 }.max(),
                          categoria: anterior.categoria, inspeccion: anterior.inspeccion,
-                         jugadoresNoConvocados: nueva.jugadoresNoConvocados)
+                         jugadoresNoConvocados: nueva.jugadoresNoConvocados, revisionModeracion: nueva.revisionModeracion,
+                         torneo: torneoMasReciente(anterior.torneo, nueva.torneo), revisionResultado: nueva.revisionResultado ?? anterior.revisionResultado)
+    }
+
+    private func torneoMasReciente(_ anterior: TorneoOnline?, _ nuevo: TorneoOnline?) -> TorneoOnline? {
+        guard let anterior, let nuevo else { return nuevo ?? anterior }
+        let resultadosAnteriores = anterior.standings.reduce(0) { $0 + $1.results.count }
+        let resultadosNuevos = nuevo.standings.reduce(0) { $0 + $1.results.count }
+        return resultadosNuevos >= resultadosAnteriores ? nuevo : anterior
     }
 
     private func confirmarResultadoSiRecibido() {
@@ -1161,6 +1532,16 @@ final class SalasOnlineViewModel: ObservableObject {
               let ronda = sala?.ronda else { return }
         guard ronda.id == pendiente.rondaID,
               let jugador = ronda.jugadores.first(where: { $0.id == conexion.jugadorID && $0.estado == .terminado }) else { return }
+        if jugador.resultadoEliminado {
+            finalizarResultado(conexion)
+            return
+        }
+        if let solicitada = pendiente.edicionResultado {
+            guard let confirmada = jugador.edicionResultado, confirmada.revision >= solicitada.revision else { return }
+            finalizarResultado(conexion, aviso: confirmada == solicitada
+                ? nil : String(localized: "El servidor confirmó un resultado diferente."))
+            return
+        }
         finalizarResultado(conexion, aviso: jugador.milisegundos == pendiente.milisegundos
             ? nil : String(localized: "El servidor confirmó un resultado diferente."))
     }
@@ -1185,6 +1566,17 @@ final class SalasOnlineViewModel: ObservableObject {
             error = String(localized: "Introduce un código de sala válido.")
         case ErrorSala.nombreInvalido:
             error = String(localized: "Introduce un nombre de jugador válido.")
+        case ErrorSala.accesoGuardado:
+            error = String(localized: "No se pudo leer el acceso guardado a la sala. Inténtalo de nuevo.")
+        case ErrorSala.expulsado:
+            salir(voluntaria: false)
+            if let acceso = guardada?.datos, acceso.codigo.caseInsensitiveCompare(codigo ?? "") == .orderedSame {
+                try? guardar(acceso, ofrecerVolver: false)
+                codigoParaVolver = nil
+            }
+            error = String(localized: "El anfitrión te expulsó de la sala.")
+        case ErrorSala.torneoIniciado:
+            error = String(localized: "El torneo ya empezó. Solo pueden volver los jugadores inscritos.")
         case ErrorSala.salaNoEncontrada:
             error = String(localized: "No se encontró la sala. Revisa el código.")
         case ErrorSala.salaEnPausa(let limite):
@@ -1193,19 +1585,25 @@ final class SalasOnlineViewModel: ObservableObject {
             } else {
                 error = String(localized: "Sala en pausa. Solo puede reabrirla un participante anterior.")
             }
-        case ErrorSala.salaCaducada:
+        case ErrorSala.salaCaducada, ErrorSala.salaCerrada:
             let caducada = codigo ?? sala?.codigo
             salir(voluntaria: false)
             salaCaducada = true
             if let caducada, let servidor = try? direccionServidor() {
                 try? llaveroMembresia(servidor, codigo: caducada).borrar()
+                try? llaveroResultado(servidor, codigo: caducada).borrar()
             }
             if let anterior = guardada?.datos, anterior.codigo.caseInsensitiveCompare(caducada ?? "") == .orderedSame,
                anterior.servidor == (try? direccionServidor()) {
-                try? guardar(anterior, ofrecerVolver: false)
+                try? llaveroSala.borrar()
+                guardada = nil
                 codigoParaVolver = nil
             }
-            error = String(localized: "Sala caducada. Crea una sala o introduce otro código.")
+            if case ErrorSala.salaCerrada = fallo {
+                error = String(localized: "El anfitrión cerró la sala.")
+            } else {
+                error = String(localized: "Sala caducada. Crea una sala o introduce otro código.")
+            }
         default:
             error = String(localized: "No se pudo conectar a la sala. Inténtalo de nuevo.")
         }
@@ -1241,7 +1639,7 @@ final class SalasOnlineViewModel: ObservableObject {
     private func solicitar<Respuesta: Decodable>(base: URL, ruta: String, metodo: String,
                                                   token: String? = nil, cuerpo: [String: String]? = nil,
                                                   playerToken: String? = nil, datosCuerpo: Data? = nil,
-                                                  query: [URLQueryItem] = []) async throws -> Respuesta {
+                                                  query: [URLQueryItem] = [], espectador: Bool = false) async throws -> Respuesta {
         var componentes = URLComponents(url: base.appendingPathComponent(ruta), resolvingAgainstBaseURL: false)
         if !query.isEmpty { componentes?.queryItems = query }
         guard let url = componentes?.url else { throw ErrorSala.configuracion }
@@ -1249,6 +1647,7 @@ final class SalasOnlineViewModel: ObservableObject {
         solicitud.httpMethod = metodo
         solicitud.setValue("CuvoTimer-iOS/1.0", forHTTPHeaderField: "User-Agent")
         solicitud.setValue("application/json", forHTTPHeaderField: "Accept")
+        if espectador { solicitud.setValue("1", forHTTPHeaderField: "X-Cuvo-Spectator") }
         if let token { solicitud.setValue(token, forHTTPHeaderField: "X-Cuvo-Host-Token") }
         if let playerToken { solicitud.setValue(playerToken, forHTTPHeaderField: "X-Cuvo-Player-Token") }
         if let datosCuerpo {
@@ -1262,7 +1661,11 @@ final class SalasOnlineViewModel: ObservableObject {
         guard let respuesta = respuesta as? HTTPURLResponse else { throw ErrorSala.respuesta }
         guard (200..<300).contains(respuesta.statusCode) else {
             let remoto = try? JSONDecoder().decode(ErrorRemoto.self, from: datos)
+            if remoto?.error == "tournament_started" { throw ErrorSala.torneoIniciado }
+            if remoto?.error == "invalid_tournament_format" { throw ErrorSala.formatoTorneoInvalido }
             if remoto?.error == "room_expired" { throw ErrorSala.salaCaducada }
+            if remoto?.error == "room_closed" { throw ErrorSala.salaCerrada }
+            if remoto?.error == "player_removed" { throw ErrorSala.expulsado }
             if remoto?.error == "room_paused" { throw ErrorSala.salaEnPausa(remoto?.expiresAt.map { Date(timeIntervalSince1970: $0 / 1000) }) }
             if remoto?.error == "round_closed" { throw ErrorSala.rondaCerrada }
             if remoto?.error == "attempt_conflict" || remoto?.error == "attempt_required" { throw ErrorSala.intentoEnConflicto }

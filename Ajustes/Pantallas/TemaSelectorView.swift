@@ -3,6 +3,7 @@ import SwiftUI
 struct TemaSelectorView: View {
     @ScaledMetric(relativeTo: .footnote) private var textoPlumon: CGFloat = 14.95
     var diseno: DisenoApp = .clasico
+    var seleccionSala: Binding<TemaApp?>? = nil
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
     @AppStorage("temaDelSistema") private var temaDelSistema = true
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
@@ -18,6 +19,7 @@ struct TemaSelectorView: View {
     @Environment(\.dynamicTypeSize) private var tamanoTexto
 
     private var temaSeleccionado: TemaApp? {
+        if let seleccionSala { return seleccionSala.wrappedValue }
         switch diseno {
         case .clasico, .diario, .arcade, .ticket, .plano:
             return temaDelSistema ? nil : temaElegido
@@ -95,24 +97,14 @@ struct TemaSelectorView: View {
                 } else {
                     LazyVGrid(columns: columnas, spacing: 10) {
                         AjustesTarjetaTema(tema: nil, seleccionado: temaSeleccionado == nil) {
-                            if diseno == .retro {
-                                retroDelSistema = true
-                            } else {
-                                temaDelSistema = true
-                            }
+                            elegirTema(nil)
                         }
                         ForEach(diseno == .retro ? [.claro, .oscuro] : TemaApp.temasClasicos) { tema in
                             AjustesTarjetaTema(
                                 tema: tema,
                                 seleccionado: temaSeleccionado == tema
                             ) {
-                                if diseno == .retro {
-                                    retroOscuro = tema == .oscuro
-                                    retroDelSistema = false
-                                } else {
-                                    temaElegido = tema
-                                    temaDelSistema = false
-                                }
+                                elegirTema(tema)
                             }
                         }
                     }
@@ -120,7 +112,7 @@ struct TemaSelectorView: View {
                 }
             }
             .background(fondoSelector)
-            .navigationTitle("Tema de la app")
+            .navigationTitle(seleccionSala == nil ? "Tema de la app" : "Tema de la sala")
             .navigationBarTitleDisplayMode(.inline)
             .tint(acentoSelector)
             .toolbarBackground(fondoSelector, for: .navigationBar)
@@ -142,6 +134,18 @@ struct TemaSelectorView: View {
         .presentationDetents(detentes)
         .presentationDragIndicator(.visible)
         .presentationBackground(fondoSelector)
+    }
+
+    private func elegirTema(_ opcion: TemaApp?) {
+        if let seleccionSala {
+            seleccionSala.wrappedValue = opcion
+        } else if diseno == .retro {
+            if let opcion { retroOscuro = opcion == .oscuro }
+            retroDelSistema = opcion == nil
+        } else {
+            if let opcion { temaElegido = opcion }
+            temaDelSistema = opcion == nil
+        }
     }
 
     private func tarjetaHorizonte(_ variante: VarianteHorizonte) -> some View {
@@ -276,7 +280,8 @@ struct TemaSelectorView: View {
     }
 
     private var detentes: Set<PresentationDetent> {
-        tamanoTexto.isAccessibilitySize ? [.large] : [.height(diseno == .clasico ? 585 : 220), .large]
+        if seleccionSala != nil || tamanoTexto.isAccessibilitySize { return [.large] }
+        return [.height(diseno == .clasico ? 585 : 220), .large]
     }
 }
 

@@ -10,19 +10,28 @@ struct SalasOnlineView: View {
     @Environment(\.plumon) private var plumon
     @Environment(\.dismiss) private var volver
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var modelo = SalasOnlineViewModel()
+    @StateObject private var modelo: SalasOnlineViewModel
     @State private var nombre = ""
     @State private var codigo = ""
     @State private var categoria = "3x3"
     @State private var unir = false
     @State private var presentarRonda = false
+    @State private var confirmarInicioTorneo = false
     @State private var confirmarSalidaTerminal = false
     @State private var salirAlFormulario = false
     @State private var mostrarCategoriasTerminal = false
     @State private var marcoCategoriasTerminal = CGRect.zero
     @FocusState private var campoActivo: String?
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    @Environment(\.dynamicTypeSize) private var tipoDinamico
 
+    init(diseno: DisenoApp, esTorneo: Bool = false) {
+        self.diseno = diseno
+        arte = PaletaTorneoOnline(diseno: diseno)
+        _modelo = StateObject(wrappedValue: SalasOnlineViewModel(esTorneo: esTorneo))
+    }
+
+    private var arte: PaletaTorneoOnline
     private var estiloRetro: Bool { diseno == .retro }
     private var estiloHorizonte: Bool { diseno == .horizonte }
     private var estiloPlumon: Bool { diseno == .plumon }
@@ -60,7 +69,7 @@ struct SalasOnlineView: View {
         .onChange(of: scenePhase, initial: true) { _, fase in
             modelo.actualizarPrimerPlano(fase == .active)
         }
-        .navigationTitle(modelo.sala == nil ? "Jugar con amigos" : "Sala privada")
+        .navigationTitle(modelo.esTorneo ? "Torneo online" : modelo.sala == nil ? "Jugar con amigos" : "Sala privada")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(diseno == .clasico && modelo.sala != nil)
         .toolbar(diseno == .clasico ? .automatic : .hidden, for: .navigationBar)
@@ -74,18 +83,18 @@ struct SalasOnlineView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             if diseno == .plano {
-                CabeceraPlano(titulo: modelo.sala == nil ? "Jugar con amigos" : "Sala privada", volver: volverSala, herramientasSolidas: true) {}
+                CabeceraPlano(titulo: modelo.esTorneo ? "Torneo online" : modelo.sala == nil ? "Jugar con amigos" : "Sala privada", volver: volverSala, herramientasSolidas: true) {}
             } else if diseno == .ticket {
-                CabeceraTicket(titulo: modelo.sala == nil ? "Jugar con amigos" : "Sala privada", volver: volverSala) {}
+                CabeceraTicket(titulo: modelo.esTorneo ? "Torneo online" : modelo.sala == nil ? "Jugar con amigos" : "Sala privada", volver: volverSala) {}
             } else if diseno == .arcade {
-                CabeceraArcade(titulo: modelo.sala == nil ? "Jugar con amigos" : "Sala privada", volver: volverSala) {}
+                CabeceraArcade(titulo: modelo.esTorneo ? "Torneo online" : modelo.sala == nil ? "Jugar con amigos" : "Sala privada", volver: volverSala) {}
             } else if diseno == .diario {
-                CabeceraDiario(titulo: modelo.sala == nil ? "Jugar con amigos" : "Sala privada",
+                CabeceraDiario(titulo: modelo.esTorneo ? "Torneo online" : modelo.sala == nil ? "Jugar con amigos" : "Sala privada",
                               volver: volverSala, iconoVolver: "chevron.left") {}
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
             } else if diseno == .terminal {
-                PestanaTerminal(titulo: Text(modelo.sala == nil ? LocalizedStringKey("Jugar con amigos") : LocalizedStringKey("Sala privada")),
+                PestanaTerminal(titulo: Text(modelo.esTorneo ? "Torneo online" : modelo.sala == nil ? "Jugar con amigos" : "Sala privada"),
                                volver: {
                                    if modelo.sala == nil { cambiarPantallaTerminal { volver() } }
                                    else {
@@ -113,16 +122,34 @@ struct SalasOnlineView: View {
             Text(modelo.resultadoPendiente ? "Tu tiempo seguirá pendiente para cuando vuelvas a esta sala." : "Saldrás de esta sala.")
         }
         .overlay { menuCategoriasTerminal }
+        .alert("Este torneo ya está en curso", isPresented: Binding(
+            get: { modelo.entradaEspectador != nil },
+            set: { if !$0 { modelo.cancelarEntradaEspectador() } }
+        ), presenting: modelo.entradaEspectador) { entrada in
+            Button("Cancelar", role: .cancel) {}
+            Button("Entrar como espectador") {
+                Task { await modelo.unirse(codigo: entrada.codigo, nombre: entrada.nombre, comoEspectador: true) }
+            }
+            .accessibilityIdentifier("torneo-entrar-como-espectador")
+        }
+        .alert("¿Seguro que quieres iniciar el torneo?", isPresented: $confirmarInicioTorneo) {
+            Button("Cancelar", role: .cancel) {}
+            Button("Sí") { Task { await modelo.iniciarRonda() } }
+                .accessibilityIdentifier("torneo-confirmar-inicio")
+        } message: {
+            Text("Los competidores quedarán inscritos. Quien llegue después podrá entrar como espectador.")
+        }
         .coordinateSpace(name: "sala-terminal")
         .onAppear {
             if nombre.isEmpty { nombre = cuenta.usuario?.username ?? "" }
         }
         .onChange(of: modelo.sala?.ronda?.id) { _, rondaID in
             if rondaID != nil { mostrarRonda(true) }
-            else if modelo.salaCaducada { mostrarRonda(false) }
+            else if modelo.salaCaducada || modelo.esTorneo { mostrarRonda(false) }
         }
         .fullScreenCover(isPresented: $presentarRonda, onDismiss: {
-            if modelo.sala?.ronda != nil { modelo.salir() }
+            if !modelo.esTorneo && modelo.sala?.ronda != nil { modelo.salir() }
+            if modelo.esTorneo && modelo.sala?.ronda != nil { mostrarRonda(true) }
             if diseno == .terminal, !modelo.salaCaducada { cambiarPantallaTerminal { volver() } }
         }) {
             if let ronda = modelo.sala?.ronda {
@@ -130,9 +157,11 @@ struct SalasOnlineView: View {
                     modelo.salir()
                     mostrarRonda(false)
                 }
+                .environment(\.disenoTorneoOnline, diseno)
                 .interactiveDismissDisabled()
             }
         }
+        .environment(\.disenoTorneoOnline, diseno)
         .onDisappear {
             if !presentarRonda { modelo.salir(voluntaria: false) }
         }
@@ -147,29 +176,47 @@ struct SalasOnlineView: View {
                         LabeledContent {
                             Text(sala.codigo).monospaced().textSelection(.enabled)
                                 .accessibilityIdentifier("salas-codigo")
-                        } label: { Text("Código de sala") }
+                        } label: {
+                            if modelo.esTorneo { Label("Código de torneo", systemImage: "number") }
+                            else { Text("Código de sala") }
+                        }
                         Divider().overlay(colores.borde)
-                        LabeledContent { categoriaVisible(sala) } label: { Text("Categoría") }
+                        LabeledContent { categoriaVisible(sala) } label: {
+                            if modelo.esTorneo { Label("Categoría", systemImage: "cube") }
+                            else { Text("Categoría") }
+                        }
                         ShareLink(item: invitacionSala(codigo: sala.codigo))
                             .buttonSalaNativo()
                     }
-                    PanelSalaClasica("Jugadores") {
+                    PanelSalaClasica(modelo.esTorneo ? "Participantes" : "Jugadores",
+                                     icono: modelo.esTorneo ? "person.2" : nil) {
                         ForEach(sala.participantes) { participante in
-                            Label {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(modelo.nombreVisible(participante.nombre, id: participante.id))
-                                        .font(.subheadline.weight(.semibold))
-                                        .fixedSize(horizontal: false, vertical: true)
-                                    Text(participante.rol == .anfitrion ? "Anfitrión" : "Invitado")
-                                        .font(.caption).foregroundStyle(colores.secundario)
+                            HStack(spacing: 8) {
+                                Label {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(modelo.nombreVisible(participante.nombre, id: participante.id))
+                                            .font(.subheadline.weight(.semibold))
+                                            .lineLimit(1)
+                                            .truncationMode(.middle)
+                                        Text(participante.rol == .anfitrion ? "Anfitrión" : "Invitado")
+                                            .font(.caption).foregroundStyle(colores.secundario)
+                                    }
+                                } icon: {
+                                    Image(systemName: "person.crop.circle")
+                                        .foregroundStyle(colores.tintaAcento)
                                 }
-                            } icon: {
-                                Image(systemName: "person.crop.circle")
-                                    .foregroundStyle(colores.tintaAcento)
+                                if modelo.esTorneo {
+                                    Spacer(minLength: 4)
+                                    rolTorneo(participante)
+                                }
                             }
                         }
                     }
                     .accessibilityIdentifier("salas-participantes")
+                    if modelo.esTorneo && sala.esAnfitrion {
+                        ConfigurarTorneoOnlineView(inscritos: sala.competidores.count, formato: $modelo.formatoTorneo)
+                            .disabled(modelo.iniciandoRonda)
+                    }
                     PanelSalaClasica {
                         Label(modelo.desconectada ? "Desconectado" : modelo.conectando ? "Conectando" : "Conectado",
                               systemImage: modelo.desconectada ? "wifi.slash" : "wifi")
@@ -180,7 +227,31 @@ struct SalasOnlineView: View {
                                 Task { await modelo.reconectar() }
                             }
                         }
-                        if sala.esAnfitrion {
+                        if modelo.esTorneo && sala.esAnfitrion {
+                            filaAccionesTorneo {
+                                accion("Iniciar torneo", id: "salas-empezar-ronda", destacado: true,
+                                       deshabilitado: !modelo.puedeIniciarPrimeraRonda,
+                                       icono: "play.fill", anchoCompleto: true) {
+                                    confirmarInicioTorneo = true
+                                }
+                            } segunda: {
+                                if !modelo.candidatosAnfitrion.isEmpty {
+                                    CederAnfitrionSalaView(modelo: modelo, diseno: diseno, anchoCompleto: true)
+                                }
+                            }
+                            if modelo.gestionAnfitrion {
+                                filaAccionesTorneo {
+                                    CerrarSalaControl(modelo: modelo, diseno: diseno, mostrarError: false, anchoCompleto: true)
+                                } segunda: {
+                                    botonSalidaNativo(anchoCompleto: true)
+                                }
+                                if let error = modelo.errorCierreSala {
+                                    Text(error).font(.footnote).foregroundStyle(colores.peligro)
+                                }
+                            } else {
+                                botonSalidaNativo(anchoCompleto: true)
+                            }
+                        } else if sala.esAnfitrion {
                             GrupoAccionesSalaClasica {
                                 accion("Empezar ronda", id: "salas-empezar-ronda", destacado: true,
                                        deshabilitado: !modelo.puedeIniciarPrimeraRonda) {
@@ -192,22 +263,20 @@ struct SalasOnlineView: View {
                             Text("Esperando al anfitrión").accessibilityIdentifier("salas-esperando-anfitrion")
                         }
                         if modelo.iniciandoRonda { ProgressView("Preparando scramble…") }
-                        Button("Salir de la sala", role: .destructive) {
-                            salirAlFormulario = true
-                            confirmarSalidaTerminal = true
+                        if !modelo.esTorneo || !sala.esAnfitrion {
+                            CerrarSalaControl(modelo: modelo, diseno: diseno)
+                            botonSalidaNativo()
                         }
-                        .buttonSalaNativo(peligro: true)
-                        .accessibilityIdentifier("salas-salir")
                     }
                 } else {
                     if let codigo = modelo.codigoParaVolver {
-                        accion("Volver a la sala \(codigo)", id: "salas-volver-guardada", destacado: true,
+                        accion(modelo.esTorneo ? "Volver al torneo \(codigo)" : "Volver a la sala \(codigo)", id: "salas-volver-guardada", destacado: true,
                                deshabilitado: modelo.conectando) {
                             Task { await modelo.volverSalaGuardada() }
                         }
                     }
-                    PanelSalaClasica(unir ? "Unirse a sala" : nil) {
-                        Text(unir ? "Pide el código al anfitrión." : "Comparte una sala con tus amigos.")
+                    PanelSalaClasica(unir ? (modelo.esTorneo ? "Unirse a torneo" : "Unirse a sala") : nil) {
+                        Text(unir ? "Pide el código al anfitrión." : modelo.esTorneo ? "Organiza un torneo para 3 jugadores o más." : "Comparte una sala con tus amigos.")
                             .font(.subheadline).foregroundStyle(colores.secundario)
                         VStack(spacing: 10) {
                             TextField("Tu nombre", text: $nombre)
@@ -216,7 +285,7 @@ struct SalasOnlineView: View {
                                 .padding(11)
                                 .background(colores.campo, in: RoundedRectangle(cornerRadius: 10))
                             if unir {
-                                TextField("Código de sala", text: $codigo)
+                                TextField(modelo.esTorneo ? "Código de torneo" : "Código de sala", text: $codigo)
                                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
                                     .accessibilityIdentifier("salas-codigo-entrada")
                                     .padding(11)
@@ -247,7 +316,7 @@ struct SalasOnlineView: View {
                                     .buttonSalaNativo()
                                     .accessibilityIdentifier("salas-cancelar-union")
                             } else {
-                                accion("Crear sala", id: "salas-crear", destacado: true, deshabilitado: !nombreValido || modelo.conectando) {
+                                accion(modelo.esTorneo ? "Crear torneo" : "Crear sala", id: "salas-crear", destacado: true, deshabilitado: !nombreValido || modelo.conectando) {
                                     Task { await modelo.crearSala(nombre: nombre, categoria: categoria) }
                                 }
                                 Button("Unirse con código") { modelo.limpiarError(); unir = true }
@@ -258,6 +327,7 @@ struct SalasOnlineView: View {
                         }
                         if modelo.conectando { ProgressView("Conectando…").accessibilityIdentifier("salas-conectando") }
                     }
+                    historialTorneos
                 }
                 if modelo.relevoPendiente {
                     Text("Esperando al anfitrión o su relevo").foregroundStyle(colores.secundario)
@@ -276,6 +346,58 @@ struct SalasOnlineView: View {
         .barraSuperiorSalaClasica(tema)
     }
 
+    private func botonSalidaNativo(anchoCompleto: Bool = false) -> some View {
+        Button(role: .destructive) {
+            salirAlFormulario = true
+            confirmarSalidaTerminal = true
+        } label: {
+            Text("Salir de la sala")
+                .frame(maxWidth: anchoCompleto ? .infinity : nil, minHeight: anchoCompleto ? 22 : nil)
+        }
+        .buttonSalaNativo(peligro: true)
+        .accessibilityIdentifier("salas-salir")
+    }
+
+    @ViewBuilder
+    private func filaAccionesTorneo<Primera: View, Segunda: View>(
+        @ViewBuilder primera: () -> Primera, @ViewBuilder segunda: () -> Segunda
+    ) -> some View {
+        if tipoDinamico.isAccessibilitySize {
+            VStack(spacing: 8) {
+                primera()
+                segunda()
+            }
+        } else {
+            HStack(spacing: 8) {
+                primera()
+                segunda()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func rolTorneo(_ participante: ParticipanteSala) -> some View {
+        let espectador = participante.modoTorneo == .espectador
+        let titulo: LocalizedStringKey = espectador ? "Espectador" : "Competidor"
+        if modelo.sala?.esAnfitrion == true || participante.id == modelo.jugadorLocalID {
+            let interruptor = Toggle(titulo, isOn: Binding(
+                get: { espectador },
+                set: { ver in Task { await modelo.cambiarRolTorneo(ver ? .espectador : .competidor, id: participante.id) } }
+            ))
+            Group {
+                if estiloRetro { interruptor.toggleStyle(InterruptorRetro(pomoCircular: true)) }
+                else { interruptor }
+            }
+            .font(.caption)
+            .fixedSize()
+            .accessibilityLabel("Modo espectador de \(modelo.nombreVisible(participante.nombre, id: participante.id))")
+            .disabled(!modelo.puedeCambiarRolTorneo(participante.id))
+        } else {
+            Text(titulo).font(.caption)
+                .foregroundStyle(estiloRetro ? paleta.secundario : PaletaSalaClasica(tema: tema).secundario)
+        }
+    }
+
     private var formularioTematico: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -283,12 +405,13 @@ struct SalasOnlineView: View {
                     salaView(sala)
                 } else {
                     if let codigo = modelo.codigoParaVolver {
-                        accion("Volver a la sala \(codigo)", id: "salas-volver-guardada", destacado: true,
+                            accion(modelo.esTorneo ? "Volver al torneo \(codigo)" : "Volver a la sala \(codigo)", id: "salas-volver-guardada", destacado: true,
                                deshabilitado: modelo.conectando) {
                             Task { await modelo.volverSalaGuardada() }
                         }
                     }
                     entrada
+                    historialTorneos
                 }
                 if modelo.relevoPendiente { Text("Esperando al anfitrión o su relevo").font(.footnote) }
                 if let error = modelo.error {
@@ -316,6 +439,29 @@ struct SalasOnlineView: View {
             .padding(.vertical, 20)
             .frame(maxWidth: 580)
             .frame(maxWidth: .infinity, alignment: .top)
+        }
+    }
+
+    @ViewBuilder
+    private var historialTorneos: some View {
+        if modelo.esTorneo {
+            let historial = HistorialTorneoOnline.registros
+            if !historial.isEmpty {
+                PanelTorneoOnline("Torneos anteriores", icono: "clock.arrow.circlepath", diseno: diseno) {
+                    ForEach(historial) { registro in
+                        NavigationLink {
+                            ClasificacionTorneoOnlineView(torneo: registro.torneo, categoria: registro.categoria,
+                                                          nombre: { registro.nombres[$0.id] ?? $0.name }, diseno: diseno)
+                        } label: {
+                            LabeledContent {
+                                Text(registro.fecha, format: .dateTime.day().month().year())
+                            } label: {
+                                Text("\(registro.categoria) · \(registro.id)")
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -373,7 +519,7 @@ struct SalasOnlineView: View {
     }
 
     private var cabeceraSala: some View {
-        Text(modelo.sala == nil ? "Jugar con amigos" : "Sala privada")
+        Text(modelo.esTorneo ? "Torneo online" : (modelo.sala == nil ? "Jugar con amigos" : "Sala privada"))
             .font(fuenteTituloSala)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 58)
@@ -404,7 +550,8 @@ struct SalasOnlineView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 avatarSala(participante: false)
-                Text(unir ? "Unirse a sala" : "Jugar con amigos")
+                Text(unir ? (modelo.esTorneo ? "Unirse a torneo" : "Unirse a sala")
+                     : (modelo.esTorneo ? "Torneo online" : "Jugar con amigos"))
                     .font(fuenteTituloSala)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -414,7 +561,8 @@ struct SalasOnlineView: View {
                     .frame(width: 78, height: 4)
                     .accessibilityHidden(true)
             }
-            Text(unir ? "Pide el código al anfitrión." : "Comparte una sala con tus amigos.")
+            Text(unir ? "Pide el código al anfitrión."
+                 : modelo.esTorneo ? "Organiza un torneo para 3 jugadores o más." : "Comparte una sala con tus amigos.")
                 .font(.subheadline)
                 .foregroundStyle(textoSecundario)
 
@@ -428,7 +576,7 @@ struct SalasOnlineView: View {
                 .padding(.leading, 2)
 
             if unir {
-                campoSala("Código de sala", valor: $codigo, id: "salas-codigo-entrada", mayusculas: .characters)
+                campoSala(modelo.esTorneo ? "Código de torneo" : "Código de sala", valor: $codigo, id: "salas-codigo-entrada", mayusculas: .characters)
                 accion("Unirse", id: "salas-confirmar-union", destacado: true,
                        deshabilitado: !nombreValido || codigo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || modelo.conectando) {
                     Task { await modelo.unirse(codigo: codigo, nombre: nombre) }
@@ -457,7 +605,7 @@ struct SalasOnlineView: View {
                 } action: { marcoCategoriasTerminal = $0 }
                 .accessibilityIdentifier("salas-categoria-crear")
                 .disabled(modelo.conectando)
-                accion("Crear sala", id: "salas-crear", destacado: true, deshabilitado: !nombreValido || modelo.conectando) {
+                accion(modelo.esTorneo ? "Crear torneo" : "Crear sala", id: "salas-crear", destacado: true, deshabilitado: !nombreValido || modelo.conectando) {
                     Task { await modelo.crearSala(nombre: nombre, categoria: categoria) }
                 }
                 accion("Unirse con código", id: "salas-unirse", destacado: false, deshabilitado: modelo.conectando) {
@@ -625,61 +773,141 @@ struct SalasOnlineView: View {
 
     private func salaView(_ sala: SalaOnline) -> some View {
         VStack(alignment: .leading, spacing: [.plano, .ticket, .arcade, .diario, .terminal, .plumon].contains(diseno) ? 10 : 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Código de sala").font(.subheadline.bold())
-                HStack(spacing: 8) {
-                    Text(sala.codigo)
-                        .font(.system(size: 26, weight: .bold, design: .monospaced))
-                        .tracking(1.4)
-                        .textSelection(.enabled)
-                        .accessibilityIdentifier("salas-codigo")
-                    Spacer(minLength: 0)
-                    ShareLink(item: invitacionSala(codigo: sala.codigo)) {
-                        Text("Compartir")
-                            .font(.system(size: 14, weight: .semibold))
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 44)
+            if diseno.arteTorneoOnline && modelo.esTorneo {
+                PanelTorneoOnline("Código de torneo", icono: "number", diseno: diseno) {
+                    let layout = tipoDinamico.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+                    layout {
+                        SelloTorneo(color: arte.amarillo) {
+                            Text(sala.codigo).font(.system(.headline, design: .monospaced, weight: .heavy))
+                                .textSelection(.enabled)
+                                .accessibilityIdentifier("salas-codigo")
+                        }
+                        if !tipoDinamico.isAccessibilitySize { Spacer(minLength: 0) }
+                        ShareLink(item: invitacionSala(codigo: sala.codigo)) {
+                            Label("Compartir", systemImage: "square.and.arrow.up")
+                        }
+                        .buttonStyle(BotonAccionTematicoTorneo(diseno: diseno, color: arte.menta))
                     }
-                    .buttonStyle(.plain)
+                    DatoTematicoTorneo(titulo: "Categoría", icono: "cube.transparent", color: arte.lima) {
+                        categoriaVisible(sala)
+                    }
                 }
-            }
-            .tarjetaSala(diseno: diseno, semilla: 1521)
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(modelo.esTorneo ? "Código de torneo" : "Código de sala").font(.subheadline.bold())
+                    HStack(spacing: 8) {
+                        Text(sala.codigo)
+                            .font(.system(size: 26, weight: .bold, design: .monospaced))
+                            .tracking(1.4)
+                            .textSelection(.enabled)
+                            .accessibilityIdentifier("salas-codigo")
+                        Spacer(minLength: 0)
+                        ShareLink(item: invitacionSala(codigo: sala.codigo)) {
+                            Text("Compartir")
+                                .font(.system(size: 14, weight: .semibold))
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .tarjetaSala(diseno: diseno, semilla: 1521)
 
-            HStack(spacing: 10) {
-                Image(systemName: "cube.transparent").font(.system(size: 22))
-                    .accessibilityHidden(true)
-                categoriaVisible(sala).font(.system(size: 16, weight: .semibold))
+                HStack(spacing: 10) {
+                    Image(systemName: "cube.transparent").font(.system(size: 22))
+                        .accessibilityHidden(true)
+                    categoriaVisible(sala).font(.system(size: 16, weight: .semibold))
+                }
+                .tarjetaSala(diseno: diseno, semilla: 1525)
             }
-            .tarjetaSala(diseno: diseno, semilla: 1525)
 
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Jugadores").font(fuenteTituloSala)
+            VStack(alignment: .leading, spacing: 8) {
+                if diseno.arteTorneoOnline && modelo.esTorneo {
+                    SelloTorneo(color: arte.menta) {
+                        HStack {
+                            Label("Participantes", systemImage: "person.2")
+                            Spacer(minLength: 0)
+                        }
+                        .font(diseno.tituloPanelTorneo)
+                    }
+                } else {
+                    Text(modelo.esTorneo ? "Participantes" : "Jugadores").font(fuenteTituloSala)
+                }
                 ForEach(sala.participantes) { participante in
                     HStack(spacing: 12) {
-                        avatarSala(participante: true)
+                        if diseno.arteTorneoOnline && modelo.esTorneo {
+                            SelloTorneo(color: participante.rol == .anfitrion ? arte.amarillo : arte.lavanda) {
+                                Image(systemName: "person.crop.circle")
+                            }
+                            .accessibilityHidden(true)
+                        } else { avatarSala(participante: true) }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(modelo.nombreVisible(participante.nombre, id: participante.id))
                                 .font(.system(size: 16, weight: .semibold))
-                                .lineLimit(2)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
                             Text(participante.rol == .anfitrion ? "Anfitrión" : "Invitado")
                                 .font(.caption)
                                 .foregroundStyle(textoSecundario)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        if modelo.esTorneo { rolTorneo(participante) }
                     }
                 }
             }
-            .tarjetaSala(diseno: diseno, semilla: 1531)
+            .modifier(TarjetaParticipantesTorneo(diseno: diseno, torneo: modelo.esTorneo))
             .accessibilityIdentifier("salas-participantes")
 
+            if modelo.esTorneo && sala.esAnfitrion {
+                ConfigurarTorneoOnlineView(inscritos: sala.competidores.count, formato: $modelo.formatoTorneo, diseno: diseno)
+                    .disabled(modelo.iniciandoRonda)
+            }
+            if diseno.arteTorneoOnline && modelo.esTorneo {
+                PanelTorneoOnline(diseno: diseno) { accionesSala(sala) }
+            } else {
+                accionesSala(sala)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func accionesSala(_ sala: SalaOnline) -> some View {
+        if diseno.arteTorneoOnline && modelo.esTorneo {
+            SelloTorneo(color: modelo.desconectada ? arte.coral : arte.menta) {
+                Label(modelo.desconectada ? "Desconectado" : modelo.conectando ? "Conectando" : "Conectado",
+                      systemImage: "wifi")
+            }
+        } else {
             Text(modelo.desconectada ? "Desconectado" : modelo.conectando ? "Conectando" : "Conectado")
                 .font(.subheadline)
                 .foregroundStyle(textoSecundario)
-            if modelo.desconectada {
-                accion("Reconectar", id: "salas-reconectar", destacado: true, deshabilitado: modelo.conectando) {
-                    Task { await modelo.reconectar() }
+        }
+        if modelo.desconectada {
+            accion("Reconectar", id: "salas-reconectar", destacado: true, deshabilitado: modelo.conectando) {
+                Task { await modelo.reconectar() }
+            }
+        }
+        if modelo.esTorneo && sala.esAnfitrion {
+            filaAccionesTorneo {
+                accion("Iniciar torneo", id: "salas-empezar-ronda", destacado: true,
+                       deshabilitado: !modelo.puedeIniciarPrimeraRonda) {
+                    confirmarInicioTorneo = true
+                }
+            } segunda: {
+                CederAnfitrionSalaView(modelo: modelo, diseno: diseno, anchoCompleto: true)
+            }
+            filaAccionesTorneo {
+                CerrarSalaControl(modelo: modelo, diseno: diseno, mostrarError: false)
+            } segunda: {
+                accion("Salir de la sala", id: "salas-salir", destacado: false) {
+                    salirAlFormulario = true
+                    confirmarSalidaTerminal = true
                 }
             }
+            if let error = modelo.errorCierreSala {
+                Text(error).font(.footnote).foregroundStyle(paleta.coral)
+            }
+        } else {
             if sala.esAnfitrion {
                 accion("Empezar ronda", id: "salas-empezar-ronda", destacado: true,
                        deshabilitado: !modelo.puedeIniciarPrimeraRonda) {
@@ -696,6 +924,7 @@ struct SalasOnlineView: View {
                     .accessibilityIdentifier("salas-esperando-anfitrion")
             }
             CederAnfitrionSalaView(modelo: modelo, diseno: diseno)
+            CerrarSalaControl(modelo: modelo, diseno: diseno)
             accion("Salir de la sala", id: "salas-salir", destacado: false) {
                 salirAlFormulario = true
                 confirmarSalidaTerminal = true
@@ -704,64 +933,85 @@ struct SalasOnlineView: View {
     }
 
     @ViewBuilder
-    private func accion(_ titulo: LocalizedStringKey, id: String, destacado: Bool, deshabilitado: Bool = false, accion: @escaping () -> Void) -> some View {
+    private func accion(_ titulo: LocalizedStringKey, id: String, destacado: Bool, deshabilitado: Bool = false,
+                        icono: String? = nil, anchoCompleto: Bool = false, accion: @escaping () -> Void) -> some View {
         let destructiva = id == "salas-salir"
-        switch diseno {
-        case .retro:
-            Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
-                .buttonStyle(BotonRetro(relleno: destructiva ? paleta.coral : destacado ? paleta.naranja : nil))
-                .disabled(deshabilitado)
-                .accessibilityIdentifier(id)
-        case .horizonte:
-            Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
-                .buttonStyle(BotonHorizonte(estilo: destructiva ? .destructivo : destacado ? .primario : .secundario))
-                .disabled(deshabilitado)
-                .accessibilityIdentifier(id)
-        case .plumon:
-            let color: Color = id == "salas-salir" ? plumon.rojo : (destacado ? plumon.azul : plumon.tinta)
+        if modelo.esTorneo && diseno.accionIlustradaTorneo {
             Button(action: accion) {
-                Text(titulo).frame(maxWidth: .infinity)
+                Group {
+                    if id == "salas-empezar-ronda" { Label(titulo, systemImage: "play.fill") }
+                    else { Text(titulo) }
+                }
+                .frame(maxWidth: .infinity)
             }
-            .buttonStyle(BotonPlumon(color: color, semilla: semillaPlumonEstable(id, salto: 7)))
+            .buttonStyle(BotonAccionTematicoTorneo(diseno: diseno,
+                         color: destructiva ? arte.coral : destacado ? arte.amarillo : arte.lavanda))
             .disabled(deshabilitado)
             .accessibilityIdentifier(id)
-        case .terminal:
-            Button(action: accion) {
-                Text(titulo)
-                    .font(TerminalFuente.seminegrita.font(14))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(deshabilitado ? tema.paletaTerminal.secundario : destacado ? tema.textoSobreAcento : destructiva ? tema.paletaTerminal.rojo : tema.paletaTerminal.codigo)
-                    .background(destacado && !deshabilitado ? tema.acento : tema.superficie)
-                    .overlay { Rectangle().strokeBorder(tema.linea).allowsHitTesting(false) }
+        } else {
+            switch diseno {
+            case .retro:
+                Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
+                    .buttonStyle(BotonRetro(relleno: destructiva ? paleta.coral : destacado ? paleta.naranja : nil))
+                    .disabled(deshabilitado)
+                    .accessibilityIdentifier(id)
+            case .horizonte:
+                Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
+                    .buttonStyle(BotonHorizonte(estilo: destructiva ? .destructivo : destacado ? .primario : .secundario))
+                    .disabled(deshabilitado)
+                    .accessibilityIdentifier(id)
+            case .plumon:
+                let color: Color = id == "salas-salir" ? plumon.rojo : (destacado ? plumon.azul : plumon.tinta)
+                Button(action: accion) {
+                    Text(titulo).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(BotonPlumon(color: color, semilla: semillaPlumonEstable(id, salto: 7)))
+                .disabled(deshabilitado)
+                .accessibilityIdentifier(id)
+            case .terminal:
+                Button(action: accion) {
+                    Text(titulo)
+                        .font(TerminalFuente.seminegrita.font(14))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .foregroundStyle(deshabilitado ? tema.paletaTerminal.secundario : destacado ? tema.textoSobreAcento : destructiva ? tema.paletaTerminal.rojo : tema.paletaTerminal.codigo)
+                        .background(destacado && !deshabilitado ? tema.acento : tema.superficie)
+                        .overlay { Rectangle().strokeBorder(tema.linea).allowsHitTesting(false) }
+                }
+                .buttonStyle(.plain)
+                .disabled(deshabilitado)
+                .accessibilityIdentifier(id)
+            case .plano:
+                Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
+                    .buttonStyle(AccionSalaPlano(destacado: destacado, destructiva: destructiva))
+                    .disabled(deshabilitado)
+                    .accessibilityIdentifier(id)
+            case .ticket:
+                Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
+                    .buttonStyle(BotonTicket(tinta: destructiva || destacado ? .coral : .indigo, relleno: destacado, estiloSalaEspera: true))
+                    .disabled(deshabilitado)
+                    .accessibilityIdentifier(id)
+            case .arcade:
+                Button(titulo, action: accion)
+                    .buttonStyle(BotonArcade(tinta: destructiva ? .rojo : destacado ? .amarillo : .cian, relleno: destacado, anchoCompleto: true, tamanoTexto: 14, salidaSala: destructiva))
+                    .disabled(deshabilitado)
+                    .accessibilityIdentifier(id)
+            case .diario:
+                Button(titulo, action: accion)
+                    .buttonStyle(BotonDiario(tinta: destructiva || destacado ? .bermellon : nil, relleno: destacado, anchoCompleto: true, papelNeutro: destructiva))
+                    .disabled(deshabilitado)
+                    .accessibilityIdentifier(id)
+            case .clasico:
+                Button(role: destructiva ? .destructive : nil, action: accion) {
+                    Group {
+                        if let icono { Label(titulo, systemImage: icono) }
+                        else { Text(titulo) }
+                    }
+                    .frame(maxWidth: anchoCompleto ? .infinity : nil, minHeight: anchoCompleto ? 22 : nil)
+                }
+                    .buttonSalaNativo(destacado: destacado, peligro: destructiva)
+                    .disabled(deshabilitado)
+                    .accessibilityIdentifier(id)
             }
-            .buttonStyle(.plain)
-            .disabled(deshabilitado)
-            .accessibilityIdentifier(id)
-        case .plano:
-            Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
-                .buttonStyle(AccionSalaPlano(destacado: destacado, destructiva: destructiva))
-                .disabled(deshabilitado)
-                .accessibilityIdentifier(id)
-        case .ticket:
-            Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
-                .buttonStyle(BotonTicket(tinta: destructiva || destacado ? .coral : .indigo, relleno: destacado, estiloSalaEspera: true))
-                .disabled(deshabilitado)
-                .accessibilityIdentifier(id)
-        case .arcade:
-            Button(titulo, action: accion)
-                .buttonStyle(BotonArcade(tinta: destructiva ? .rojo : destacado ? .amarillo : .cian, relleno: destacado, anchoCompleto: true, tamanoTexto: 14, salidaSala: destructiva))
-                .disabled(deshabilitado)
-                .accessibilityIdentifier(id)
-        case .diario:
-            Button(titulo, action: accion)
-                .buttonStyle(BotonDiario(tinta: destructiva || destacado ? .bermellon : nil, relleno: destacado, anchoCompleto: true, papelNeutro: destructiva))
-                .disabled(deshabilitado)
-                .accessibilityIdentifier(id)
-        case .clasico:
-            Button(titulo, role: destructiva ? .destructive : nil, action: accion)
-                .buttonSalaNativo(destacado: destacado, peligro: destructiva)
-                .disabled(deshabilitado)
-                .accessibilityIdentifier(id)
         }
     }
 }
@@ -795,20 +1045,35 @@ struct PaletaSalaClasica {
 
 struct PanelSalaClasica<Contenido: View>: View {
     var titulo: LocalizedStringKey? = nil
+    let icono: String?
     @ViewBuilder var contenido: () -> Contenido
     @Environment(\.temaApp) private var tema
 
-    init(_ titulo: LocalizedStringKey? = nil, @ViewBuilder contenido: @escaping () -> Contenido) {
+    init(_ titulo: LocalizedStringKey? = nil, icono: String? = nil, @ViewBuilder contenido: @escaping () -> Contenido) {
         self.titulo = titulo
+        self.icono = icono
         self.contenido = contenido
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
             if let titulo {
-                Text(titulo)
-                    .font(.headline)
-                    .accessibilityAddTraits(.isHeader)
+                Group {
+                    if let icono {
+                        Label {
+                            Text(titulo)
+                        } icon: {
+                            Image(systemName: icono)
+                                .font(.subheadline)
+                                .foregroundStyle(PaletaSalaClasica(tema: tema).tintaAcento)
+                                .accessibilityHidden(true)
+                        }
+                    } else {
+                        Text(titulo)
+                    }
+                }
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
             }
             contenido()
         }
@@ -885,10 +1150,13 @@ extension View {
 }
 
 func invitacionSala(codigo: String) -> String {
-    String(localized: "Únete a mi sala de CuvoTimer con el código \(codigo)")
+    if codigo.hasPrefix("T-") {
+        return String(localized: "Únete a mi torneo online de CuvoTimer con el código \(codigo)")
+    }
+    return String(localized: "Únete a mi sala de CuvoTimer con el código \(codigo)")
 }
 
-private extension View {
+extension View {
     func tarjetaSala(diseno: DisenoApp, semilla: Int = 1501) -> some View {
         modifier(TarjetaSala(diseno: diseno, semilla: semilla))
     }

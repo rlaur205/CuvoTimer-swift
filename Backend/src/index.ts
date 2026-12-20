@@ -1,5 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { handleAuth, type AuthEnv } from "./auth";
+import { standingsForStage, tournamentCuts, tournamentFinished, type Tournament } from "./tournament";
+import { parseEditableResult, roomMark, type EditableRoomResult } from "./room-result";
 
 interface Env extends AuthEnv {
   ROOMS: DurableObjectNamespace<Room>;
@@ -14,9 +16,36 @@ interface Participant {
   heartbeatSince?: number;
 }
 
+type TournamentRole = "competitor" | "spectator";
+interface TournamentMembership {
+  defaultRole: TournamentRole;
+  selection?: { edition: number; role: TournamentRole };
+}
+
+function tournamentRole(membership: TournamentMembership | undefined, edition: number): TournamentRole {
+  return membership?.selection?.edition === edition
+    ? membership.selection.role : membership?.defaultRole ?? "competitor";
+}
+
+async function tournamentCompetitors(
+  storage: Pick<DurableObjectTransaction, "get">, ids: string[], edition: number, roster?: string[],
+): Promise<Set<string>> {
+  if (roster) return new Set(roster);
+  const competitors = new Set<string>();
+  for (let start = 0; start < ids.length; start += 100) {
+    const group = ids.slice(start, start + 100);
+    const memberships = await storage.get<TournamentMembership>(group.map(id => `tournamentMember:${id}`));
+    for (const id of group) if (tournamentRole(memberships.get(`tournamentMember:${id}`), edition) === "competitor") competitors.add(id);
+  }
+  return competitors;
+}
+
 const reconnectWindow = 30_000;
 const heartbeatTimeout = 45_000;
-const roomIdleTimeout = 24 * 60 * 60 * 1000;
+const roomEmptyTimeout = 2 * 60 * 60 * 1000;
+const roomActivityTimeout = 5 * 60 * 60 * 1000;
+const legacyEmptyTimeout = 24 * 60 * 60 * 1000;
+type RoomClosure = "host" | "empty" | "inactive";
 
 interface OfflinePlayer {
   since: number;
@@ -31,9 +60,15 @@ interface RoundPlayer {
   milliseconds: number | null;
   attemptId?: string;
   inspectionPlusTwo?: true;
+  editableResult?: EditableRoomResult;
+  tournamentResult?: EditableRoomResult;
+  excluded?: true;
+  resultRemoved?: true;
 }
 
-type DnfReason = "inspection_timeout" | "interrupted" | "host_closed";
+type DnfReason = "inspection_timeout" | "interrupted" | "host_closed" | "player_removed" | "manual";
+
+const playerRemovedCloseCode = 4003;
 
 interface HistoryResult {
   roundNumber: number;
@@ -43,7 +78,7 @@ interface HistoryResult {
   inspectionPlusTwo?: true;
 }
 
-type StoredResult = Omit<HistoryResult, "roundNumber"> & { roundId: string; playerId: string; forced?: boolean; attemptId?: string };
+type StoredResult = Omit<HistoryResult, "roundNumber"> & { roundId: string; playerId: string; forced?: boolean; attemptId?: string; editableResult?: EditableRoomResult; tournamentResult?: EditableRoomResult };
 
 interface PlayerStats {
   name?: string;
@@ -83,19 +118,54 @@ function recordResult(stats: PlayerStats, milliseconds: number | null, roundNumb
   };
 }
 
+function replaceResult(stats: PlayerStats, previous: RoundPlayer, result: HistoryResult): PlayerStats {
+  return {
+    ...stats,
+    validCount: stats.validCount + Number(result.milliseconds !== null) - Number(previous.milliseconds !== null),
+    totalMilliseconds: (BigInt(stats.totalMilliseconds) + BigInt(result.milliseconds ?? 0) -
+      BigInt(previous.milliseconds ?? 0)).toString(),
+    lastMilliseconds: result.milliseconds,
+    lastIsDnf: result.milliseconds === null,
+    recentResults: stats.recentResults?.map(entry => entry.roundNumber === result.roundNumber ? result : entry),
+  };
+}
+
+function initialEditableResult(player: RoundPlayer): EditableRoomResult | undefined {
+  if (player.milliseconds === null) return;
+  return { baseMilliseconds: player.milliseconds - (player.inspectionPlusTwo ? 2000 : 0),
+    originalInspectionPlusTwo: player.inspectionPlusTwo === true, penalty: "ok", revision: 0 };
+}
+
 function awardRound(round: Round, stats: RoomStats): boolean {
   const players = round.players ?? [];
   if (round.pointsAwarded || players.length === 0 || players.some(player => player.status !== "finished")) return false;
   const valid = players.filter(player => player.milliseconds !== null);
   const best = valid.reduce((minimum, player) => Math.min(minimum, Math.floor(player.milliseconds! / 10)), Infinity);
+  const previousWinRounds: Record<string, number | null> = {};
   for (const player of valid) {
     if (Math.floor(player.milliseconds! / 10) !== best) continue;
     const summary = playerStats(player, stats, round.number ?? 1, round.category ?? "3x3");
+    previousWinRounds[player.id] = summary.lastWinRound ?? null;
     savePlayerStats(stats, player, round.category ?? "3x3", { ...summary, points: (summary.points ?? 0) + 1, lastWinRound: round.number ?? 1 });
   }
+  round.previousWinRounds = previousWinRounds;
   round.pointsAwarded = true;
   round.lastScoredRound = round.number ?? 1;
   return true;
+}
+
+function undoRoundAward(round: Round, stats: RoomStats): void {
+  if (!round.pointsAwarded) return;
+  const number = round.number ?? 1;
+  const category = round.category ?? "3x3";
+  for (const player of round.players ?? []) {
+    const summary = playerStats(player, stats, number, category);
+    if (summary.lastWinRound !== number || !summary.points) continue;
+    savePlayerStats(stats, player, category, {
+      ...summary, points: summary.points - 1, lastWinRound: round.previousWinRounds?.[player.id] ?? undefined,
+    });
+  }
+  round.pointsAwarded = false;
 }
 
 function playerStats(player: RoundPlayer, stats: RoomStats, roundNumber: number, category = "3x3"): PlayerStats {
@@ -132,14 +202,17 @@ function hasHistory(stats: PlayerStats): boolean {
 function roundWithStats(round: Round, stats: RoomStats) {
   const category = round.category ?? "3x3";
   const number = round.number ?? 1;
-  const roster = round.players ?? [];
+  const roster = (round.players ?? []).filter(player => !player.excluded);
   const rosterIds = new Set(roster.map(player => player.id));
-  const summarize = ({ attemptId: _attemptId, ...player }: RoundPlayer) => {
+  const summarize = ({ attemptId: _attemptId, editableResult, tournamentResult, ...player }: RoundPlayer) => {
     const summary = playerStats(player, stats, number, category);
     const count = BigInt(summary.validCount);
     const averageMilliseconds = count === 0n ? null
       : Number((BigInt(summary.totalMilliseconds) + count / 2n) / count);
-    return { ...player, solveCount: summary.solveCount, averageMilliseconds,
+    const edit = player.status === "finished" && !player.excluded && !player.resultRemoved
+      ? editableResult ?? tournamentResult ?? initialEditableResult(player) : undefined;
+    return { ...player, ...(edit ? { editableResult: edit, ...(round.tournament ? { tournamentResult: edit } : {}) } : {}),
+      solveCount: summary.solveCount, averageMilliseconds,
       lastMilliseconds: summary.lastMilliseconds, lastIsDnf: summary.lastIsDnf,
       recentResults: summary.recentResults, points: summary.points ?? 0,
       lastWinRound: summary.lastWinRound ?? null };
@@ -147,14 +220,21 @@ function roundWithStats(round: Round, stats: RoomStats) {
   const nonRoundPlayers = Object.entries(stats).flatMap(([id, entry]) =>
     !rosterIds.has(id) && entry.name && hasHistory(entry)
       ? [summarize({ id, name: entry.name, role: "guest", status: "ready", milliseconds: null })] : []);
+  const { previousWinRounds: _previousWinRounds, ...publicRound } = round;
   return {
-    ...round,
+    ...publicRound,
     number,
     category,
     inspection: round.inspection ?? false,
     lastScoredRound: round.lastScoredRound ?? null,
     players: roster.map(summarize),
     nonRoundPlayers,
+    resultRevision: round.resultRevision ?? round.tournamentRevision ?? 0,
+    ...(round.tournament ? { tournamentRevision: round.resultRevision ?? round.tournamentRevision ?? 0, tournament: { ...round.tournament,
+      finished: tournamentFinished(round.tournament),
+      standings: tournamentFinished(round.tournament) ? round.tournament.completed.at(-1)!.standings
+        : tournamentStandings(round, stats, false),
+    } } : {}),
   };
 }
 
@@ -168,7 +248,30 @@ interface Round {
   attemptProtocol?: 1;
   players?: RoundPlayer[];
   pointsAwarded?: boolean;
+  previousWinRounds?: Record<string, number | null>;
   lastScoredRound?: number | null;
+  moderationRevision?: number;
+  tournament?: Tournament;
+  tournamentRevision?: number;
+  resultRevision?: number;
+}
+
+interface TournamentRestart {
+  edition: number;
+  firstRound: number;
+  finishedRoundId: string;
+}
+
+function tournamentStandings(round: Round, stats: RoomStats, final: boolean) {
+  const tournament = round.tournament!;
+  const first = (round.number ?? 1) - tournament.attempt + 1;
+  return standingsForStage(
+    (round.players ?? []).map(({ id, name }) => ({ id, name })),
+    id => (stats[id]?.categories?.[round.category ?? "3x3"] ?? stats[id])?.recentResults
+      ?.filter(result => result.roundNumber >= first).reverse()
+      .map(({ milliseconds, inspectionPlusTwo }) => ({ milliseconds, inspectionPlusTwo })) ?? [],
+    tournament.attemptCount, final,
+  );
 }
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -247,18 +350,19 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/v1/auth/")) return handleAuth(request, env);
-    if (url.pathname === "/v1/rooms" && request.method === "POST") {
+    const tournament = url.pathname === "/v1/tournaments" || url.pathname.startsWith("/v1/tournaments/");
+    if ((url.pathname === "/v1/rooms" || url.pathname === "/v1/tournaments") && request.method === "POST") {
       const payload = await readPayload(request);
-      if (payload?.category !== undefined && (typeof payload.category !== "string" || !categories.has(payload.category))) {
+      if ((tournament || payload?.category !== undefined) && (typeof payload?.category !== "string" || !categories.has(payload.category))) {
         return json({ version: 1, error: "invalid_category" }, 400);
       }
       for (let attempt = 0; attempt < 10; attempt++) {
-        const code = randomRoomCode();
+        const code = (tournament ? "T-" : "") + randomRoomCode();
         const hostToken = randomHex(32);
         const room = env.ROOMS.get(env.ROOMS.idFromName(code));
         const response = await room.fetch(new Request("https://room/internal/create", {
           method: "POST", headers: { "X-Cuvo-Host-Hash": await hashToken(hostToken), "Content-Type": "application/json" },
-          body: JSON.stringify({ category: payload?.category }),
+          body: JSON.stringify({ category: payload?.category, tournament }),
         }));
         if (response.status === 409) continue;
         if (!response.ok) return json({ version: 1, error: "room_creation_failed" }, 500);
@@ -267,9 +371,16 @@ export default {
       return json({ version: 1, error: "room_creation_failed" }, 503);
     }
 
-    const match = url.pathname.match(/^\/v1\/rooms\/([^/]+)(?:\/(connect|host|round(?:\/status|\/result)?|history\/[^/]+))?$/);
-    if (match && ((request.method === "GET" && (!match[2] || match[2] === "connect" || match[2].startsWith("history/"))) || (request.method === "POST" && (match[2] === "host" || match[2]?.startsWith("round"))))) {
-      const code = normalizeCode(match[1]);
+    const match = url.pathname.match(/^\/v1\/(?:rooms|tournaments)\/([^/]+)(?:\/(connect|host|close|moderation|rematch|role|round(?:\/status|\/result)?|history\/[^/]+))?$/);
+    const action = match?.[2];
+    const read = request.method === "GET" && (!action || action === "connect" || action.startsWith("history/"));
+    const write = request.method === "POST" && (["host", "close", "moderation", "rematch", "role"].includes(action ?? "") || action?.startsWith("round"));
+    if (match && (read || write)) {
+      if (tournament && match[2] === "moderation") return json({ version: 1, error: "not_found" }, 404);
+      if (!tournament && (action === "rematch" || action === "role")) return json({ version: 1, error: "not_found" }, 404);
+      const entered = match[1].toUpperCase();
+      const tournamentCode = entered.startsWith("T-") && shortCodePattern.test(entered.slice(2)) ? entered : null;
+      const code = tournament ? tournamentCode : normalizeCode(match[1]);
       if (!code) return json({ version: 1, error: "invalid_room_code" }, 400);
       const room = env.ROOMS.get(env.ROOMS.idFromName(code));
       if (match[2]) return room.fetch(request);
@@ -295,21 +406,29 @@ export class Room extends DurableObject<Env> {
       const payload = await readPayload(request);
       const category = typeof payload?.category === "string" ? payload.category : undefined;
       if (category && !categories.has(category)) return json({ version: 1, error: "invalid_category" }, 400);
+      const tournament = payload?.tournament === true;
       const created = await this.ctx.storage.transaction(async transaction => {
-        if (await transaction.get<boolean>("created")) return false;
-        const expiresAt = Date.now() + roomIdleTimeout;
-        await transaction.put({ created: true, hostHash, expiresAt, ...(category ? { category } : {}) });
+        if (await transaction.get<boolean>("created") || await transaction.get("closedReason")) return false;
+        const now = Date.now();
+        const expiresAt = now + roomEmptyTimeout;
+        await transaction.put({ created: true, hostHash, expiresAt, activityDeadline: now + roomActivityTimeout,
+          ...(category ? { category } : {}),
+          ...(tournament ? { tournamentRoom: true } : {}) });
         await transaction.setAlarm(expiresAt);
         return true;
       });
       if (!created) return json({ version: 1, error: "room_exists" }, 409);
       return json({ version: 1 });
     }
+    const closed = await this.checkClosure();
+    if (closed) return this.closedRoom(closed);
     if (!(await this.ctx.storage.get<boolean>("created"))) {
       return json({ version: 1, error: "room_not_found" }, 404);
     }
     if (url.pathname === "/internal/status" && request.method === "GET") {
       return this.ctx.blockConcurrencyWhile(async () => {
+        const closed = await this.checkClosure();
+        if (closed) return this.closedRoom(closed);
         const availability = await this.roomAvailability();
         const error = await this.accessError(availability, request);
         if (error) return error;
@@ -318,10 +437,7 @@ export class Room extends DurableObject<Env> {
           200, { "Cache-Control": "no-store" });
       });
     }
-    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
-      const expiresAt = await this.ctx.storage.get<number>("expiresAt");
-      if (expiresAt !== undefined && expiresAt <= Date.now()) return this.expiredRoom();
-    }
+    if (url.pathname.endsWith("/close") && request.method === "POST") return this.closeByHost(request);
     const history = url.pathname.match(/\/history\/([^/]+)$/);
     if (history && request.method === "GET") {
       const playerId = history[1];
@@ -340,9 +456,11 @@ export class Room extends DurableObject<Env> {
         return json({ version: 1, error: "invalid_cursor" }, 400);
       }
       const page = await this.ctx.storage.transaction(async transaction => {
+        const closed = await this.closureInTransaction(transaction);
+        if (closed) return { error: this.closureError(closed), status: 410 } as const;
         const round = await transaction.get<Round>("round");
         if (!round) return { error: "round_not_found", status: 404 } as const;
-        const player = round.players?.find(entry => entry.id === playerId);
+        const player = round.players?.find(entry => entry.id === playerId && !entry.resultRemoved && !entry.excluded);
         if (!player) {
           const stats = (await transaction.get<RoomStats>("playerStats"))?.[playerId];
           const ownHistory = requesterId === playerId && (await transaction.get<number>(`joined:${playerId}`));
@@ -353,7 +471,9 @@ export class Room extends DurableObject<Env> {
         const current = round.number ?? 1;
         const before = beforeText === null ? current + 1 : Math.min(Number(beforeText), current + 1);
         const end = Math.min(current, before - 1);
-        const start = Math.max(1, end - 95);
+        const erasedThrough = await transaction.get<number>(`historyErasedThrough:${playerId}`) ?? 0;
+        const first = (await transaction.get<TournamentRestart>("tournamentRestart"))?.firstRound ?? 1;
+        const start = Math.max(first, end - 95, erasedThrough + 1);
         const keys = Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => `result:${end - index}:${playerId}`);
         const stored = keys.length ? await transaction.get<StoredResult>(keys) : new Map();
         const results: HistoryResult[] = [];
@@ -371,7 +491,7 @@ export class Room extends DurableObject<Env> {
               ...(player.inspectionPlusTwo ? { inspectionPlusTwo: true } : {}) });
           }
         }
-        return { results, nextBefore: start > 1 ? start : null } as const;
+        return { results, nextBefore: start > Math.max(first, erasedThrough + 1) ? start : null } as const;
       });
       if ("error" in page) return json({ version: 1, error: page.error }, page.status);
       return json({ version: 1, ...page });
@@ -398,6 +518,8 @@ export class Room extends DurableObject<Env> {
         return json({ version: 1, error: "invalid_force" }, 400);
       }
       const outcome = await this.ctx.storage.transaction(async transaction => {
+        const closed = await this.closureInTransaction(transaction);
+        if (closed) return { error: this.closureError(closed), status: 410 } as const;
         const host = await transaction.get<string>("hostId");
         const legacyHost = await transaction.get<string>("legacyHostId");
         const hostHash = await transaction.get<string>("hostHash");
@@ -406,6 +528,7 @@ export class Room extends DurableObject<Env> {
           return { error: "invalid_host_token", status: 403 } as const;
         }
         const players = new Map<string, RoundPlayer>();
+        const restart = await transaction.get<TournamentRestart>("tournamentRestart");
         const connected = this.connected();
         const hostConnected = connected.some(participant => participant.authenticated &&
           (host ? participant.id === host : participant.role === "host"));
@@ -422,13 +545,33 @@ export class Room extends DurableObject<Env> {
           return { error: "category_locked", status: 409 } as const;
         }
         const category = fixedCategory ?? (typeof payload?.category === "string" ? payload.category : "3x3");
-        const inspection = typeof payload?.inspection === "boolean" ? payload.inspection : existing?.inspection ?? false;
+        const tournamentRoom = await transaction.get<boolean>("tournamentRoom") === true;
+        const inspection = tournamentRoom || (typeof payload?.inspection === "boolean" ? payload.inspection : existing?.inspection ?? false);
+        let tournament = existing?.tournament;
         if (!validScramble(scramble, category)) return { error: "invalid_scramble", status: 400 } as const;
+        if (!existing && previousRoundId !== undefined) return { error: "round_conflict", status: 409 } as const;
+        if (tournamentRoom && !existing) {
+          const competitors = await tournamentCompetitors(transaction, [...players.keys()], restart?.edition ?? 0);
+          for (const id of players.keys()) if (!competitors.has(id)) players.delete(id);
+          const cuts = tournamentCuts(payload?.cuts, players.size);
+          if (restart && payload?.tournamentEdition !== restart.edition) {
+            return { error: "tournament_restart_conflict", status: 409 } as const;
+          }
+          const roleRevision = await transaction.get<number>("tournamentRoleRevision") ?? 0;
+          if (payload?.tournamentRoleRevision !== undefined && payload.tournamentRoleRevision !== roleRevision) {
+            return { error: "invalid_tournament_format", status: 409 } as const;
+          }
+          if (!hostConnected || payload?.entrantCount !== players.size || !cuts) return { error: "invalid_tournament_format", status: 409 } as const;
+          tournament = { cuts, stage: 1, attempt: 1, attemptCount: category === "6x6" || category === "7x7" ? 3 : 5,
+            completed: [], ...(restart ? { edition: restart.edition } : {}) };
+          await transaction.put("tournamentRoster", [...players.keys()]);
+        }
         if (existing) {
           if (previousRoundId === undefined || existing.previousRoundId === previousRoundId) {
             return { round: roundWithStats(existing, stats) } as const;
           }
           if (existing.id !== previousRoundId) return { error: "round_conflict", status: 409 } as const;
+          if (tournament && tournamentFinished(tournament)) return { round: roundWithStats(existing, stats) } as const;
           if (force !== true && (existing.players ?? []).some(player => player.status !== "finished")) {
             return { error: "round_incomplete", status: 409 } as const;
           }
@@ -458,7 +601,32 @@ export class Room extends DurableObject<Env> {
             }
             await transaction.put("playerStats", stats);
           }
-          let statsChanged = awardRound(existing, stats);
+          if (tournament) {
+            players.clear();
+            const lastAttempt = tournament.attempt === tournament.attemptCount;
+            const priorPlayers = existing.players ?? [];
+            let eligible = new Set(priorPlayers.map(player => player.id));
+            if (lastAttempt) {
+              const standings = tournamentStandings(existing, stats, true);
+              tournament = { ...tournament, completed: [...tournament.completed, { stage: tournament.stage, standings }] };
+              if (tournamentFinished(tournament)) {
+                existing.tournament = tournament;
+                await transaction.put({ round: existing, activityDeadline: Date.now() + roomActivityTimeout });
+                return { round: roundWithStats(existing, stats) } as const;
+              }
+              eligible = new Set(standings.slice(0, tournament.cuts[tournament.stage - 1]).map(player => player.id));
+              tournament = { ...tournament, stage: tournament.stage + 1, attempt: 1 };
+            } else {
+              tournament = { ...tournament, attempt: tournament.attempt + 1 };
+            }
+            for (const player of priorPlayers) {
+              if (eligible.has(player.id)) {
+                players.set(player.id, { id: player.id, name: player.name, role: player.id === host ? "host" : "guest",
+                  status: "ready", milliseconds: null });
+              }
+            }
+          }
+          let statsChanged = !tournament && awardRound(existing, stats);
           for (const player of existing.players ?? []) {
             const summary = stats[player.id];
             if (summary && !summary.name && hasHistory(summary)) {
@@ -467,13 +635,12 @@ export class Room extends DurableObject<Env> {
             }
           }
           if (statsChanged) await transaction.put("playerStats", stats);
-        } else if (previousRoundId !== undefined) {
-          return { error: "round_conflict", status: 409 } as const;
         }
-        const created: Round = { id: crypto.randomUUID(), scramble, category, inspection, number: existing ? (existing.number ?? 1) + 1 : 1,
-          ...(existing ? { previousRoundId: existing.id, lastScoredRound: existing.lastScoredRound ?? null } : {}),
-          attemptProtocol: 1, players: [...players.values()] };
-        await transaction.put({ round: created, category });
+        const created: Round = { id: crypto.randomUUID(), scramble, category, inspection,
+          number: existing ? (existing.number ?? 1) + 1 : restart?.firstRound ?? 1,
+          ...(existing ? { previousRoundId: existing.id, lastScoredRound: existing.lastScoredRound ?? null, moderationRevision: existing.moderationRevision } : {}),
+          attemptProtocol: 1, players: [...players.values()], ...(tournament ? { tournament } : {}) };
+        await transaction.put({ round: created, category, activityDeadline: Date.now() + roomActivityTimeout });
         return { round: roundWithStats(created, stats) } as const;
       });
       if ("error" in outcome) return json({ version: 1, error: outcome.error }, outcome.status);
@@ -509,16 +676,36 @@ export class Room extends DurableObject<Env> {
             : typeof milliseconds !== "number" || !Number.isSafeInteger(milliseconds) || milliseconds < 10))) {
         return json({ version: 1, error: "invalid_result" }, 400);
       }
+      const rawEdit = payload?.editableResult ?? payload?.tournamentResult;
+      const edit = parseEditableResult(rawEdit);
+      const predicted = edit && roomMark(edit);
+      if (rawEdit !== undefined &&
+          (!isResult || !edit || predicted?.milliseconds !== (isDnf ? null : milliseconds) ||
+           predicted?.inspectionPlusTwo !== inspectionPlusTwo || dnfReason !== undefined)) {
+        return json({ version: 1, error: "invalid_result" }, 400);
+      }
+      const isCorrection = edit !== undefined && edit.revision > 0;
       const playerId = await hashToken(playerToken);
       const outcome = await this.ctx.storage.transaction(async transaction => {
+        const closed = await this.closureInTransaction(transaction);
+        if (closed) return { error: this.closureError(closed), status: 410 } as const;
+        if ((await transaction.get<Record<string, string>>("removedPlayers"))?.[playerId]) {
+          return { error: "player_removed", status: 403 } as const;
+        }
         const saved = await transaction.get<Round>("round");
         if (!saved || saved.id !== roundId) {
-          if (!isResult || !saved) return { error: "round_not_found", status: 404 } as const;
+          if (!isResult) return { error: "round_not_found", status: 404 } as const;
+          if (!saved) return await transaction.get<TournamentRestart>("tournamentRestart")
+            ? { error: "round_closed", status: 409 } as const
+            : { error: "round_not_found", status: 404 } as const;
           const number = await transaction.get<number>(`roundNumber:${roundId}`);
-          const receipt = number === undefined ? undefined :
+          const erasedThrough = await transaction.get<number>(`historyErasedThrough:${playerId}`) ?? 0;
+          const first = (await transaction.get<TournamentRestart>("tournamentRestart"))?.firstRound ?? 1;
+          const receipt = number === undefined || number < first || number <= erasedThrough ? undefined :
             await transaction.get<StoredResult>(`result:${number}:${playerId}`);
           if (receipt?.roundId !== roundId || receipt.forced ||
-              (receipt.attemptId !== undefined && receipt.attemptId !== attemptId) ||
+              (receipt.attemptId !== undefined && receipt.attemptId !== attemptId && !(isCorrection && !attemptId)) ||
+              (isCorrection && (receipt.editableResult ?? receipt.tournamentResult)?.revision !== edit.revision) ||
               receipt.milliseconds !== (isDnf ? null : milliseconds) || receipt.inspectionPlusTwo !== inspectionPlusTwo) {
             return { error: "round_closed", status: 409 } as const;
           }
@@ -528,40 +715,68 @@ export class Room extends DurableObject<Env> {
         const round = { ...saved, players: saved.players ?? [] };
         const player = round.players.find(entry => entry.id === playerId);
         if (!player) return { error: "not_round_player", status: 403 } as const;
+        if (player.excluded || player.resultRemoved) return { error: "round_closed", status: 409 } as const;
         if (!isResult && requestedStatus === "inspecting" && !round.inspection) return { error: "inspection_disabled", status: 409 } as const;
-        if (player.attemptId !== undefined && player.attemptId !== attemptId) {
+        const correctionWithoutAttempt = isCorrection && player.status === "finished" && !attemptId;
+        if (player.attemptId !== undefined && player.attemptId !== attemptId && !correctionWithoutAttempt) {
           return { error: "attempt_conflict", status: 409 } as const;
         }
-        if (round.attemptProtocol === 1 && attemptId === undefined) {
+        if (round.attemptProtocol === 1 && attemptId === undefined && !correctionWithoutAttempt) {
           return { error: "attempt_required", status: 409 } as const;
         }
         const stats = await transaction.get<RoomStats>("playerStats") ?? {};
-        if (player.status !== "finished") {
-          // The first status or result claims the attempt in the same transaction as the update.
-          if (attemptId !== undefined) player.attemptId = attemptId;
-          if (isResult) {
-            if ((dnfReason === "inspection_timeout" || inspectionPlusTwo) && !round.inspection) {
-              return { error: "inspection_disabled", status: 409 } as const;
-            }
-            const result = isDnf ? null : milliseconds as number;
-            const reason = dnfReason === "inspection_timeout" || dnfReason === "interrupted" ? dnfReason : undefined;
-            const category = round.category ?? "3x3";
-            savePlayerStats(stats, player, category,
-              recordResult(playerStats(player, stats, round.number ?? 1, category), result, round.number ?? 1, category, reason, inspectionPlusTwo));
-            player.status = "finished";
-            player.milliseconds = result;
-            if (inspectionPlusTwo) player.inspectionPlusTwo = inspectionPlusTwo;
-            awardRound(round, stats);
-            await transaction.put("playerStats", stats);
-            await transaction.put(`result:${round.number ?? 1}:${playerId}`,
-              { roundId: round.id, playerId, milliseconds: result, ...(attemptId ? { attemptId } : {}),
-                ...(category === "3x3" ? {} : { category }), ...(reason ? { dnfReason: reason } : {}),
-                ...(inspectionPlusTwo ? { inspectionPlusTwo } : {}) });
-          } else {
-            if (requestedStatus === "solving") player.status = "solving";
-            else if (requestedStatus === "inspecting" && player.status === "ready") player.status = "inspecting";
+        const finished = player.status === "finished";
+        if (isResult && (!finished || isCorrection)) {
+          if ((dnfReason === "inspection_timeout" || (edit?.originalInspectionPlusTwo ?? inspectionPlusTwo)) && !round.inspection) {
+            return { error: "inspection_disabled", status: 409 } as const;
           }
-          await transaction.put("round", round);
+          const existingEdit = finished ? player.editableResult ?? player.tournamentResult ?? initialEditableResult(player) : undefined;
+          if (isCorrection && (round.tournament && tournamentFinished(round.tournament) ||
+              (finished && (!existingEdit || existingEdit.baseMilliseconds !== edit.baseMilliseconds ||
+                existingEdit.originalInspectionPlusTwo !== edit.originalInspectionPlusTwo)))) {
+            return { error: "round_closed", status: 409 } as const;
+          }
+          if (existingEdit && edit && edit.revision <= existingEdit.revision) {
+            return { round: roundWithStats(round, stats) } as const;
+          }
+          const result = isDnf ? null : milliseconds as number;
+          const reason = isDnf && edit?.penalty === "dnf" ? "manual"
+            : dnfReason === "inspection_timeout" || dnfReason === "interrupted" ? dnfReason : undefined;
+          const category = round.category ?? "3x3";
+          const number = round.number ?? 1;
+          if (finished && !round.tournament) undoRoundAward(round, stats);
+          const summary = playerStats(player, stats, number, category);
+          const entry: HistoryResult = { roundNumber: number, milliseconds: result,
+            ...(category === "3x3" ? {} : { category }), ...(reason ? { dnfReason: reason } : {}),
+            ...(inspectionPlusTwo ? { inspectionPlusTwo } : {}) };
+          savePlayerStats(stats, player, category, finished ? replaceResult(summary, player, entry)
+            : recordResult(summary, result, number, category, reason, inspectionPlusTwo));
+          player.attemptId ??= attemptId;
+          player.status = "finished";
+          player.milliseconds = result;
+          player.inspectionPlusTwo = inspectionPlusTwo;
+          player.editableResult = edit ?? initialEditableResult(player);
+          delete player.tournamentResult;
+          round.resultRevision = (round.resultRevision ?? round.tournamentRevision ?? 0) + 1;
+          if (!round.tournament) awardRound(round, stats);
+          const { roundNumber: _number, ...stored } = entry;
+          await transaction.put(`result:${number}:${playerId}`, {
+            ...stored, roundId: round.id, playerId, attemptId: player.attemptId,
+            ...(player.editableResult && player.editableResult.revision > 0 ? { editableResult: player.editableResult } : {}),
+          } satisfies StoredResult);
+          await transaction.put({ round, playerStats: stats, activityDeadline: Date.now() + roomActivityTimeout });
+        } else if (!finished) {
+          // The first status or result claims the attempt in the same transaction as the update.
+          const previousStatus = player.status;
+          const previousAttempt = player.attemptId;
+          player.attemptId ??= attemptId;
+          if (requestedStatus === "solving") player.status = "solving";
+          else if (requestedStatus === "inspecting" && player.status === "ready") player.status = "inspecting";
+          if (previousStatus !== player.status) {
+            await transaction.put({ round, activityDeadline: Date.now() + roomActivityTimeout });
+          } else if (previousAttempt !== player.attemptId) {
+            await transaction.put("round", round);
+          }
         }
         return { round: roundWithStats(round, stats) } as const;
       });
@@ -569,6 +784,8 @@ export class Room extends DurableObject<Env> {
       await this.broadcast();
       return json({ version: 1, round: outcome.round });
     }
+    if (url.pathname.endsWith("/rematch") && request.method === "POST") return this.rematch(request);
+    if (url.pathname.endsWith("/role") && request.method === "POST") return this.changeTournamentRole(request);
     if (url.pathname.endsWith("/host") && request.method === "POST") {
       const token = request.headers.get("X-Cuvo-Player-Token");
       if (!token || !/^[0-9a-f]{64}$/.test(token)) return json({ version: 1, error: "invalid_player_token" }, 403);
@@ -578,6 +795,8 @@ export class Room extends DurableObject<Env> {
         return json({ version: 1, error: "invalid_successor" }, 400);
       }
       return this.ctx.blockConcurrencyWhile(async () => {
+        const closed = await this.checkClosure();
+        if (closed) return this.closedRoom(closed);
         const connected = this.connected().filter(p => p.authenticated);
         if (await this.ctx.storage.get("hostId") !== requester || !connected.some(p => p.id === requester)) {
           return json({ version: 1, error: "not_host" }, 403);
@@ -585,11 +804,16 @@ export class Room extends DurableObject<Env> {
         if (!connected.some(p => p.id === target)) {
           return json({ version: 1, error: "successor_disconnected" }, 409);
         }
+        if (await this.ctx.storage.get<boolean>("tournamentRoom")) {
+          const candidates = await this.tournamentHostCandidates(connected);
+          if (!candidates.has(target)) return json({ version: 1, error: "invalid_successor" }, 409);
+        }
         await this.assignHost(target);
         await this.broadcast();
         return json({ version: 1 });
       });
     }
+    if (url.pathname.endsWith("/moderation") && request.method === "POST") return this.moderate(request);
 
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return json({ version: 1, error: "websocket_required" }, 426);
@@ -610,24 +834,55 @@ export class Room extends DurableObject<Env> {
     }
 
     const playerToken = request.headers.get("X-Cuvo-Player-Token");
-    if (playerToken !== null && !/^[0-9a-f]{64}$/.test(playerToken)) {
+    const isTournament = url.pathname.startsWith("/v1/tournaments/");
+    const watching = request.headers.get("X-Cuvo-Spectator") === "1";
+    if (playerToken === null ? isTournament : !/^[0-9a-f]{64}$/.test(playerToken)) {
       return json({ version: 1, error: "invalid_player_token" }, 403);
     }
     const id = playerToken ? await hashToken(playerToken) : crypto.randomUUID();
     return this.ctx.blockConcurrencyWhile(async () => {
+      const closed = await this.checkClosure();
+      if (closed) return this.closedRoom(closed);
       const availability = await this.roomAvailability();
       const error = await this.accessError(availability, request, id, role === "host");
       if (error) return error;
-      if (availability.paused && await this.ctx.storage.get("hostId")) {
+      if (availability.paused && !isTournament && await this.ctx.storage.get("hostId")) {
         await this.ctx.storage.put("hostDeadline", Date.now() + reconnectWindow);
       }
       await this.updateHost();
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
-      const joinedKey = `joined:${id}`;
-      const joinedAt = playerToken ? await this.ctx.storage.get<number>(joinedKey) ?? Date.now() : Date.now();
+      let joinedAt = Date.now();
       if (playerToken) {
-        await this.ctx.storage.put(joinedKey, joinedAt);
+        const admission = await this.ctx.storage.transaction(async transaction => {
+          const closed = await this.closureInTransaction(transaction);
+          if (closed) return { closed } as const;
+          const joinedKey = `joined:${id}`;
+          const previousJoin = await transaction.get<number>(joinedKey);
+          const joinedAt = previousJoin ?? Date.now();
+          const joined: Record<string, number | TournamentMembership> = { [joinedKey]: joinedAt };
+          if (isTournament) {
+            if (!await this.tournamentAdmits(transaction, id, watching)) return { late: true } as const;
+            const memberKey = `tournamentMember:${id}`;
+            if (previousJoin === undefined) {
+              joined[memberKey] = { defaultRole: watching ? "spectator" : "competitor" };
+            } else if (watching) {
+              const roster = await transaction.get<string[]>("tournamentRoster");
+              if (roster && !roster.includes(id)) {
+                const edition = (await transaction.get<TournamentRestart>("tournamentRestart"))?.edition ?? 0;
+                const member = await transaction.get<TournamentMembership>(memberKey);
+                joined[memberKey] = {
+                  defaultRole: member?.defaultRole ?? "competitor", selection: { edition, role: "spectator" },
+                };
+              }
+            }
+          }
+          await transaction.put(joined);
+          return { joinedAt } as const;
+        });
+        if (admission.closed) return this.closedRoom(admission.closed);
+        if (admission.joinedAt === undefined) return this.tournamentStarted();
+        joinedAt = admission.joinedAt;
         const stats = await this.ctx.storage.get<RoomStats>("playerStats");
         const saved = stats?.[id];
         if (saved && hasHistory(saved) && saved.name !== name) {
@@ -646,13 +901,282 @@ export class Room extends DurableObject<Env> {
       await this.ctx.storage.delete("expiresAt");
       if (playerToken) await this.ctx.storage.delete(`offline:${id}`);
       await this.updateHost();
-      await this.broadcast();
+      await this.broadcast(undefined, { includePreviousFor: url.pathname.startsWith("/v1/tournaments/") ? server : undefined });
       return new Response(null, { status: 101, webSocket: client });
     });
   }
 
-  private expiredRoom(): Response {
-    return json({ version: 1, error: "room_expired" }, 410, { "Cache-Control": "no-store" });
+  private closureError(reason: RoomClosure): "room_closed" | "room_expired" {
+    return reason === "host" ? "room_closed" : "room_expired";
+  }
+
+  private closedRoom(reason: RoomClosure): Response {
+    return json({ version: 1, error: this.closureError(reason) }, 410, { "Cache-Control": "no-store" });
+  }
+
+  private async closureInTransaction(transaction: DurableObjectTransaction): Promise<RoomClosure | undefined> {
+    const values = await transaction.get<RoomClosure | number | boolean>(
+      ["closedReason", "created", "expiresAt", "activityDeadline"]);
+    const closed = values.get("closedReason") as RoomClosure | undefined;
+    if (closed || !values.get("created")) return closed;
+    const now = Date.now();
+    let empty = values.get("expiresAt") as number | undefined;
+    let activity = values.get("activityDeadline") as number | undefined;
+    if (activity === undefined) {
+      // Old rooms only recorded the empty-room deadline, using a 24-hour interval.
+      activity = now + roomActivityTimeout;
+      if (empty !== undefined) empty += roomEmptyTimeout - legacyEmptyTimeout;
+      await transaction.put({ activityDeadline: activity, ...(empty !== undefined ? { expiresAt: empty } : {}) });
+      const next = Math.min(empty ?? Infinity, activity);
+      const current = await transaction.getAlarm();
+      if (current === null || current > next) await transaction.setAlarm(next);
+    }
+    const reason = empty !== undefined && empty <= activity && empty <= now ? "empty"
+      : activity <= now ? "inactive" : undefined;
+    if (reason) {
+      await transaction.put("closedReason", reason);
+      await transaction.setAlarm(now);
+    }
+    return reason;
+  }
+
+  private async checkClosure(): Promise<RoomClosure | undefined> {
+    return this.ctx.storage.transaction(transaction => this.closureInTransaction(transaction));
+  }
+
+  private async closeByHost(request: Request): Promise<Response> {
+    const token = request.headers.get("X-Cuvo-Player-Token");
+    if (!token || !/^[0-9a-f]{64}$/.test(token)) return json({ version: 1, error: "invalid_player_token" }, 403);
+    const requester = await hashToken(token);
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const result = await this.ctx.storage.transaction(async transaction => {
+        const closed = await this.closureInTransaction(transaction);
+        if (closed) return this.closedRoom(closed);
+        if (await transaction.get("hostId") !== requester ||
+            !this.connected().some(player => player.authenticated && player.id === requester)) {
+          return json({ version: 1, error: "not_host" }, 403);
+        }
+        await transaction.put("closedReason", "host" satisfies RoomClosure);
+        await transaction.setAlarm(Date.now());
+        return null;
+      });
+      if (result) return result;
+      await this.purgeClosedRoom("host");
+      return json({ version: 1 });
+    });
+  }
+
+  private async purgeClosedRoom(reason: RoomClosure): Promise<void> {
+    const event = JSON.stringify({ version: 1, type: "room_closed", participants: [], reason });
+    for (const socket of this.ctx.getWebSockets()) {
+      if (socket.readyState !== WebSocket.OPEN) continue;
+      try {
+        socket.send(event);
+        socket.close(reason === "host" ? 4004 : 4005, this.closureError(reason));
+      } catch { /* The socket already disconnected. */ }
+    }
+    await this.ctx.storage.transaction(async transaction => {
+      const keys = [...(await transaction.list({ limit: 128 })).keys()];
+      const data = keys.filter(key => key !== "closedReason");
+      if (data.length) await transaction.delete(data);
+      if (keys.length === 128) await transaction.setAlarm(Date.now() + 1);
+      else await transaction.deleteAlarm();
+    });
+  }
+
+  private async rematch(request: Request): Promise<Response> {
+    const token = request.headers.get("X-Cuvo-Player-Token");
+    if (!token || !/^[0-9a-f]{64}$/.test(token)) return json({ version: 1, error: "invalid_player_token" }, 403);
+    const requester = await hashToken(token);
+    const roundId = (await readPayload(request))?.roundId;
+    if (typeof roundId !== "string" || !/^[0-9a-f-]{36}$/.test(roundId)) {
+      return json({ version: 1, error: "invalid_round" }, 400);
+    }
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const outcome = await this.ctx.storage.transaction(async transaction => {
+        const closed = await this.closureInTransaction(transaction);
+        if (closed) return { error: this.closureError(closed), status: 410 } as const;
+        if (!await transaction.get<boolean>("tournamentRoom")) return { error: "not_found", status: 404 } as const;
+        if (await transaction.get("hostId") !== requester ||
+            !this.connected().some(player => player.authenticated && player.id === requester)) {
+          return { error: "not_host", status: 403 } as const;
+        }
+        const round = await transaction.get<Round>("round");
+        const restart = await transaction.get<TournamentRestart>("tournamentRestart");
+        if (!round && restart?.finishedRoundId === roundId) return {};
+        if (!round?.tournament || round.id !== roundId || !tournamentFinished(round.tournament)) {
+          return { error: "tournament_not_finished", status: 409 } as const;
+        }
+        const next = {
+          edition: (restart?.edition ?? 0) + 1,
+          firstRound: (round.number ?? 1) + 1,
+          finishedRoundId: round.id,
+        } satisfies TournamentRestart;
+        await transaction.put({
+          tournamentRestart: next, previousTournament: round.tournament, activityDeadline: Date.now() + roomActivityTimeout,
+        });
+        await transaction.delete(["round", "playerStats", "tournamentRoster"]);
+        return {};
+      });
+      if ("error" in outcome && outcome.error) return json({ version: 1, error: outcome.error }, outcome.status);
+      await this.broadcast(undefined, { includePreviousFor: "all" });
+      return json({ version: 1 });
+    });
+  }
+
+  private async changeTournamentRole(request: Request): Promise<Response> {
+    const token = request.headers.get("X-Cuvo-Player-Token");
+    if (!token || !/^[0-9a-f]{64}$/.test(token)) return json({ version: 1, error: "invalid_player_token" }, 403);
+    const requester = await hashToken(token);
+    const payload = await readPayload(request);
+    const target = payload?.playerId;
+    const role = payload?.role;
+    if (typeof target !== "string" || !/^[0-9a-f]{64}$/.test(target) ||
+        (role !== "competitor" && role !== "spectator")) {
+      return json({ version: 1, error: "invalid_tournament_role" }, 400);
+    }
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const result = await this.ctx.storage.transaction(async transaction => {
+        const closed = await this.closureInTransaction(transaction);
+        if (closed) return { error: this.closureError(closed), status: 410 } as const;
+        if (!await transaction.get<boolean>("tournamentRoom")) return { error: "not_found", status: 404 } as const;
+        const connected = this.connected().filter(player => player.authenticated);
+        if (!connected.some(player => player.id === requester) ||
+            (requester !== target && await transaction.get("hostId") !== requester)) {
+          return { error: "role_forbidden", status: 403 } as const;
+        }
+        if (!connected.some(player => player.id === target)) return { error: "player_not_connected", status: 409 } as const;
+        const edition = (await transaction.get<TournamentRestart>("tournamentRestart"))?.edition ?? 0;
+        if (await transaction.get("round") || payload?.tournamentEdition !== edition) {
+          return { error: "tournament_roles_locked", status: 409 } as const;
+        }
+        const key = `tournamentMember:${target}`;
+        const membership = await transaction.get<TournamentMembership>(key);
+        if (tournamentRole(membership, edition) !== role) {
+          const roleRevision = await transaction.get<number>("tournamentRoleRevision") ?? 0;
+          await transaction.put({
+            [key]: { defaultRole: membership?.defaultRole ?? "competitor", selection: { edition, role } } satisfies TournamentMembership,
+            tournamentRoleRevision: roleRevision + 1,
+          });
+        }
+        return {};
+      });
+      if ("error" in result && result.error) return json({ version: 1, error: result.error }, result.status);
+      await this.updateHost();
+      await this.broadcast();
+      return json({ version: 1 });
+    });
+  }
+
+  private async moderate(request: Request): Promise<Response> {
+    const token = request.headers.get("X-Cuvo-Player-Token");
+    if (!token || !/^[0-9a-f]{64}$/.test(token)) return json({ version: 1, error: "invalid_player_token" }, 403);
+    const requester = await hashToken(token);
+    const payload = await readPayload(request);
+    const target = payload?.playerId;
+    const action = payload?.action;
+    if (typeof target !== "string" || !/^[0-9a-f]{64}$/.test(target) || target === requester ||
+        (action !== "remove" && action !== "erase" && action !== "readmit") ||
+        (payload?.eraseStats !== undefined && (action !== "remove" || typeof payload.eraseStats !== "boolean"))) {
+      return json({ version: 1, error: "invalid_moderation" }, 400);
+    }
+    const erase = action === "erase" || payload?.eraseStats === true;
+    const outcome = await this.ctx.blockConcurrencyWhile(async () => {
+      const closed = await this.checkClosure();
+      if (closed) return { error: this.closureError(closed), status: 410 } as const;
+      const connected = this.connected().filter(player => player.authenticated);
+      const active = connected.find(player => player.id === target);
+      const result = await this.ctx.storage.transaction(async transaction => {
+        if (await transaction.get("hostId") !== requester || !connected.some(player => player.id === requester)) {
+          return { error: "not_host", status: 403 } as const;
+        }
+        const removed = await transaction.get<Record<string, string>>("removedPlayers") ?? {};
+        if (action === "readmit") {
+          if (!removed[target]) return { error: "player_not_removed", status: 409 } as const;
+          delete removed[target];
+          await transaction.put("removedPlayers", removed);
+          return { erasedThrough: null } as const;
+        }
+        const round = await transaction.get<Round>("round");
+        const stats = await transaction.get<RoomStats>("playerStats") ?? {};
+        const player = round?.players?.find(entry => entry.id === target);
+        const number = round?.number ?? (round ? 1 : 0);
+        const category = round?.category ?? "3x3";
+        const name = active?.name ?? player?.name ?? stats[target]?.name ?? removed[target];
+        if (!name) return { error: "player_not_found", status: 404 } as const;
+        const keepAttempt = action === "erase" && active !== undefined && player !== undefined && !player.excluded;
+        let erasedThrough: number | null = null;
+        if (erase) {
+          erasedThrough = keepAttempt && player.status !== "finished" ? number - 1 : number;
+          const key = `historyErasedThrough:${target}`;
+          erasedThrough = Math.max(erasedThrough, await transaction.get<number>(key) ?? 0);
+          await transaction.put(key, erasedThrough);
+          delete stats[target];
+          if (player && (player.status === "finished" || !keepAttempt)) {
+            player.status = "finished";
+            player.milliseconds = null;
+            player.resultRemoved = true;
+            delete player.inspectionPlusTwo;
+            delete player.editableResult;
+            delete player.tournamentResult;
+          }
+        }
+        if (action === "remove") {
+          removed[target] = name;
+          await transaction.put("removedPlayers", removed);
+          if (round && player && player.status !== "finished") {
+            savePlayerStats(stats, player, category,
+              recordResult(playerStats(player, stats, number, category), null, number, category, "player_removed"));
+            player.status = "finished";
+            player.milliseconds = null;
+            await transaction.put(`result:${number}:${target}`,
+              { roundId: round.id, playerId: target, milliseconds: null, forced: true, dnfReason: "player_removed",
+                ...(category === "3x3" ? {} : { category }) });
+          } else if (!erase && round && player && !player.resultRemoved && player.milliseconds !== null) {
+            const key = `result:${number}:${target}`;
+            if (!(await transaction.get<StoredResult>(key))) {
+              savePlayerStats(stats, player, category, playerStats(player, stats, number, category));
+              await transaction.put(key, { roundId: round.id, playerId: target, milliseconds: player.milliseconds,
+                ...(category === "3x3" ? {} : { category }), ...(player.inspectionPlusTwo ? { inspectionPlusTwo: true } : {}) });
+            }
+          }
+        }
+        if (player && !keepAttempt) player.excluded = true;
+        if (round) {
+          round.moderationRevision = (round.moderationRevision ?? 0) + 1;
+          awardRound(round, stats);
+          await transaction.put("round", round);
+          await transaction.put("playerStats", stats);
+        }
+        return { erasedThrough } as const;
+      });
+      if ("error" in result) return result;
+      if (action === "remove") {
+        for (const socket of this.activeSockets()) {
+          const participant = socket.deserializeAttachment() as Participant;
+          if (participant.id === target) socket.close(playerRemovedCloseCode, "player_removed");
+        }
+      }
+      await this.broadcast();
+      return result;
+    });
+    if ("error" in outcome) return json({ version: 1, error: outcome.error }, outcome.status);
+    if (outcome.erasedThrough !== null) await this.eraseHistory(target, outcome.erasedThrough);
+    return json({ version: 1 });
+  }
+
+  private async eraseHistory(playerId: string, through: number): Promise<void> {
+    let startAfter: string | undefined;
+    do {
+      const batch = await this.ctx.storage.list<StoredResult>({ prefix: "result:", startAfter, limit: 128 });
+      const keys = [...batch.keys()];
+      const erased = keys.filter(key => {
+        const [, number, id] = key.split(":");
+        return id === playerId && Number(number) <= through;
+      });
+      if (erased.length) await this.ctx.storage.delete(erased);
+      startAfter = keys.length === 128 ? keys.at(-1) : undefined;
+    } while (startAfter !== undefined);
   }
 
   private async roomAvailability(excluded?: WebSocket): Promise<{ expiresAt?: number; paused: boolean }> {
@@ -668,10 +1192,11 @@ export class Room extends DurableObject<Env> {
       await this.ctx.storage.put("hasOpened", hasOpened);
     }
     if (expiresAt === undefined) {
-      const deadline = Date.now() + roomIdleTimeout;
+      const deadline = Date.now() + roomEmptyTimeout;
       await this.ctx.storage.transaction(async transaction => {
         await transaction.put("expiresAt", deadline);
-        await transaction.setAlarm(deadline);
+        const current = await transaction.getAlarm();
+        if (current === null || current > deadline) await transaction.setAlarm(deadline);
       });
       expiresAt = deadline;
     }
@@ -685,11 +1210,17 @@ export class Room extends DurableObject<Env> {
     validHostToken?: boolean,
   ): Promise<Response | undefined> {
     const { expiresAt, paused } = availability;
-    if (expiresAt === undefined) return;
-    if (expiresAt <= Date.now()) return this.expiredRoom();
-    if (!paused) return;
+    if (expiresAt !== undefined && expiresAt <= Date.now()) return this.closedRoom("empty");
     const playerToken = request.headers.get("X-Cuvo-Player-Token");
     playerId ??= playerToken && /^[0-9a-f]{64}$/.test(playerToken) ? await hashToken(playerToken) : undefined;
+    if (playerId && (await this.ctx.storage.get<Record<string, string>>("removedPlayers"))?.[playerId]) {
+      return json({ version: 1, error: "player_removed" }, 403, { "Cache-Control": "no-store" });
+    }
+    if (await this.ctx.storage.get<boolean>("tournamentRoom") &&
+        !await this.tournamentAdmits(this.ctx.storage, playerId, request.headers.get("X-Cuvo-Spectator") === "1")) {
+      return this.tournamentStarted();
+    }
+    if (!paused) return;
     if (playerId) {
       if ((await this.ctx.storage.get<number>(`joined:${playerId}`)) !== undefined) return;
       const round = await this.ctx.storage.get<Round>("round");
@@ -703,6 +1234,21 @@ export class Room extends DurableObject<Env> {
           tokenMatches(hostHash, await hashToken(hostToken)))) return;
     }
     return json({ version: 1, error: "room_paused", expiresAt }, 423, { "Cache-Control": "no-store" });
+  }
+
+  private tournamentStarted(): Response {
+    return json({ version: 1, error: "tournament_started" }, 409, { "Cache-Control": "no-store" });
+  }
+
+  private async tournamentAdmits(
+    storage: Pick<DurableObjectTransaction, "get">, playerId: string | undefined, watching: boolean,
+  ): Promise<boolean> {
+    const roster = await storage.get<string[]>("tournamentRoster");
+    if (!roster) return true;
+    if (!playerId) return false;
+    if (watching || roster.includes(playerId)) return true;
+    const edition = (await storage.get<TournamentRestart>("tournamentRestart"))?.edition ?? 0;
+    return tournamentRole(await storage.get<TournamentMembership>(`tournamentMember:${playerId}`), edition) === "spectator";
   }
 
   private heartbeatExpiry(socket: WebSocket): number {
@@ -738,36 +1284,50 @@ export class Room extends DurableObject<Env> {
     });
   }
 
-  private async updateHost(excluded?: WebSocket): Promise<void> {
+  private async tournamentHostCandidates(connected: Participant[]): Promise<Set<string>> {
+    const values = await this.ctx.storage.get<TournamentRestart | string[]>(["tournamentRestart", "tournamentRoster"]);
+    return tournamentCompetitors(this.ctx.storage, [...new Set(connected.map(player => player.id))],
+      (values.get("tournamentRestart") as TournamentRestart | undefined)?.edition ?? 0,
+      values.get("tournamentRoster") as string[] | undefined);
+  }
+
+  private async updateHost(excluded?: WebSocket, left = false): Promise<void> {
     const host = await this.ctx.storage.get<string>("hostId");
     if (!host) return;
     const connected = this.connected(excluded).filter(p => p.authenticated);
     const deadline = await this.ctx.storage.get<number>("hostDeadline");
     if (connected.some(p => p.id === host)) {
       if (deadline !== undefined) await this.assignHost(host);
-    } else if (deadline === undefined) {
-      const expires = Date.now() + reconnectWindow;
-      await this.ctx.storage.transaction(async transaction => {
-        await transaction.put("hostDeadline", expires);
-      });
-    } else if (Date.now() >= deadline && connected.length) {
+      return;
+    }
+    const tournament = await this.ctx.storage.get<boolean>("tournamentRoom");
+    const hostLeft = tournament && left && (excluded?.deserializeAttachment() as Participant | undefined)?.id === host;
+    if (tournament && connected.length && (hostLeft || (deadline !== undefined && Date.now() >= deadline))) {
+      const eligible = await this.tournamentHostCandidates(connected);
+      const candidates = [...new Set(connected.filter(player => eligible.has(player.id)).map(player => player.id))];
+      if (candidates.length) await this.assignHost(candidates[Math.floor(Math.random() * candidates.length)]);
+      else if (hostLeft) await this.ctx.storage.put("hostDeadline", Date.now());
+    } else if (!tournament && deadline !== undefined && Date.now() >= deadline && connected.length) {
       connected.sort((a, b) => (a.joinedAt ?? 0) - (b.joinedAt ?? 0));
       await this.assignHost(connected[0].id);
+    } else if (hostLeft || deadline === undefined) {
+      await this.ctx.storage.put("hostDeadline", Date.now() + (hostLeft ? 0 : reconnectWindow));
     }
   }
 
   async alarm(): Promise<void> {
     await this.ctx.blockConcurrencyWhile(async () => {
+      const closed = await this.checkClosure();
+      if (closed) { await this.purgeClosedRoom(closed); return; }
       for (const socket of this.ctx.getWebSockets()) {
         if (socket.readyState === WebSocket.OPEN && this.heartbeatExpiry(socket) <= Date.now()) {
           await this.noteOffline(socket, false);
           socket.close(4000, "heartbeat_timeout");
         }
       }
-      const { expiresAt } = await this.roomAvailability();
-      if (expiresAt !== undefined && expiresAt <= Date.now()) return;
+      await this.roomAvailability();
       await this.updateHost();
-      await this.broadcast();
+      await this.broadcast(undefined, { rescheduleAlarm: true });
     });
   }
 
@@ -777,15 +1337,17 @@ export class Room extends DurableObject<Env> {
 
   async webSocketClose(socket: WebSocket, _code: number, reason: string): Promise<void> {
     await this.ctx.blockConcurrencyWhile(async () => {
+      if (await this.checkClosure()) return;
       await this.noteOffline(socket, reason === "leave");
       await this.roomAvailability(socket);
-      await this.updateHost(socket);
+      await this.updateHost(socket, reason === "leave");
       await this.broadcast(socket);
     });
   }
 
   async webSocketError(socket: WebSocket): Promise<void> {
     await this.ctx.blockConcurrencyWhile(async () => {
+      if (await this.checkClosure()) return;
       await this.noteOffline(socket, false);
       await this.roomAvailability(socket);
       await this.updateHost(socket);
@@ -816,6 +1378,7 @@ export class Room extends DurableObject<Env> {
     const missing = duplicates.filter(id => !tags.has(id));
     if (missing.length) {
       const assigned = await this.ctx.storage.transaction(async transaction => {
+        if (await transaction.get("closedReason")) return new Map<string, number>();
         let next = await transaction.get<number>("nextAliasTag") ?? 1;
         const assigned = new Map<string, number>();
         for (const id of missing) {
@@ -833,27 +1396,49 @@ export class Room extends DurableObject<Env> {
     return Object.fromEntries(tags);
   }
 
-  private async broadcast(excluded?: WebSocket): Promise<void> {
-    const stored = await this.ctx.storage.get<Round | RoomStats | string | number>(["round", "playerStats", "category", "nextAliasTag"]);
+  private async broadcast(
+    excluded?: WebSocket,
+    { includePreviousFor, rescheduleAlarm }: { includePreviousFor?: WebSocket | "all"; rescheduleAlarm?: boolean } = {},
+  ): Promise<void> {
+    if (await this.checkClosure()) return;
+    const keys = ["round", "playerStats", "category", "nextAliasTag", "tournamentRestart", "tournamentRoom",
+      "tournamentRoster", "tournamentRoleRevision"];
+    if (includePreviousFor) keys.push("previousTournament");
+    const stored = await this.ctx.storage.get<Round | RoomStats | TournamentRestart | Tournament | string[] | string | number | boolean>(keys);
     const saved = stored.get("round") as Round | undefined;
     const stats = stored.get("playerStats") as RoomStats | undefined ?? {};
     const round = saved ? roundWithStats(saved, stats) : null;
     const sockets = this.activeSockets(excluded);
     const host = await this.ctx.storage.get<string>("hostId");
-    const participants = [...new Map(this.connected(excluded).map(participant => [participant.id, {
+    const connected = [...new Map(sockets.map(socket => socket.deserializeAttachment() as Participant)
+      .map(participant => [participant.id, participant])).values()];
+    const restart = stored.get("tournamentRestart") as TournamentRestart | undefined;
+    const isTournament = stored.get("tournamentRoom") === true;
+    const competitors = isTournament ? await tournamentCompetitors(this.ctx.storage, connected.map(player => player.id),
+      restart?.edition ?? 0, stored.get("tournamentRoster") as string[] | undefined) : undefined;
+    const participants = connected.map(participant => ({
       id: participant.id, name: participant.name,
       role: host ? (participant.id === host ? "host" : "guest") : participant.role,
-    }])).values()];
+      ...(competitors ? { tournamentRole: competitors.has(participant.id) ? "competitor" : "spectator" } : {}),
+    }));
     const category = stored.get("category") as string | undefined ?? round?.category;
     const standings = [...(round?.players ?? []), ...(round?.nonRoundPlayers ?? [])];
-    const aliasTags = await this.aliasTags([...participants, ...standings], stored.has("nextAliasTag"));
+    const removed = await this.ctx.storage.get<Record<string, string>>("removedPlayers") ?? {};
+    const removedNames = Object.entries(removed).map(([id, name]) => ({ id, name }));
+    const aliasTags = await this.aliasTags([...participants, ...standings, ...removedNames], stored.has("nextAliasTag"));
     const connectedIds = new Set(participants.map(p => p.id));
     const now = Date.now();
     const deadline = await this.ctx.storage.get<number>("hostDeadline");
     const deadlines = sockets.map(socket => this.heartbeatExpiry(socket));
     const expiresAt = await this.ctx.storage.get<number>("expiresAt");
     if (expiresAt !== undefined && expiresAt > now) deadlines.push(expiresAt);
-    if (deadline !== undefined && deadline > now) deadlines.push(deadline);
+    const activity = await this.ctx.storage.get<number>("activityDeadline");
+    if (activity !== undefined) deadlines.push(Math.max(activity, now + 1));
+    const hostCandidates = connected.some(player => player.authenticated && (!competitors || competitors.has(player.id)));
+    if (deadline !== undefined && (deadline > now || hostCandidates)) {
+      // The reconnect grace period can elapse between updateHost and broadcast.
+      deadlines.push(Math.max(deadline, now + 1));
+    }
     const presence: Record<string, string> = {};
     const absent = standings.filter(p => !connectedIds.has(p.id));
     for (let start = 0; start < absent.length; start += 100) {
@@ -871,15 +1456,40 @@ export class Room extends DurableObject<Env> {
     const next = deadlines.reduce((earliest, candidate) => Math.min(earliest, candidate), Infinity);
     if (Number.isFinite(next)) {
       await this.ctx.storage.transaction(async transaction => {
+        if (await transaction.get("closedReason")) return;
         const current = await transaction.getAlarm();
-        if (current === null || current <= Date.now() || current > next) await transaction.setAlarm(next);
+        if (rescheduleAlarm || current === null || current <= Date.now() || current > next) await transaction.setAlarm(next);
       });
     }
-    const message = JSON.stringify({ version: 1, type: "room_state", managedHost: true, participants, category, round,
-      presence, aliasTags, hostReconnecting: deadline !== undefined && deadline > now });
+    const previous = stored.get("previousTournament") as Tournament | undefined;
+    const state = { version: 1, type: "room_state", managedHost: true, participants, category, round,
+      ...(restart ? { tournamentEdition: restart.edition } : {}),
+      ...(isTournament ? { tournamentRoleRevision: stored.get("tournamentRoleRevision") ?? 0 } : {}),
+      presence, aliasTags, hostReconnecting: deadline !== undefined && deadline > now };
+    const message = JSON.stringify(state);
+    const previousEntrants = new Set(previous?.completed[0]?.standings.map(player => player.id));
+    const previousMessage = previous ? JSON.stringify({ ...state, previousTournament: {
+      ...previous, finished: true, standings: previous.completed.at(-1)?.standings ?? [],
+    } }) : message;
+    const hostSocket = sockets.find(socket => (socket.deserializeAttachment() as Participant).id === host);
+    let hostMessage = message;
+    if (hostSocket && !isTournament) {
+      const names = new Map(Object.entries(removed));
+      for (const player of [...standings, ...participants]) {
+        if (/^[0-9a-f]{64}$/.test(player.id)) names.set(player.id, player.name);
+      }
+      const moderationPlayers = [...names].filter(([id]) => id !== host).map(([id, name]) => ({
+        id, name, connected: connectedIds.has(id), removed: id in removed,
+        hasStats: (stats[id] !== undefined && hasHistory(stats[id])) ||
+          !!round?.players.some(player => player.id === id && player.solveCount > 0),
+      }));
+      hostMessage = JSON.stringify({ ...state, moderationPlayers });
+    }
     for (const socket of sockets) {
+      const participant = socket.deserializeAttachment() as Participant;
       try {
-        socket.send(message);
+        const includePrevious = (includePreviousFor === "all" || includePreviousFor === socket) && previousEntrants.has(participant.id);
+        socket.send(includePrevious ? previousMessage : participant.id === host ? hostMessage : message);
       } catch {
         // A close event will update the remaining participants.
       }

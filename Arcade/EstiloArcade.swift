@@ -372,6 +372,7 @@ struct BotonArcade: ButtonStyle {
     var anchoCompleto = false
     var tamanoTexto: CGFloat = 12
     var salidaSala = false
+    var resaltaFoco = false
     @Environment(\.temaApp) private var tema
     @Environment(\.isEnabled) private var habilitado
 
@@ -385,7 +386,7 @@ struct BotonArcade: ButtonStyle {
             .frame(minHeight: 42)
             .frame(maxWidth: anchoCompleto ? .infinity : nil)
             .marcoArcade(paleta, fondo: relleno && habilitado ? color : paleta.superficie,
-                         borde: relleno && habilitado ? paleta.sombra : paleta.borde, paso: 3,
+                         borde: relleno && habilitado ? paleta.sombra : paleta.borde, paso: 3, doble: resaltaFoco && habilitado,
                          sombra: CGSize(width: 2, height: configuration.isPressed ? 1 : 3))
             .offset(y: configuration.isPressed ? 2 : 0)
             .opacity(habilitado ? 1 : 0.48)

@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "Ajustes/Pantallas/TemaSelectorView.swift": {
-    "mtime": 1797607721.5181136,
-    "seen": 1797607970.995879,
-    "ast_hash": "02d3bfb223e24856b2d4addff0979804",
+    "mtime": 1797717055.066078,
+    "seen": 1797717067.526803,
+    "ast_hash": "26db89a361729e61b8bae247fadfd08a",
     "semantic_hash": ""
   },
   "Ajustes/Secciones/AcercaDeSeccion.swift": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "Backend/src/index.ts": {
-    "mtime": 1797556821.8003163,
-    "seen": 1797557035.796731,
-    "ast_hash": "878573034f8af3a2854dd61db10fe549",
+    "mtime": 1797747155.8547342,
+    "seen": 1797747158.226292,
+    "ast_hash": "d3b50e6011a7f11bcbc24d47d137498b",
     "semantic_hash": ""
   },
   "Backend/src/provider-auth.ts": {
@@ -186,9 +186,9 @@
     "semantic_hash": ""
   },
   "Backend/test/rooms.test.mjs": {
-    "mtime": 1797556952.9461887,
-    "seen": 1797557035.796866,
-    "ast_hash": "c0e387cf17def09c835962426c17aa6e",
+    "mtime": 1797746895.4806948,
+    "seen": 1797746909.745513,
+    "ast_hash": "15bf77e1fcc8f042ac1aba41ec23879e",
     "semantic_hash": ""
   },
   "Backend/test/staging.test.mjs": {
@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "Competencias/AjustesSalaView.swift": {
-    "mtime": 1797700636.9545283,
-    "seen": 1797700661.659901,
-    "ast_hash": "745ec0ecc8fdfb6ffd2b803c42741e7b",
+    "mtime": 1797775836.5505388,
+    "seen": 1797775965.633847,
+    "ast_hash": "ab620672fb00f156bca464543407e870",
     "semantic_hash": ""
   },
   "Competencias/AparienciaSistemaSala.swift": {
@@ -270,21 +270,21 @@
     "semantic_hash": ""
   },
   "Competencias/CronometroSalaView.swift": {
-    "mtime": 1797700326.407708,
-    "seen": 1797700427.3327758,
-    "ast_hash": "a00bdaec6f0f7b0e6e66c9d0eee0df26",
+    "mtime": 1797777068.9646692,
+    "seen": 1797777257.505939,
+    "ast_hash": "3a97ce600668666025745045bd704b8a",
     "semantic_hash": ""
   },
   "Competencias/EntradaCompetencia.swift": {
-    "mtime": 1797607721.5210156,
-    "seen": 1797607970.997226,
-    "ast_hash": "4701003b6e73aa019f3b1a80628ee59d",
+    "mtime": 1797777068.9568923,
+    "seen": 1797777257.50594,
+    "ast_hash": "30f68bc739ab50dc4e0f4d9e6110bdf5",
     "semantic_hash": ""
   },
   "Competencias/EstadisticasSalaView.swift": {
-    "mtime": 1797700326.4067647,
-    "seen": 1797700427.33282,
-    "ast_hash": "56331086881d284b00960e7f6c23752f",
+    "mtime": 1797777068.962482,
+    "seen": 1797777257.505941,
+    "ast_hash": "2db680a9375c5b506e697e01fc1f415d",
     "semantic_hash": ""
   },
   "Competencias/HistorialCompetenciasView.swift": {
@@ -300,15 +300,15 @@
     "semantic_hash": ""
   },
   "Competencias/SalasOnlineModelo.swift": {
-    "mtime": 1797556866.6372619,
-    "seen": 1797557035.798162,
-    "ast_hash": "4d256f9a4ab55c33499785482b3b4325",
+    "mtime": 1797747049.2652333,
+    "seen": 1797747051.7684631,
+    "ast_hash": "4b871c89cec43510ff7063a89b9d94fa",
     "semantic_hash": ""
   },
   "Competencias/SalasOnlineView.swift": {
-    "mtime": 1797700539.5402055,
-    "seen": 1797700554.4740648,
-    "ast_hash": "148eac7ba1547bb3815918e12b18d167",
+    "mtime": 1797777068.9587772,
+    "seen": 1797777257.50602,
+    "ast_hash": "492ad347ee3a6b093025e7f412091b9f",
     "semantic_hash": ""
   },
   "Competencias/SimuladorCompetencia.swift": {
@@ -762,9 +762,9 @@
     "semantic_hash": ""
   },
   "Retro/RetroEstilo.swift": {
-    "mtime": 1796116696.0482025,
-    "seen": 1797312868.415715,
-    "ast_hash": "f249c460264207a236edaabf9bcb88cf",
+    "mtime": 1797760274.6891618,
+    "seen": 1797760471.022681,
+    "ast_hash": "2092be629a30d15a7455d548ee2da235",
     "semantic_hash": ""
   },
   "Retro/RetroSesiones.swift": {
@@ -1338,9 +1338,9 @@
     "semantic_hash": ""
   },
   "Arcade/EstiloArcade.swift": {
-    "mtime": 1797664231.9691267,
-    "seen": 1797664356.912147,
-    "ast_hash": "40dd33b8471a5811d821c1d414033e36",
+    "mtime": 1797705484.8934474,
+    "seen": 1797705544.220553,
+    "ast_hash": "16f19e357b02a78622f3d7211ed0344d",
     "semantic_hash": ""
   },
   "Arcade/TarjetaCompartirArcade.swift": {
@@ -1584,9 +1584,9 @@
     "semantic_hash": ""
   },
   "Backend/src/rooms-only.ts": {
-    "mtime": 1796605659.38646,
-    "seen": 1797566241.117281,
-    "ast_hash": "a82fed909d49565c7c5dae30b06d1e66",
+    "mtime": 1797722202.3968198,
+    "seen": 1797722643.273503,
+    "ast_hash": "a17f07df7d5a71ab1ed24e51684446a3",
     "semantic_hash": ""
   },
   "CuvoTimer/Assets.xcassets/LogoCuvoTarjeta.imageset/Contents.json": {
@@ -1611,6 +1611,24 @@
     "mtime": 1797613329.1183038,
     "seen": 1797613444.956671,
     "ast_hash": "b5c4eeb6e9534b96e444a959e35a8e6c",
+    "semantic_hash": ""
+  },
+  "Backend/src/tournament.ts": {
+    "mtime": 1797742258.7989016,
+    "seen": 1797742566.377933,
+    "ast_hash": "a29a5096934dc39dbbec0d0319ae0204",
+    "semantic_hash": ""
+  },
+  "Competencias/TorneoOnline.swift": {
+    "mtime": 1797777159.4326744,
+    "seen": 1797777257.506361,
+    "ast_hash": "5afb77565275ee590e56d850138e264d",
+    "semantic_hash": ""
+  },
+  "Backend/src/room-result.ts": {
+    "mtime": 1797727331.2573013,
+    "seen": 1797727861.068833,
+    "ast_hash": "27c42328be2029342bd231494f8d92c4",
     "semantic_hash": ""
   },
   "Backend/package-lock.json": {

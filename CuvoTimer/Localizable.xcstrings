@@ -1,6 +1,561 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
+    "Participantes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Participants"
+          }
+        }
+      }
+    },
+    "Competidor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Competitor"
+          }
+        }
+      }
+    },
+    "Este torneo ya está en curso" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This tournament is already in progress"
+          }
+        }
+      }
+    },
+    "Entrar como espectador" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join as spectator"
+          }
+        }
+      }
+    },
+    "Los competidores quedarán inscritos. Quien llegue después podrá entrar como espectador." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Competitors will be registered. Anyone arriving later can join as a spectator."
+          }
+        }
+      }
+    },
+    "Modo espectador de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spectator mode for %@"
+          }
+        }
+      }
+    },
+    "Se necesitan al menos 3 competidores." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least 3 competitors are required."
+          }
+        }
+      }
+    },
+    "Reconecta para seguir el torneo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect to follow the tournament."
+          }
+        }
+      }
+    },
+    "Estás viendo el torneo como espectador." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are watching the tournament as a spectator."
+          }
+        }
+      }
+    },
+    "No se pudo cambiar el rol. Inténtalo de nuevo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t change the role. Try again."
+          }
+        }
+      }
+    },
+    "Cerrar sala" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close room" } }
+      }
+    },
+    "¿Cerrar la sala para todos?" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close the room for everyone?" } }
+      }
+    },
+    "Se desconectará a todos y se borrarán los datos de esta sala." : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Everyone will be disconnected and this room’s data will be deleted." } }
+      }
+    },
+    "El anfitrión cerró la sala." : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The host closed the room." } }
+      }
+    },
+    "No se pudo cerrar la sala. Inténtalo de nuevo." : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn’t close the room. Try again." } }
+      }
+    },
+    "¿Seguro que quieres iniciar el torneo?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you sure you want to start the tournament?"
+          }
+        }
+      }
+    },
+    "Sí" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
+          }
+        }
+      }
+    },
+    "Solo podrán volver a entrar los jugadores inscritos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only registered players will be able to rejoin."
+          }
+        }
+      }
+    },
+    "Repetir torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play again"
+          }
+        }
+      }
+    },
+    "No se pudo repetir el torneo. Inténtalo de nuevo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t restart the tournament. Try again."
+          }
+        }
+      }
+    },
+    "Ao5 provisional" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provisional Ao5"
+          }
+        }
+      }
+    },
+    "DNF marcado por el jugador" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNF marked by the player"
+          }
+        }
+      }
+    },
+    "Sin penalización manual" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No manual penalty"
+          }
+        }
+      }
+    },
+    "2 jugadores" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 players"
+          }
+        }
+      }
+    },
+    "Cambió la lista de competidores. Revisa el formato del torneo y vuelve a intentar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The competitor list changed. Review the tournament format and try again."
+          }
+        }
+      }
+    },
+    "Cerrar intento" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close attempt"
+          }
+        }
+      }
+    },
+    "Cerrar ronda y continuar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close round and continue"
+          }
+        }
+      }
+    },
+    "Clasificado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
+          }
+        }
+      }
+    },
+    "Clasifican" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advance"
+          }
+        }
+      }
+    },
+    "Crear torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create tournament"
+          }
+        }
+      }
+    },
+    "Código de torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament code"
+          }
+        }
+      }
+    },
+    "Código del torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament code"
+          }
+        }
+      }
+    },
+    "El torneo ya empezó. Solo pueden volver los jugadores inscritos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tournament has started. Only registered players can rejoin."
+          }
+        }
+      }
+    },
+    "Eliminado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminated"
+          }
+        }
+      }
+    },
+    "Finalizar torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish tournament"
+          }
+        }
+      }
+    },
+    "Formato del torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament format"
+          }
+        }
+      }
+    },
+    "Fuera del corte provisional" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below the provisional cutoff"
+          }
+        }
+      }
+    },
+    "Ganador del torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament winner"
+          }
+        }
+      }
+    },
+    "Iniciar torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start tournament"
+          }
+        }
+      }
+    },
+    "Intento" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attempt"
+          }
+        }
+      }
+    },
+    "Jugadores inscritos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registered players"
+          }
+        }
+      }
+    },
+    "La clasificación se ordenará cuando todos tengan %lld intentos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standings will update when everyone has %lld attempts."
+          }
+        }
+      }
+    },
+    "Organiza un torneo para 3 jugadores o más." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host a tournament for 3 or more players."
+          }
+        }
+      }
+    },
+    "Pasan %lld de %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of %lld advance"
+          }
+        }
+      }
+    },
+    "Quedaste eliminado. Puedes seguir el torneo como espectador." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You were eliminated. You can keep watching the tournament."
+          }
+        }
+      }
+    },
+    "Registrar DNF" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record DNF"
+          }
+        }
+      }
+    },
+    "Reglas del torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament rules"
+          }
+        }
+      }
+    },
+    "Ronda %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round %lld"
+          }
+        }
+      }
+    },
+    "Se necesitan al menos 3 jugadores." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least 3 players are required."
+          }
+        }
+      }
+    },
+    "Siguiente scramble" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next scramble"
+          }
+        }
+      }
+    },
+    "Simular torneo online" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulate an online tournament"
+          }
+        }
+      }
+    },
+    "Torneo con 3 jugadores o más" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament for 3 or more players"
+          }
+        }
+      }
+    },
+    "Torneo finalizado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament finished"
+          }
+        }
+      }
+    },
+    "Torneo online" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Online tournament"
+          }
+        }
+      }
+    },
+    "Torneos anteriores" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Past tournaments"
+          }
+        }
+      }
+    },
+    "Unirse a torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join tournament"
+          }
+        }
+      }
+    },
+    "Volver al torneo %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return to tournament %@"
+          }
+        }
+      }
+    },
+    "Únete a mi torneo online de CuvoTimer con el código %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join my CuvoTimer tournament with code %@"
+          }
+        }
+      }
+    },
     "" : {
       "shouldTranslate" : false
     },
@@ -277,9 +832,6 @@
     "·" : {
 
     },
-    "((tiempoBase))" : {
-
-    },
     "(%@)" : {
 
     },
@@ -287,9 +839,6 @@
 
     },
     "#" : {
-
-    },
-    "#%lld" : {
 
     },
     "%@  ·  %@" : {
@@ -911,16 +1460,6 @@
     "%lld." : {
 
     },
-    "%lld. %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld. %2$@"
-          }
-        }
-      }
-    },
     "%lld/%lld" : {
       "localizations" : {
         "es" : {
@@ -1221,9 +1760,6 @@
           }
         }
       }
-    },
-    "Activada" : {
-
     },
     "Activado" : {
 
@@ -2097,6 +2633,74 @@
         }
       }
     },
+    "Borrar estadísticas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete statistics"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer les statistiques"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar estatísticas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除统计数据"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除統計資料"
+          }
+        }
+      }
+    },
+    "Borrar también sus estadísticas de esta sala" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also delete their room statistics"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer aussi ses statistiques du salon"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar também suas estatísticas nesta sala"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同时删除该玩家在此房间的统计数据"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同時刪除該玩家在此房間的統計資料"
+          }
+        }
+      }
+    },
     "Bosque" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2308,6 +2912,7 @@
 
     },
     "Categoría de la sala" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2381,6 +2986,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Category: %@"
+          }
+        }
+      }
+    },
+    "Cambiar anfitrión" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change host"
           }
         }
       }
@@ -2642,6 +3257,7 @@
       }
     },
     "Clasificación" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2671,6 +3287,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "排名"
+          }
+        }
+      }
+    },
+    "Clasificación de la sala" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room standings"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classement du salon"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classificação da sala"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房间排名"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房間排名"
           }
         }
       }
@@ -3102,6 +3752,7 @@
       }
     },
     "Conexión interrumpida" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3219,6 +3870,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confirmed"
+          }
+        }
+      }
+    },
+    "Confirmar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmer"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認"
           }
         }
       }
@@ -3610,12 +4295,6 @@
     "Cuenta vinculada correctamente." : {
 
     },
-    "CuvoTimer" : {
-
-    },
-    "CUVOTIMER · CAD" : {
-
-    },
     "Datos" : {
 
     },
@@ -3722,9 +4401,6 @@
       }
     },
     "Demasiados intentos. Inténtalo más tarde." : {
-
-    },
-    "Desactivada" : {
 
     },
     "Desactivado" : {
@@ -4081,6 +4757,40 @@
     "Editar usuario" : {
 
     },
+    "El anfitrión te expulsó de la sala." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The host removed you from the room."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’hôte vous a expulsé du salon."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O anfitrião expulsou você da sala."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房主已将你移出房间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "房主已將你移出房間。"
+          }
+        }
+      }
+    },
     "El archivo no tiene el formato de un respaldo de csTimer." : {
       "localizations" : {
         "en" : {
@@ -4188,6 +4898,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "語言設定適用於整個App。"
+          }
+        }
+      }
+    },
+    "El jugador podrá volver a entrar con el código de la sala." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The player can rejoin using the room code."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le joueur pourra revenir avec le code du salon."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O jogador poderá voltar usando o código da sala."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该玩家可以使用房间码重新加入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該玩家可以使用房間代碼重新加入。"
+          }
+        }
+      }
+    },
+    "El jugador solo podrá volver si lo readmites." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The player can only return after you readmit them."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le joueur ne pourra revenir que si vous le réintégrez."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O jogador só poderá voltar se você o readmitir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有你允许，该玩家才能重新加入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有你允許，該玩家才能重新加入。"
           }
         }
       }
@@ -4716,6 +5494,40 @@
         }
       }
     },
+    "En esta ronda" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This round"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette manche"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nesta rodada"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本轮"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本輪"
+          }
+        }
+      }
+    },
     "English" : {
       "shouldTranslate" : false
     },
@@ -5156,6 +5968,108 @@
         }
       }
     },
+    "Expulsado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expulsé"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expulso"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已被移出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已被移出"
+          }
+        }
+      }
+    },
+    "Expulsado por el anfitrión" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed by the host"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expulsé par l’hôte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expulso pelo anfitrião"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "被房主移出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "被房主移出"
+          }
+        }
+      }
+    },
+    "Expulsar de la sala" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from room"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expulser du salon"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expulsar da sala"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移出房间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移出房間"
+          }
+        }
+      }
+    },
     "Fecha" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5461,6 +6375,40 @@
         }
       }
     },
+    "Gestionar jugadores" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage players"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérer les joueurs"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerenciar jogadores"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理玩家"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理玩家"
+          }
+        }
+      }
+    },
     "Glaciar" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5651,9 +6599,6 @@
           }
         }
       }
-    },
-    "Hay un tiempo pendiente de envío." : {
-
     },
     "Helvetica Fina" : {
       "extractionState" : "manual",
@@ -6663,6 +7608,7 @@
       }
     },
     "Más temas" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7526,6 +8472,40 @@
         }
       }
     },
+    "No hay jugadores para gestionar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no players to manage."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun joueur à gérer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há jogadores para gerenciar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可管理的玩家。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可管理的玩家。"
+          }
+        }
+      }
+    },
     "No hay tiempos para exportar." : {
 
     },
@@ -7646,6 +8626,40 @@
     },
     "No se pudo abrir el historial de práctica." : {
 
+    },
+    "No se pudo actualizar al jugador. Inténtalo de nuevo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not update the player. Try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de mettre à jour le joueur. Réessayez."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível atualizar o jogador. Tente novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法更新该玩家，请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法更新該玩家，請再試一次。"
+          }
+        }
+      }
     },
     "No se pudo actualizar el registro local. Puedes reintentarlo." : {
 
@@ -7926,6 +8940,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法開始本輪。請再試一次。"
+          }
+        }
+      }
+    },
+    "No se pudo leer el acceso guardado a la sala. Inténtalo de nuevo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read your saved room access. Try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire l’accès enregistré au salon. Réessayez."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler o acesso salvo à sala. Tente novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取已保存的房间访问记录。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取已儲存的房間存取記錄。請再試一次。"
           }
         }
       }
@@ -8728,6 +9776,9 @@
         }
       }
     },
+    "Pendiente de confirmar" : {
+
+    },
     "Pendiente de envío" : {
 
     },
@@ -8936,6 +9987,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "馬克筆"
+          }
+        }
+      }
+    },
+    "Por enviar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To send"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À envoyer"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A enviar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待傳送"
           }
         }
       }
@@ -9428,6 +10513,40 @@
     },
     "R U2 F′ D L2 B R′ U" : {
       "shouldTranslate" : false
+    },
+    "Readmitir jugador" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Readmit player"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réintégrer le joueur"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Readmitir jogador"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许玩家重新加入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許玩家重新加入"
+          }
+        }
+      }
     },
     "Reanudar" : {
       "localizations" : {
@@ -10104,8 +11223,39 @@
         }
       }
     },
-    "REV 1:1" : {
-
+    "Ronda actual" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current round"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manche en cours"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodada atual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前輪次"
+          }
+        }
+      }
     },
     "Ronda cerrada por el anfitrión" : {
       "localizations" : {
@@ -10743,6 +11893,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@”及其中的所有成績將被刪除。"
+          }
+        }
+      }
+    },
+    "Se borrarán sus tiempos, su media y sus puntos de esta sala. Sus tiempos personales se conservarán." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Their times, average, and points in this room will be deleted. Their personal times will be kept."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses temps, sa moyenne et ses points dans ce salon seront effacés. Ses temps personnels seront conservés."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os tempos, a média e os pontos desta sala serão apagados. Os tempos pessoais serão mantidos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该玩家在此房间的用时、平均成绩和积分将被删除，个人用时将保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該玩家在此房間的用時、平均成績和積分將被刪除，個人用時將保留。"
           }
         }
       }
@@ -11792,6 +12976,7 @@
       }
     },
     "Solve %lld · %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -12103,6 +13288,7 @@
       }
     },
     "Tema del cronómetro" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -12619,6 +13805,40 @@
         }
       }
     },
+    "Toda la sala" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole room"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout le salon"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toda a sala"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全房间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全房間"
+          }
+        }
+      }
+    },
     "Torneo en curso" : {
 
     },
@@ -12729,6 +13949,40 @@
     },
     "Tu sesión ha vencido. Inicia sesión de nuevo." : {
 
+    },
+    "Tu tiempo seguirá pendiente para cuando vuelvas a esta sala." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your time will remain pending until you return to this room."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre temps restera en attente jusqu’à votre retour dans cette salle."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu tempo ficará pendente até você voltar a esta sala."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的用时会保留，待你返回此房间后发送。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的用時會保留，待你返回此房間後傳送。"
+          }
+        }
+      }
     },
     "Tus resoluciones aparecerán aquí." : {
       "localizations" : {
@@ -12897,40 +14151,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "近期成績"
-          }
-        }
-      }
-    },
-    "Tu tiempo seguirá pendiente para cuando vuelvas a esta sala." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your time will remain pending until you return to this room."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre temps restera en attente jusqu’à votre retour dans cette salle."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seu tempo ficará pendente até você voltar a esta sala."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的用时会保留，待你返回此房间后发送。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的用時會保留，待你返回此房間後傳送。"
           }
         }
       }
@@ -13545,9 +14765,6 @@
 
     },
     "Volver a la sala %@" : {
-
-    },
-    "Volver al cronómetro" : {
 
     },
     "Ya puedes resolver" : {

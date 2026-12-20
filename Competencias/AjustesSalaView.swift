@@ -18,6 +18,9 @@ struct AjustesSalaView: View {
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
+    @AppStorage("temaDelSistema") private var temaDelSistema = true
+    @Environment(\.colorScheme) private var esquema
+    @State private var mostrarSelectorTema = false
     @State private var codigoCopiado = false
     @ScaledMetric(relativeTo: .body) private var anchoMinimoApariencia: CGFloat = 270
 
@@ -42,44 +45,48 @@ struct AjustesSalaView: View {
         let colores = PaletaSalaClasica(tema: tema)
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                PanelSalaClasica("Apariencia") {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 12) {
-                            Text("Tema de la sala")
-                            Spacer(minLength: 0)
-                            selectorTemaClasico
+                PanelSalaClasica("Apariencia", icono: modelo.esTorneo ? "slider.horizontal.3" : nil) {
+                    selectorTemaClasico
+                }
+                if modelo.esTorneo {
+                    PanelSalaClasica("Reglas del torneo", icono: "checklist") {
+                        let categoria = modelo.sala?.ronda?.categoria ?? "3x3"
+                        LabeledContent("Categoría", value: categoria)
+                        LabeledContent("Formato", value: FormatoCompetencia.para(categoria: categoria).rawValue)
+                        if let torneo = modelo.sala?.ronda?.torneo {
+                            LabeledContent("Rondas", value: "\(torneo.totalRondas)")
                         }
-                        .fixedSize(horizontal: true, vertical: false)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Tema de la sala")
-                            selectorTemaClasico
-                        }
+                        CederAnfitrionSalaView(modelo: modelo, diseno: diseno, mostrarError: true)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    PanelSalaClasica("Cronómetro") {
+                        Toggle("Mostrar scramble", isOn: $mostrarScramble)
+                            .accessibilityIdentifier("salas-ajustes-scramble")
+                    }
+                    PanelSalaClasica("Reglas de la sala") {
+                        let categoria = modelo.sala?.categoria ?? modelo.sala?.ronda?.categoria
+                        LabeledContent("Categoría", value: categoria ?? String(localized: "Pendiente de confirmar"))
+                        Divider().overlay(colores.borde)
+                        Toggle("Inspección", isOn: Binding(
+                            get: { modelo.inspeccionSiguiente ?? modelo.sala?.ronda?.inspeccion ?? false },
+                            set: { modelo.inspeccionSiguiente = $0 }
+                        ))
+                        .disabled(modelo.sala?.esAnfitrion != true)
+                        .accessibilityIdentifier("salas-ajustes-inspeccion")
+                        Text("Los cambios se aplican en la siguiente ronda.")
+                            .font(.caption)
+                            .foregroundStyle(colores.secundario)
+                        CederAnfitrionSalaView(modelo: modelo, diseno: diseno, mostrarError: true)
+                    }
                 }
-                PanelSalaClasica("Cronómetro") {
-                    Toggle("Mostrar scramble", isOn: $mostrarScramble)
-                        .accessibilityIdentifier("salas-ajustes-scramble")
+                if modelo.jugadoresModeracion != nil {
+                    GestionJugadoresSalaView(modelo: modelo, diseno: diseno)
                 }
-                PanelSalaClasica("Reglas de la sala") {
-                    let categoria = modelo.sala?.categoria ?? modelo.sala?.ronda?.categoria
-                    LabeledContent("Categoría", value: categoria ?? String(localized: "Pendiente de confirmar"))
-                    Divider().overlay(colores.borde)
-                    Toggle("Inspección", isOn: Binding(
-                        get: { modelo.inspeccionSiguiente ?? modelo.sala?.ronda?.inspeccion ?? false },
-                        set: { modelo.inspeccionSiguiente = $0 }
-                    ))
-                    .disabled(modelo.sala?.esAnfitrion != true)
-                    .accessibilityIdentifier("salas-ajustes-inspeccion")
-                    Text("Los cambios se aplican en la siguiente ronda.")
-                        .font(.caption)
-                        .foregroundStyle(colores.secundario)
-                    CederAnfitrionSalaView(modelo: modelo, diseno: diseno, mostrarError: true)
-                }
-                PanelSalaClasica("Invitar amigos") {
+                PanelSalaClasica(modelo.esTorneo ? "Código del torneo" : "Invitar amigos",
+                                 icono: modelo.esTorneo ? "number" : nil) {
                     LabeledContent {
                         Text(codigo).monospaced().textSelection(.enabled)
-                    } label: { Text("Código de sala") }
+                    } label: { Text(modelo.esTorneo ? "Código de torneo" : "Código de sala") }
                     GrupoAccionesSalaClasica {
                         Button(codigoCopiado ? "Código copiado" : "Copiar código", systemImage: "doc.on.doc") {
                             UIPasteboard.general.string = codigo
@@ -92,12 +99,18 @@ struct AjustesSalaView: View {
                             .accessibilityIdentifier("salas-ajustes-compartir")
                     }
                 }
-                Button(role: .destructive, action: salir) {
-                    Label("Salir de la sala", systemImage: "rectangle.portrait.and.arrow.right")
-                        .frame(maxWidth: .infinity)
+                if modelo.esTorneo, modelo.gestionAnfitrion, modelo.sala?.esAnfitrion == true {
+                    GrupoAccionesSalaClasica {
+                        CerrarSalaControl(modelo: modelo, diseno: diseno, mostrarError: false)
+                        botonSalirClasico(anchoCompleto: false)
+                    }
+                    if let error = modelo.errorCierreSala {
+                        Text(error).font(.footnote).foregroundStyle(Color.red)
+                    }
+                } else {
+                    CerrarSalaControl(modelo: modelo, diseno: diseno)
+                    botonSalirClasico(anchoCompleto: true)
                 }
-                .buttonSalaNativo(peligro: true)
-                .accessibilityIdentifier("salas-ajustes-salir")
             }
             .padding(16)
             .frame(maxWidth: 590)
@@ -109,40 +122,55 @@ struct AjustesSalaView: View {
         .barraSuperiorSalaClasica(tema)
     }
 
-    private var selectorTemaClasico: some View {
-        Menu {
-            Picker("Tema de la sala", selection: $temaSeleccionado) {
-                Text("Tema del cronómetro").tag(nil as TemaTemporalSala?)
-                Text("Claro").tag(TemaTemporalSala?.some(.claro))
-                Text("Oscuro").tag(TemaTemporalSala?.some(.oscuro))
-                Text("Sistema").tag(TemaTemporalSala?.some(.sistema))
-                ForEach(TemaApp.temasClasicos) { opcion in
-                    Text(opcion.nombre).tag(TemaTemporalSala?.some(.personalizado(opcion)))
-                }
-            }
-        } label: {
-            HStack(spacing: 4) {
-                nombreTemaClasico
-                Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
-            }
-            .font(.subheadline)
-            .foregroundStyle(PaletaSalaClasica(tema: tema).tintaAcento)
-            .fixedSize(horizontal: true, vertical: false)
-            .frame(minHeight: 36)
+    private func botonSalirClasico(anchoCompleto: Bool) -> some View {
+        Button(role: .destructive, action: salir) {
+            Label("Salir de la sala", systemImage: "rectangle.portrait.and.arrow.right")
+                .frame(maxWidth: anchoCompleto ? .infinity : nil)
         }
-        .accessibilityLabel("Tema de la sala")
-        .accessibilityValue(nombreTemaClasico)
+        .buttonSalaNativo(peligro: true)
+        .accessibilityIdentifier("salas-ajustes-salir")
     }
 
-    private var nombreTemaClasico: Text {
+    private var paletaClasicaSeleccionada: TemaApp? {
         switch temaSeleccionado {
-        case nil: Text("Tema del cronómetro")
-        case .claro: Text("Claro")
-        case .oscuro: Text("Oscuro")
-        case .sistema: Text("Sistema")
-        case .personalizado(let opcion): Text(opcion.nombre)
+        case nil: temaDelSistema ? nil : tema
+        case .sistema: nil
+        case .claro: .claro
+        case .oscuro: .oscuro
+        case .personalizado(let opcion): opcion
         }
     }
+
+    private var selectorTemaClasico: some View {
+        let nombre = paletaClasicaSeleccionada.map { Text($0.nombre) } ?? Text("Sistema")
+        return Button {
+            mostrarSelectorTema = true
+        } label: {
+            HStack(spacing: 8) {
+                Text("Tema de la sala")
+                    .foregroundStyle(tema.texto)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                nombre
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(PaletaSalaClasica(tema: tema).tintaAcento)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Tema de la sala")
+        .accessibilityValue(nombre)
+        .accessibilityIdentifier("salas-ajustes-selector-tema")
+        .sheet(isPresented: $mostrarSelectorTema) {
+            TemaSelectorView(seleccionSala: Binding(
+                get: { paletaClasicaSeleccionada },
+                set: { temaSeleccionado = $0.map(TemaTemporalSala.personalizado) ?? .sistema }
+            ))
+        }
+    }
+
+    private var arte = PaletaTorneoOnline()
 
     @ViewBuilder
     private var ajustesTematicos: some View {
@@ -168,45 +196,78 @@ struct AjustesSalaView: View {
                             .frame(minWidth: anchoMinimoApariencia)
                         VStack(alignment: .leading, spacing: 6) { opcionesApariencia }
                     }
-                    controlAjustes(
-                        Button { temaSeleccionado = nil } label: { Text("Tema del cronómetro").frame(maxWidth: .infinity) },
-                        seleccionado: temaSeleccionado == nil
-                    )
-                    .accessibilityAddTraits(temaSeleccionado == nil ? .isSelected : [])
-                    .accessibilityIdentifier("salas-ajustes-tema-cronometro")
 
                 }
 
-                seccionAjustes("Cronómetro", icono: "stopwatch") {
-                    Toggle("Mostrar scramble", isOn: $mostrarScramble)
-                        .toggleStyle(EstiloInterruptorSala(terminal: diseno == .terminal ? tema.paletaTerminal : nil, diario: diseno == .diario ? diario : nil, arcade: diseno == .arcade ? tema.paletaArcade : nil, plano: diseno == .plano, ticket: diseno == .ticket, plumon: estiloPlumon, retro: estiloRetro))
-                        .accessibilityIdentifier("salas-ajustes-scramble")
-                }
-
-                seccionAjustes("Reglas de la sala", icono: "cube.transparent") {
-                    if let categoria = modelo.sala?.categoria ?? modelo.sala?.ronda?.categoria {
-                        Text("Categoría · \(categoria)")
-                    } else {
-                        Text("Categoría · Pendiente de confirmar")
+                if !modelo.esTorneo {
+                    seccionAjustes("Cronómetro", icono: "stopwatch") {
+                        Toggle("Mostrar scramble", isOn: $mostrarScramble)
+                            .toggleStyle(EstiloInterruptorSala(terminal: diseno == .terminal ? tema.paletaTerminal : nil, diario: diseno == .diario ? diario : nil, arcade: diseno == .arcade ? tema.paletaArcade : nil, plano: diseno == .plano, ticket: diseno == .ticket, plumon: estiloPlumon, retro: estiloRetro))
+                            .accessibilityIdentifier("salas-ajustes-scramble")
                     }
-                    Toggle("Inspección", isOn: Binding(
-                        get: { modelo.inspeccionSiguiente ?? modelo.sala?.ronda?.inspeccion ?? false },
-                        set: { modelo.inspeccionSiguiente = $0 }
-                    ))
-                    .disabled(modelo.sala?.esAnfitrion != true)
-                    .toggleStyle(EstiloInterruptorSala(terminal: diseno == .terminal ? tema.paletaTerminal : nil, diario: diseno == .diario ? diario : nil, arcade: diseno == .arcade ? tema.paletaArcade : nil, plano: diseno == .plano, ticket: diseno == .ticket, plumon: estiloPlumon, retro: estiloRetro))
-                    .accessibilityIdentifier("salas-ajustes-inspeccion")
-                    Text("Los cambios se aplican en la siguiente ronda.")
-                        .font(diseno == .terminal ? TerminalFuente.media.font(12) : .caption)
-                        .foregroundStyle(texto.opacity(0.72))
+                }
+
+                seccionAjustes(modelo.esTorneo ? "Reglas del torneo" : "Reglas de la sala",
+                              icono: modelo.esTorneo ? "checklist" : "cube.transparent") {
+                    if modelo.esTorneo {
+                        let categoria = modelo.sala?.ronda?.categoria ?? "3x3"
+                        if diseno.arteTorneoOnline {
+                            DatoTematicoTorneo(titulo: "Categoría", color: arte.lima) { Text(categoria) }
+                            DatoTematicoTorneo(titulo: "Formato", color: arte.lavanda) {
+                                Text(FormatoCompetencia.para(categoria: categoria).rawValue)
+                            }
+                            if let torneo = modelo.sala?.ronda?.torneo {
+                                DatoTematicoTorneo(titulo: "Rondas", color: arte.menta) { Text("\(torneo.totalRondas)") }
+                            }
+                        } else {
+                            LabeledContent("Categoría", value: categoria)
+                            LabeledContent("Formato", value: FormatoCompetencia.para(categoria: categoria).rawValue)
+                            if let torneo = modelo.sala?.ronda?.torneo {
+                                LabeledContent("Rondas", value: "\(torneo.totalRondas)")
+                            }
+                        }
+                    } else {
+                        if let categoria = modelo.sala?.categoria ?? modelo.sala?.ronda?.categoria {
+                            Text("Categoría · \(categoria)")
+                        } else {
+                            Text("Categoría · Pendiente de confirmar")
+                        }
+                        Toggle("Inspección", isOn: Binding(
+                            get: { modelo.inspeccionSiguiente ?? modelo.sala?.ronda?.inspeccion ?? false },
+                            set: { modelo.inspeccionSiguiente = $0 }
+                        ))
+                        .disabled(modelo.sala?.esAnfitrion != true)
+                        .toggleStyle(EstiloInterruptorSala(terminal: diseno == .terminal ? tema.paletaTerminal : nil, diario: diseno == .diario ? diario : nil, arcade: diseno == .arcade ? tema.paletaArcade : nil, plano: diseno == .plano, ticket: diseno == .ticket, plumon: estiloPlumon, retro: estiloRetro))
+                        .accessibilityIdentifier("salas-ajustes-inspeccion")
+                        Text("Los cambios se aplican en la siguiente ronda.")
+                            .font(diseno == .terminal ? TerminalFuente.media.font(12) : .caption)
+                            .foregroundStyle(texto.opacity(0.72))
+                    }
                     CederAnfitrionSalaView(modelo: modelo, diseno: diseno, mostrarError: true)
                 }
 
-                seccionAjustes("Invitar amigos", icono: "person.crop.circle") {
-                    Text("Código de sala").foregroundStyle(texto.opacity(0.72))
-                    Text(codigo)
-                        .font(diseno == .diario ? FuenteDiario.negrita.font(22) : diseno == .arcade ? FuenteArcade.pixel(18) : TerminalFuente.negrita.font(22))
-                        .textSelection(.enabled)
+                if modelo.jugadoresModeracion != nil {
+                    GestionJugadoresSalaView(modelo: modelo, diseno: diseno)
+                }
+
+                seccionAjustes(modelo.esTorneo ? "Código del torneo" : "Invitar amigos",
+                              icono: modelo.esTorneo ? "number" : "person.crop.circle") {
+                    if modelo.esTorneo && diseno.arteTorneoOnline {
+                        DatoTematicoTorneo(titulo: "Código de torneo", color: arte.amarillo) {
+                            Text(codigo).textSelection(.enabled)
+                        }
+                    } else if modelo.esTorneo {
+                        LabeledContent {
+                            Text(codigo).monospaced().textSelection(.enabled)
+                        } label: {
+                            Text("Código de torneo")
+                        }
+                    } else {
+                        Text("Código de sala").foregroundStyle(texto.opacity(0.72))
+                        Text(codigo)
+                            .font(diseno == .diario ? FuenteDiario.negrita.font(22) : diseno == .arcade ? FuenteArcade.pixel(18) : TerminalFuente.negrita.font(22))
+                            .textSelection(.enabled)
+                    }
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 8) { accionesInvitacion }
                             .frame(minWidth: anchoMinimoApariencia)
@@ -214,10 +275,19 @@ struct AjustesSalaView: View {
                     }
                 }
 
-                controlAjustes(Button(role: .destructive, action: salir) {
-                    Text("Salir de la sala").frame(maxWidth: .infinity)
-                }, peligro: true)
-                    .accessibilityIdentifier("salas-ajustes-salir")
+                if modelo.esTorneo, modelo.gestionAnfitrion, modelo.sala?.esAnfitrion == true {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { accionesSalidaTematica }
+                            .frame(minWidth: anchoMinimoApariencia)
+                        VStack(alignment: .leading, spacing: 8) { accionesSalidaTematica }
+                    }
+                    if let error = modelo.errorCierreSala {
+                        Text(error).font(.footnote).foregroundStyle(estiloRetro ? paleta.coral : .red)
+                    }
+                } else {
+                    CerrarSalaControl(modelo: modelo, diseno: diseno)
+                    botonSalirTematico
+                }
             }
             .padding(16)
             .frame(maxWidth: 650)
@@ -226,7 +296,27 @@ struct AjustesSalaView: View {
         }
         .scrollIndicators(.hidden)
         .foregroundStyle(texto)
-        .tint(estiloRetro ? paleta.lima : estiloHorizonte ? horizonte.acento : tema.acento)
+        .tint(estiloRetro ? arte.lima : estiloHorizonte ? horizonte.acento : tema.acento)
+    }
+
+    @ViewBuilder
+    private var accionesSalidaTematica: some View {
+        CerrarSalaControl(modelo: modelo, diseno: diseno, mostrarError: false)
+        botonSalirTematico
+    }
+
+    private var botonSalirTematico: some View {
+        let boton = Button(role: .destructive, action: salir) {
+            Text("Salir de la sala").frame(maxWidth: .infinity)
+        }
+        return Group {
+            if modelo.esTorneo && diseno.accionIlustradaTorneo {
+                boton.buttonStyle(BotonAccionTematicoTorneo(diseno: diseno, color: arte.coral))
+            } else {
+                controlAjustes(boton, peligro: true)
+            }
+        }
+        .accessibilityIdentifier("salas-ajustes-salir")
     }
 
     @ViewBuilder
@@ -239,35 +329,43 @@ struct AjustesSalaView: View {
         case .terminal: PestanaTerminal(titulo: Text("Ajustes")) {}.background(tema.fondo)
         default:
             Text("Ajustes")
-                .font(estiloPlumon ? PlumonTipografia.titulo(.title2, peso: .bold) : .system(size: 24, weight: .bold))
+                .foregroundStyle(texto)
+                .font(estiloPlumon ? PlumonTipografia.titulo(.title2, peso: .bold) : estiloHorizonte ? .system(size: 24, weight: .bold, design: .serif) : .system(size: 24, weight: .bold))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
-                .background(estiloRetro ? paleta.fondo : estiloPlumon ? plumon.fondo : estiloHorizonte ? horizonte.fondo : tema.fondo)
+                .background(estiloRetro ? paleta.fondo : estiloPlumon ? plumon.fondo : estiloHorizonte ? (modelo.esTorneo ? .clear : horizonte.fondo) : tema.fondo)
                 .accessibilityAddTraits(.isHeader)
         }
     }
 
+    @ViewBuilder
     private func seccionAjustes<Contenido: View>(_ titulo: LocalizedStringKey, icono: String,
-                                                   @ViewBuilder contenido: () -> Contenido) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Image(systemName: icono).font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(estiloRetro ? paleta.texto : estiloPlumon ? plumon.azul : estiloHorizonte ? horizonte.acento : tema.acento)
-                    .accessibilityHidden(true)
-                Text(titulo)
-                    .font(fuenteTituloAjuste)
-                    .accessibilityAddTraits(.isHeader)
+                                                   @ViewBuilder contenido: @escaping () -> Contenido) -> some View {
+        if diseno.arteTorneoOnline && modelo.esTorneo {
+            PanelTorneoOnline(titulo, icono: icono, diseno: diseno,
+                              acentoTematico: icono == "number" ? arte.menta : icono == "checklist" ? arte.amarillo : arte.lavanda,
+                              contenido: contenido)
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Image(systemName: icono).font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(estiloRetro ? paleta.texto : estiloPlumon ? plumon.azul : estiloHorizonte ? horizonte.acento : tema.acento)
+                        .accessibilityHidden(true)
+                    Text(titulo)
+                        .font(fuenteTituloAjuste)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                contenido()
             }
-            contenido()
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            switch diseno {
-            case .terminal: Color.clear.panelTerminal(tema.paletaTerminal)
-            case .diario, .arcade, .ticket, .plano: Color.clear.panelDiarioOArcade(tema)
-            default: Color.clear.tarjetaAjustesSala(diseno: diseno)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                switch diseno {
+                case .terminal: Color.clear.panelTerminal(tema.paletaTerminal)
+                case .diario, .arcade, .ticket, .plano: Color.clear.panelDiarioOArcade(tema)
+                default: Color.clear.tarjetaAjustesSala(diseno: diseno)
+                }
             }
         }
     }
@@ -306,7 +404,7 @@ struct AjustesSalaView: View {
     }
 
     private func opcionApariencia(_ opcion: TemaTemporalSala, titulo: LocalizedStringKey, id: String) -> some View {
-        let seleccionada = temaSeleccionado == opcion
+        let seleccionada = (temaSeleccionado ?? (esquema == .dark ? .oscuro : .claro)) == opcion
         return controlAjustes(Button { temaSeleccionado = opcion } label: {
             Text(titulo)
                 .frame(maxWidth: .infinity)
@@ -339,6 +437,133 @@ struct AjustesSalaView: View {
         }
     }
 
+}
+
+private struct GestionJugadoresSalaView: View {
+    @ObservedObject var modelo: SalasOnlineViewModel
+    let diseno: DisenoApp
+    @Environment(\.temaApp) private var tema
+    @State private var abierta = false
+    @State private var jugadorID: String?
+    @State private var accion: AccionModeracionSala?
+    @State private var borrarEstadisticas = false
+
+    var body: some View {
+        BotonDialogoSala(diseno: diseno, texto: Text("Gestionar jugadores")) {
+            volverALista()
+            abierta = true
+        }
+        .disabled(modelo.desconectada || modelo.conectando)
+        .accessibilityIdentifier("salas-gestionar-jugadores")
+        .fullScreenCover(isPresented: $abierta) {
+            PanelDialogoSala(diseno: diseno, titulo: tituloPanel, cancelar: cerrar) {
+                if let jugador = modelo.jugadoresModeracion?.first(where: { $0.id == jugadorID }) {
+                    Text(modelo.nombreVisible(jugador.name, id: jugador.id)).font(.headline)
+                    if let accion {
+                        confirmacion(jugador, accion: accion)
+                    } else {
+                        acciones(jugador)
+                    }
+                } else {
+                    lista
+                }
+                if let error = modelo.error {
+                    Text(error).font(.footnote).foregroundStyle(.red)
+                }
+                if modelo.moderando { ProgressView().frame(maxWidth: .infinity) }
+            }
+            .disabled(modelo.moderando)
+            .interactiveDismissDisabled(modelo.moderando)
+            .presentationBackground(.clear)
+            .onChange(of: modelo.jugadoresModeracion == nil) { _, sinPermiso in
+                if sinPermiso { abierta = false }
+            }
+        }
+    }
+
+    private var tituloPanel: Text {
+        switch accion {
+        case .expulsar: Text("Expulsar de la sala")
+        case .borrar: Text("Borrar estadísticas")
+        case .readmitir: Text("Readmitir jugador")
+        case nil: Text("Gestionar jugadores")
+        }
+    }
+
+    private var lista: some View {
+        Group {
+            if let jugadores = modelo.jugadoresModeracion, !jugadores.isEmpty {
+                ForEach(jugadores) { jugador in
+                    let estado: LocalizedStringKey = jugador.removed ? "Expulsado" : jugador.connected ? "Conectado" : "Desconectado"
+                    let nombre = modelo.nombreVisible(jugador.name, id: jugador.id)
+                    BotonDialogoSala(diseno: diseno, texto: Text("\(nombre) · \(Text(estado))")) {
+                        jugadorID = jugador.id
+                    }
+                }
+            } else {
+                Text("No hay jugadores para gestionar.")
+            }
+            BotonDialogoSala(diseno: diseno, texto: Text("Cerrar"), accion: cerrar)
+        }
+    }
+
+    private func acciones(_ jugador: JugadorModeracionSala) -> some View {
+        Group {
+            if jugador.removed {
+                BotonDialogoSala(diseno: diseno, texto: Text("Readmitir jugador")) { accion = .readmitir }
+            } else {
+                BotonDialogoSala(diseno: diseno, texto: Text("Expulsar de la sala"), destructiva: true) {
+                    borrarEstadisticas = false
+                    accion = .expulsar
+                }
+            }
+            if jugador.hasStats {
+                BotonDialogoSala(diseno: diseno, texto: Text("Borrar estadísticas"), destructiva: true) { accion = .borrar }
+            }
+            BotonDialogoSala(diseno: diseno, texto: Text("Volver"), accion: volverALista)
+        }
+    }
+
+    private func confirmacion(_ jugador: JugadorModeracionSala, accion: AccionModeracionSala) -> some View {
+        Group {
+            switch accion {
+            case .expulsar:
+                Text("El jugador solo podrá volver si lo readmites.")
+                Toggle("Borrar también sus estadísticas de esta sala", isOn: $borrarEstadisticas)
+                    .toggleStyle(EstiloInterruptorSala(
+                        terminal: diseno == .terminal ? tema.paletaTerminal : nil,
+                        diario: diseno == .diario ? tema.paletaDiario : nil,
+                        arcade: diseno == .arcade ? tema.paletaArcade : nil,
+                        plano: diseno == .plano, ticket: diseno == .ticket,
+                        plumon: diseno == .plumon, retro: diseno == .retro
+                    ))
+            case .borrar:
+                Text("Se borrarán sus tiempos, su media y sus puntos de esta sala. Sus tiempos personales se conservarán.")
+            case .readmitir:
+                Text("El jugador podrá volver a entrar con el código de la sala.")
+            }
+            if accion == .expulsar && borrarEstadisticas {
+                Text("Se borrarán sus tiempos, su media y sus puntos de esta sala. Sus tiempos personales se conservarán.")
+            }
+            BotonDialogoSala(diseno: diseno, texto: Text("Confirmar"), destructiva: accion != .readmitir) {
+                Task {
+                    if await modelo.moderar(jugador, accion: accion, borrarEstadisticas: borrarEstadisticas) { volverALista() }
+                }
+            }
+            BotonDialogoSala(diseno: diseno, texto: Text("Cancelar")) { self.accion = nil }
+        }
+    }
+
+    private func volverALista() {
+        jugadorID = nil
+        accion = nil
+        borrarEstadisticas = false
+        modelo.limpiarError()
+    }
+
+    private func cerrar() {
+        if !modelo.moderando { abierta = false }
+    }
 }
 
 private extension View {
@@ -418,47 +643,113 @@ struct ConfirmacionSalidaSalaTematica: View {
     let cancelar: () -> Void
     let confirmar: () -> Void
 
+    var body: some View {
+        PanelDialogoSala(diseno: diseno, titulo: Text("¿Salir de la sala?"), cancelar: cancelar) {
+            Text(resultadoPendiente ? "Tu tiempo seguirá pendiente para cuando vuelvas a esta sala." : "Saldrás de esta sala.")
+                .font(.subheadline)
+            AccionesDialogoSala(diseno: diseno, botonCancelar: "Quedarme", botonConfirmar: "Salir",
+                               cancelar: cancelar, confirmar: confirmar)
+        }
+    }
+}
+
+struct CerrarSalaControl: View {
+    @ObservedObject var modelo: SalasOnlineViewModel
+    let diseno: DisenoApp
+    var mostrarError = true
+    var anchoCompleto = false
+    @State private var confirmar = false
+    private var arte = PaletaTorneoOnline()
+
+    var body: some View {
+        if modelo.gestionAnfitrion, modelo.sala?.esAnfitrion == true {
+            VStack(alignment: .leading, spacing: 6) {
+                if diseno == .clasico {
+                    Button(role: .destructive) { confirmar = true } label: {
+                        Label("Cerrar sala", systemImage: "xmark.circle")
+                            .frame(maxWidth: anchoCompleto ? .infinity : nil, minHeight: anchoCompleto ? 22 : nil)
+                    }
+                    .buttonSalaNativo(peligro: true)
+                } else if modelo.esTorneo && diseno.accionIlustradaTorneo {
+                    Button { confirmar = true } label: {
+                        Text("Cerrar sala").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(BotonAccionTematicoTorneo(diseno: diseno, color: arte.coral))
+                } else {
+                    BotonDialogoSala(diseno: diseno, texto: Text("Cerrar sala"), destructiva: true) { confirmar = true }
+                }
+                if mostrarError, let error = modelo.errorCierreSala { Text(error).font(.footnote).foregroundStyle(Color.red) }
+            }
+            .disabled(modelo.cerrandoSala || !modelo.conexionConfirmada)
+            .accessibilityIdentifier("salas-cerrar")
+            .alert("¿Cerrar la sala para todos?", isPresented: Binding(
+                get: { diseno == .clasico && confirmar }, set: { confirmar = $0 }
+            )) {
+                Button("Cancelar", role: .cancel) {}
+                Button("Cerrar sala", role: .destructive, action: cerrar)
+            } message: {
+                Text("Se desconectará a todos y se borrarán los datos de esta sala.")
+            }
+            .fullScreenCover(isPresented: Binding(
+                get: { diseno != .clasico && confirmar }, set: { confirmar = $0 }
+            )) {
+                PanelDialogoSala(diseno: diseno, titulo: Text("¿Cerrar la sala para todos?"), cancelar: { confirmar = false }) {
+                    Text("Se desconectará a todos y se borrarán los datos de esta sala.").font(.subheadline)
+                    AccionesDialogoSala(diseno: diseno, botonCancelar: "Cancelar", botonConfirmar: "Cerrar sala",
+                                       cancelar: { confirmar = false }, confirmar: cerrar)
+                }
+                .presentationBackground(.clear)
+            }
+        }
+    }
+
+    private func cerrar() {
+        confirmar = false
+        Task { await modelo.cerrarSala() }
+    }
+}
+
+struct PanelDialogoSala<Contenido: View>: View {
+    let diseno: DisenoApp
+    let titulo: Text
+    let cancelar: () -> Void
+    @ViewBuilder let contenido: () -> Contenido
+
     @Environment(\.temaApp) private var tema
     @Environment(\.plumon) private var plumon
-    @Environment(\.retro) private var retro
     @Environment(\.horizonte) private var horizonte
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @ScaledMetric(relativeTo: .body) private var anchoAcciones: CGFloat = 244
     @State private var visible = false
 
     var body: some View {
         ZStack {
             Color.black.opacity(0.32).ignoresSafeArea().onTapGesture(perform: cancelar)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 14) {
-                Text("¿Salir de la sala?")
-                    .font(fuenteTitulo)
-                    .accessibilityAddTraits(.isHeader)
-                Text(resultadoPendiente ? "Tu tiempo seguirá pendiente para cuando vuelvas a esta sala." : "Saldrás de esta sala.")
-                    .font(diseno == .plumon ? PlumonTipografia.etiqueta(.subheadline, peso: .regular) : .subheadline)
-                    .foregroundStyle(diseno == .plumon ? plumon.secundario : tema.texto.opacity(0.75))
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 10) {
-                        accion(destructiva: false)
-                        accion(destructiva: true)
-                    }
-                    .frame(minWidth: anchoAcciones)
-                    VStack(alignment: .leading, spacing: 10) {
-                        accion(destructiva: false)
-                        accion(destructiva: true)
-                    }
-                }
+            ViewThatFits(in: .vertical) {
+                cuerpo
+                ScrollView { cuerpo }.scrollBounceBehavior(.basedOnSize)
             }
-            .padding(20)
-            .frame(maxWidth: 342, alignment: .leading)
+            .frame(maxWidth: 342)
             .background { superficie }
-            .padding(.horizontal, 24)
+            .padding(24)
             .foregroundStyle(diseno == .plumon ? plumon.tinta : tema.texto)
             .accessibilityAddTraits(.isModal)
             .accessibilityAction(.escape, cancelar)
         }
         .opacity(visible || reducirMovimiento ? 1 : 0)
         .onAppear { withAnimation(reducirMovimiento ? nil : .easeOut(duration: 0.20)) { visible = true } }
+    }
+
+    private var cuerpo: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            titulo.font(fuenteTitulo)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            contenido()
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var fuenteTitulo: Font {
@@ -495,17 +786,46 @@ struct ConfirmacionSalidaSalaTematica: View {
         case .horizonte:
             RoundedRectangle(cornerRadius: 16).fill(horizonte.superficie)
                 .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(horizonte.borde) }
-        default:
-            RoundedRectangle(cornerRadius: 16).fill(tema.superficie)
+        case .clasico:
+            Color.clear.superficieSalaClasica(tema, radio: 24)
         }
     }
+}
 
-    @ViewBuilder
-    private func accion(destructiva: Bool) -> some View {
-        let boton = Button(role: destructiva ? .destructive : .cancel,
-                           action: destructiva ? confirmar : cancelar) {
-            Text(destructiva ? "Salir" : "Quedarme")
-                .font(.system(size: 14, weight: .bold))
+struct AccionesDialogoSala: View {
+    let diseno: DisenoApp
+    let botonCancelar: LocalizedStringKey
+    let botonConfirmar: LocalizedStringKey
+    let cancelar: () -> Void
+    let confirmar: () -> Void
+    @ScaledMetric(relativeTo: .body) private var anchoAcciones: CGFloat = 244
+
+    var body: some View {
+        let esperar = BotonDialogoSala(diseno: diseno, texto: Text(botonCancelar), accion: cancelar)
+        let cerrar = BotonDialogoSala(diseno: diseno, texto: Text(botonConfirmar), destructiva: true, accion: confirmar)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { esperar; cerrar }.frame(minWidth: anchoAcciones)
+            VStack(spacing: 10) { esperar; cerrar }
+        }
+    }
+}
+
+struct BotonDialogoSala: View {
+    let diseno: DisenoApp
+    let texto: Text
+    var destructiva = false
+    let accion: () -> Void
+    @Environment(\.temaApp) private var tema
+    @Environment(\.retro) private var retro
+    @Environment(\.plumon) private var plumon
+
+    var body: some View {
+        let boton = Button(role: destructiva ? .destructive : nil, action: accion) {
+            texto
+                .font(fuente)
+                .multilineTextAlignment(.center)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 46)
                 .contentShape(Rectangle())
         }
@@ -527,21 +847,38 @@ struct ConfirmacionSalidaSalaTematica: View {
             boton.buttonStyle(.plain)
                 .foregroundStyle(color)
                 .overlay { Rectangle().strokeBorder(destructiva ? color : tema.linea) }
-        default:
-            let color = destructiva ? Color.red : tema.texto
-            boton.buttonStyle(.plain)
-                .foregroundStyle(color)
-                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(destructiva ? color : tema.linea) }
+        case .clasico:
+            if tema.colorScheme == .dark && !destructiva {
+                boton.buttonStyle(.bordered).tint(tema.texto).foregroundStyle(tema.texto)
+                    .environment(\.colorScheme, .dark)
+            } else {
+                boton.buttonSalaNativo(destacado: destructiva, peligro: destructiva)
+            }
+        case .horizonte:
+            boton.buttonStyle(BotonHorizonte(estilo: destructiva ? .primario : .secundario))
         }
     }
+
+    private var fuente: Font {
+        switch diseno {
+        case .arcade: FuenteArcade.pixel(11)
+        case .ticket: FuenteTicket.titulo(16)
+        case .terminal: TerminalFuente.negrita.font(14)
+        case .retro: .system(size: 14, weight: .bold, design: .monospaced)
+        default: .system(size: 14, weight: .bold)
+        }
+    }
+
 }
 
 struct CederAnfitrionSalaView: View {
     @ObservedObject var modelo: SalasOnlineViewModel
     var diseno: DisenoApp = .clasico
     var mostrarError = false
+    var anchoCompleto = false
     @Environment(\.temaApp) private var tema
     @Environment(\.plumon) private var plumon
+    @Environment(\.dynamicTypeSize) private var tipoDinamico
     @State private var eligiendo = false
 
     var body: some View {
@@ -549,11 +886,20 @@ struct CederAnfitrionSalaView: View {
             accionCeder
                 .accessibilityIdentifier(mostrarError ? "salas-ajustes-ceder" : "salas-ceder")
                 .disabled(modelo.cediendoAnfitrion)
-                .confirmationDialog("Elige al nuevo anfitrión", isPresented: $eligiendo, titleVisibility: .visible) {
-                    ForEach(modelo.candidatosAnfitrion) { candidato in
-                        Button(modelo.nombreVisible(candidato.nombre, id: candidato.id)) {
-                            Task { await modelo.cederAnfitrion(a: candidato.id) }
+                .fullScreenCover(isPresented: $eligiendo) {
+                    PanelDialogoSala(diseno: diseno, titulo: Text("Elige al nuevo anfitrión"),
+                                     cancelar: { eligiendo = false }) {
+                        ForEach(modelo.candidatosAnfitrion) { candidato in
+                            BotonDialogoSala(diseno: diseno, texto: Text(modelo.nombreVisible(candidato.nombre, id: candidato.id))) {
+                                eligiendo = false
+                                Task { await modelo.cederAnfitrion(a: candidato.id) }
+                            }
                         }
+                        BotonDialogoSala(diseno: diseno, texto: Text("Cancelar")) { eligiendo = false }
+                    }
+                    .presentationBackground(.clear)
+                    .onChange(of: modelo.candidatosAnfitrion.isEmpty) { _, vacio in
+                        if vacio { eligiendo = false }
                     }
                 }
         }
@@ -565,13 +911,18 @@ struct CederAnfitrionSalaView: View {
     @ViewBuilder
     private var accionCeder: some View {
         if diseno == .clasico {
-            Button("Ceder rol de anfitrión") { eligiendo = true }
-                .buttonSalaNativo()
+            Button { eligiendo = true } label: {
+                Text(anchoCompleto ? "Cambiar anfitrión" : "Ceder rol de anfitrión")
+                    .lineLimit(anchoCompleto && !tipoDinamico.isAccessibilitySize ? 1 : nil)
+                    .minimumScaleFactor(anchoCompleto ? 0.75 : 1)
+                    .frame(maxWidth: anchoCompleto ? .infinity : nil, minHeight: anchoCompleto ? 22 : nil)
+            }
+            .buttonSalaNativo()
         } else {
             let boton = Button {
                 eligiendo = true
             } label: {
-                Text("Ceder rol de anfitrión")
+                Text(anchoCompleto ? "Cambiar anfitrión" : "Ceder rol de anfitrión")
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
             }
