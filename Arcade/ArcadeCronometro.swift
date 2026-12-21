@@ -124,7 +124,7 @@ struct ArcadeCronometro: View {
                 let tinta: PaletaArcade.Tinta? = mejor ? .verde : tiempo.penalizacion == .dnf || estado == .peor ? .rojo :
                     tiempo.penalizacion == .masDos ? .amarillo : nil
                 let fondo = tinta == .verde || tinta == .rojo ? tinta.map(paleta.suave) : nil
-                Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
+                Text(tiempo.texto(largo: false, formato: .compacto))
                     .font(TerminalFuente.negrita.font(14.5))
                     .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
                     .lineLimit(1).minimumScaleFactor(0.65)
@@ -174,7 +174,7 @@ struct ArcadeCronometro: View {
                 let (titulo, valor, tinta) = datos[i]
                 if i > 0 { paleta.borde.opacity(0.6).frame(width: 1, height: 46) }
                 VStack(spacing: 5) {
-                    Text(tiempoCompactoCronometro(valor))
+                    Text(FormatoVisualTiempo.compacto.aplicar(valor))
                         .font(TerminalFuente.negrita.font(20))
                         .foregroundStyle(paleta.tinta(tinta))
                         .lineLimit(1).minimumScaleFactor(0.56)

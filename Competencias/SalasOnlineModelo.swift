@@ -261,10 +261,7 @@ struct ResultadoHistorialSala: Codable, Identifiable, Equatable {
     let categoria: String
     private let motivoDNF: String?
     private let inspectionPlusTwo: Bool?
-    var milisegundosBase: Int? {
-        guard inspectionPlusTwo == true, let milisegundos, milisegundos >= 2_010 else { return nil }
-        return milisegundos - 2_000
-    }
+    var tieneMasDos: Bool { inspectionPlusTwo == true }
     var id: Int { numeroRonda }
 
     var explicacionDNF: String? {

@@ -148,8 +148,8 @@ struct DetalleTiemposSheet: View {
             HStack {
                 Text(promedio.titulo.uppercased()).font(FuentePlano.titulo(24)).tracking(0.6)
                     .accessibilityAddTraits(.isHeader)
-                if let mejor = extremos.mejor { EtiquetaPlano(titulo: mejor.texto(largo: false), color: p.esmeralda) }
-                if let peor = extremos.peor { EtiquetaPlano(titulo: peor.texto(largo: false), color: p.coral) }
+                if let mejor = extremos.mejor { EtiquetaPlano(titulo: mejor.texto(largo: false, formato: .compacto), color: p.esmeralda) }
+                if let peor = extremos.peor { EtiquetaPlano(titulo: peor.texto(largo: false, formato: .compacto), color: p.coral) }
                 Spacer(minLength: 5)
                 Button("Listo") { dismiss() }
                     .font(FuentePlano.titulo(14)).foregroundStyle(p.acento)
@@ -422,7 +422,7 @@ struct DetalleTiemposSheet: View {
     }
 
     private func insignia(_ titulo: String, tiempo: Tiempo?, color: Color) -> some View {
-        Text(tiempo?.texto(largo: false) ?? "—")
+        Text(tiempo?.texto(largo: false, formato: .compacto) ?? "—")
             .font(temaApp.esTerminal ? TerminalFuente.negrita.cifras(12) : .caption.weight(.semibold).monospacedDigit())
             .foregroundStyle(color)
             .padding(.horizontal, temaApp.esTerminal ? 8 : 6)

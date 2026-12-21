@@ -71,8 +71,8 @@ struct Tiempo: Codable, Identifiable, Equatable, Sendable {
         self.penalizacion = penalizacion
     }
     
-    func texto(largo: Bool) -> String {
-        let valor = String(formatoTiempo(segundosValidos ?? tiempo).dropLast())
+    func texto(largo: Bool, formato: FormatoVisualTiempo = .completo) -> String {
+        let valor = formato.aplicar(String(formatoTiempo(segundosValidos ?? tiempo).dropLast()))
         switch penalizacion {
         case .ninguna: return valor
         case .masDos: return valor + (largo ? "(+2)" : "+")

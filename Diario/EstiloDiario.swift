@@ -224,11 +224,11 @@ struct TramaDiario: View {
 
 extension View {
     func recorteDiario(_ paleta: PaletaDiario, tinta: PaletaDiario.Tinta? = nil, radio: CGFloat = 6,
-                       doble: Bool = false, sombra: CGFloat = 4, banda: Bool = false) -> some View {
+                       doble: Bool = false, sombra: CGFloat = 4, banda: Bool = false, fondo: Color? = nil) -> some View {
         let forma = RoundedRectangle(cornerRadius: radio)
         let borde = tinta.map(paleta.acento) ?? paleta.borde
         return background {
-            forma.fill(tinta.map(paleta.suave) ?? paleta.superficie)
+            forma.fill(fondo ?? tinta.map(paleta.suave) ?? paleta.superficie)
         }
         .overlay {
             forma.strokeBorder(borde.opacity(tinta == nil ? 0.72 : 0.75), lineWidth: 1.3)

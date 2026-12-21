@@ -1,561 +1,6 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
-    "Participantes" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Participants"
-          }
-        }
-      }
-    },
-    "Competidor" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Competitor"
-          }
-        }
-      }
-    },
-    "Este torneo ya está en curso" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This tournament is already in progress"
-          }
-        }
-      }
-    },
-    "Entrar como espectador" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Join as spectator"
-          }
-        }
-      }
-    },
-    "Los competidores quedarán inscritos. Quien llegue después podrá entrar como espectador." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Competitors will be registered. Anyone arriving later can join as a spectator."
-          }
-        }
-      }
-    },
-    "Modo espectador de %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spectator mode for %@"
-          }
-        }
-      }
-    },
-    "Se necesitan al menos 3 competidores." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At least 3 competitors are required."
-          }
-        }
-      }
-    },
-    "Reconecta para seguir el torneo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconnect to follow the tournament."
-          }
-        }
-      }
-    },
-    "Estás viendo el torneo como espectador." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You are watching the tournament as a spectator."
-          }
-        }
-      }
-    },
-    "No se pudo cambiar el rol. Inténtalo de nuevo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t change the role. Try again."
-          }
-        }
-      }
-    },
-    "Cerrar sala" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close room" } }
-      }
-    },
-    "¿Cerrar la sala para todos?" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close the room for everyone?" } }
-      }
-    },
-    "Se desconectará a todos y se borrarán los datos de esta sala." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Everyone will be disconnected and this room’s data will be deleted." } }
-      }
-    },
-    "El anfitrión cerró la sala." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "The host closed the room." } }
-      }
-    },
-    "No se pudo cerrar la sala. Inténtalo de nuevo." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn’t close the room. Try again." } }
-      }
-    },
-    "¿Seguro que quieres iniciar el torneo?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Are you sure you want to start the tournament?"
-          }
-        }
-      }
-    },
-    "Sí" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yes"
-          }
-        }
-      }
-    },
-    "Solo podrán volver a entrar los jugadores inscritos." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only registered players will be able to rejoin."
-          }
-        }
-      }
-    },
-    "Repetir torneo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Play again"
-          }
-        }
-      }
-    },
-    "No se pudo repetir el torneo. Inténtalo de nuevo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t restart the tournament. Try again."
-          }
-        }
-      }
-    },
-    "Ao5 provisional" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Provisional Ao5"
-          }
-        }
-      }
-    },
-    "DNF marcado por el jugador" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DNF marked by the player"
-          }
-        }
-      }
-    },
-    "Sin penalización manual" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No manual penalty"
-          }
-        }
-      }
-    },
-    "2 jugadores" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "2 players"
-          }
-        }
-      }
-    },
-    "Cambió la lista de competidores. Revisa el formato del torneo y vuelve a intentar." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The competitor list changed. Review the tournament format and try again."
-          }
-        }
-      }
-    },
-    "Cerrar intento" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close attempt"
-          }
-        }
-      }
-    },
-    "Cerrar ronda y continuar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close round and continue"
-          }
-        }
-      }
-    },
-    "Clasificado" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Advanced"
-          }
-        }
-      }
-    },
-    "Clasifican" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Advance"
-          }
-        }
-      }
-    },
-    "Crear torneo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create tournament"
-          }
-        }
-      }
-    },
-    "Código de torneo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tournament code"
-          }
-        }
-      }
-    },
-    "Código del torneo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tournament code"
-          }
-        }
-      }
-    },
-    "El torneo ya empezó. Solo pueden volver los jugadores inscritos." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The tournament has started. Only registered players can rejoin."
-          }
-        }
-      }
-    },
-    "Eliminado" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminated"
-          }
-        }
-      }
-    },
-    "Finalizar torneo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finish tournament"
-          }
-        }
-      }
-    },
-    "Formato del torneo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tournament format"
-          }
-        }
-      }
-    },
-    "Fuera del corte provisional" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Below the provisional cutoff"
-          }
-        }
-      }
-    },
-    "Ganador del torneo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tournament winner"
-          }
-        }
-      }
-    },
-    "Iniciar torneo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start tournament"
-          }
-        }
-      }
-    },
-    "Intento" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attempt"
-          }
-        }
-      }
-    },
-    "Jugadores inscritos" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registered players"
-          }
-        }
-      }
-    },
-    "La clasificación se ordenará cuando todos tengan %lld intentos." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standings will update when everyone has %lld attempts."
-          }
-        }
-      }
-    },
-    "Organiza un torneo para 3 jugadores o más." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Host a tournament for 3 or more players."
-          }
-        }
-      }
-    },
-    "Pasan %lld de %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld of %lld advance"
-          }
-        }
-      }
-    },
-    "Quedaste eliminado. Puedes seguir el torneo como espectador." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You were eliminated. You can keep watching the tournament."
-          }
-        }
-      }
-    },
-    "Registrar DNF" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Record DNF"
-          }
-        }
-      }
-    },
-    "Reglas del torneo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tournament rules"
-          }
-        }
-      }
-    },
-    "Ronda %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Round %lld"
-          }
-        }
-      }
-    },
-    "Se necesitan al menos 3 jugadores." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At least 3 players are required."
-          }
-        }
-      }
-    },
-    "Siguiente scramble" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next scramble"
-          }
-        }
-      }
-    },
-    "Simular torneo online" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Simulate an online tournament"
-          }
-        }
-      }
-    },
-    "Torneo con 3 jugadores o más" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tournament for 3 or more players"
-          }
-        }
-      }
-    },
-    "Torneo finalizado" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tournament finished"
-          }
-        }
-      }
-    },
-    "Torneo online" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Online tournament"
-          }
-        }
-      }
-    },
-    "Torneos anteriores" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Past tournaments"
-          }
-        }
-      }
-    },
-    "Unirse a torneo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Join tournament"
-          }
-        }
-      }
-    },
-    "Volver al torneo %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Return to tournament %@"
-          }
-        }
-      }
-    },
-    "Únete a mi torneo online de CuvoTimer con el código %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Join my CuvoTimer tournament with code %@"
-          }
-        }
-      }
-    },
     "" : {
       "shouldTranslate" : false
     },
@@ -564,6 +9,16 @@
     },
     "—" : {
 
+    },
+    "¿Cerrar la sala para todos?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the room for everyone?"
+          }
+        }
+      }
     },
     "¿Eliminar competencia?" : {
       "localizations" : {
@@ -707,6 +162,9 @@
         }
       }
     },
+    "¿Salir de la práctica por splits?" : {
+
+    },
     "¿Salir de la sala?" : {
       "localizations" : {
         "en" : {
@@ -829,6 +287,16 @@
         }
       }
     },
+    "¿Seguro que quieres iniciar el torneo?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you sure you want to start the tournament?"
+          }
+        }
+      }
+    },
     "·" : {
 
     },
@@ -857,6 +325,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %lld fases" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$lld fases"
           }
         }
       }
@@ -1547,6 +1025,19 @@
         }
       }
     },
+    "2" : {
+
+    },
+    "2 jugadores" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 players"
+          }
+        }
+      }
+    },
     "A ciegas" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1620,6 +1111,9 @@
       }
     },
     "Abriendo historial…" : {
+
+    },
+    "Abriendo práctica por splits…" : {
 
     },
     "Aceptar" : {
@@ -1872,6 +1366,16 @@
     },
     "AO5" : {
 
+    },
+    "Ao5 provisional" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provisional Ao5"
+          }
+        }
+      }
     },
     "Ao5: %@" : {
 
@@ -2600,6 +2104,7 @@
       }
     },
     "Base: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2732,6 +2237,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "森林"
+          }
+        }
+      }
+    },
+    "Cambiar anfitrión" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change host"
+          }
+        }
+      }
+    },
+    "Cambió la lista de competidores. Revisa el formato del torneo y vuelve a intentar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The competitor list changed. Review the tournament format and try again."
           }
         }
       }
@@ -2990,16 +2515,6 @@
         }
       }
     },
-    "Cambiar anfitrión" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change host"
-          }
-        }
-      }
-    },
     "Ceder rol de anfitrión" : {
 
     },
@@ -3068,6 +2583,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉"
+          }
+        }
+      }
+    },
+    "Cerrar intento" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close attempt"
           }
         }
       }
@@ -3174,6 +2699,26 @@
         }
       }
     },
+    "Cerrar ronda y continuar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close round and continue"
+          }
+        }
+      }
+    },
+    "Cerrar sala" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close room"
+          }
+        }
+      }
+    },
     "Cerrar sesión" : {
 
     },
@@ -3257,7 +2802,6 @@
       }
     },
     "Clasificación" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3325,6 +2869,26 @@
         }
       }
     },
+    "Clasificado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
+          }
+        }
+      }
+    },
+    "Clasifican" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advance"
+          }
+        }
+      }
+    },
     "Código copiado" : {
 
     },
@@ -3358,6 +2922,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "房間代碼"
+          }
+        }
+      }
+    },
+    "Código de torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament code"
+          }
+        }
+      }
+    },
+    "Código del torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament code"
           }
         }
       }
@@ -3625,6 +3209,16 @@
         }
       }
     },
+    "Competidor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Competitor"
+          }
+        }
+      }
+    },
     "Competir" : {
       "localizations" : {
         "en" : {
@@ -3658,6 +3252,9 @@
           }
         }
       }
+    },
+    "Completa una resolución para comparar tus parciales." : {
+
     },
     "Completar perfil" : {
 
@@ -4124,6 +3721,9 @@
         }
       }
     },
+    "Crea una sesión y elige las fases que quieres cronometrar." : {
+
+    },
     "Crear o unirse a una sala" : {
       "localizations" : {
         "en" : {
@@ -4226,6 +3826,22 @@
         }
       }
     },
+    "Crear sesión de splits" : {
+
+    },
+    "Crear torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create tournament"
+          }
+        }
+      }
+    },
+    "Cronometra cada fase de una resolución" : {
+
+    },
     "Cronómetro" : {
       "localizations" : {
         "en" : {
@@ -4259,6 +3875,9 @@
           }
         }
       }
+    },
+    "Cronómetro de splits" : {
+
     },
     "csTimer" : {
 
@@ -4533,6 +4152,9 @@
         }
       }
     },
+    "Detalle del intento" : {
+
+    },
     "Diagrama del scramble" : {
       "localizations" : {
         "en" : {
@@ -4651,6 +4273,16 @@
         }
       }
     },
+    "DNF marcado por el jugador" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNF marked by the player"
+          }
+        }
+      }
+    },
     "Eclipse" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4754,8 +4386,21 @@
         }
       }
     },
+    "Editar sesión" : {
+
+    },
     "Editar usuario" : {
 
+    },
+    "El anfitrión cerró la sala." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The host closed the room."
+          }
+        }
+      }
     },
     "El anfitrión te expulsó de la sala." : {
       "localizations" : {
@@ -4901,6 +4546,9 @@
           }
         }
       }
+    },
+    "El intento en curso no se guardará." : {
+
     },
     "El jugador podrá volver a entrar con el código de la sala." : {
       "localizations" : {
@@ -5149,6 +4797,16 @@
         }
       }
     },
+    "El torneo ya empezó. Solo pueden volver los jugadores inscritos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tournament has started. Only registered players can rejoin."
+          }
+        }
+      }
+    },
     "Elegir otro archivo" : {
       "localizations" : {
         "en" : {
@@ -5253,6 +4911,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請選擇帳戶的公開名稱。"
+          }
+        }
+      }
+    },
+    "Eliminado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminated"
           }
         }
       }
@@ -5565,6 +5233,16 @@
         }
       }
     },
+    "Entrar como espectador" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join as spectator"
+          }
+        }
+      }
+    },
     "Escribe una meta positiva por ronda con hasta dos decimales." : {
       "localizations" : {
         "en" : {
@@ -5611,6 +5289,9 @@
           }
         }
       }
+    },
+    "Espera: %@ s" : {
+
     },
     "Esperando al anfitrión" : {
       "localizations" : {
@@ -5822,11 +5503,31 @@
     "Estado" : {
 
     },
+    "Estás viendo el torneo como espectador." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are watching the tournament as a spectator."
+          }
+        }
+      }
+    },
     "Este correo ya está asociado a otra cuenta." : {
 
     },
     "Este nombre aparecerá en las salas y los resultados." : {
 
+    },
+    "Este torneo ya está en curso" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This tournament is already in progress"
+          }
+        }
+      }
     },
     "Evento" : {
 
@@ -6070,6 +5771,25 @@
         }
       }
     },
+    "Fase %lld" : {
+
+    },
+    "Fase %lld de %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Fase %1$lld de %2$lld"
+          }
+        }
+      }
+    },
+    "Fases" : {
+
+    },
+    "Fases: %lld" : {
+
+    },
     "Fecha" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6105,6 +5825,9 @@
         }
       }
     },
+    "Final" : {
+
+    },
     "Finalista" : {
       "localizations" : {
         "en" : {
@@ -6115,12 +5838,32 @@
         }
       }
     },
+    "Finalizar torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish tournament"
+          }
+        }
+      }
+    },
     "Formato" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format"
+          }
+        }
+      }
+    },
+    "Formato del torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament format"
           }
         }
       }
@@ -6192,6 +5935,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "計時器字體"
+          }
+        }
+      }
+    },
+    "Fuera del corte provisional" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below the provisional cutoff"
           }
         }
       }
@@ -6302,6 +6055,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上一輪獲勝者"
+          }
+        }
+      }
+    },
+    "Ganador del torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament winner"
           }
         }
       }
@@ -6668,6 +6431,9 @@
     "Historial de práctica" : {
 
     },
+    "Historial de splits recuperado" : {
+
+    },
     "Hoja de cálculo" : {
 
     },
@@ -6881,6 +6647,16 @@
         }
       }
     },
+    "Iniciar torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start tournament"
+          }
+        }
+      }
+    },
     "Inspección" : {
       "localizations" : {
         "en" : {
@@ -6925,6 +6701,9 @@
         }
       }
     },
+    "Inspección de 15 segundos" : {
+
+    },
     "Inspeccionando" : {
       "localizations" : {
         "en" : {
@@ -6955,6 +6734,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "檢查中"
+          }
+        }
+      }
+    },
+    "Intento" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attempt"
           }
         }
       }
@@ -7272,6 +7061,17 @@
         }
       }
     },
+    "Jugadores inscritos" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registered players"
+          }
+        }
+      }
+    },
     "Jugar con amigos" : {
       "localizations" : {
         "en" : {
@@ -7302,6 +7102,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "與朋友一起玩"
+          }
+        }
+      }
+    },
+    "La clasificación se ordenará cuando todos tengan %lld intentos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standings will update when everyone has %lld attempts."
           }
         }
       }
@@ -7528,6 +7338,16 @@
         }
       }
     },
+    "Los competidores quedarán inscritos. Quien llegue después podrá entrar como espectador." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Competitors will be registered. Anyone arriving later can join as a spectator."
+          }
+        }
+      }
+    },
     "Los intentos pendientes se registrarán como DNF." : {
       "localizations" : {
         "en" : {
@@ -7561,6 +7381,12 @@
           }
         }
       }
+    },
+    "Los nombres son opcionales. El toque de la última fase detiene el cronómetro." : {
+
+    },
+    "Los parciales se calculan con los intentos válidos que usan las fases actuales." : {
+
     },
     "Mantén para iniciar" : {
       "extractionState" : "stale",
@@ -7942,6 +7768,16 @@
     "MO3" : {
 
     },
+    "Modo espectador de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spectator mode for %@"
+          }
+        }
+      }
+    },
     "Mono Media" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8149,6 +7985,9 @@
           }
         }
       }
+    },
+    "Mostrar mezcla" : {
+
     },
     "Mostrar scramble" : {
       "localizations" : {
@@ -8577,6 +8416,9 @@
         }
       }
     },
+    "No se pudieron guardar los cambios" : {
+
+    },
     "No se pudieron guardar los cambios del historial de práctica." : {
 
     },
@@ -8627,6 +8469,9 @@
     "No se pudo abrir el historial de práctica." : {
 
     },
+    "No se pudo abrir la práctica por splits." : {
+
+    },
     "No se pudo actualizar al jugador. Inténtalo de nuevo." : {
       "localizations" : {
         "en" : {
@@ -8663,6 +8508,16 @@
     },
     "No se pudo actualizar el registro local. Puedes reintentarlo." : {
 
+    },
+    "No se pudo cambiar el rol. Inténtalo de nuevo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t change the role. Try again."
+          }
+        }
+      }
     },
     "No se pudo cargar el diagrama." : {
       "localizations" : {
@@ -8744,6 +8599,16 @@
     },
     "No se pudo ceder el rol de anfitrión." : {
 
+    },
+    "No se pudo cerrar la sala. Inténtalo de nuevo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t close the room. Try again."
+          }
+        }
+      }
     },
     "No se pudo completar la solicitud. Inténtalo de nuevo." : {
 
@@ -8983,6 +8848,16 @@
     },
     "No se pudo procesar la respuesta del servicio." : {
 
+    },
+    "No se pudo repetir el torneo. Inténtalo de nuevo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t restart the tournament. Try again."
+          }
+        }
+      }
     },
     "No se pudo verificar tu cuenta. Inténtalo de nuevo." : {
 
@@ -9590,6 +9465,16 @@
         }
       }
     },
+    "Organiza un torneo para 3 jugadores o más." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host a tournament for 3 or more players."
+          }
+        }
+      }
+    },
     "Oscuro" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9661,6 +9546,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To reach the semifinal"
+          }
+        }
+      }
+    },
+    "Parciales" : {
+
+    },
+    "Participantes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Participants"
+          }
+        }
+      }
+    },
+    "Pasan %lld de %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of %lld advance"
           }
         }
       }
@@ -10025,8 +9933,14 @@
         }
       }
     },
+    "Por fase" : {
+
+    },
     "Português" : {
       "shouldTranslate" : false
+    },
+    "Práctica por splits" : {
+
     },
     "Predeterminado" : {
       "extractionState" : "manual",
@@ -10508,6 +10422,16 @@
         }
       }
     },
+    "Quedaste eliminado. Puedes seguir el torneo como espectador." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You were eliminated. You can keep watching the tournament."
+          }
+        }
+      }
+    },
     "R U2 F’ D L2 B R’ U" : {
       "shouldTranslate" : false
     },
@@ -10588,6 +10512,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請重新連線以參加下一輪。"
+          }
+        }
+      }
+    },
+    "Reconecta para seguir el torneo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect to follow the tournament."
           }
         }
       }
@@ -10805,6 +10739,16 @@
         }
       }
     },
+    "Registrar DNF" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record DNF"
+          }
+        }
+      }
+    },
     "Reglas de la sala" : {
       "localizations" : {
         "en" : {
@@ -10835,6 +10779,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "房間規則"
+          }
+        }
+      }
+    },
+    "Reglas del torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament rules"
           }
         }
       }
@@ -10909,6 +10863,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repeat Setup"
+          }
+        }
+      }
+    },
+    "Repetir torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play again"
           }
         }
       }
@@ -11219,6 +11183,19 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "復古"
+          }
+        }
+      }
+    },
+    "Ronda" : {
+
+    },
+    "Ronda %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round %lld"
           }
         }
       }
@@ -11552,6 +11529,9 @@
         }
       }
     },
+    "Salir de la práctica por splits" : {
+
+    },
     "Salir de la sala" : {
       "localizations" : {
         "en" : {
@@ -11863,40 +11843,6 @@
         }
       }
     },
-    "Se eliminará «%@» junto con todos sus tiempos." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” and all its times will be deleted."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« %@ » et tous ses temps seront supprimés."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” e todos os seus tempos serão excluídos."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@”及其中的所有成绩将被删除。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@”及其中的所有成績將被刪除。"
-          }
-        }
-      }
-    },
     "Se borrarán sus tiempos, su media y sus puntos de esta sala. Sus tiempos personales se conservarán." : {
       "localizations" : {
         "en" : {
@@ -11927,6 +11873,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "該玩家在此房間的用時、平均成績和積分將被刪除，個人用時將保留。"
+          }
+        }
+      }
+    },
+    "Se conservó una copia del archivo dañado y se abrió un historial nuevo." : {
+
+    },
+    "Se desconectará a todos y se borrarán los datos de esta sala." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyone will be disconnected and this room’s data will be deleted."
+          }
+        }
+      }
+    },
+    "Se eliminará «%@» junto con todos sus tiempos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” and all its times will be deleted."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » et tous ses temps seront supprimés."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” e todos os seus tempos serão excluídos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”及其中的所有成绩将被删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”及其中的所有成績將被刪除。"
           }
         }
       }
@@ -12012,6 +12005,30 @@
     "Se guardó %@" : {
 
     },
+    "Se necesitan al menos 3 competidores." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least 3 competitors are required."
+          }
+        }
+      }
+    },
+    "Se necesitan al menos 3 jugadores." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least 3 players are required."
+          }
+        }
+      }
+    },
+    "Se perderán los cambios que no se pudieron guardar." : {
+
+    },
     "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones." : {
       "localizations" : {
         "en" : {
@@ -12045,6 +12062,9 @@
           }
         }
       }
+    },
+    "Seguir practicando" : {
+
     },
     "Segunda ronda" : {
       "extractionState" : "stale",
@@ -12204,6 +12224,12 @@
         }
       }
     },
+    "Semifinal" : {
+
+    },
+    "Sesión activa" : {
+
+    },
     "Sesión actual" : {
       "localizations" : {
         "en" : {
@@ -12237,6 +12263,9 @@
           }
         }
       }
+    },
+    "Sesión de splits" : {
+
     },
     "Sesiones" : {
       "localizations" : {
@@ -12583,6 +12612,16 @@
         }
       }
     },
+    "Sí" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
+          }
+        }
+      }
+    },
     "Si sales ahora, se descartará el resultado pendiente de envío." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -12730,6 +12769,16 @@
         }
       }
     },
+    "Siguiente scramble" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next scramble"
+          }
+        }
+      }
+    },
     "Simular torneo" : {
       "localizations" : {
         "en" : {
@@ -12764,6 +12813,16 @@
         }
       }
     },
+    "Simular torneo online" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulate an online tournament"
+          }
+        }
+      }
+    },
     "Sin competencias" : {
       "localizations" : {
         "en" : {
@@ -12774,6 +12833,9 @@
         }
       }
     },
+    "Sin estadísticas de splits" : {
+
+    },
     "Sin intentos registrados" : {
       "localizations" : {
         "en" : {
@@ -12783,6 +12845,9 @@
           }
         }
       }
+    },
+    "Sin parciales registrados." : {
+
     },
     "Sin penalización" : {
       "extractionState" : "manual",
@@ -12819,6 +12884,16 @@
         }
       }
     },
+    "Sin penalización manual" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No manual penalty"
+          }
+        }
+      }
+    },
     "Sin resultado" : {
       "localizations" : {
         "en" : {
@@ -12838,6 +12913,9 @@
           }
         }
       }
+    },
+    "Sin sesiones de splits" : {
+
     },
     "sin tiempo válido" : {
       "localizations" : {
@@ -12872,6 +12950,9 @@
           }
         }
       }
+    },
+    "Sin tiempos de splits" : {
+
     },
     "Sin tiempos válidos para mostrar" : {
       "localizations" : {
@@ -12937,6 +13018,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "系統"
+          }
+        }
+      }
+    },
+    "Solo podrán volver a entrar los jugadores inscritos." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only registered players will be able to rejoin."
           }
         }
       }
@@ -13578,6 +13670,9 @@
     "Tiempo pendiente de envío" : {
 
     },
+    "Tiempo total" : {
+
+    },
     "Tiempos" : {
       "localizations" : {
         "en" : {
@@ -13715,6 +13810,9 @@
         }
       }
     },
+    "Toca al completar cada fase. La última detiene el cronómetro." : {
+
+    },
     "Toca para iniciar" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -13839,8 +13937,48 @@
         }
       }
     },
+    "Torneo con 3 jugadores o más" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament for 3 or more players"
+          }
+        }
+      }
+    },
     "Torneo en curso" : {
 
+    },
+    "Torneo finalizado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tournament finished"
+          }
+        }
+      }
+    },
+    "Torneo online" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Online tournament"
+          }
+        }
+      }
+    },
+    "Torneos anteriores" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Past tournaments"
+          }
+        }
+      }
     },
     "Total: %lld" : {
       "localizations" : {
@@ -14121,6 +14259,9 @@
         }
       }
     },
+    "Último parcial: %@" : {
+
+    },
     "Últimos tiempos" : {
       "localizations" : {
         "en" : {
@@ -14224,6 +14365,16 @@
         }
       }
     },
+    "Únete a mi torneo online de CuvoTimer con el código %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join my CuvoTimer tournament with code %@"
+          }
+        }
+      }
+    },
     "Unirse" : {
       "localizations" : {
         "en" : {
@@ -14288,6 +14439,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加入房間"
+          }
+        }
+      }
+    },
+    "Unirse a torneo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join tournament"
           }
         }
       }
@@ -14766,6 +14927,16 @@
     },
     "Volver a la sala %@" : {
 
+    },
+    "Volver al torneo %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return to tournament %@"
+          }
+        }
+      }
     },
     "Ya puedes resolver" : {
       "localizations" : {

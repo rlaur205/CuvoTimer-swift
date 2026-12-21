@@ -56,10 +56,10 @@ struct ArcadeEstadisticas: View {
         return Grid(horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow {
                 celda("Solves", valor: String(tiempos.count), tinta: .amarillo)
-                celda("Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: tiempos)), tinta: .cian)
+                celda("Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: tiempos), formato: .compacto), tinta: .cian)
             }
             GridRow {
-                celda("Mejor", valor: mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", tinta: .verde)
+                celda("Mejor", valor: mejorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—", tinta: .verde)
                 celda("Peor", valor: peorTiempo(tiempos: tiempos)?.texto(largo: true) ?? "—", tinta: .rojo)
             }
         }
@@ -175,7 +175,7 @@ private struct GraficoArcade: View {
                     HStack(spacing: 8) {
                         leyenda("Mejor: \(minimo.formatted(.number.precision(.fractionLength(1))))s", tinta: .verde)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        leyenda("Ao5: \(EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 5)))", tinta: .amarillo)
+                        leyenda("Ao5: \(EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 5), formato: .compacto))", tinta: .amarillo)
                     }
                 }
                 .padding(14)

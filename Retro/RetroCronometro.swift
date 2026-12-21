@@ -188,7 +188,7 @@ struct RetroCronometro: View {
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: tipoDinamico.isAccessibilitySize ? 2 : 5), spacing: 5) {
             ForEach(ultimos.reversed()) { tiempo in
                 let estado = estadoTiempoReciente(tiempo, entre: ultimos)
-                Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
+                Text(tiempo.texto(largo: false, formato: .compacto))
                     .font(.system(.subheadline, design: .monospaced, weight: .heavy))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -228,7 +228,7 @@ struct RetroCronometro: View {
                 ForEach(expandido ? metricas + promedios : metricas, id: \.0) { dato in
                     VStack(spacing: 2) {
                         Text(LocalizedStringKey(dato.0)).font(.caption2.weight(.semibold))
-                        Text(dato.0 == "Solves" ? dato.1 : tiempoCompactoCronometro(dato.1)).font(.system(.headline, design: .monospaced, weight: .black))
+                        Text(dato.0 == "Solves" ? dato.1 : FormatoVisualTiempo.compacto.aplicar(dato.1)).font(.system(.headline, design: .monospaced, weight: .black))
                             .lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .multilineTextAlignment(.center)

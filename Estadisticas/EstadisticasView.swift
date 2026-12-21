@@ -120,12 +120,12 @@ struct EstadisticasView: View {
             LazyVStack(spacing: 14) {
                 Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                     GridRow {
-                        MetricaView(titulo: "Mejor", valor: mejorTiempo(tiempos: actual)?.texto(largo: false) ?? "—", color: paleta.verde, destacadaTerminal: true)
-                        MetricaView(titulo: "Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: actual)), destacadaTerminal: true)
+                        MetricaView(titulo: "Mejor", valor: mejorTiempo(tiempos: actual)?.texto(largo: false, formato: .compacto) ?? "—", color: paleta.verde, destacadaTerminal: true)
+                        MetricaView(titulo: "Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: actual), formato: .compacto), destacadaTerminal: true)
                     }
                     GridRow {
                         MetricaView(titulo: "Solves", valor: "\(actual.count)", miniTerminal: true)
-                        MetricaView(titulo: "Peor", valor: peorTiempo(tiempos: actual)?.texto(largo: false) ?? "—", color: paleta.rojo, miniTerminal: true)
+                        MetricaView(titulo: "Peor", valor: peorTiempo(tiempos: actual)?.texto(largo: false, formato: .compacto) ?? "—", color: paleta.rojo, miniTerminal: true)
                     }
                 }
                 .panelTerminal(paleta)

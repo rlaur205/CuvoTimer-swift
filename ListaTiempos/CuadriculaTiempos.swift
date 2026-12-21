@@ -74,7 +74,7 @@ struct CuadriculaTiempos: View {
                 if tiempo.penalizacion == .masDos { Text("+2").foregroundStyle(paleta.tinta(.amarillo)) }
             }
             .font(TerminalFuente.media.font(10))
-            Text(tiempo.texto(largo: false)).font(TerminalFuente.negrita.font(19))
+            Text(tiempo.texto(largo: false, formato: .compacto)).font(TerminalFuente.negrita.font(19))
                 .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
                 .lineLimit(1).minimumScaleFactor(0.56)
                 .frame(maxWidth: .infinity)
@@ -99,7 +99,7 @@ struct CuadriculaTiempos: View {
             }
             .font(TerminalFuente.media.font(10))
             .lineLimit(1)
-            Text(tiempo.texto(largo: false))
+            Text(tiempo.texto(largo: false, formato: .compacto))
                 .font(FuenteDiario.negrita.font(18))
                 .foregroundStyle(tinta.map(paleta.acento) ?? paleta.texto)
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
@@ -115,7 +115,7 @@ struct CuadriculaTiempos: View {
 
     private func tarjetaTerminal(_ tiempo: Tiempo) -> some View {
         let paleta = tema.paletaTerminal
-        let valor = tiempo.texto(largo: false)
+        let valor = tiempo.texto(largo: false, formato: .compacto)
         let color: Color = switch tiempo.penalizacion {
         case .ninguna: paleta.texto
         case .masDos: paleta.oro
@@ -199,7 +199,7 @@ struct CuadriculaTiempos: View {
                 }
             }
             VStack(spacing: 2) {
-                Text(tiempo.texto(largo: false))
+                Text(tiempo.texto(largo: false, formato: .compacto))
                     .font(.system(.title3, design: disenoFuente, weight: diseno == .retro || diseno == .plumon ? .heavy : .bold))
                     .monospacedDigit()
                     .lineLimit(1)

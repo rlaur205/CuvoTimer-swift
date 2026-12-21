@@ -460,16 +460,16 @@ struct IconoSalaArcade: View {
 
 extension View {
     @ViewBuilder
-    func panelDiarioOArcade(_ tema: TemaApp, profundo: Bool = false) -> some View {
+    func panelDiarioOArcade(_ tema: TemaApp, profundo: Bool = false, fondo: Color? = nil) -> some View {
         if tema.esPlano {
             let p = tema.paletaPlano
-            placaPlano(p, fondo: profundo ? p.profunda : p.superficie)
+            placaPlano(p, fondo: fondo ?? (profundo ? p.profunda : p.superficie))
         } else if tema.esTicket {
             let paleta = tema.paletaTicket
-            marcoTicket(paleta, corte: profundo ? .recibo(doble: true) : .lateral(0.5), radio: 14)
+            marcoTicket(paleta, corte: profundo ? .recibo(doble: true) : .lateral(0.5), fondo: fondo, radio: 14)
         } else if tema.esArcade {
             let paleta = tema.paletaArcade
-            marcoArcade(paleta, fondo: profundo ? paleta.profunda : paleta.superficie,
+            marcoArcade(paleta, fondo: fondo ?? (profundo ? paleta.profunda : paleta.superficie),
                         paso: 5, doble: true, sombra: CGSize(width: 2, height: 4))
         } else {
             recorteDiario(tema.paletaDiario, radio: 8)

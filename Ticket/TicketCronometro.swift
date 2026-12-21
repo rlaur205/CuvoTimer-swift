@@ -166,7 +166,7 @@ struct TicketCronometro: View {
             ForEach(ultimos) { tiempo in
                 let estado = estadoTiempoReciente(tiempo, entre: ultimos)
                 let tinta: PaletaTicket.Tinta? = estado == .mejor ? .teal : tiempo.penalizacion == .dnf || estado == .peor ? .coral : tiempo.penalizacion == .masDos ? .oro : nil
-                Text(tiempoCompactoCronometro(tiempo.texto(largo: false))).font(TerminalFuente.negrita.font(14))
+                Text(tiempo.texto(largo: false, formato: .compacto)).font(TerminalFuente.negrita.font(14))
                     .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, minHeight: 37)
@@ -223,7 +223,7 @@ struct TicketCronometro: View {
                 let (titulo, valor, etiqueta, cifras) = elementos[indice]
                 VStack(spacing: 5) {
                     Text(titulo).textCase(.uppercase).tracking(0.7).font(FuenteTicket.titulo(12)).foregroundStyle(etiqueta)
-                    Text(tiempoCompactoCronometro(valor)).font(TerminalFuente.negrita.font(22)).foregroundStyle(cifras)
+                    Text(FormatoVisualTiempo.compacto.aplicar(valor)).font(TerminalFuente.negrita.font(22)).foregroundStyle(cifras)
                         .lineLimit(1).minimumScaleFactor(0.48)
                 }
                 .padding(.horizontal, 3)

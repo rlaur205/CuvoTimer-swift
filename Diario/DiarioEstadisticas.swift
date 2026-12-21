@@ -70,10 +70,10 @@ struct DiarioEstadisticas: View {
         Grid(horizontalSpacing: 12, verticalSpacing: 12) {
             GridRow {
                 DiarioMetrica(titulo: "Solves", valor: String(tiempos.count), tinta: .ocre, resumen: true)
-                DiarioMetrica(titulo: "Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: tiempos)), tinta: .cobalto, resumen: true)
+                DiarioMetrica(titulo: "Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: tiempos), formato: .compacto), tinta: .cobalto, resumen: true)
             }
             GridRow {
-                DiarioMetrica(titulo: "Mejor", valor: mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", tinta: .esmeralda, resumen: true)
+                DiarioMetrica(titulo: "Mejor", valor: mejorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—", tinta: .esmeralda, resumen: true)
                 DiarioMetrica(titulo: "Peor", valor: peorTiempo(tiempos: tiempos)?.texto(largo: true) ?? "—", tinta: .bermellon, resumen: true)
             }
         }

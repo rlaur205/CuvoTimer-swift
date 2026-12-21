@@ -200,7 +200,7 @@ struct TarjetaRondaCompetencia: View {
                             .font(PlumonTipografia.etiqueta(.caption2, peso: .bold))
                             .foregroundStyle(plumon.secundario)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(textoPromedio)
+                            Text(FormatoVisualTiempo.compacto.aplicar(textoPromedio))
                                 .font(PlumonTipografia.digito(tamano: 26))
                                 .monospacedDigit()
                                 .foregroundStyle(colorPromedio)
@@ -256,7 +256,7 @@ struct TarjetaRondaCompetencia: View {
             HStack(spacing: 7) {
                 MetricaCompetencia(
                     titulo: "Promedio",
-                    valor: textoPromedio,
+                    valor: FormatoVisualTiempo.compacto.aplicar(textoPromedio),
                     diseno: diseno,
                     tono: tonoPromedio
                 )
@@ -640,7 +640,7 @@ struct TarjetaResumenCompetencia: View {
                 .foregroundStyle(plumon.secundario)
                 .lineLimit(1)
             HStack(spacing: 5) {
-                Text(textoPromedioCompetencia(promedio, locale: locale))
+                Text(FormatoVisualTiempo.compacto.aplicar(textoPromedioCompetencia(promedio, locale: locale)))
                     .font(PlumonTipografia.cifra(.headline, peso: .bold))
                     .monospacedDigit()
                     .foregroundStyle(valorColor)
@@ -667,7 +667,7 @@ struct TarjetaResumenCompetencia: View {
 
         return MetricaCompetencia(
             titulo: LocalizedStringKey(nombre),
-            valor: textoPromedioCompetencia(promedio, locale: locale),
+            valor: FormatoVisualTiempo.compacto.aplicar(textoPromedioCompetencia(promedio, locale: locale)),
             diseno: diseno,
             tono: tonoPromedio(promedio)
         )
@@ -721,19 +721,19 @@ struct MarcasCompetenciaView: View {
             LazyVGrid(columns: columnas, alignment: .leading, spacing: 7) {
                 MetricaCompetencia(
                     titulo: "Mejor tiempo",
-                    valor: competencia.mejorTiempo.map { RondaCompetencia.textoIntento($0, locale: locale) } ?? "—",
+                    valor: competencia.mejorTiempo.map { FormatoVisualTiempo.compacto.aplicar(RondaCompetencia.textoIntento($0, locale: locale)) } ?? "—",
                     diseno: diseno,
                     acento: estiloHorizonte ? horizonte.lavanda : .blue
                 )
                 MetricaCompetencia(
                     titulo: "Peor tiempo",
-                    valor: competencia.peorTiempo.map { RondaCompetencia.textoIntento($0, locale: locale) } ?? "—",
+                    valor: competencia.peorTiempo.map { FormatoVisualTiempo.compacto.aplicar(RondaCompetencia.textoIntento($0, locale: locale)) } ?? "—",
                     diseno: diseno,
                     acento: estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : .red)
                 )
                 MetricaCompetencia(
                     titulo: competencia.configuracion.formato == .ao5 ? "Mejor Ao5" : "Mejor Mo3",
-                    valor: competencia.mejorPromedio.map { ConfiguracionCompetencia.texto($0, locale: locale) } ?? "—",
+                    valor: competencia.mejorPromedio.map { FormatoVisualTiempo.compacto.aplicar(ConfiguracionCompetencia.texto($0, locale: locale)) } ?? "—",
                     diseno: diseno,
                     acento: estiloRetro ? paleta.menta : (estiloHorizonte ? horizonte.positivo : .green)
                 )
@@ -748,9 +748,9 @@ struct MarcasCompetenciaView: View {
 
     @ViewBuilder
     private var marcasPlumon: some View {
-        let mejor = competencia.mejorTiempo.map { RondaCompetencia.textoIntento($0, locale: locale) } ?? "—"
-        let peor = competencia.peorTiempo.map { RondaCompetencia.textoIntento($0, locale: locale) } ?? "—"
-        let mejorProm = competencia.mejorPromedio.map { ConfiguracionCompetencia.texto($0, locale: locale) } ?? "—"
+        let mejor = competencia.mejorTiempo.map { FormatoVisualTiempo.compacto.aplicar(RondaCompetencia.textoIntento($0, locale: locale)) } ?? "—"
+        let peor = competencia.peorTiempo.map { FormatoVisualTiempo.compacto.aplicar(RondaCompetencia.textoIntento($0, locale: locale)) } ?? "—"
+        let mejorProm = competencia.mejorPromedio.map { FormatoVisualTiempo.compacto.aplicar(ConfiguracionCompetencia.texto($0, locale: locale)) } ?? "—"
         let tituloProm: LocalizedStringKey = competencia.configuracion.formato == .ao5 ? "Mejor Ao5" : "Mejor Mo3"
 
         if tipoDinamico.isAccessibilitySize {

@@ -4,7 +4,9 @@ import UIKit
 struct SalasOnlineView: View {
     let diseno: DisenoApp
     @EnvironmentObject private var cuenta: CuentaViewModel
-    @Environment(\.temaApp) private var tema
+    @Environment(\.temaApp) private var temaHeredado
+    @Environment(\.colorScheme) private var esquema
+    private var tema: TemaApp { diseno.temaEntradaCompetencia(temaHeredado, esquema: esquema) }
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
@@ -65,6 +67,7 @@ struct SalasOnlineView: View {
             }
         }
         .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)))
+        .environment(\.coloresAmigos, !modelo.esTorneo)
         .tint(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
         .onChange(of: scenePhase, initial: true) { _, fase in
             modelo.actualizarPrimerPlano(fase == .active)
@@ -162,6 +165,7 @@ struct SalasOnlineView: View {
             }
         }
         .environment(\.disenoTorneoOnline, diseno)
+        .environment(\.temaApp, tema)
         .onDisappear {
             if !presentarRonda { modelo.salir(voluntaria: false) }
         }
@@ -252,20 +256,18 @@ struct SalasOnlineView: View {
                                 botonSalidaNativo(anchoCompleto: true)
                             }
                         } else if sala.esAnfitrion {
-                            GrupoAccionesSalaClasica {
-                                accion("Empezar ronda", id: "salas-empezar-ronda", destacado: true,
-                                       deshabilitado: !modelo.puedeIniciarPrimeraRonda) {
-                                    Task { await modelo.iniciarRonda() }
-                                }
-                                CederAnfitrionSalaView(modelo: modelo, diseno: diseno)
+                            accion("Empezar ronda", id: "salas-empezar-ronda", destacado: true,
+                                   deshabilitado: !modelo.puedeIniciarPrimeraRonda, anchoCompleto: true) {
+                                Task { await modelo.iniciarRonda() }
                             }
+                            CederAnfitrionSalaView(modelo: modelo, diseno: diseno, anchoCompleto: true)
                         } else {
                             Text("Esperando al anfitrión").accessibilityIdentifier("salas-esperando-anfitrion")
                         }
                         if modelo.iniciandoRonda { ProgressView("Preparando scramble…") }
                         if !modelo.esTorneo || !sala.esAnfitrion {
-                            CerrarSalaControl(modelo: modelo, diseno: diseno)
-                            botonSalidaNativo()
+                            CerrarSalaControl(modelo: modelo, diseno: diseno, anchoCompleto: !modelo.esTorneo)
+                            botonSalidaNativo(anchoCompleto: !modelo.esTorneo)
                         }
                     }
                 } else {
@@ -619,7 +621,7 @@ struct SalasOnlineView: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .tarjetaSala(diseno: diseno, semilla: 1501)
+        .tarjetaSala(diseno: diseno, semilla: 1501, acento: modelo.esTorneo ? nil : unir ? .azul : .lavanda)
     }
 
     @ViewBuilder
@@ -811,14 +813,14 @@ struct SalasOnlineView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                .tarjetaSala(diseno: diseno, semilla: 1521)
+                .tarjetaSala(diseno: diseno, semilla: 1521, acento: modelo.esTorneo ? nil : .oro)
 
                 HStack(spacing: 10) {
                     Image(systemName: "cube.transparent").font(.system(size: 22))
                         .accessibilityHidden(true)
                     categoriaVisible(sala).font(.system(size: 16, weight: .semibold))
                 }
-                .tarjetaSala(diseno: diseno, semilla: 1525)
+                .tarjetaSala(diseno: diseno, semilla: 1525, acento: modelo.esTorneo ? nil : .lavanda)
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -936,7 +938,14 @@ struct SalasOnlineView: View {
     private func accion(_ titulo: LocalizedStringKey, id: String, destacado: Bool, deshabilitado: Bool = false,
                         icono: String? = nil, anchoCompleto: Bool = false, accion: @escaping () -> Void) -> some View {
         let destructiva = id == "salas-salir"
-        if modelo.esTorneo && diseno.accionIlustradaTorneo {
+        let acento: AcentoSalaAmigos = destructiva ? .coral : id == "salas-confirmar-union" ? .menta : destacado ? .oro : .azul
+        let relleno = modelo.esTorneo ? nil : acento.relleno(diseno, oscuro: tema.colorScheme == .dark, destacado: true)
+        if let relleno, diseno.usaAcentosAmigosPropios {
+            Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
+                .buttonStyle(BotonAccionTematicoTorneo(diseno: diseno, color: relleno, amigos: true))
+                .disabled(deshabilitado)
+                .accessibilityIdentifier(id)
+        } else if modelo.esTorneo && diseno.accionIlustradaTorneo {
             Button(action: accion) {
                 Group {
                     if id == "salas-empezar-ronda" { Label(titulo, systemImage: "play.fill") }
@@ -952,12 +961,13 @@ struct SalasOnlineView: View {
             switch diseno {
             case .retro:
                 Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
-                    .buttonStyle(BotonRetro(relleno: destructiva ? paleta.coral : destacado ? paleta.naranja : nil))
+                    .buttonStyle(BotonRetro(relleno: relleno ?? (destructiva ? paleta.coral : destacado ? paleta.naranja : nil)))
                     .disabled(deshabilitado)
                     .accessibilityIdentifier(id)
             case .horizonte:
                 Button(action: accion) { Text(titulo).frame(maxWidth: .infinity) }
-                    .buttonStyle(BotonHorizonte(estilo: destructiva ? .destructivo : destacado ? .primario : .secundario))
+                    .buttonStyle(BotonHorizonte(estilo: destructiva ? .destructivo : destacado ? .primario : .secundario,
+                                                 rellenoSala: relleno, tintaSala: relleno.map { _ in acento.tinta }))
                     .disabled(deshabilitado)
                     .accessibilityIdentifier(id)
             case .plumon:
@@ -1157,8 +1167,8 @@ func invitacionSala(codigo: String) -> String {
 }
 
 extension View {
-    func tarjetaSala(diseno: DisenoApp, semilla: Int = 1501) -> some View {
-        modifier(TarjetaSala(diseno: diseno, semilla: semilla))
+    func tarjetaSala(diseno: DisenoApp, semilla: Int = 1501, acento: AcentoSalaAmigos? = nil) -> some View {
+        modifier(TarjetaSala(diseno: diseno, semilla: semilla, acento: acento))
     }
 
 }
@@ -1166,6 +1176,7 @@ extension View {
 private struct TarjetaSala: ViewModifier {
     let diseno: DisenoApp
     let semilla: Int
+    let acento: AcentoSalaAmigos?
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
@@ -1176,24 +1187,25 @@ private struct TarjetaSala: ViewModifier {
         let retro = diseno == .retro
         let esHorizonte = diseno == .horizonte
         let esPlumon = diseno == .plumon
+        let rellenoAmigos = acento?.relleno(diseno, oscuro: tema.colorScheme == .dark)
         if diseno == .plano {
             content.padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                .font(FuentePlano.cuerpo(16)).placaPlano(tema.paletaPlano, corte: 6)
+                .font(FuentePlano.cuerpo(16)).placaPlano(tema.paletaPlano, fondo: rellenoAmigos, corte: 6)
         } else if diseno == .ticket {
-            content.padding(16).frame(maxWidth: .infinity, alignment: .leading).marcoTicket(tema.paletaTicket, radio: 12)
+            content.padding(16).frame(maxWidth: .infinity, alignment: .leading).marcoTicket(tema.paletaTicket, corte: rellenoAmigos == nil ? .sencillo : .lateral(0.5), fondo: rellenoAmigos, radio: 12, mordida: 5.5)
         } else if diseno == .arcade {
             content.padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                .marcoArcade(tema.paletaArcade, paso: 5, doble: true, sombra: CGSize(width: 2, height: 4))
+                .marcoArcade(tema.paletaArcade, fondo: rellenoAmigos, paso: 5, doble: true, sombra: CGSize(width: 2, height: 4))
         } else if diseno == .diario {
             content.padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                .recorteDiario(tema.paletaDiario, radio: 8)
+                .recorteDiario(tema.paletaDiario, radio: 8, fondo: rellenoAmigos)
         } else if retro {
-            content.padding(16).frame(maxWidth: .infinity, alignment: .leading).cajaRetro(radio: 12, desplazamiento: 2)
+            content.padding(16).frame(maxWidth: .infinity, alignment: .leading).cajaRetro(acento?.relleno(diseno, oscuro: paleta.oscura), radio: 12, desplazamiento: 2)
         } else {
             content
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie)), in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : 18, style: .continuous))
+            .background(retro ? paleta.papel : (esHorizonte ? (acento?.relleno(diseno, oscuro: horizonte.oscura) ?? horizonte.superficie) : (rellenoAmigos ?? (esPlumon ? plumon.fondo : tema.superficie))), in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : 18, style: .continuous))
             .overlay {
                 if esPlumon {
                     PlumonMarcoSeccionForma(semilla: semilla, grosor: 3.4, radio: 18)
@@ -1241,4 +1253,107 @@ private struct IconoSalaPlano: View {
             .placaPlano(p, fondo: p.suave(p.cian), borde: p.cian, corte: 6)
             .accessibilityHidden(true)
     }
+}
+
+extension DisenoApp {
+    var usaAcentosAmigosPropios: Bool { [.plumon, .terminal, .diario, .arcade, .ticket, .plano].contains(self) }
+}
+
+/// Superficies y controles de Jugar con amigos.
+enum AcentoSalaAmigos {
+    case lavanda, menta, oro, coral, azul
+
+    func relleno(_ diseno: DisenoApp, oscuro: Bool, destacado: Bool = false) -> Color? {
+        let colores: (Int, Int, Int)
+        switch diseno {
+        case .plumon:
+            colores = switch self {
+            case .lavanda: (0xD8C9FA, 0xF0EAFB, 0x302743)
+            case .menta: (0xBDECCE, 0xE6F7EB, 0x203A34)
+            case .oro: (0xFFE282, 0xFFF3CC, 0x413521)
+            case .coral: (0xFFBFC5, 0xFCE7E9, 0x442A38)
+            case .azul: (0xBFD7FF, 0xE8F0FF, 0x243653)
+            }
+        case .terminal:
+            colores = switch self {
+            case .lavanda: (0xB5CCF5, 0xE6EDFA, 0x293449)
+            case .menta: (0xB4D9A2, 0xE8F1E2, 0x293A30)
+            case .oro: (0xF0CB83, 0xF7EDD7, 0x423624)
+            case .coral: (0xEFB2B7, 0xF9E7E8, 0x432C34)
+            case .azul: (0x9CDCD3, 0xE1F2EF, 0x223B41)
+            }
+        case .diario:
+            colores = switch self {
+            case .lavanda: (0xCADAF4, 0xE9EDF5, 0x2D3548)
+            case .menta: (0xBDE6D0, 0xE8F2E8, 0x2C3B31)
+            case .oro: (0xF2CD81, 0xF8EED6, 0x423624)
+            case .coral: (0xF1B3A5, 0xF8E8E0, 0x442D2A)
+            case .azul: (0xC3DBEE, 0xE5EFF5, 0x283747)
+            }
+        case .arcade:
+            colores = switch self {
+            case .lavanda: (0xB9A9FF, 0xECE5FF, 0x302450)
+            case .menta: (0x9DE982, 0xE9F7D3, 0x223A35)
+            case .oro: (0xFFDA35, 0xFFF2BA, 0x473A24)
+            case .coral: (0xFF91BD, 0xFFE3ED, 0x47283F)
+            case .azul: (0x73E0FF, 0xDBF3FF, 0x223559)
+            }
+        case .ticket:
+            colores = switch self {
+            case .lavanda: (0xC7D3FF, 0xE8ECFB, 0x312E4A)
+            case .menta: (0xB1E5CC, 0xE5F5ED, 0x243C36)
+            case .oro: (0xFFE19A, 0xFFF3D3, 0x463824)
+            case .coral: (0xF6B6BD, 0xFCE7EA, 0x46303E)
+            case .azul: (0xBBCFEB, 0xE5EDF8, 0x26354A)
+            }
+        case .plano:
+            colores = switch self {
+            case .lavanda: (0xC5CFFF, 0xE6EAFC, 0x2C3358)
+            case .menta: (0xA0E4D0, 0xDFF5EE, 0x233F49)
+            case .oro: (0xFFDF8E, 0xFFF3D3, 0x423A34)
+            case .coral: (0xFFB5B1, 0xFCE7EA, 0x462D47)
+            case .azul: (0x91DAF9, 0xDFF1FC, 0x223E5A)
+            }
+        case .retro, .horizonte:
+            colores = switch self {
+            case .lavanda: (0xDED2FA, 0xF2EAFB, 0x352950)
+            case .menta: (0xAEE8CE, 0xE6F6EE, 0x1D413C)
+            case .oro: (0xFFDC89, 0xFFF2D8, 0x473522)
+            case .coral: (0xFFB5AE, 0xFCE8E5, 0x492B3B)
+            case .azul: (0xB9DBFF, 0xE9F2FD, 0x253A5A)
+            }
+        default:
+            return nil
+        }
+        if diseno == .ticket && oscuro && destacado {
+            let tintaOscura: Int = switch self {
+            case .lavanda: 0x443C6A
+            case .menta: 0x285044
+            case .oro: 0x554229
+            case .coral: 0x603144
+            case .azul: 0x2C4561
+            }
+            return color(tintaOscura)
+        }
+        if destacado { return color(colores.0) }
+        if oscuro { return color(colores.2) }
+        return color(diseno == .retro ? colores.0 : colores.1)
+    }
+
+    var tinta: Color { color(0x202039) }
+
+    func tintaControl(_ diseno: DisenoApp, oscuro: Bool) -> Color {
+        diseno == .ticket && oscuro ? color(0xF5EAF0) : tinta
+    }
+
+    private func color(_ hex: Int) -> Color {
+        Color(red: Double((hex >> 16) & 255) / 255,
+              green: Double((hex >> 8) & 255) / 255,
+              blue: Double(hex & 255) / 255)
+    }
+}
+
+
+extension EnvironmentValues {
+    @Entry var coloresAmigos = false
 }

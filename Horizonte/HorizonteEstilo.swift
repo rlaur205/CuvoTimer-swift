@@ -386,12 +386,16 @@ struct BotonHorizonte: ButtonStyle {
     }
 
     var estilo: Estilo = .secundario
+    var rellenoSala: Color? = nil
+    var tintaSala: Color? = nil
     @Environment(\.horizonte) private var paleta
     @Environment(\.isEnabled) private var habilitado
 
     func makeBody(configuration: Configuration) -> some View {
         let fondo: Color = if !habilitado {
             paleta.superficieSecundaria
+        } else if let rellenoSala {
+            rellenoSala
         } else {
             switch estilo {
             case .primario: paleta.acento
@@ -401,6 +405,8 @@ struct BotonHorizonte: ButtonStyle {
         }
         let texto: Color = if !habilitado {
             paleta.secundario
+        } else if let tintaSala {
+            tintaSala
         } else {
             switch estilo {
             case .primario: paleta.textoSobreAcento

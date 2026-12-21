@@ -25,18 +25,35 @@ struct BotonCompetencia: View {
     }
 }
 
+extension DisenoApp {
+    func temaEntradaCompetencia(_ base: TemaApp, esquema: ColorScheme) -> TemaApp {
+        let oscuro = esquema == .dark
+        return switch self {
+        case .terminal: PaletaTerminal(oscura: oscuro).tema
+        case .diario: PaletaDiario(oscura: oscuro).tema
+        case .arcade: PaletaArcade(oscura: oscuro).tema
+        case .ticket: PaletaTicket(oscura: oscuro).tema
+        case .plano: PaletaPlano(oscura: oscuro).tema
+        default: base
+        }
+    }
+}
+
 struct MenuCompetirView: View {
     @ObservedObject var simulador: SimuladorCompetencia
     let diseno: DisenoApp
     let abrirSimulador: () -> Void
     private var estiloRetro: Bool { diseno == .retro }
     @Environment(\.dismiss) private var cerrar
-    @Environment(\.temaApp) private var tema
+    @Environment(\.temaApp) private var temaHeredado
+    @Environment(\.colorScheme) private var esquema
+    private var tema: TemaApp { diseno.temaEntradaCompetencia(temaHeredado, esquema: esquema) }
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
     @State private var mostrarSalas = false
     @State private var mostrarTorneoOnline = false
+    @State private var mostrarPracticaSplits = false
     @State private var confirmarSimulador = false
     private var estiloHorizonte: Bool { diseno == .horizonte }
     private var estiloPlumon: Bool { diseno == .plumon }
@@ -75,6 +92,13 @@ struct MenuCompetirView: View {
                     }
                     .accessibilityIdentifier("competir-simulador")
                     .disabled(simulador.guardando)
+                    if diseno == .clasico {
+                        opcion("Práctica por splits", detalle: "Cronometra cada fase de una resolución",
+                               icono: "flag.checkered", color: tema.acento, semilla: 1026, destacadoPlumon: false) {
+                            mostrarPracticaSplits = true
+                        }
+                        .accessibilityIdentifier("competir-splits")
+                    }
                 }
                 .padding(diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? 16 : 20)
                 .frame(maxWidth: 580)
@@ -112,25 +136,23 @@ struct MenuCompetirView: View {
                         ArcadePulsador(titulo: "Cerrar", icono: "xmark", tinta: .rojo) { cerrar() }
                     }
                 } else if diseno == .diario {
-                    CabeceraDiario(titulo: "Competir", volver: { cerrar() }, tituloVolver: "Cerrar") {}
+                    CabeceraDiario(titulo: "Competir") {
+                        SelloDiario(titulo: "Cerrar", icono: "xmark", tinta: .bermellon) { cerrar() }
+                    }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
                 } else if diseno == .terminal {
                     PestanaTerminal(titulo: Text("Competir")) {
-                        Button("Cerrar") { cambiarPantallaTerminal { cerrar() } }
-                            .font(TerminalFuente.media.font(12))
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 44)
-                            .buttonStyle(.plain)
-                            .foregroundStyle(tema.acento)
+                        BotonTerminal("Cerrar", icono: "xmark") { cambiarPantallaTerminal { cerrar() } }
                     }
                 }
             }
             .toolbarBackground(estiloPlumon ? plumon.fondo : .clear, for: .navigationBar)
             .toolbarColorScheme(estiloPlumon ? (plumon.oscura ? .dark : .light) : nil, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cerrar") { cerrar() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Cerrar", systemImage: "xmark") { cerrar() }
+                        .labelStyle(.iconOnly)
                 }
             }
             .navigationDestination(isPresented: $mostrarSalas) {
@@ -138,6 +160,11 @@ struct MenuCompetirView: View {
             }
             .navigationDestination(isPresented: $mostrarTorneoOnline) {
                 SalasOnlineView(diseno: diseno, esTorneo: true)
+            }
+            .fullScreenCover(isPresented: $mostrarPracticaSplits) {
+                PracticaSplitsView()
+                    .environment(\.temaApp, tema)
+                    .environment(\.colorScheme, tema.colorScheme)
             }
             .alert(pregunta, isPresented: Binding(
                 get: { diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano && confirmarSimulador },
@@ -162,6 +189,7 @@ struct MenuCompetirView: View {
                 }
             }
         }
+        .environment(\.temaApp, tema)
         .presentationBackground(estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.fondo : (estiloPlumon ? plumon.fondo : tema.fondo)))
     }
 

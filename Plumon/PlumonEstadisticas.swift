@@ -65,9 +65,9 @@ struct PlumonEstadisticas: View {
     }
 
     private var resumen: some View {
-        let media = EstiloVisual.promedio(mediaTotal(tiempos: tiempos))
-        let mejor = mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—"
-        let peor = peorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—"
+        let media = EstiloVisual.promedio(mediaTotal(tiempos: tiempos), formato: .compacto)
+        let mejor = mejorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—"
+        let peor = peorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—"
 
         return PlumonSeccion(titulo: "Resumen", semilla: 401, paddingInterno: 0, tamanoTitulo: etiquetaGrande) {
             HStack(spacing: 0) {
@@ -149,7 +149,7 @@ struct PlumonEstadisticas: View {
             ItemPlumon(
                 id: "ultimo",
                 titulo: "Último",
-                valor: tiempos.last?.texto(largo: false) ?? "—",
+                valor: tiempos.last?.texto(largo: false, formato: .compacto) ?? "—",
                 ventana: nil,
                 esRecordDestacado: false
             )
@@ -161,7 +161,7 @@ struct PlumonEstadisticas: View {
             items.append(ItemPlumon(
                 id: "act-\(cantidad)",
                 titulo: tipo.titulo,
-                valor: EstiloVisual.promedio(resultado),
+                valor: EstiloVisual.promedio(resultado, formato: .compacto),
                 ventana: ventana.isEmpty ? nil : VentanaPlumon(promedio: tipo, tiempos: ventana, esRecord: false),
                 esRecordDestacado: false
             ))
@@ -176,7 +176,7 @@ struct PlumonEstadisticas: View {
         var items: [ItemPlumon] = cantidades.map { cantidad in
             let tipo: TipoPromedioEstadistico = cantidad == 3 ? .mo3 : .ao(cantidad)
             let pb = cantidad == 3 ? PBmo3(tiempos: tiempos) : PBavg(tiempos: tiempos, cantidad: cantidad)
-            let valor = EstiloVisual.promedio(pb.resultado)
+            let valor = EstiloVisual.promedio(pb.resultado, formato: .compacto)
             let destacado = valor != "—" && valor != "DNF"
             return ItemPlumon(
                 id: "pb-\(cantidad)",
@@ -560,7 +560,7 @@ private struct PlumonListaPromedio: View {
             Text(titulo)
                 .font(.system(size: etiquetaPequena, weight: .bold))
                 .foregroundStyle(paleta.secundario)
-            Text(tiempo?.texto(largo: false) ?? "—")
+            Text(tiempo?.texto(largo: false, formato: .compacto) ?? "—")
                 .font(PlumonTipografia.cifra(.headline, peso: .bold))
                 .monospacedDigit()
                 .foregroundStyle(sinDato ? paleta.terciario.opacity(0.65) : color)

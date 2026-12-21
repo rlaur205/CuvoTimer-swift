@@ -85,7 +85,7 @@ struct ContenedorSalaView: View {
                 navegacionNativa
             } else if [.plano, .ticket, .arcade, .diario, .terminal, .plumon].contains(diseno) {
                 contenidoSala
-                    .safeAreaPadding(.bottom, intentoActivo ? 0 : 82)
+                    .safeAreaPadding(.bottom, intentoActivo ? 0 : diseno == .plano && !modelo.esTorneo ? BarraPlano<PestanaSala>.altura + 9 : 82)
                     .overlay(alignment: .bottom) {
                         if !intentoActivo { dockFlotante }
                     }
@@ -120,6 +120,7 @@ struct ContenedorSalaView: View {
         } message: {
             Text(modelo.resultadoPendiente ? "Tu tiempo seguirá pendiente para cuando vuelvas a esta sala." : "Saldrás de esta sala.")
         }
+        .environment(\.coloresAmigos, !modelo.esTorneo)
         .aparienciaTerminal(temaSala)
         .environment(\.temaApp, temaSala)
         .environment(\.retro, paletaSala)
@@ -552,11 +553,17 @@ private struct EstadisticasSalaView: View {
     }
 
     private func botonClasificacion(_ titulo: LocalizedStringKey, accion: @escaping () -> Void) -> some View {
-        let boton = Button(titulo, action: accion)
+        let boton = Button(action: accion) {
+            if diseno == .plano {
+                Text(titulo).lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity)
+            } else {
+                Text(titulo)
+            }
+        }
         return Group {
             switch diseno {
             case .arcade: boton.buttonStyle(BotonArcade(tinta: .cian, relleno: false, anchoCompleto: true))
-            case .plano: boton.buttonStyle(BotonPlano(relleno: false, mayusculas: false))
+            case .plano: boton.buttonStyle(AccionSalaPlano(destacado: false))
             case .ticket: boton.buttonStyle(BotonTicket(tinta: .indigo, relleno: false))
             case .diario: boton.buttonStyle(BotonDiario())
             case .terminal:
@@ -576,14 +583,21 @@ private struct EstadisticasSalaView: View {
             VStack(alignment: .leading, spacing: estiloPlumon ? 10 : 14) {
                 VStack(alignment: .leading, spacing: 8) {
                     tituloClasificacion
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 12) {
-                            controlAlcance.fixedSize(horizontal: true, vertical: false)
-                            controlOrden.fixedSize(horizontal: true, vertical: false)
+                    if diseno == .plano {
+                        HStack(spacing: 10) {
+                            controlAlcance.frame(maxWidth: .infinity)
+                            controlOrden.frame(maxWidth: .infinity)
                         }
-                        VStack(alignment: .leading, spacing: 8) {
-                            controlAlcance
-                            controlOrden
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 12) {
+                                controlAlcance.fixedSize(horizontal: true, vertical: false)
+                                controlOrden.fixedSize(horizontal: true, vertical: false)
+                            }
+                            VStack(alignment: .leading, spacing: 8) {
+                                controlAlcance
+                                controlOrden
+                            }
                         }
                     }
                 }
@@ -677,7 +691,7 @@ private struct EstadisticasSalaView: View {
                                 Text("Media")
                                     .font(diseno == .terminal ? TerminalFuente.media.font(11) : estiloPlumon ? PlumonTipografia.etiqueta(.caption2, peso: .semibold) : .caption2.weight(.semibold))
                                     .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.65))
-                                Text(tiempoSala(jugador.mediaEnMilisegundos))
+                                Text(FormatoVisualTiempo.compacto.aplicar(tiempoSala(jugador.mediaEnMilisegundos)))
                                     .font(diseno == .terminal ? TerminalFuente.seminegrita.cifras(16) : estiloPlumon ? PlumonTipografia.cifra(.headline, peso: .heavy) : .subheadline.monospacedDigit().weight(.heavy))
                                     .monospacedDigit()
                                     .foregroundStyle(estiloRetro ? texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
@@ -692,7 +706,8 @@ private struct EstadisticasSalaView: View {
                         .frame(maxWidth: .infinity)
                         .background {
                             Color.clear.tarjetaEstadisticasSala(diseno: diseno,
-                                semilla: semillaPlumonEstable(jugador.id, salto: 31))
+                                semilla: semillaPlumonEstable(jugador.id, salto: 31),
+                                acento: posicion == 0 ? .oro : .lavanda)
                         }
                         .contentShape(Rectangle())
                     }
@@ -739,10 +754,10 @@ private struct EstadisticasSalaView: View {
             } else {
                 HStack(spacing: diseno == .terminal ? 4 : 5) {
                     if tieneUltimoAnterior {
-                        fichaTiempo(jugador.ultimoEsDNF ? "DNF" : tiempoSala(jugador.ultimoEnMilisegundos), reciente: true)
+                        fichaTiempo(jugador.ultimoEsDNF ? "DNF" : FormatoVisualTiempo.compacto.aplicar(tiempoSala(jugador.ultimoEnMilisegundos)), reciente: true)
                     } else {
                         ForEach(Array(recientes.enumerated()), id: \.element.id) { indice, resultado in
-                            fichaTiempo(tiempoResultadoSala(resultado),
+                            fichaTiempo(FormatoVisualTiempo.compacto.aplicar(tiempoResultadoSala(resultado)),
                                         reciente: indice == recientes.count - 1)
                         }
                     }
@@ -757,6 +772,8 @@ private struct EstadisticasSalaView: View {
 
     @ViewBuilder
     private func fichaTiempo(_ valor: String, reciente: Bool) -> some View {
+        let acento: AcentoSalaAmigos = valor == "DNF" ? .coral : valor.hasSuffix("+2") ? .oro : reciente ? .menta : .azul
+        let relleno = diseno.usaAcentosAmigosPropios ? acento.relleno(diseno, oscuro: tema.colorScheme == .dark) : nil
         if estiloPlumon {
             let esDNF = valor == "DNF"
             VStack(spacing: 2) {
@@ -774,6 +791,7 @@ private struct EstadisticasSalaView: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 30)
+            .background(relleno ?? .clear, in: RoundedRectangle(cornerRadius: 7))
         } else if diseno == .terminal {
             let paleta = tema.paletaTerminal
             Text(valor)
@@ -784,7 +802,7 @@ private struct EstadisticasSalaView: View {
                 .padding(.horizontal, 2)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
-                .background(paleta.fondo)
+                .background(relleno ?? paleta.fondo)
                 .overlay { Rectangle().strokeBorder(reciente ? paleta.azul : paleta.borde) }
         } else {
             Text(valor)
@@ -792,10 +810,10 @@ private struct EstadisticasSalaView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, minHeight: 34)
-                .foregroundStyle(estiloRetro && reciente ? paleta.tinta : (estiloHorizonte && reciente ? horizonte.textoSobreAcento : texto))
+                .foregroundStyle(estiloRetro && reciente ? paleta.tinta : (estiloHorizonte && reciente ? AcentoSalaAmigos.menta.tinta : texto))
                 .background {
                     RoundedRectangle(cornerRadius: estiloRetro ? 6 : 9)
-                        .fill(estiloRetro ? (reciente ? paleta.lima : paleta.papel) : (estiloHorizonte ? (reciente ? horizonte.acento : horizonte.superficie) : tema.acento.opacity(reciente ? 0.17 : 0.06)))
+                        .fill(relleno ?? (estiloRetro ? (reciente ? paleta.lima : paleta.papel) : (estiloHorizonte ? (reciente ? (AcentoSalaAmigos.menta.relleno(diseno, oscuro: false, destacado: true) ?? horizonte.acento) : (AcentoSalaAmigos.azul.relleno(diseno, oscuro: horizonte.oscura) ?? horizonte.superficie)) : tema.acento.opacity(reciente ? 0.17 : 0.06))))
                 }
                 .overlay {
                     if estiloRetro {
@@ -889,9 +907,9 @@ private struct DetalleJugadorSalaView: View {
                 .frame(maxWidth: .infinity)
                 .background {
                     if estiloPlumon {
-                        papelDetallePlumon(semilla: 1831)
+                        papelDetallePlumon(semilla: 1831, acento: .lavanda)
                     } else {
-                        Color.clear.tarjetaEstadisticasSala(diseno: diseno, semilla: 1831)
+                        Color.clear.tarjetaEstadisticasSala(diseno: diseno, semilla: 1831, acento: .lavanda)
                     }
                 }
 
@@ -911,8 +929,7 @@ private struct DetalleJugadorSalaView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     if diseno == .plano {
-                        EtiquetaPlano(titulo: "Historial", color: tema.paletaPlano.cian)
-                            .frame(maxWidth: .infinity)
+                        CotaPlano(titulo: "Historial")
                     } else {
                         Text("Historial")
                             .font(diseno == .terminal ? TerminalFuente.negrita.font(20)
@@ -953,23 +970,18 @@ private struct DetalleJugadorSalaView: View {
                                     VStack(alignment: .leading) {
                                         Text("Solve \(resultado.numeroRonda)")
                                             .font(diseno == .terminal ? TerminalFuente.media.font(15) : estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .semibold) : .subheadline.weight(.semibold))
-                                        Text(resultado.categoria)
+                                            .lineLimit(1)
+                                        let subtitulo = resultado.explicacionDNF.map { "\(resultado.categoria) · \($0)" } ?? resultado.categoria
+                                        Text(subtitulo)
                                             .font(diseno == .terminal ? TerminalFuente.media.font(12) : .caption)
                                             .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
-                                        if let motivo = resultado.explicacionDNF {
-                                            Text(motivo)
-                                                .font(.caption)
-                                                .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
-                                        } else if let base = resultado.milisegundosBase {
-                                            Text("Base: \(tiempoSala(base))")
-                                                .font(.caption)
-                                                .foregroundStyle(estiloPlumon ? plumon.secundario : texto.opacity(0.7))
-                                        }
+                                            .lineLimit(1)
                                     }
                                     Spacer()
                                     if estiloPlumon {
                                         VStack(alignment: .trailing, spacing: 1) {
                                             Text(tiempoResultadoSala(resultado))
+                                                .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                                                 .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
                                                 .monospacedDigit()
                                                 .foregroundStyle(esDNF ? plumon.rojo : plumon.tinta)
@@ -982,6 +994,7 @@ private struct DetalleJugadorSalaView: View {
                                         }
                                     } else {
                                         Text(tiempoResultadoSala(resultado))
+                                            .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                                             .font(diseno == .terminal ? TerminalFuente.seminegrita.cifras(15) : .subheadline.monospacedDigit().weight(.bold))
                                     }
                                 }
@@ -1110,11 +1123,11 @@ private struct DetalleJugadorSalaView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 8)
-        .background { papelDetallePlumon(semilla: 1841) }
+        .background { papelDetallePlumon(semilla: 1841, acento: .azul) }
     }
 
-    private func papelDetallePlumon(semilla: Int, radio: CGFloat = 16) -> some View {
-        RoundedRectangle(cornerRadius: radio).fill(plumon.fondo)
+    private func papelDetallePlumon(semilla: Int, radio: CGFloat = 16, acento: AcentoSalaAmigos? = nil) -> some View {
+        RoundedRectangle(cornerRadius: radio).fill(acento?.relleno(diseno, oscuro: tema.colorScheme == .dark) ?? plumon.fondo)
             .bordePlumon(color: plumon.tinta, semilla: semilla, grosor: 3, radio: radio, irregularidad: 1.5)
             .padding(5)
     }
@@ -1154,6 +1167,13 @@ private struct DetalleJugadorSalaView: View {
 
     @ViewBuilder
     private func cifra(_ titulo: LocalizedStringKey, valor: String, color: Color, id: String) -> some View {
+        let acento: AcentoSalaAmigos = switch id {
+        case "salas-estadisticas-mejor", "salas-estadisticas-mo3": .menta
+        case "salas-estadisticas-peor": .oro
+        case "salas-estadisticas-ultimo", "salas-estadisticas-ao5": .lavanda
+        default: .azul
+        }
+        let rellenoAmigos = acento.relleno(diseno, oscuro: tema.colorScheme == .dark)
         if diseno == .terminal {
             let paleta = tema.paletaTerminal
             VStack(spacing: 5) {
@@ -1168,7 +1188,7 @@ private struct DetalleJugadorSalaView: View {
                     .accessibilityIdentifier(id)
             }
             .frame(maxWidth: .infinity, minHeight: 65)
-            .panelTerminal(paleta)
+            .panelTerminal(paleta, fondo: rellenoAmigos)
         } else if diseno == .clasico {
             let colores = PaletaSalaClasica(tema: tema)
             VStack(spacing: 5) {
@@ -1196,7 +1216,7 @@ private struct DetalleJugadorSalaView: View {
             .foregroundStyle(papel.texto)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 66)
-            .background(papel.superficie, in: forma)
+            .background(rellenoAmigos ?? papel.superficie, in: forma)
             .overlay { forma.strokeBorder(papel.borde, lineWidth: 1.5).allowsHitTesting(false) }
         } else if diseno == .ticket {
             let ticket = tema.paletaTicket
@@ -1215,7 +1235,7 @@ private struct DetalleJugadorSalaView: View {
             }
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 65)
-            .marcoTicket(ticket, corte: .lateral(0.5), radio: 9, mordida: 3.5)
+            .marcoTicket(ticket, corte: .lateral(0.5), fondo: rellenoAmigos, radio: 9, mordida: 3.5)
         } else if diseno == .arcade || diseno == .plano {
             let arcade = tema.paletaArcade
             let plano = tema.paletaPlano
@@ -1236,9 +1256,9 @@ private struct DetalleJugadorSalaView: View {
             .frame(maxWidth: .infinity, minHeight: 65)
             .background {
                 if diseno == .plano {
-                    Color.clear.placaPlano(plano, fondo: plano.superficie, corte: 6)
+                    Color.clear.placaPlano(plano, fondo: rellenoAmigos ?? plano.superficie, corte: 6)
                 } else {
-                    Color.clear.marcoArcade(arcade, fondo: arcade.profunda, paso: 3, doble: false)
+                    Color.clear.marcoArcade(arcade, fondo: rellenoAmigos ?? arcade.profunda, paso: 3, doble: false)
                 }
             }
         } else {
@@ -1254,7 +1274,14 @@ private struct DetalleJugadorSalaView: View {
                     Color.clear.cajaRetro(color, radio: 10, desplazamiento: 3)
                 } else {
                     let forma = RoundedRectangle(cornerRadius: diseno == .clasico ? 10 : 14)
-                    forma.fill(estiloHorizonte ? horizonte.superficie : tema.superficie)
+                    let acento: AcentoSalaAmigos = switch id {
+                    case "salas-estadisticas-mejor", "salas-estadisticas-mo3": .menta
+                    case "salas-estadisticas-peor": .oro
+                    case "salas-estadisticas-ultimo", "salas-estadisticas-ao5": .lavanda
+                    default: .azul
+                    }
+                    let relleno = acento.relleno(diseno, oscuro: horizonte.oscura)
+                    forma.fill(estiloHorizonte ? (relleno ?? horizonte.superficie) : tema.superficie)
                         .overlay {
                             if estiloHorizonte { forma.strokeBorder(horizonte.borde) }
                             else if diseno == .clasico { forma.strokeBorder(tema.linea.opacity(0.28)) }
@@ -1267,7 +1294,7 @@ private struct DetalleJugadorSalaView: View {
 
 private func tiempoResultadoSala(_ resultado: ResultadoHistorialSala) -> String {
     guard let milisegundos = resultado.milisegundos else { return "DNF" }
-    return tiempoSala(milisegundos) + (resultado.milisegundosBase == nil ? "" : " +2")
+    return tiempoSala(milisegundos) + (resultado.tieneMasDos ? " +2" : "")
 }
 
 private func tiempoSala(_ milisegundos: Int?) -> String {
@@ -1279,14 +1306,15 @@ private func contadorSolves(_ cantidad: Int) -> Text {
 }
 
 private extension View {
-    func tarjetaEstadisticasSala(diseno: DisenoApp, semilla: Int = 1811) -> some View {
-        modifier(TarjetaEstadisticasSala(diseno: diseno, semilla: semilla))
+    func tarjetaEstadisticasSala(diseno: DisenoApp, semilla: Int = 1811, acento: AcentoSalaAmigos? = nil) -> some View {
+        modifier(TarjetaEstadisticasSala(diseno: diseno, semilla: semilla, acento: acento))
     }
 }
 
 private struct TarjetaEstadisticasSala: ViewModifier {
     let diseno: DisenoApp
     let semilla: Int
+    let acento: AcentoSalaAmigos?
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
@@ -1297,14 +1325,17 @@ private struct TarjetaEstadisticasSala: ViewModifier {
         let retro = diseno == .retro
         let esHorizonte = diseno == .horizonte
         let esPlumon = diseno == .plumon
+        let relleno = diseno.usaAcentosAmigosPropios ? acento?.relleno(diseno, oscuro: tema.colorScheme == .dark) : nil
         if diseno == .clasico {
             content.superficieSalaClasica(tema, radio: 18)
         } else {
             content
                 .background {
-                    if diseno == .arcade || diseno == .ticket || diseno == .plano || diseno == .diario { Color.clear.panelDiarioOArcade(tema) } else {
+                    if diseno == .diario, let relleno {
+                        Color.clear.recorteDiario(tema.paletaDiario, radio: 8, fondo: relleno)
+                    } else if diseno == .arcade || diseno == .ticket || diseno == .plano || diseno == .diario { Color.clear.panelDiarioOArcade(tema, fondo: relleno) } else {
                     RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : (esPlumon ? 18 : 20), style: .continuous)
-                        .fill(retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie)))
+                        .fill(relleno ?? (retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie))))
                         .shadow(color: retro ? paleta.sombra : ((esHorizonte || esPlumon || diseno == .terminal) ? .clear : tema.linea.opacity(0.08)),
                                 radius: retro ? 0 : 8, x: retro ? 3 : 0, y: retro ? 3 : 4)
                     }

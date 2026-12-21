@@ -40,9 +40,9 @@ struct TicketEstadisticas: View {
     private var pase: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                celda("Mejor", mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", Color(red: 0.58, green: 0.77, blue: 0.99), .green)
+                celda("Mejor", mejorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—", Color(red: 0.58, green: 0.77, blue: 0.99), .green)
                 Color.white.opacity(0.22).frame(width: 1, height: 58)
-                celda("Media", EstiloVisual.promedio(mediaTotal(tiempos: tiempos)), .yellow, .white)
+                celda("Media", EstiloVisual.promedio(mediaTotal(tiempos: tiempos), formato: .compacto), .yellow, .white)
             }
             .padding(12)
             .frame(minHeight: 93)

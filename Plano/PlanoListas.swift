@@ -8,7 +8,7 @@ struct FilaTiempoPlano: View {
     var body: some View {
         let p = tema.paletaPlano
         let tinta = p.penalizacion(tiempo.penalizacion)
-        let valor = Text(tiempo.texto(largo: false))
+        let valor = Text(tiempo.texto(largo: false, formato: cuadricula ? .compacto : .completo))
             .font(TerminalFuente.negrita.font(cuadricula ? 20 : 24))
             .foregroundStyle(tinta ?? p.texto).lineLimit(1).minimumScaleFactor(0.55)
         Group {

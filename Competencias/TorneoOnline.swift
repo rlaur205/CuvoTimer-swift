@@ -208,6 +208,7 @@ struct MarcoTorneoOnline: ViewModifier {
     let diseno: DisenoApp
     var color: Color? = nil
     var compacto = false
+    var amigos = false
     @Environment(\.temaApp) private var tema
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
@@ -255,7 +256,8 @@ struct MarcoTorneoOnline: ViewModifier {
                                 grosor: compacto ? 1.5 : 2)
         case .ticket:
             let ticket = tema.paletaTicket
-            content.marcoTicket(ticket, fondo: color, radio: compacto ? 6 : 12, mordida: compacto ? 2.5 : 5,
+            content.marcoTicket(ticket, corte: amigos ? .lateral(0.5) : .sencillo, fondo: color,
+                                radio: compacto ? 6 : 12, mordida: compacto ? (amigos ? 3.8 : 2.5) : 5.5,
                                 sombra: !compacto)
         case .plano:
             let plano = tema.paletaPlano
@@ -559,20 +561,20 @@ struct ClasificacionTorneoOnlineView: View {
     }
 
     private func promedio(_ puesto: TorneoOnline.Puesto) -> String {
-        if let marca = puesto.averageMilliseconds { return ConfiguracionCompetencia.texto(marca / 10, locale: locale) }
+        if let marca = puesto.averageMilliseconds { return FormatoVisualTiempo.compacto.aplicar(ConfiguracionCompetencia.texto(marca / 10, locale: locale)) }
         return puesto.results.count == torneo.attemptCount ? "DNF" : "—"
     }
 
     private func resultados(_ puesto: TorneoOnline.Puesto) -> some View {
         ForEach(Array(puesto.results.enumerated()), id: \.offset) { _, resultado in
-            let tiempo = resultado.milliseconds.map { ConfiguracionCompetencia.texto($0 / 10, locale: locale) } ?? "DNF"
-            let marca = resultado.inspectionPlusTwo == true ? "\(tiempo) +2" : tiempo
+            let tiempo = resultado.milliseconds.map { FormatoVisualTiempo.compacto.aplicar(ConfiguracionCompetencia.texto($0 / 10, locale: locale)) } ?? "DNF"
+            let marca = resultado.inspectionPlusTwo == true ? "\(tiempo) +2" : tiempo
             if diseno.arteTorneoOnline {
                 SelloTorneo(color: resultado.milliseconds == nil ? arte.coral : resultado.inspectionPlusTwo == true ? arte.amarillo : arte.menta) {
-                    Text(verbatim: marca)
+                    Text(verbatim: marca).lineLimit(1).fixedSize(horizontal: true, vertical: false)
                 }
             } else {
-                Text(verbatim: marca)
+                Text(verbatim: marca).lineLimit(1).fixedSize(horizontal: true, vertical: false)
                     .font(.caption.monospacedDigit())
                     .padding(.horizontal, 8).padding(.vertical, 5)
                     .background(PaletaSalaClasica(tema: tema).campo, in: Capsule())
@@ -585,19 +587,24 @@ struct BotonAccionTematicoTorneo: ButtonStyle {
     @Environment(\.isEnabled) private var habilitado
     let diseno: DisenoApp
     let color: Color
+    var amigos = false
+    @Environment(\.temaApp) private var tema
 
     func makeBody(configuration: Configuration) -> some View {
         if diseno == .retro {
             BotonRetro(relleno: color).makeBody(configuration: configuration)
         } else {
             configuration.label
-                .font([.arcade, .ticket, .plano].contains(diseno) ? diseno.tituloPanelTorneo
+                .font(amigos && diseno == .arcade ? FuenteArcade.pixel(12.65)
+                      : [.arcade, .ticket, .plano].contains(diseno) ? diseno.tituloPanelTorneo
                       : .system(.subheadline, design: diseno == .terminal ? .monospaced : diseno == .diario ? .serif : .default, weight: .bold))
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.black.opacity(0.85))
+                .foregroundStyle(amigos && diseno == .ticket
+                                 ? AcentoSalaAmigos.azul.tintaControl(diseno, oscuro: tema.colorScheme == .dark)
+                                 : .black.opacity(0.85))
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44)
-                .modifier(MarcoTorneoOnline(diseno: diseno, color: color, compacto: true))
+                .modifier(MarcoTorneoOnline(diseno: diseno, color: color, compacto: true, amigos: amigos))
                 .opacity(habilitado ? (configuration.isPressed ? 0.72 : 1) : 0.48)
         }
     }
@@ -613,7 +620,7 @@ struct TarjetaParticipantesTorneo: ViewModifier {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(MarcoTorneoOnline(diseno: diseno))
         } else {
-            content.tarjetaSala(diseno: diseno, semilla: 1531)
+            content.tarjetaSala(diseno: diseno, semilla: 1531, acento: torneo ? nil : .menta)
         }
     }
 }

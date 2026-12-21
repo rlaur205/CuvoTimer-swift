@@ -16,7 +16,7 @@ struct FilaTiempoTicket: View {
     var body: some View {
         let paleta = tema.paletaTicket
         let tinta = tintaPenalizacionTicket(tiempo.penalizacion)
-        let valor = Text(tiempo.texto(largo: false))
+        let valor = Text(tiempo.texto(largo: false, formato: cuadricula ? .compacto : .completo))
             .font(TerminalFuente.negrita.font(cuadricula ? 17 : 23))
             .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
             .lineLimit(1).minimumScaleFactor(0.52)

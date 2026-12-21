@@ -14,19 +14,19 @@ struct TiemposActualesView: View {
     var body: some View {
         LazyVGrid(columns: columnas, alignment: .leading, spacing: temaApp.esDiario ? 12 : (temaApp.esTerminal || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano) ? 0 : 22) {
             if temaApp.esPlano {
-                MetricaPlano(titulo: "Último", valor: actual.last?.texto(largo: false) ?? "—")
+                MetricaPlano(titulo: "Último", valor: actual.last?.texto(largo: false, formato: .compacto) ?? "—")
             } else if temaApp.esTicket {
-                MetricaTicket(titulo: "Último", valor: actual.last?.texto(largo: false) ?? "—")
+                MetricaTicket(titulo: "Último", valor: actual.last?.texto(largo: false, formato: .compacto) ?? "—")
             } else if temaApp.esArcade {
-                ArcadeMetrica(titulo: "Último", valor: actual.last?.texto(largo: false) ?? "—")
+                ArcadeMetrica(titulo: "Último", valor: actual.last?.texto(largo: false, formato: .compacto) ?? "—")
             } else if temaApp.esDiario {
-                DiarioMetrica(titulo: "Último", valor: actual.last?.texto(largo: false) ?? "—", tinta: .terracota)
+                DiarioMetrica(titulo: "Último", valor: actual.last?.texto(largo: false, formato: .compacto) ?? "—", tinta: .terracota)
             } else {
-                MetricaView(titulo: "Último", valor: actual.last?.texto(largo: false) ?? "—")
+                MetricaView(titulo: "Último", valor: actual.last?.texto(largo: false, formato: .compacto) ?? "—")
             }
             MetricaConDetalle(
                 titulo: "Mo3",
-                tiempo: EstiloVisual.promedio(mo3(tiempos: actual)),
+                tiempo: EstiloVisual.promedio(mo3(tiempos: actual), formato: .compacto),
                 disponible: actual.count >= 3,
                 hintDisponible: "Muestra los tiempos de este promedio", tintaDiario: .ciruela, tintaArcade: .amarillo, capaPlano: 1
             ) {
@@ -36,7 +36,7 @@ struct TiemposActualesView: View {
                 let cantidad = cantidades[indice]
                 MetricaConDetalle(
                     titulo: LocalizedStringKey("Ao" + String(cantidad)),
-                    tiempo: EstiloVisual.promedio(avg(tiempos: actual, cantidad: cantidad)),
+                    tiempo: EstiloVisual.promedio(avg(tiempos: actual, cantidad: cantidad), formato: .compacto),
                     disponible: actual.count >= cantidad,
                     hintDisponible: "Muestra los tiempos de este promedio", tintaDiario: cantidad == 5 ? .cobalto : .petroleo,
                     tintaArcade: ArcadeMetrica.tintas[(indice + 2) % ArcadeMetrica.tintas.count],

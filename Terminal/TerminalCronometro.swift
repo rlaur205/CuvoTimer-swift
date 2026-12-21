@@ -31,7 +31,7 @@ struct RecientesTerminal: View {
                 case .peor: paleta.rojo
                 case .normal: tiempo.penalizacion == .masDos ? paleta.oro : paleta.codigo
                 }
-                Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
+                Text(tiempo.texto(largo: false, formato: .compacto))
                     .font((estado == .mejor ? TerminalFuente.negrita : TerminalFuente.media).cifras(14.5))
                     .foregroundStyle(color)
                     .lineLimit(1)
@@ -121,7 +121,7 @@ struct MetricasCronometroTerminal: View {
                         .tracking(0.7)
                         .font(TerminalFuente.seminegrita.font(9.5, relativa: .caption2))
                         .foregroundStyle(paleta.secundario)
-                    Text(tiempoCompactoCronometro(valor))
+                    Text(FormatoVisualTiempo.compacto.aplicar(valor))
                         .font(TerminalFuente.negrita.cifras(17))
                         .foregroundStyle(valor == "—" ? paleta.terciario : acento)
                 }

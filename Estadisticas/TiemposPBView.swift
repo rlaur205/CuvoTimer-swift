@@ -23,7 +23,7 @@ struct TiemposPBView: View {
         LazyVGrid(columns: columnas, alignment: .leading, spacing: temaApp.esTicket || temaApp.esPlano ? 9 : temaApp.esDiario ? 12 : (temaApp.esTerminal || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano) ? 0 : 22) {
             MetricaConDetalle(
                 titulo: "Mo3",
-                tiempo: EstiloVisual.promedio(pbMo3.resultado),
+                tiempo: EstiloVisual.promedio(pbMo3.resultado, formato: .compacto),
                 disponible: !pbMo3.tiempos.isEmpty,
                 hintDisponible: "Muestra los tiempos de este récord",
                 esRecord: true, tintaArcade: .magenta, capaPlano: 1
@@ -37,7 +37,7 @@ struct TiemposPBView: View {
                     : PBavg(tiempos: actual, cantidad: cantidad)
                 MetricaConDetalle(
                     titulo: LocalizedStringKey("Ao" + String(cantidad)),
-                    tiempo: EstiloVisual.promedio(pb.resultado),
+                    tiempo: EstiloVisual.promedio(pb.resultado, formato: .compacto),
                     disponible: !pb.tiempos.isEmpty,
                     hintDisponible: "Muestra los tiempos de este récord",
                     esRecord: true, tintaArcade: ArcadeMetrica.tintas[(indice + 3) % ArcadeMetrica.tintas.count],

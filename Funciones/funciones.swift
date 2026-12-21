@@ -15,14 +15,20 @@ func estadoTiempoReciente(_ tiempo: Tiempo, entre tiempos: [Tiempo]) -> EstadoTi
     return .normal
 }
 
-// Formato de tiempos con minutos para las celdas reducidas del cronómetro.
-func tiempoCompactoCronometro(_ texto: String) -> String {
-    guard let dosPuntos = texto.firstIndex(of: ":") else { return texto }
-    let decimales = texto[texto.index(after: dosPuntos)...].drop(while: \.isNumber)
-    guard let separador = decimales.first, ".,٫".contains(separador),
-          decimales.dropFirst().first?.isNumber == true else { return texto }
-    let sufijo = decimales.dropFirst().drop(while: \.isNumber)
-    return String(texto[..<decimales.startIndex]) + sufijo
+/// Presentación del tiempo según el espacio de la vista.
+enum FormatoVisualTiempo {
+    case completo
+    case compacto
+
+    func aplicar(_ texto: String) -> String {
+        guard self == .compacto else { return texto }
+        guard let dosPuntos = texto.firstIndex(of: ":") else { return texto }
+        let decimales = texto[texto.index(after: dosPuntos)...].drop(while: \.isNumber)
+        guard let separador = decimales.first, ".,٫".contains(separador),
+              decimales.dropFirst().first?.isNumber == true else { return texto }
+        let sufijo = decimales.dropFirst().drop(while: \.isNumber)
+        return String(texto[..<decimales.startIndex]) + sufijo
+    }
 }
 
 func formatoTiempo(_ segundosTotales: Double) -> String {

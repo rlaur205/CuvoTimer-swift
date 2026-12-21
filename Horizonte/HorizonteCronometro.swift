@@ -312,7 +312,7 @@ struct HorizonteCronometro: View {
                     }
                 }
                 VStack(spacing: 2) {
-                    Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
+                    Text(tiempo.texto(largo: false, formato: .compacto))
                         .font(.system(size: recientesTamano, weight: .semibold, design: .serif))
                         .monospacedDigit()
                         .lineLimit(1)
@@ -409,7 +409,7 @@ struct HorizonteCronometro: View {
                 .foregroundStyle(ausente ? paleta.terciario : (esPromedio ? (colorPersonalizado ?? paleta.secundario) : paleta.secundario))
                 .lineLimit(1)
                 .minimumScaleFactor(0.78)
-            Text(titulo == "Solves" ? valor : tiempoCompactoCronometro(valor))
+            Text(titulo == "Solves" ? valor : FormatoVisualTiempo.compacto.aplicar(valor))
                 .font(.system(size: metricaTamano, weight: ausente ? .regular : .bold, design: .serif))
                 .monospacedDigit()
                 .lineLimit(1)

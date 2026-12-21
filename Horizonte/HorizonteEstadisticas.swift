@@ -61,9 +61,9 @@ struct HorizonteEstadisticas: View {
     }
 
     private var resumen: some View {
-        let media = EstiloVisual.promedio(mediaTotal(tiempos: tiempos))
-        let mejor = mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—"
-        let peor = peorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—"
+        let media = EstiloVisual.promedio(mediaTotal(tiempos: tiempos), formato: .compacto)
+        let mejor = mejorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—"
+        let peor = peorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—"
 
         return HorizonteSeccion(titulo: "Resumen", tono: .coral, paddingInterno: 0, escalaTitulo: 1.05) {
             HStack(spacing: 0) {
@@ -89,7 +89,7 @@ struct HorizonteEstadisticas: View {
             ItemEditorial(
                 id: "ultimo",
                 titulo: "Último",
-                valor: tiempos.last?.texto(largo: false) ?? "—",
+                valor: tiempos.last?.texto(largo: false, formato: .compacto) ?? "—",
                 ventana: nil
             )
         ]
@@ -100,7 +100,7 @@ struct HorizonteEstadisticas: View {
             items.append(ItemEditorial(
                 id: "act-\(cantidad)",
                 titulo: tipo.titulo,
-                valor: EstiloVisual.promedio(resultado),
+                valor: EstiloVisual.promedio(resultado, formato: .compacto),
                 ventana: ventana.isEmpty ? nil : VentanaHorizonte(promedio: tipo, tiempos: ventana, esRecord: false)
             ))
         }
@@ -117,7 +117,7 @@ struct HorizonteEstadisticas: View {
             return ItemEditorial(
                 id: "pb-\(cantidad)",
                 titulo: tipo.titulo,
-                valor: EstiloVisual.promedio(pb.resultado),
+                valor: EstiloVisual.promedio(pb.resultado, formato: .compacto),
                 ventana: pb.tiempos.isEmpty ? nil : VentanaHorizonte(promedio: tipo, tiempos: pb.tiempos, esRecord: true)
             )
         }
@@ -436,7 +436,7 @@ private struct HorizonteListaPromedio: View {
                 .tracking(0.6)
                 .textCase(.uppercase)
                 .foregroundStyle(paleta.secundario)
-            Text(tiempo?.texto(largo: false) ?? "—")
+            Text(tiempo?.texto(largo: false, formato: .compacto) ?? "—")
                 .font(HorizonteTipografia.cifra(.headline, peso: .bold))
                 .monospacedDigit()
                 .foregroundStyle(tiempo == nil ? paleta.terciario : color)

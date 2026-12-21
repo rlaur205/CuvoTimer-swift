@@ -182,7 +182,7 @@ struct DiarioCronometro: View {
             ForEach(ultimos) { tiempo in
                 let estado = estadoTiempoReciente(tiempo, entre: ultimos)
                 let tinta: PaletaDiario.Tinta? = estado == .mejor ? .esmeralda : estado == .peor ? .bermellon : nil
-                Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
+                Text(tiempo.texto(largo: false, formato: .compacto))
                     .font(FuenteDiario.negrita.font(16))
                     .monospacedDigit()
                     .lineLimit(1)
@@ -239,7 +239,7 @@ struct DiarioCronometro: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 2)
                 .background(paleta.acento(tinta))
-            Text(tiempoCompactoCronometro(valor))
+            Text(FormatoVisualTiempo.compacto.aplicar(valor))
                 .font(FuenteDiario.negrita.font(20))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

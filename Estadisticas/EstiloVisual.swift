@@ -6,12 +6,12 @@ enum EstiloVisual {
     static let peligro = Color("DestructiveColor")
     static let columnas = [GridItem(.adaptive(minimum: 125), spacing: 20)]
 
-    static func promedio(_ resultado: ResultadoPromedio) -> String {
+    static func promedio(_ resultado: ResultadoPromedio, formato: FormatoVisualTiempo = .completo) -> String {
         switch resultado {
         case .insuficiente:
             return "—"
         case .valor(let valor):
-            return String(formatoTiempo(valor).dropLast())
+            return formato.aplicar(String(formatoTiempo(valor).dropLast()))
         case .dnf:
             return "DNF"
         }

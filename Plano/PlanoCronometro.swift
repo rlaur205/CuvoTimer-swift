@@ -133,7 +133,7 @@ struct PlanoCronometro: View {
                 let estado = estadoTiempoReciente(tiempo, entre: ultimos)
                 let tinta = p.penalizacion(tiempo.penalizacion) ?? (estado == .mejor ? p.esmeralda : p.texto)
                 VStack(spacing: 3) {
-                    Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
+                    Text(tiempo.texto(largo: false, formato: .compacto))
                         .font(TerminalFuente.negrita.font(18.5)).foregroundStyle(tinta)
                         .lineLimit(1).minimumScaleFactor(0.62)
                     Rectangle().fill(tinta == p.texto ? p.bordeSuave : tinta)
@@ -201,7 +201,7 @@ struct PlanoCronometro: View {
                         Text(titulo).textCase(.uppercase).font(FuentePlano.titulo(11.5)).tracking(0.7).foregroundStyle(color)
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    Text(tiempoCompactoCronometro(valor)).font(TerminalFuente.negrita.font(22.5)).foregroundStyle(valor == "—" && expandido ? p.terciario : texto)
+                    Text(FormatoVisualTiempo.compacto.aplicar(valor)).font(TerminalFuente.negrita.font(22.5)).foregroundStyle(valor == "—" && expandido ? p.terciario : texto)
                         .lineLimit(1).minimumScaleFactor(0.57)
                 }
                 .padding(.horizontal, 3)

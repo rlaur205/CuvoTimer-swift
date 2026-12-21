@@ -37,9 +37,9 @@ struct RetroEstadisticas: View {
         SeccionRetro(titulo: "RESUMEN", color: paleta.lima, tituloDestacado: true) {
             cuadricula {
                 metrica("Solves", valor: "\(tiempos.count)", estiloValor: .title3)
-                metrica("Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: tiempos)))
-                metrica("Mejor tiempo", valor: mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—")
-                metrica("Peor tiempo", valor: peorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—")
+                metrica("Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: tiempos), formato: .compacto))
+                metrica("Mejor tiempo", valor: mejorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—")
+                metrica("Peor tiempo", valor: peorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—")
             }
         }
     }
@@ -47,7 +47,7 @@ struct RetroEstadisticas: View {
     private var promedios: some View {
         SeccionRetro(titulo: "PROMEDIOS ACTUALES", color: paleta.amarillo, tituloDestacado: true) {
             cuadricula {
-                metrica("Último", valor: tiempos.last?.texto(largo: false) ?? "—")
+                metrica("Último", valor: tiempos.last?.texto(largo: false, formato: .compacto) ?? "—")
                 ForEach(cantidades, id: \.self) { cantidad in
                     let resultado = cantidad == 3 ? mo3(tiempos: tiempos) : avg(tiempos: tiempos, cantidad: cantidad)
                     let ventana = tiempos.count >= cantidad ? Array(tiempos.suffix(cantidad)) : []
@@ -99,7 +99,7 @@ struct RetroEstadisticas: View {
     private func promedio(_ cantidad: Int, resultado: ResultadoPromedio, resoluciones: [Tiempo], esRecord: Bool) -> some View {
         let tipo: TipoPromedioEstadistico = cantidad == 3 ? .mo3 : .ao(cantidad)
         let titulo = tipo.titulo
-        let valor = EstiloVisual.promedio(resultado)
+        let valor = EstiloVisual.promedio(resultado, formato: .compacto)
 
         return Group {
             if resoluciones.isEmpty {
@@ -242,7 +242,7 @@ private struct RetroListaPromedio: View {
     }
 
     private func sello(_ titulo: String, tiempo: Tiempo?, color: Color) -> some View {
-        SelloRetro(texto: Text(tiempo?.texto(largo: false) ?? "—"), color: color, destacado: true)
+        SelloRetro(texto: Text(tiempo?.texto(largo: false, formato: .compacto) ?? "—"), color: color, destacado: true)
             .accessibilityLabel("\(Text(LocalizedStringKey(titulo))), \(tiempo.map { Text($0.texto(largo: true)) } ?? Text("sin tiempo válido"))")
     }
 }

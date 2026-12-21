@@ -297,8 +297,8 @@ struct EncabezadoPanelTerminal: View {
 }
 
 extension View {
-    func panelTerminal(_ paleta: PaletaTerminal, seleccionado: Bool = false) -> some View {
-        background(seleccionado ? paleta.elevada : paleta.superficie)
+    func panelTerminal(_ paleta: PaletaTerminal, seleccionado: Bool = false, fondo: Color? = nil) -> some View {
+        background(fondo ?? (seleccionado ? paleta.elevada : paleta.superficie))
             .overlay { Rectangle().strokeBorder(seleccionado ? paleta.azul : paleta.borde, lineWidth: 1) }
             .overlay(alignment: .leading) {
                 if seleccionado { paleta.azul.frame(width: 2) }

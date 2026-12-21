@@ -49,7 +49,7 @@ struct EstadisticasCronometroView: View {
                 .foregroundStyle(temaApp.texto.opacity(0.65))
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
-            Text(titulo == "Solves" ? valor : tiempoCompactoCronometro(valor))
+            Text(titulo == "Solves" ? valor : FormatoVisualTiempo.compacto.aplicar(valor))
                 .foregroundStyle(titulo == "Mejor" ? EstiloVisual.mejor : titulo == "Peor" ? EstiloVisual.peligro : titulo.hasPrefix("Ao") ? temaApp.acento : temaApp.texto)
                 .font(.system(.title3, design: .rounded, weight: .bold).monospacedDigit())
                 .lineLimit(1)
@@ -100,7 +100,7 @@ struct TiemposRecientesCronometro: View {
                         .accessibilityHidden(true)
                 }
 
-                Text(tiempoCompactoCronometro(tiempo.texto(largo: false)))
+                Text(tiempo.texto(largo: false, formato: .compacto))
                     .font(.system(size: tamanoTexto, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(
                         colorUltimoTiempo(tiempo, entre: ultimos)

@@ -422,7 +422,7 @@ struct PlumonCronometro: View {
                                 Text("DNF")
                             }
                         } else {
-                            Text(tiempoCompactoCronometro(textoPrincipalReciente(tiempo)))
+                            Text(FormatoVisualTiempo.compacto.aplicar(textoPrincipalReciente(tiempo)))
                         }
                     }
                     .font(.system(size: tamanoReciente, weight: .bold, design: .rounded))
@@ -508,7 +508,7 @@ struct PlumonCronometro: View {
                 .foregroundStyle(ausente ? paleta.terciario : paleta.secundario)
                 .lineLimit(1)
                 .minimumScaleFactor(0.78)
-            Text(titulo == "Solves" ? valor : tiempoCompactoCronometro(valor))
+            Text(titulo == "Solves" ? valor : FormatoVisualTiempo.compacto.aplicar(valor))
                 .font(.system(size: tamanoEstadistica, weight: ausente ? .regular : .bold, design: .rounded))
                 .monospacedDigit()
                 .lineLimit(1)

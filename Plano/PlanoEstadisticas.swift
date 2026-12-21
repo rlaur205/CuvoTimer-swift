@@ -60,7 +60,7 @@ struct PlanoEstadisticas: View {
     private var resumen: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                MetricaPlano(titulo: "Mejor", valor: mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—",
+                MetricaPlano(titulo: "Mejor", valor: mejorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—",
                              color: p.esmeralda, grande: true)
                     .background {
                         Canvas { dibujo, s in
@@ -70,7 +70,7 @@ struct PlanoEstadisticas: View {
                         }
                         .background(p.suave(p.esmeralda)).clipped()
                     }
-                MetricaPlano(titulo: "Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: tiempos)), color: p.cian, grande: true)
+                MetricaPlano(titulo: "Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: tiempos), formato: .compacto), color: p.cian, grande: true)
             }
             HStack(spacing: 0) {
                 MetricaPlano(titulo: "Solves", valor: String(tiempos.count), color: p.amarillo, grande: true)
