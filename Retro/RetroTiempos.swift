@@ -26,14 +26,19 @@ struct RetroTiempos: View {
                 }
             }
 
-            if vm.tiemposRecorrer.isEmpty {
-                VacioRetro(icono: "stopwatch", titulo: "Aún no hay tiempos", mensaje: "Tus resoluciones aparecerán aquí.")
-            } else if mostrarCuadricula {
+            if mostrarCuadricula, !vm.tiemposRecorrer.isEmpty {
                 CuadriculaTiempos(tiempos: vm.tiemposRecorrer, diseno: .retro) { seleccionado = $0 }
             } else {
                 ForEach(vm.tiemposRecorrer) { tiempo in
                     RetroFilaTiempo(tiempo: tiempo) { seleccionado = tiempo }
                 }
+            }
+        }
+        .overlay {
+            if vm.tiemposRecorrer.isEmpty {
+                TarjetaEstadoVacio(diseno: .retro)
+                    .padding(.top, 72)
+                    .padding(.bottom, 52)
             }
         }
         .sheet(item: $seleccionado) { tiempo in
@@ -87,11 +92,7 @@ struct RetroFilaTiempo: View {
                     .multilineTextAlignment(.trailing)
                 Image(systemName: "arrow.up.right").font(.caption.weight(.bold)).accessibilityHidden(true)
             }
-            Text(tiempo.scramble)
-                .font(.system(.caption, design: .monospaced))
-                .foregroundStyle(paleta.secundario)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            ScrambleFilaTiempo(scramble: tiempo.scramble, color: paleta.secundario)
         }
         .padding(11)
         .cajaRetro()

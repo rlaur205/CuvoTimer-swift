@@ -172,16 +172,10 @@ struct AjustesSalaView: View {
 
     private var arte = PaletaTorneoOnline()
 
-    @ViewBuilder
     private var ajustesTematicos: some View {
-        if diseno == .plano {
-            VStack(spacing: 0) {
-                CabeceraPlano(titulo: "Ajustes") {}
-                ajustesDesplazables
-            }
-        } else {
-            ajustesDesplazables
-                .safeAreaInset(edge: .top, spacing: 0) { cabeceraAjustes }
+        VStack(spacing: 0) {
+            cabeceraAjustes
+            ajustesDesplazables.clipped()
         }
     }
 
@@ -322,6 +316,7 @@ struct AjustesSalaView: View {
     @ViewBuilder
     private var cabeceraAjustes: some View {
         switch diseno {
+        case .plano: CabeceraPlano(titulo: "Ajustes") {}
         case .ticket: CabeceraTicket(titulo: "Ajustes") {}.background(tema.paletaTicket.fondo)
         case .arcade: CabeceraArcade(titulo: "Ajustes") {}.background(tema.paletaArcade.fondo)
         case .diario:
@@ -444,7 +439,8 @@ struct AjustesSalaView: View {
                 .buttonStyle(.plain)
         case .retro: control.buttonStyle(BotonRetro(relleno: relleno ?? (peligro ? paleta.coral : seleccionado ? paleta.naranja : nil)))
         case .horizonte: control.buttonStyle(BotonHorizonte(estilo: peligro ? .destructivo : seleccionado ? .primario : .secundario,
-                                                                 rellenoSala: relleno, tintaSala: relleno == nil ? nil : rol?.tinta))
+                                                                 rellenoSala: relleno, tintaSala: relleno == nil ? nil : rol?.tinta,
+                                                                 fondoSolido: modelo.esTorneo))
         case .plumon:
             control.buttonStyle(BotonPlumon(color: peligro ? plumon.rojo : seleccionado ? plumon.azul : plumon.tinta, semilla: 1905))
         case .clasico: control.buttonSalaNativo(destacado: seleccionado)

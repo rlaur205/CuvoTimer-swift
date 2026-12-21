@@ -37,17 +37,18 @@ struct HorizonteEstadisticas: View {
                     }
             }
 
-            if tiempos.isEmpty {
-                VacioHorizonte(
-                    icono: "chart.xyaxis.line",
-                    titulo: "Aún no hay estadísticas",
-                    mensaje: "Registra tu primera resolución para ver tu progreso."
-                )
-            } else {
+            if !tiempos.isEmpty {
                 resumen
                 promedios
                 records
                 progreso
+            }
+        }
+        .overlay {
+            if tiempos.isEmpty {
+                TarjetaEstadoVacio(diseno: .horizonte, contenido: .estadisticas)
+                    .padding(.top, 72)
+                    .padding(.bottom, 52)
             }
         }
         .sheet(item: $seleccionado) { ventana in

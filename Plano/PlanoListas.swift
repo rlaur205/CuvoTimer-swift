@@ -3,6 +3,7 @@ import SwiftUI
 struct FilaTiempoPlano: View {
     let tiempo: Tiempo
     var cuadricula = false
+    var mostrarScramble = false
     @Environment(\.temaApp) private var tema
 
     var body: some View {
@@ -13,8 +14,7 @@ struct FilaTiempoPlano: View {
             .foregroundStyle(tinta ?? p.texto).lineLimit(1).minimumScaleFactor(0.55)
         Group {
             if cuadricula {
-                ZStack(alignment: .top) {
-                    valor.frame(maxWidth: .infinity, maxHeight: .infinity)
+                PosicionTiempoCuadricula(alturaMinima: 73, margen: 9) {
                     HStack {
                         Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits))
                             .font(TerminalFuente.media.font(10.5)).foregroundStyle(p.secundario)
@@ -24,19 +24,26 @@ struct FilaTiempoPlano: View {
                         }
                     }
                     .lineLimit(1).minimumScaleFactor(0.65)
-                    .padding(.horizontal, 9).padding(.top, 7)
-                }
-                .frame(height: 86)
-            } else {
-                HStack(spacing: 9) {
-                    Rectangle().fill(tinta ?? p.cian).frame(width: 4, height: 28)
+                } valor: {
                     valor
-                    Spacer(minLength: 8)
-                    Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute())
-                        .font(TerminalFuente.seminegrita.font(12)).foregroundStyle(p.secundario)
-                        .lineLimit(1).minimumScaleFactor(0.63)
                 }
-                .padding(.horizontal, 14).frame(height: 56)
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 9) {
+                        Rectangle().fill(tinta ?? p.cian).frame(width: 4, height: 28)
+                        valor
+                        Spacer(minLength: 8)
+                        Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute())
+                            .font(TerminalFuente.seminegrita.font(12)).foregroundStyle(p.secundario)
+                            .lineLimit(1).minimumScaleFactor(0.63)
+                    }
+                    .frame(minHeight: mostrarScramble && !tiempo.scramble.isEmpty ? 28 : 56)
+                    if mostrarScramble {
+                        ScrambleFilaTiempo(scramble: tiempo.scramble, color: p.secundario)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, mostrarScramble && !tiempo.scramble.isEmpty ? 9 : 0)
             }
         }
         .placaPlano(p, fondo: tinta.map(p.suave), borde: tinta)

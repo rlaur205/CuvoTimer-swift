@@ -33,8 +33,14 @@ struct PlumonAjustes: View {
     @State private var restablecer = false
 
     var body: some View {
-        PlumonPantalla {
+        AjustesDesplazables(
+            separacion: 18,
+            margenes: EdgeInsets(top: 18, leading: 18, bottom: 24, trailing: 18)
+        ) {
             PlumonEncabezado(titulo: "Ajustes") { EmptyView() }
+                .padding(.horizontal, 18)
+                .padding(.top, 8)
+        } contenido: {
             cuentaSeccion
             apariencia
             texto
@@ -42,6 +48,7 @@ struct PlumonAjustes: View {
             datos
             acerca
         }
+        .background { paleta.fondo.ignoresSafeArea() }
         .sheet(item: $panel) { panel in
             contenidoPanel(panel).environment(\.escalaPanelAjustes, 1.15)
         }

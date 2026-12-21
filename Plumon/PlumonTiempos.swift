@@ -8,18 +8,7 @@ struct PlumonTiempos: View {
     @State private var mostrarOrden = false
     @State private var confirmarBorrado = false
 
-    private var mejorID: UUID? {
-        mejorTiempo(tiempos: vm.sesionActual.tiempos)?.id
-    }
-
-    private var ultimoID: UUID? {
-        vm.sesionActual.tiempos.last?.id
-    }
-
     var body: some View {
-        let idMejor = mejorID
-        let idUltimo = ultimoID
-
         PlumonPantalla {
             PlumonEncabezado(titulo: "Tiempos", contador: vm.tiemposRecorrer.count) {
                 HStack(spacing: 8) {
@@ -56,19 +45,10 @@ struct PlumonTiempos: View {
                 }
             }
 
-            if vm.tiemposRecorrer.isEmpty {
-                VacioPlumon(
-                    icono: "stopwatch",
-                    titulo: "Aún no hay tiempos",
-                    mensaje: "Tus resoluciones aparecerán aquí.",
-                    semilla: 211
-                )
-            } else if mostrarCuadricula {
+            if mostrarCuadricula, !vm.tiemposRecorrer.isEmpty {
                 CuadriculaTiempos(
                     tiempos: vm.tiemposRecorrer,
-                    diseno: .plumon,
-                    mejorID: idMejor,
-                    ultimoID: idUltimo
+                    diseno: .plumon
                 ) {
                     seleccionado = $0
                 }
@@ -78,15 +58,18 @@ struct PlumonTiempos: View {
                         if idx > 0 {
                             PlumonDivisorCorto(semilla: semillaPlumonEstable(tiempo.id, salto: 13))
                         }
-                        PlumonFilaTiempo(
-                            tiempo: tiempo,
-                            esMejor: tiempo.id == idMejor,
-                            esUltimo: tiempo.id == idUltimo
-                        ) {
+                        PlumonFilaTiempo(tiempo: tiempo) {
                             seleccionado = tiempo
                         }
                     }
                 }
+            }
+        }
+        .overlay {
+            if vm.tiemposRecorrer.isEmpty {
+                TarjetaEstadoVacio(diseno: .plumon)
+                    .padding(.top, 72)
+                    .padding(.bottom, 52)
             }
         }
         .sheet(item: $seleccionado) { tiempo in
@@ -172,13 +155,7 @@ struct PlumonFilaTiempo: View {
                         .accessibilityHidden(true)
                 }
 
-                if !tiempo.scramble.isEmpty {
-                    Text(tiempo.scramble)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(paleta.secundario)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                ScrambleFilaTiempo(scramble: tiempo.scramble, color: paleta.secundario)
             }
             .padding(.horizontal, 4)
             .padding(.vertical, 12)

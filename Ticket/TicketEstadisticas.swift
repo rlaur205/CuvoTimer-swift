@@ -11,13 +11,12 @@ struct TicketEstadisticas: View {
             CabeceraTicket(titulo: "Estadísticas", subtitulo: Text(vm.sesionActual.nombre)) {
                 SelloGomaTicket(texto: vm.sesionActual.categoria, tinta: .coral)
             }
-            ScrollView {
-                LazyVStack(spacing: 16) {
-                    if tiempos.isEmpty {
-                        Text("Aún no hay estadísticas").font(FuenteTicket.titulo(22))
-                            .frame(maxWidth: .infinity, minHeight: 126)
-                            .marcoTicket(paleta, corte: .recibo(doble: true))
-                    } else {
+            if tiempos.isEmpty {
+                TarjetaEstadoVacio(diseno: .ticket, contenido: .estadisticas)
+                    .padding(.bottom, 72)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 16) {
                         pase
                         CorteSeccionTicket(titulo: "Promedios actuales")
                         TiemposActualesView(actual: tiempos, categoria: vm.sesionActual.categoria)
@@ -28,12 +27,12 @@ struct TicketEstadisticas: View {
                         CorteSeccionTicket(titulo: "Progreso", tinta: .coral)
                         GraficoTicket(tiempos: tiempos)
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 5)
+                    .padding(.bottom, 78)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 5)
-                .padding(.bottom, 78)
+                .scrollIndicators(.hidden)
             }
-            .scrollIndicators(.hidden)
         }
     }
 

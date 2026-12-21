@@ -20,14 +20,8 @@ struct PlanoEstadisticas: View {
             }
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 8)
             if tiempos.isEmpty {
-                VStack(spacing: 8) {
-                    Text("Aún no hay estadísticas").font(FuentePlano.titulo(22))
-                    Text("Registra tu primer tiempo en el cronómetro para ver estadísticas.")
-                        .font(FuentePlano.cuerpo(13.5)).foregroundStyle(p.secundario)
-                }
-                .multilineTextAlignment(.center).frame(maxWidth: .infinity)
-                .padding(.horizontal, 24).padding(.vertical, 32).marcoPlano(p)
-                .padding(.horizontal, 24).frame(maxHeight: .infinity)
+                TarjetaEstadoVacio(diseno: .plano, contenido: .estadisticas)
+                    .padding(.bottom, 72)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 18) {

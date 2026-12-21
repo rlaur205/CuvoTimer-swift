@@ -121,8 +121,9 @@ struct PaletaHorizonte: Sendable {
     var fondoBase: Color { oscura ? Color(hex: 0x241242) : Color(hex: 0xC6B0DC) }
 
     var superficie: Color {
-        oscura ? Color(hex: 0x14193D).opacity(0.86) : Color(hex: 0xFFFBF7)
+        superficieSolida.opacity(oscura ? 0.86 : 1)
     }
+    var superficieSolida: Color { oscura ? Color(hex: 0x14193D) : Color(hex: 0xFFFBF7) }
     var superficieTranslucida: Color {
         oscura ? Color(hex: 0x121738).opacity(0.86) : Color(hex: 0xFFFBF7).opacity(0.92)
     }
@@ -388,18 +389,19 @@ struct BotonHorizonte: ButtonStyle {
     var estilo: Estilo = .secundario
     var rellenoSala: Color? = nil
     var tintaSala: Color? = nil
+    var fondoSolido = false
     @Environment(\.horizonte) private var paleta
     @Environment(\.isEnabled) private var habilitado
 
     func makeBody(configuration: Configuration) -> some View {
         let fondo: Color = if !habilitado {
-            paleta.superficieSecundaria
+            fondoSolido ? paleta.superficieSolida : paleta.superficieSecundaria
         } else if let rellenoSala {
             rellenoSala
         } else {
             switch estilo {
             case .primario: paleta.acento
-            case .secundario: paleta.superficie
+            case .secundario: fondoSolido ? paleta.superficieSolida : paleta.superficie
             case .destructivo: paleta.peligro
             }
         }

@@ -32,8 +32,14 @@ struct HorizonteAjustes: View {
     @State private var restablecer = false
 
     var body: some View {
-        HorizontePantalla(alturaPaisaje: 142) {
+        AjustesDesplazables(
+            separacion: 18,
+            margenes: EdgeInsets(top: 18, leading: 18, bottom: 28, trailing: 18)
+        ) {
             HorizonteEncabezado(titulo: "Ajustes") { EmptyView() }
+                .padding(.horizontal, 18)
+                .padding(.top, 12)
+        } contenido: {
             cuentaSeccion
             apariencia
             texto
@@ -41,6 +47,7 @@ struct HorizonteAjustes: View {
             datos
             acerca
         }
+        .background { HorizontePaisajeView(modo: .encabezado(altura: 142)) }
         .sheet(item: $panel, content: contenidoPanel)
         .sheet(isPresented: $restablecer) {
             ConfirmacionHorizonte(

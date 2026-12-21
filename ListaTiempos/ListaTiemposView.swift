@@ -20,9 +20,12 @@ struct ListaTiemposView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano {
+                if vm.tiemposRecorrer.isEmpty {
+                    TarjetaEstadoVacio(diseno: disenoHistorial)
+                        .padding(.bottom, 72)
+                } else if temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano {
                     listaDiario
-                } else if mostrarCuadricula && !vm.tiemposRecorrer.isEmpty {
+                } else if mostrarCuadricula {
                     ScrollView {
                         CuadriculaTiempos(tiempos: vm.tiemposRecorrer,
                                          diseno: temaApp.esTerminal ? .terminal : .clasico,
@@ -33,7 +36,7 @@ struct ListaTiemposView: View {
                     }
                     .contentMargins(.bottom, temaApp.esTerminal ? 72 : 0, for: .scrollContent)
                 } else if temaApp.esTerminal {
-                    if vm.tiemposRecorrer.isEmpty { vacioTerminal } else { listaTerminal }
+                    listaTerminal
                 } else {
                     lista
                 }
@@ -193,57 +196,40 @@ struct ListaTiemposView: View {
         .background { FondoPapelDiario(paleta: temaApp.paletaDiario).ignoresSafeArea(edges: .top) }
     }
 
-    @ViewBuilder
+    private var disenoHistorial: DisenoApp {
+        if temaApp.esPlano { return .plano }
+        if temaApp.esTicket { return .ticket }
+        if temaApp.esArcade { return .arcade }
+        if temaApp.esDiario { return .diario }
+        if temaApp.esTerminal { return .terminal }
+        return .clasico
+    }
+
     private var listaDiario: some View {
-        if vm.tiemposRecorrer.isEmpty {
-            if temaApp.esPlano {
-                VStack(spacing: 8) {
-                    Text("Aún no hay tiempos").font(FuentePlano.titulo(22))
-                    Text("Registra tu primer tiempo en el cronómetro.").font(FuentePlano.cuerpo(13.5))
-                }
-                .multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity)
-                .marcoPlano(temaApp.paletaPlano).padding(24).frame(maxHeight: .infinity).padding(.bottom, 78)
-            } else {
-            VStack(spacing: 8) {
-                Text("Aún no hay tiempos").font(FuenteDiario.negrita.font(21))
-                Text("Registra tu primer tiempo en el cronómetro.")
-                    .font(FuenteDiario.cursiva.font(14))
-                    .foregroundStyle(temaApp.paletaDiario.secundario)
-            }
-            .multilineTextAlignment(.center)
-            .padding(24)
-            .frame(maxWidth: .infinity)
-            .recorteDiario(temaApp.paletaDiario, doble: true)
-            .padding(16)
-            .frame(maxHeight: .infinity)
-            .padding(.bottom, 76)
-            }
-        } else {
-            ScrollView {
-                if mostrarCuadricula {
-                    CuadriculaTiempos(tiempos: vm.tiemposRecorrer, diseno: temaApp.esPlano ? .plano : temaApp.esTicket ? .ticket : temaApp.esArcade ? .arcade : .diario, abrirDetalle: abrirDetalle)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .opacity(temaApp.esDiario ? opacidadCuadriculaDiario : 1)
-                } else {
-                    LazyVStack(spacing: 8) {
-                        ForEach(vm.tiemposRecorrer) { tiempo in
-                            TiempoRowView(tiempo: tiempo) { abrirDetalle(tiempo) }
-                                .transition(reducirMovimiento ? .identity : .terminalElementoLista)
-                        }
-                        .animation(temaApp.esDiario && !reducirMovimiento ? .terminalResorte : nil,
-                                   value: vm.tiemposRecorrer.map(\.id))
-                    }
+        ScrollView {
+            if mostrarCuadricula {
+                CuadriculaTiempos(tiempos: vm.tiemposRecorrer, diseno: temaApp.esPlano ? .plano : temaApp.esTicket ? .ticket : temaApp.esArcade ? .arcade : .diario, abrirDetalle: abrirDetalle)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
+                    .opacity(temaApp.esDiario ? opacidadCuadriculaDiario : 1)
+            } else {
+                LazyVStack(spacing: 8) {
+                    ForEach(vm.tiemposRecorrer) { tiempo in
+                        TiempoRowView(tiempo: tiempo, mostrarScramble: true) { abrirDetalle(tiempo) }
+                            .transition(reducirMovimiento ? .identity : .terminalElementoLista)
+                    }
+                    .animation(temaApp.esDiario && !reducirMovimiento ? .terminalResorte : nil,
+                               value: vm.tiemposRecorrer.map(\.id))
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
             }
-            .animation(temaApp.esDiario ? nil : animacionOrden, value: vm.tiemposRecorrer.map(\.id))
-            .onChange(of: vm.ordenTiempos.criterio) { _, _ in animarCuadriculaDiario() }
-            .onChange(of: vm.ordenTiempos.direccion) { _, _ in animarCuadriculaDiario() }
-            .contentMargins(.bottom, 76, for: .scrollContent)
-            .scrollIndicators(.hidden)
         }
+        .animation(temaApp.esDiario ? nil : animacionOrden, value: vm.tiemposRecorrer.map(\.id))
+        .onChange(of: vm.ordenTiempos.criterio) { _, _ in animarCuadriculaDiario() }
+        .onChange(of: vm.ordenTiempos.direccion) { _, _ in animarCuadriculaDiario() }
+        .contentMargins(.bottom, 76, for: .scrollContent)
+        .scrollIndicators(.hidden)
     }
 
     private func animarCuadriculaDiario() {
@@ -268,22 +254,13 @@ struct ListaTiemposView: View {
         }
     }
 
-    private var vacioTerminal: some View {
-        VacioTerminal(icono: "stopwatch", titulo: "Aún no hay tiempos",
-                      descripcion: "Tus tiempos aparecerán aquí después de tu primera resolución.",
-                      ocupaAlto: true)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 28)
-            .padding(.bottom, 72)
-    }
-
     private var listaTerminal: some View {
         let paleta = temaApp.paletaTerminal
         return ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(vm.tiemposRecorrer) { tiempo in
                     VStack(spacing: 0) {
-                        TiempoRowView(tiempo: tiempo) { abrirDetalle(tiempo) }
+                        TiempoRowView(tiempo: tiempo, mostrarScramble: true) { abrirDetalle(tiempo) }
                         if tiempo.id != vm.tiemposRecorrer.last?.id {
                             paleta.divisor.frame(height: 1)
                         }
@@ -308,18 +285,11 @@ struct ListaTiemposView: View {
 
     private var lista: some View {
         List {
-            if vm.tiemposRecorrer.isEmpty {
-                ContentUnavailableView("Aún no hay tiempos", systemImage: "stopwatch", description: Text("Tus tiempos aparecerán aquí después de tu primera resolución."))
-                    .foregroundStyle(temaApp.texto)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-            } else {
-                Section {
-                    ForEach(vm.tiemposRecorrer, id: \.id) { tiempo in
-                        TiempoRowView(tiempo: tiempo) { abrirDetalle(tiempo) }
-                            .listRowBackground(temaApp.superficie)
-                            .listRowSeparatorTint(temaApp.linea)
-                    }
+            Section {
+                ForEach(vm.tiemposRecorrer, id: \.id) { tiempo in
+                    TiempoRowView(tiempo: tiempo, mostrarScramble: true) { abrirDetalle(tiempo) }
+                        .listRowBackground(temaApp.superficie)
+                        .listRowSeparatorTint(temaApp.linea)
                 }
             }
         }

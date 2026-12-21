@@ -11,6 +11,7 @@ func tintaPenalizacionTicket(_ penalizacion: PenalizacionTiempo) -> PaletaTicket
 struct FilaTiempoTicket: View {
     let tiempo: Tiempo
     var cuadricula = false
+    var mostrarScramble = false
     @Environment(\.temaApp) private var tema
 
     var body: some View {
@@ -21,8 +22,7 @@ struct FilaTiempoTicket: View {
             .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
             .lineLimit(1).minimumScaleFactor(0.52)
         if cuadricula {
-            ZStack(alignment: .top) {
-                valor.frame(maxWidth: .infinity, maxHeight: .infinity)
+            PosicionTiempoCuadricula(alturaMinima: 70, margen: 9) {
                 HStack {
                     Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits))
                         .font(TerminalFuente.media.font(10)).foregroundStyle(paleta.secundario)
@@ -31,10 +31,27 @@ struct FilaTiempoTicket: View {
                         Text("+2").font(TerminalFuente.negrita.font(9.5)).foregroundStyle(paleta.tinta(.oro))
                     }
                 }
-                .padding(.horizontal, 9).padding(.top, 7)
+            } valor: {
+                valor
             }
-            .frame(height: 82)
             .marcoTicket(paleta, corte: .esquinas, fondo: tinta.map(paleta.suave), borde: tinta.map(paleta.tinta))
+        } else if mostrarScramble, !tiempo.scramble.isEmpty {
+            let contorno = tinta.map(paleta.tinta) ?? paleta.tinta(.indigo).opacity(0.66)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    valor
+                    Spacer(minLength: 8)
+                    Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute())
+                        .font(TerminalFuente.media.font(11.5))
+                        .foregroundStyle(paleta.secundario)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                }
+                PerforacionTicket(color: contorno.opacity(0.75))
+                ScrambleFilaTiempo(scramble: tiempo.scramble, color: paleta.secundario)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .marcoTicket(paleta, corte: .lateral(0.5), fondo: tinta.map(paleta.suave), borde: contorno,
+                          radio: 9, mordida: 7)
         } else {
             GeometryReader { espacio in
                 HStack(spacing: 0) {

@@ -53,13 +53,15 @@ struct AjustesView: View {
         NavigationStack {
             Group {
                 if temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano {
-                    ScrollView {
-                        LazyVStack(spacing: 20) { secciones }
-                            .padding(.horizontal, 16)
-                            .padding(.top, 6)
-                            .padding(.bottom, 78)
+                    AjustesDesplazables(
+                        separacion: 20,
+                        margenes: EdgeInsets(top: 6, leading: 16, bottom: 78, trailing: 16),
+                        muestraIndicadores: false
+                    ) {
+                        cabeceraTematica
+                    } contenido: {
+                        secciones
                     }
-                    .scrollIndicators(.hidden)
                 } else {
                     List { secciones }
                         .listStyle(.insetGrouped)
@@ -78,16 +80,6 @@ struct AjustesView: View {
             .navigationTitle("Ajustes")
             .navigationBarTitleDisplayMode(.large)
             .toolbar(temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano ? .hidden : .automatic, for: .navigationBar)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if temaApp.esTerminal { PestanaTerminal(titulo: Text("Ajustes")) {} }
-                if temaApp.esPlano { CabeceraPlano(titulo: "Ajustes") {} }
-                if temaApp.esTicket { CabeceraTicket(titulo: "Ajustes") {} }
-                if temaApp.esArcade { CabeceraArcade(titulo: "Ajustes") {} }
-                if temaApp.esDiario {
-                    CabeceraDiario(titulo: "Ajustes") {}
-                        .background { FondoPapelDiario(paleta: temaApp.paletaDiario).ignoresSafeArea(edges: .top) }
-                }
-            }
             .tint(temaApp.acento)
             .fondoNavegacion(temaApp)
             .toolbarBackground(temaApp.fondo, for: .navigationBar)
@@ -145,6 +137,21 @@ struct AjustesView: View {
                     }
                 )
             }
+        }
+    }
+
+    @ViewBuilder
+    private var cabeceraTematica: some View {
+        if temaApp.esTerminal {
+            PestanaTerminal(titulo: Text("Ajustes")) {}
+        } else if temaApp.esPlano {
+            CabeceraPlano(titulo: "Ajustes") {}
+        } else if temaApp.esTicket {
+            CabeceraTicket(titulo: "Ajustes") {}
+        } else if temaApp.esArcade {
+            CabeceraArcade(titulo: "Ajustes") {}
+        } else if temaApp.esDiario {
+            CabeceraDiario(titulo: "Ajustes") {}
         }
     }
 

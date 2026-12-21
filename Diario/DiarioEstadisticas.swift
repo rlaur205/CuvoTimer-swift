@@ -24,19 +24,8 @@ struct DiarioEstadisticas: View {
                     }
             }
             if tiempos.isEmpty {
-                VStack(spacing: 8) {
-                    Text("Aún no hay estadísticas").font(FuenteDiario.negrita.font(21))
-                    Text("Registra tu primer tiempo en el cronómetro para ver tu progreso.")
-                        .font(FuenteDiario.cursiva.font(14))
-                        .foregroundStyle(paleta.secundario)
-                }
-                .multilineTextAlignment(.center)
-                .padding(24)
-                .frame(maxWidth: .infinity)
-                .recorteDiario(paleta, doble: true)
-                .padding(16)
-                .frame(maxHeight: .infinity)
-                .padding(.bottom, 76)
+                TarjetaEstadoVacio(diseno: .diario, contenido: .estadisticas)
+                    .padding(.bottom, 72)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 20) {

@@ -11,14 +11,11 @@ struct ArcadeEstadisticas: View {
             CabeceraArcade(titulo: "Estadísticas", subtitulo: Text(vm.sesionActual.nombre)) {
                 EtiquetaArcade(titulo: Text(vm.sesionActual.categoria), tinta: .amarillo)
             }
-            ScrollView {
-                if tiempos.isEmpty {
-                    Text("Aún no hay estadísticas")
-                        .font(FuenteArcade.pixel(16))
-                        .frame(maxWidth: .infinity, minHeight: 140)
-                        .marcoArcade(paleta, fondo: paleta.profunda, doble: true)
-                        .padding(16)
-                } else {
+            if tiempos.isEmpty {
+                TarjetaEstadoVacio(diseno: .arcade, contenido: .estadisticas)
+                    .padding(.bottom, 72)
+            } else {
+                ScrollView {
                     LazyVStack(spacing: 18) {
                         resumen.modifier(EntradaDiario(indice: 0))
                         VStack(spacing: 12) {
@@ -46,8 +43,8 @@ struct ArcadeEstadisticas: View {
                     .padding(.top, 7)
                     .padding(.bottom, 78)
                 }
+                .scrollIndicators(.hidden)
             }
-            .scrollIndicators(.hidden)
         }
     }
 

@@ -2,15 +2,16 @@ import SwiftUI
 
 struct TiempoRowView: View {
     let tiempo: Tiempo
+    var mostrarScramble = false
     let abrirDetalle: () -> Void
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
         if temaApp.esPlano {
-            Button(action: abrirDetalle) { FilaTiempoPlano(tiempo: tiempo) }
+            Button(action: abrirDetalle) { FilaTiempoPlano(tiempo: tiempo, mostrarScramble: mostrarScramble) }
                 .buttonStyle(PulsacionPlano(escala: 0.975))
         } else if temaApp.esTicket {
-            Button(action: abrirDetalle) { FilaTiempoTicket(tiempo: tiempo) }
+            Button(action: abrirDetalle) { FilaTiempoTicket(tiempo: tiempo, mostrarScramble: mostrarScramble) }
                 .buttonStyle(PulsacionTicket(escala: 0.975))
                 .accessibilityLabel("\(tiempo.texto(largo: true)), \(Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute()))")
                 .accessibilityHint("Abre los detalles del tiempo")
@@ -29,18 +30,24 @@ struct TiempoRowView: View {
     private var contenidoArcade: some View {
         let paleta = temaApp.paletaArcade
         let tinta = tintaPenalizacionArcade(tiempo.penalizacion)
-        return HStack(spacing: 8) {
-            Text(tiempo.texto(largo: false)).font(TerminalFuente.negrita.font(22))
-                .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
-            if let tinta {
-                EtiquetaArcade(titulo: Text(tiempo.penalizacion == .dnf ? "DNF" : "+2"), tinta: tinta, tamano: 11)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text(tiempo.texto(largo: false)).font(TerminalFuente.negrita.font(22))
+                    .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
+                if let tinta {
+                    EtiquetaArcade(titulo: Text(tiempo.penalizacion == .dnf ? "DNF" : "+2"), tinta: tinta, tamano: 11)
+                }
+                Spacer(minLength: 4)
+                Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
+                    .font(TerminalFuente.media.font(11)).foregroundStyle(paleta.secundario)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
-            Spacer(minLength: 4)
-            Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
-                .font(TerminalFuente.media.font(11)).foregroundStyle(paleta.secundario)
-                .lineLimit(1).minimumScaleFactor(0.7)
+            if mostrarScramble {
+                ScrambleFilaTiempo(scramble: tiempo.scramble, color: paleta.secundario)
+            }
         }
         .padding(.horizontal, 14)
+        .padding(.vertical, 9)
         .frame(minHeight: 56)
         .marcoArcade(paleta, fondo: tinta.map(paleta.suave) ?? paleta.profunda, borde: tinta.map(paleta.tinta), paso: 3)
         .contentShape(Rectangle())
@@ -49,22 +56,27 @@ struct TiempoRowView: View {
     private var contenidoDiario: some View {
         let paleta = temaApp.paletaDiario
         let tinta = tintaPenalizacionDiario(tiempo.penalizacion)
-        return HStack(spacing: 10) {
-            Text(tiempo.texto(largo: false))
-                .font(FuenteDiario.negrita.font(23))
-                .monospacedDigit()
-                .foregroundStyle(tinta.map(paleta.acento) ?? paleta.texto)
-            Spacer(minLength: 6)
-            Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
-                .font(TerminalFuente.media.font(11))
-                .foregroundStyle(paleta.secundario)
-            GlifoTerminal(sistema: "chevron.right", tamano: 10)
-                .foregroundStyle(paleta.secundario)
-                .accessibilityHidden(true)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                Text(tiempo.texto(largo: false))
+                    .font(FuenteDiario.negrita.font(23))
+                    .monospacedDigit()
+                    .foregroundStyle(tinta.map(paleta.acento) ?? paleta.texto)
+                Spacer(minLength: 6)
+                Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
+                    .font(TerminalFuente.media.font(11))
+                    .foregroundStyle(paleta.secundario)
+                GlifoTerminal(sistema: "chevron.right", tamano: 10)
+                    .foregroundStyle(paleta.secundario)
+                    .accessibilityHidden(true)
+            }
+            if mostrarScramble {
+                ScrambleFilaTiempo(scramble: tiempo.scramble, color: paleta.secundario)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .recorteDiario(paleta, tinta: tinta, radio: 6, sombra: 2)
+        .recorteDiario(paleta, tinta: tinta, radio: 6, doble: mostrarScramble, sombra: 2, banda: mostrarScramble)
         .contentShape(Rectangle())
     }
 
@@ -75,19 +87,24 @@ struct TiempoRowView: View {
         case .masDos: paleta.oro
         case .dnf: paleta.rojo
         }
-        return HStack(spacing: 8) {
-            Text(tiempo.texto(largo: false))
-                .font(TerminalFuente.negrita.font(22))
-                .foregroundStyle(color)
-            Spacer()
-            Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
-                .font(TerminalFuente.media.font(11, relativa: .caption))
-                .foregroundStyle(paleta.secundario)
-                .multilineTextAlignment(.trailing)
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(paleta.secundario)
-                .accessibilityHidden(true)
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 8) {
+                Text(tiempo.texto(largo: false))
+                    .font(TerminalFuente.negrita.font(22))
+                    .foregroundStyle(color)
+                Spacer()
+                Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
+                    .font(TerminalFuente.media.font(11, relativa: .caption))
+                    .foregroundStyle(paleta.secundario)
+                    .multilineTextAlignment(.trailing)
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(paleta.secundario)
+                    .accessibilityHidden(true)
+            }
+            if mostrarScramble {
+                ScrambleFilaTiempo(scramble: tiempo.scramble, color: paleta.secundario)
+            }
         }
         .padding(.vertical, 12)
         .contentShape(Rectangle())
@@ -103,12 +120,7 @@ struct TiempoRowView: View {
                 }
                 VStack(alignment: .leading, spacing: 4) { valor; fecha }
             }
-            Text(tiempo.scramble)
-                .font(.system(.footnote, design: .monospaced))
-                .foregroundStyle(temaApp.texto.opacity(0.65))
-                .lineLimit(2)
-                .truncationMode(.tail)
-                .fixedSize(horizontal: false, vertical: true)
+            ScrambleFilaTiempo(scramble: tiempo.scramble, color: temaApp.texto.opacity(0.65))
         }
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -127,5 +139,22 @@ struct TiempoRowView: View {
             .font(.subheadline)
             .monospacedDigit()
             .foregroundStyle(temaApp.texto.opacity(0.8))
+    }
+}
+
+struct ScrambleFilaTiempo: View {
+    let scramble: String
+    let color: Color
+
+    var body: some View {
+        if !scramble.isEmpty {
+            Text(scramble)
+                .font(.system(.footnote, design: .monospaced))
+                .foregroundStyle(color)
+                .lineLimit(2)
+                .truncationMode(.tail)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }

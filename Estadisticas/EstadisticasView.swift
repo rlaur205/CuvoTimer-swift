@@ -19,8 +19,11 @@ struct EstadisticasView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if temaApp.esTerminal {
-                    if actual.isEmpty { vacioTerminal } else { contenidoTerminal }
+                if actual.isEmpty {
+                    TarjetaEstadoVacio(diseno: temaApp.esTerminal ? .terminal : .clasico, contenido: .estadisticas)
+                        .padding(.bottom, 72)
+                } else if temaApp.esTerminal {
+                    contenidoTerminal
                 } else {
                     lista
                 }
@@ -53,65 +56,38 @@ struct EstadisticasView: View {
 
     private var lista: some View {
         List {
-            if actual.isEmpty {
-                ContentUnavailableView("Aún no hay estadísticas", systemImage: "chart.xyaxis.line", description: Text("Registra tu primer tiempo en el cronómetro para ver tu progreso."))
-                    .foregroundStyle(temaApp.texto)
-                    .listRowBackground(Color.clear)
+            Section {
+                TiemposBasicosView(actual: actual)
+                    .listRowBackground(FondoBloqueEstadistico(estilo: estiloResumen))
                     .listRowSeparator(.hidden)
-            } else {
-                Section {
-                    TiemposBasicosView(actual: actual)
-                        .listRowBackground(FondoBloqueEstadistico(estilo: estiloResumen))
-                        .listRowSeparator(.hidden)
-                } header: {
-                    EncabezadoBloqueEstadistico(titulo: "Resumen", sistema: "square.grid.2x2.fill", estilo: estiloResumen)
-                }
-                Section {
-                    TiemposActualesView(actual: actual, categoria: vm.sesionActual.categoria)
-                        .listRowBackground(FondoBloqueEstadistico(estilo: estiloPromedios))
-                        .listRowSeparator(.hidden)
-                } header: {
-                    EncabezadoBloqueEstadistico(titulo: "Promedios actuales", sistema: "chart.line.uptrend.xyaxis", estilo: estiloPromedios)
-                }
-                Section {
-                    TiemposPBView(actual: actual, categoria: vm.sesionActual.categoria)
-                        .listRowBackground(FondoBloqueEstadistico(estilo: estiloRecords))
-                        .listRowSeparator(.hidden)
-                } header: {
-                    EncabezadoBloqueEstadistico(titulo: "Récords personales", sistema: "trophy.fill", estilo: estiloRecords)
-                }
-                Section {
-                    GraficoProgresoEstadistico(actual: actual, estilo: estiloProgreso)
-                        .listRowBackground(FondoBloqueEstadistico(estilo: estiloProgreso))
-                        .listRowSeparator(.hidden)
-                } header: {
-                    EncabezadoBloqueEstadistico(titulo: "Progreso", sistema: "chart.xyaxis.line", estilo: estiloProgreso)
-                }
+            } header: {
+                EncabezadoBloqueEstadistico(titulo: "Resumen", sistema: "square.grid.2x2.fill", estilo: estiloResumen)
+            }
+            Section {
+                TiemposActualesView(actual: actual, categoria: vm.sesionActual.categoria)
+                    .listRowBackground(FondoBloqueEstadistico(estilo: estiloPromedios))
+                    .listRowSeparator(.hidden)
+            } header: {
+                EncabezadoBloqueEstadistico(titulo: "Promedios actuales", sistema: "chart.line.uptrend.xyaxis", estilo: estiloPromedios)
+            }
+            Section {
+                TiemposPBView(actual: actual, categoria: vm.sesionActual.categoria)
+                    .listRowBackground(FondoBloqueEstadistico(estilo: estiloRecords))
+                    .listRowSeparator(.hidden)
+            } header: {
+                EncabezadoBloqueEstadistico(titulo: "Récords personales", sistema: "trophy.fill", estilo: estiloRecords)
+            }
+            Section {
+                GraficoProgresoEstadistico(actual: actual, estilo: estiloProgreso)
+                    .listRowBackground(FondoBloqueEstadistico(estilo: estiloProgreso))
+                    .listRowSeparator(.hidden)
+            } header: {
+                EncabezadoBloqueEstadistico(titulo: "Progreso", sistema: "chart.xyaxis.line", estilo: estiloProgreso)
             }
         }
         .listStyle(.insetGrouped)
         .id(temaApp)
         .scrollContentBackground(.hidden)
-    }
-
-    private var vacioTerminal: some View {
-        let paleta = temaApp.paletaTerminal
-        return VStack(spacing: 8) {
-            Text("Aún no hay estadísticas")
-                .font(TerminalFuente.negrita.font(15))
-            Text("Registra tu primer tiempo en el cronómetro para ver tu progreso.")
-                .font(TerminalFuente.media.font(12))
-                .lineSpacing(3)
-                .foregroundStyle(paleta.secundario)
-        }
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 28)
-        .frame(maxWidth: .infinity)
-        .panelTerminal(paleta)
-        .padding(.horizontal, 16)
-        .frame(maxHeight: .infinity)
-        .padding(.bottom, 72)
     }
 
     private var contenidoTerminal: some View {

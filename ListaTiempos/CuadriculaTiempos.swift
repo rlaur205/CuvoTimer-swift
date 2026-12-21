@@ -15,8 +15,6 @@ enum VistaHistorialTiempo {
 struct CuadriculaTiempos: View {
     let tiempos: [Tiempo]
     var diseno: DisenoApp = .clasico
-    var mejorID: UUID? = nil
-    var ultimoID: UUID? = nil
     let abrirDetalle: (Tiempo) -> Void
 
     @Environment(\.dynamicTypeSize) private var tipoDinamico
@@ -66,7 +64,7 @@ struct CuadriculaTiempos: View {
     private func tarjetaArcade(_ tiempo: Tiempo) -> some View {
         let paleta = tema.paletaArcade
         let tinta = tintaPenalizacionArcade(tiempo.penalizacion)
-        return VStack(spacing: 5) {
+        return PosicionTiempoCuadricula(alturaMinima: 65, margen: 9) {
             HStack {
                 Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits))
                     .foregroundStyle(paleta.secundario)
@@ -74,13 +72,11 @@ struct CuadriculaTiempos: View {
                 if tiempo.penalizacion == .masDos { Text("+2").foregroundStyle(paleta.tinta(.amarillo)) }
             }
             .font(TerminalFuente.media.font(10))
+        } valor: {
             Text(tiempo.texto(largo: false, formato: .compacto)).font(TerminalFuente.negrita.font(19))
                 .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
                 .lineLimit(1).minimumScaleFactor(0.56)
-                .frame(maxWidth: .infinity)
         }
-        .padding(9)
-        .frame(minHeight: 76)
         .marcoArcade(paleta, fondo: tinta.map(paleta.suave) ?? paleta.profunda, borde: tinta.map(paleta.tinta), doble: true)
         .contentShape(Rectangle())
     }
@@ -88,7 +84,7 @@ struct CuadriculaTiempos: View {
     private func tarjetaDiario(_ tiempo: Tiempo) -> some View {
         let paleta = tema.paletaDiario
         let tinta = tintaPenalizacionDiario(tiempo.penalizacion)
-        return VStack(alignment: .leading, spacing: 3) {
+        return PosicionTiempoCuadricula(alturaMinima: 70, margen: 9) {
             HStack {
                 Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits))
                     .foregroundStyle(paleta.secundario)
@@ -99,16 +95,12 @@ struct CuadriculaTiempos: View {
             }
             .font(TerminalFuente.media.font(10))
             .lineLimit(1)
+        } valor: {
             Text(tiempo.texto(largo: false, formato: .compacto))
                 .font(FuenteDiario.negrita.font(18))
                 .foregroundStyle(tinta.map(paleta.acento) ?? paleta.texto)
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity)
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, minHeight: 82)
         .recorteDiario(paleta, tinta: tinta, radio: 6, sombra: 2, banda: true)
         .contentShape(Rectangle())
     }
@@ -121,7 +113,7 @@ struct CuadriculaTiempos: View {
         case .masDos: paleta.oro
         case .dnf: paleta.rojo
         }
-        return VStack(spacing: 0) {
+        return PosicionTiempoCuadricula(alturaMinima: 70, margen: 10) {
             HStack {
                 Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits))
                     .font(TerminalFuente.media.font(10))
@@ -134,25 +126,19 @@ struct CuadriculaTiempos: View {
                         .foregroundStyle(color)
                 }
             }
-            Spacer(minLength: 2)
+        } valor: {
             Text(valor)
                 .font(TerminalFuente.negrita.cifras(valor.count >= 7 ? 15 : 18))
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Spacer(minLength: 2)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, minHeight: 82)
         .background(paleta.superficie)
         .overlay { Rectangle().strokeBorder(paleta.borde, lineWidth: 1) }
         .contentShape(Rectangle())
     }
 
     private func tarjeta(_ tiempo: Tiempo) -> some View {
-        let esMejorPlumon = diseno == .plumon && tiempo.id == mejorID
-        let esUltimoPlumon = diseno == .plumon && tiempo.id == ultimoID
         let rellenoRetro = switch tiempo.penalizacion {
         case .ninguna: Color?.none
         case .masDos: paleta.amarillo
@@ -169,7 +155,7 @@ struct CuadriculaTiempos: View {
             }
         case .plumon:
             switch tiempo.penalizacion {
-            case .ninguna: esMejorPlumon ? plumon.verde : plumon.tinta
+            case .ninguna: plumon.tinta
             case .masDos: plumon.amarilloTexto
             case .dnf: plumon.rojo
             }
@@ -186,7 +172,11 @@ struct CuadriculaTiempos: View {
         case .horizonte: .serif
         }
 
-        return VStack(alignment: .leading, spacing: 4) {
+        return PosicionTiempoCuadricula(
+            alturaMinima: diseno == .plumon ? 72 : diseno == .retro ? 55 : 64,
+            margen: 8,
+            margenSuperior: diseno == .retro ? 5 : 8
+        ) {
             HStack(spacing: 4) {
                 Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits))
                     .font(.system(.caption2, design: diseno == .retro ? .monospaced : .default, weight: .medium))
@@ -198,42 +188,15 @@ struct CuadriculaTiempos: View {
                     InsigniaPenalizacionPlumon(penalizacion: tiempo.penalizacion)
                 }
             }
-            VStack(spacing: 2) {
-                Text(tiempo.texto(largo: false, formato: .compacto))
-                    .font(.system(.title3, design: disenoFuente, weight: diseno == .retro || diseno == .plumon ? .heavy : .bold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .foregroundStyle(texto)
-                    .padding(.horizontal, esMejorPlumon ? 8 : 2)
-                    .padding(.vertical, esMejorPlumon ? 3 : 0)
-                    .overlay {
-                        if esMejorPlumon {
-                            PlumonCirculoForma(
-                                semilla: semillaPlumonEstable(tiempo.id, salto: 3),
-                                grosor: 2.2,
-                                vueltasExtra: 0.09
-                            )
-                            .fill(plumon.verde)
-                            .allowsHitTesting(false)
-                        }
-                    }
-
-                if esUltimoPlumon {
-                    PlumonSubrayadoForma(
-                        semilla: semillaPlumonEstable(tiempo.id, salto: 7),
-                        grosor: 2.4
-                    )
-                    .fill(plumon.azul)
-                    .frame(width: 34, height: 3)
-                    .accessibilityHidden(true)
-                }
-            }
-            .frame(maxWidth: .infinity)
+        } valor: {
+            Text(tiempo.texto(largo: false, formato: .compacto))
+                .font(.system(.title3, design: disenoFuente, weight: diseno == .retro || diseno == .plumon ? .heavy : .bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(texto)
+                .padding(.horizontal, 2)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, minHeight: diseno == .plumon ? 72 : 64, alignment: .topLeading)
         .modifier(FondoTarjetaTiempo(diseno: diseno, rellenoRetro: rellenoRetro, semillaPlumon: semillaPlumonEstable(tiempo.id)))
         .contentShape(Rectangle())
     }
@@ -264,5 +227,45 @@ private struct FondoTarjetaTiempo: ViewModifier {
                 .background(tema.superficie, in: forma)
                 .overlay { forma.strokeBorder(tema.linea, lineWidth: 1).allowsHitTesting(false) }
         }
+    }
+}
+
+struct PosicionTiempoCuadricula<Cabecera: View, Valor: View>: View {
+    let alturaMinima: CGFloat
+    let margen: CGFloat
+    var margenSuperior: CGFloat = 7
+    @ViewBuilder let cabecera: () -> Cabecera
+    @ViewBuilder let valor: () -> Valor
+
+    var body: some View {
+        AlineacionTiempoCuadricula(alturaMinima: alturaMinima, margen: margen, margenSuperior: margenSuperior) {
+            cabecera()
+            valor()
+        }
+    }
+}
+
+private struct AlineacionTiempoCuadricula: Layout {
+    let alturaMinima: CGFloat
+    let margen: CGFloat
+    var margenSuperior: CGFloat = 7
+    private let centro: CGFloat = 0.55
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let ancho = proposal.width ?? subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        let interior = ProposedViewSize(width: max(0, ancho - 2 * margen), height: nil)
+        let cabecera = subviews[0].sizeThatFits(interior).height
+        let mitadValor = subviews[1].sizeThatFits(interior).height / 2
+        let altura = max(alturaMinima, (margenSuperior + cabecera + 2 + mitadValor) / centro,
+                         (mitadValor + 3) / (1 - centro))
+        return CGSize(width: ancho, height: altura)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let interior = ProposedViewSize(width: max(0, bounds.width - 2 * margen), height: nil)
+        subviews[0].place(at: CGPoint(x: bounds.minX + margen, y: bounds.minY + margenSuperior),
+                          anchor: .topLeading, proposal: interior)
+        subviews[1].place(at: CGPoint(x: bounds.midX, y: bounds.minY + bounds.height * centro),
+                          anchor: .center, proposal: interior)
     }
 }

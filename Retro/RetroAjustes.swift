@@ -26,8 +26,14 @@ struct RetroAjustes: View {
     @State private var restablecer = false
 
     var body: some View {
-        PantallaRetro {
+        AjustesDesplazables(
+            separacion: 17,
+            margenes: EdgeInsets(top: 17, leading: 17, bottom: 15, trailing: 17)
+        ) {
             EncabezadoRetro(titulo: "Ajustes") { EmptyView() }
+                .padding(.horizontal, 17)
+                .padding(.top, 12)
+        } contenido: {
             cuentaSeccion
             apariencia
             texto
@@ -35,6 +41,7 @@ struct RetroAjustes: View {
             datos
             acerca
         }
+        .background { paleta.fondo }
         .sheet(item: $panel, content: contenidoPanel)
         .sheet(isPresented: $restablecer) {
             ConfirmacionRetro(

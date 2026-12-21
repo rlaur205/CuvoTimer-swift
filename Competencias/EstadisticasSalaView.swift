@@ -218,6 +218,9 @@ struct ContenedorSalaView: View {
         AjustesSalaView(codigo: modelo.sala?.codigo ?? "", diseno: diseno, modelo: modelo,
                         temaSeleccionado: $temaSeleccionado, mostrarScramble: $mostrarScramble,
                         salir: solicitarSalida)
+            .transformEnvironment(\.disenoTorneoOnline) { temaTorneo in
+                if estiloHorizonte && modelo.esTorneo { temaTorneo = .horizonte }
+            }
     }
 
     private func solicitarSalida() {

@@ -219,10 +219,10 @@ struct MarcoTorneoOnline: ViewModifier {
         case .horizonte:
             let forma = RoundedRectangle(cornerRadius: radio)
             content.background {
-                if let color {
+                if amigos, let color {
                     forma.fill(LinearGradient(colors: [color.opacity(0.64), color], startPoint: .topLeading, endPoint: .bottomTrailing))
                 } else {
-                    forma.fill(horizonte.superficie)
+                    forma.fill(color ?? (amigos ? horizonte.superficie : horizonte.superficieSolida))
                 }
             }
             .overlay { forma.strokeBorder(horizonte.borde, lineWidth: 1).allowsHitTesting(false) }
@@ -589,8 +589,10 @@ struct BotonAccionTematicoTorneo: ButtonStyle {
     let color: Color
     var amigos = false
     @Environment(\.temaApp) private var tema
+    @Environment(\.horizonte) private var horizonte
 
     func makeBody(configuration: Configuration) -> some View {
+        let horizonteDeshabilitado = diseno == .horizonte && !amigos && !habilitado
         if diseno == .retro {
             BotonRetro(relleno: color).makeBody(configuration: configuration)
         } else {
@@ -599,13 +601,14 @@ struct BotonAccionTematicoTorneo: ButtonStyle {
                       : [.arcade, .ticket, .plano].contains(diseno) ? diseno.tituloPanelTorneo
                       : .system(.subheadline, design: diseno == .terminal ? .monospaced : diseno == .diario ? .serif : .default, weight: .bold))
                 .multilineTextAlignment(.center)
-                .foregroundStyle(amigos && diseno == .ticket
+                .foregroundStyle(horizonteDeshabilitado ? horizonte.secundario : amigos && diseno == .ticket
                                  ? AcentoSalaAmigos.azul.tintaControl(diseno, oscuro: tema.colorScheme == .dark)
                                  : .black.opacity(0.85))
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44)
-                .modifier(MarcoTorneoOnline(diseno: diseno, color: color, compacto: true, amigos: amigos))
-                .opacity(habilitado ? (configuration.isPressed ? 0.72 : 1) : 0.48)
+                .modifier(MarcoTorneoOnline(diseno: diseno, color: horizonteDeshabilitado ? horizonte.superficieSolida : color,
+                                            compacto: true, amigos: amigos))
+                .opacity(habilitado ? (configuration.isPressed ? 0.72 : 1) : (horizonteDeshabilitado ? 1 : 0.48))
         }
     }
 }

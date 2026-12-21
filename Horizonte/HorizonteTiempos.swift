@@ -39,13 +39,7 @@ struct HorizonteTiempos: View {
                 }
             }
 
-            if vm.tiemposRecorrer.isEmpty {
-                VacioHorizonte(
-                    icono: "stopwatch",
-                    titulo: "Aún no hay tiempos",
-                    mensaje: "Tus resoluciones aparecerán aquí."
-                )
-            } else if mostrarCuadricula {
+            if mostrarCuadricula, !vm.tiemposRecorrer.isEmpty {
                 CuadriculaTiempos(tiempos: vm.tiemposRecorrer, diseno: .horizonte) { seleccionado = $0 }
             } else {
                 LazyVStack(spacing: 10) {
@@ -53,6 +47,13 @@ struct HorizonteTiempos: View {
                         HorizonteFilaTiempo(tiempo: tiempo) { seleccionado = tiempo }
                     }
                 }
+            }
+        }
+        .overlay {
+            if vm.tiemposRecorrer.isEmpty {
+                TarjetaEstadoVacio(diseno: .horizonte)
+                    .padding(.top, 72)
+                    .padding(.bottom, 52)
             }
         }
         .sheet(item: $seleccionado) { tiempo in
@@ -110,13 +111,7 @@ struct HorizonteFilaTiempo: View {
                         .accessibilityHidden(true)
                 }
 
-                if !tiempo.scramble.isEmpty {
-                    Text(tiempo.scramble)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(paleta.secundario)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                ScrambleFilaTiempo(scramble: tiempo.scramble, color: paleta.secundario)
             }
             .padding(14)
             .superficieHorizonte(radio: 15)
