@@ -33,8 +33,7 @@ struct AjustesSalaView: View {
         if diseno == .clasico {
             NavigationStack {
                 ajustesNativos
-                    .navigationTitle("Ajustes")
-                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar(.hidden, for: .navigationBar)
             }
         } else {
             ajustesTematicos
@@ -43,7 +42,9 @@ struct AjustesSalaView: View {
 
     private var ajustesNativos: some View {
         let colores = PaletaSalaClasica(tema: tema)
-        return ScrollView {
+        return PantallaConCabeceraDesplazable {
+            CabeceraNativaDesplazable(titulo: Text("Ajustes")) { EmptyView() }
+        } contenido: {
             VStack(alignment: .leading, spacing: 14) {
                 PanelSalaClasica("Apariencia", icono: modelo.esTorneo ? "slider.horizontal.3" : nil) {
                     selectorTemaClasico
@@ -119,7 +120,6 @@ struct AjustesSalaView: View {
         .foregroundStyle(tema.texto)
         .tint(tema.acento)
         .fondoSalaClasica(tema)
-        .barraSuperiorSalaClasica(tema)
     }
 
     private func botonSalirClasico(anchoCompleto: Bool) -> some View {
@@ -173,15 +173,10 @@ struct AjustesSalaView: View {
     private var arte = PaletaTorneoOnline()
 
     private var ajustesTematicos: some View {
-        VStack(spacing: 0) {
-            cabeceraAjustes
-            ajustesDesplazables.clipped()
-        }
-    }
-
-    private var ajustesDesplazables: some View {
         let diario = tema.paletaDiario
-        return ScrollView {
+        return PantallaConCabeceraDesplazable {
+            cabeceraAjustes
+        } contenido: {
             VStack(alignment: .leading, spacing: 16) {
                 seccionAjustes("Apariencia", icono: "slider.horizontal.3") {
                     Text("Tema de la sala")

@@ -12,8 +12,15 @@ class RubikViewModel: ObservableObject {
     private static let claveSesionSeleccionada = "sesionSeleccionadaID"
 
     @Published private(set) var tiemposPrincipal: [Sesion]
-    @Published private(set) var sesionActual: Sesion
+    @Published private(set) var sesionActual: Sesion {
+        didSet {
+            if oldValue.id != sesionActual.id || oldValue.tiempos != sesionActual.tiempos {
+                actualizarResumenEstadistico()
+            }
+        }
+    }
     @Published private(set) var tiemposRecorrer: [Tiempo] = []
+    private(set) var revisionTiempos = 0
     @Published private(set) var estadoScramble = EstadoScramble.preparando
     @Published private(set) var ordenTiempos = OrdenLista(criterio: OrdenTiempos.fecha, direccion: .descendente)
     @Published private(set) var ordenSesiones = OrdenLista(criterio: OrdenSesiones.fecha, direccion: .ascendente)
@@ -25,7 +32,57 @@ class RubikViewModel: ObservableObject {
     private let archivoHistorial: ArchivoHistorial<[Sesion]>
     private var ultimoGuardado: Task<Void, Error>?
     private var importando = false
-    var recordsDiario: (tiempos: [Tiempo], resultados: [Int: ResultadoPB])?
+    private var tiemposAscendentes: [Tiempo] = []
+    private var tiemposDescendentes: [Tiempo]?
+    private(set) var revisionEstadisticas = 0
+    @Published private(set) var resumenEstadistico = ResumenEstadisticasPractica()
+    @Published private(set) var recordsEstadisticos: [Int: ResultadoPB] = [:]
+    private var tareaResumen: Task<Void, Never>?
+
+    private func actualizarResumenEstadistico() {
+        revisionEstadisticas += 1
+        recordsEstadisticos = [:]
+        tareaResumen?.cancel()
+        let tiempos = sesionActual.tiempos
+        if tiempos.count <= 100 {
+            resumenEstadistico = ResumenEstadisticasPractica(tiempos: tiempos)
+            return
+        }
+        resumenEstadistico = ResumenEstadisticasPractica()
+        tareaResumen = Task { [weak self] in
+            let calculo = Task.detached(priority: .userInitiated) {
+                ResumenEstadisticasPractica(tiempos: tiempos)
+            }
+            let resumen = await withTaskCancellationHandler {
+                await calculo.value
+            } onCancel: {
+                calculo.cancel()
+            }
+            guard !Task.isCancelled else { return }
+            self?.resumenEstadistico = resumen
+        }
+    }
+
+    func cargarRecordsEstadisticos() async {
+        guard recordsEstadisticos.isEmpty, !sesionActual.tiempos.isEmpty else { return }
+        let revision = revisionEstadisticas
+        let tiempos = sesionActual.tiempos
+        let calculo = Task.detached(priority: .userInitiated) {
+            var records = [3: PBmo3(tiempos: tiempos)]
+            for cantidad in ventanasAoEstadisticas {
+                guard !Task.isCancelled else { break }
+                records[cantidad] = PBavg(tiempos: tiempos, cantidad: cantidad)
+            }
+            return records
+        }
+        let records = await withTaskCancellationHandler {
+            await calculo.value
+        } onCancel: {
+            calculo.cancel()
+        }
+        guard !Task.isCancelled, revision == revisionEstadisticas else { return }
+        recordsEstadisticos = records
+    }
 
     private var puedeEditarHistorial: Bool { cargaHistorial == .listo && !importando }
 
@@ -78,7 +135,7 @@ class RubikViewModel: ObservableObject {
         tiemposPrincipal = resultado.contenido
         sesionActual = recuperarSeleccion(en: resultado.contenido) ?? resultado.contenido[0]
         guardarSeleccion()
-        actualizarVista()
+        actualizarTiempos()
         avisoHistorial = resultado.recuperado ? .recuperado : nil
         cargaHistorial = .listo
 
@@ -178,7 +235,26 @@ class RubikViewModel: ObservableObject {
     }
 
     private func actualizarTiempos() {
-        tiemposRecorrer = ordenarTiempos(sesionActual.tiempos, por: ordenTiempos)
+        tiemposAscendentes = ordenarTiempos(sesionActual.tiempos, por: OrdenLista(
+            criterio: ordenTiempos.criterio, direccion: .ascendente
+        ))
+        tiemposDescendentes = nil
+        publicarTiemposOrdenados()
+    }
+
+    private func publicarTiemposOrdenados() {
+        let tiempos: [Tiempo]
+        if ordenTiempos.direccion == .descendente {
+            let inversos = tiemposDescendentes ?? Array(tiemposAscendentes.reversed())
+            tiemposDescendentes = inversos
+            tiempos = inversos
+        } else {
+            tiempos = tiemposAscendentes
+        }
+        if !tiemposRecorrer.elementsEqual(tiempos, by: { $0.id == $1.id }) {
+            revisionTiempos += 1
+        }
+        tiemposRecorrer = tiempos
     }
 
     private func guardarCambiosSesionActual() {
@@ -187,10 +263,6 @@ class RubikViewModel: ObservableObject {
         }
         actualizarTiempos()
         guardarSesiones()
-    }
-
-    func actualizarVista() {
-        actualizarTiempos()
     }
 
     func eliminarTiempoSeleccionado(tiempo: Tiempo) {
@@ -224,8 +296,13 @@ class RubikViewModel: ObservableObject {
     }
 
     func cambiarOrdenTiempos(_ criterio: OrdenTiempos) {
+        let cambiaCriterio = criterio != ordenTiempos.criterio
         ordenTiempos.seleccionar(criterio)
-        actualizarTiempos()
+        if cambiaCriterio {
+            actualizarTiempos()
+        } else {
+            publicarTiemposOrdenados()
+        }
     }
 
     func cambiarOrdenSesiones(_ criterio: OrdenSesiones) {

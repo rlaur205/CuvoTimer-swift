@@ -5,13 +5,14 @@ struct HorizonteContenedor: View {
     let abrirCompetencia: () -> Void
     @Binding var pestana: PestanaCuvoTimer
     @Environment(\.colorScheme) private var esquema
+    @State private var movimientoPestanas = MovimientoPestanas<PestanaCuvoTimer>()
 
     private var paleta: PaletaHorizonte { PaletaHorizonte(oscura: esquema == .dark) }
 
     var body: some View {
-        TabView(selection: $pestana) {
+        TabView(selection: MovimientoPestanas.seleccion($pestana, movimiento: $movimientoPestanas)) {
             HorizonteCronometro(vm: vm, abrirCompetencia: abrirCompetencia)
-                .onAppear { vm.actualizarVista() }
+                .entradaPestana(.cronometro, movimiento: movimientoPestanas)
                 .tabItem {
                     Image(systemName: "stopwatch.fill")
                         .accessibilityLabel("Cronómetro")
@@ -19,7 +20,7 @@ struct HorizonteContenedor: View {
                 .tag(PestanaCuvoTimer.cronometro)
 
             HorizonteTiempos(vm: vm)
-                .onAppear { vm.actualizarVista() }
+                .entradaPestana(.tiempos, movimiento: movimientoPestanas)
                 .tabItem {
                     Image(systemName: "tray")
                         .accessibilityLabel("Tiempos")
@@ -27,7 +28,7 @@ struct HorizonteContenedor: View {
                 .tag(PestanaCuvoTimer.tiempos)
 
             HorizonteEstadisticas(vm: vm)
-                .onAppear { vm.actualizarVista() }
+                .entradaPestana(.estadisticas, movimiento: movimientoPestanas)
                 .tabItem {
                     Image(systemName: "chart.bar")
                         .accessibilityLabel("Estadísticas")
@@ -35,7 +36,7 @@ struct HorizonteContenedor: View {
                 .tag(PestanaCuvoTimer.estadisticas)
 
             HorizonteSesiones(vm: vm)
-                .onAppear { vm.actualizarVista() }
+                .entradaPestana(.sesiones, movimiento: movimientoPestanas)
                 .tabItem {
                     Image(systemName: "archivebox")
                         .accessibilityLabel("Sesiones")
@@ -43,6 +44,7 @@ struct HorizonteContenedor: View {
                 .tag(PestanaCuvoTimer.sesiones)
 
             HorizonteAjustes(vm: vm)
+                .entradaPestana(.ajustes, movimiento: movimientoPestanas)
                 .tabItem {
                     Image(systemName: "gearshape")
                         .accessibilityLabel("Ajustes")

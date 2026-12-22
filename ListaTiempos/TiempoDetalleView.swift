@@ -111,6 +111,7 @@ struct TiempoDetalleView: View {
                         Text(tiempo.texto(largo: true))
                             .font(.system(.largeTitle, design: .rounded, weight: .bold))
                             .monospacedDigit()
+                            .sustituirContenido(alCambiar: tiempo.penalizacion)
                         Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
                             .font(.subheadline)
                             .foregroundStyle(temaApp.texto.opacity(0.65))
@@ -130,12 +131,13 @@ struct TiempoDetalleView: View {
                         }
                         .foregroundStyle(temaApp.acento)
                         .frame(width: 42, height: 42)
+                        .animarMovimiento(.contenido, valor: generandoCompartir)
                         .background(
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .fill(temaApp.acento.opacity(0.14))
                         )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PulsacionPlana())
                     .disabled(generandoCompartir)
                     .accessibilityLabel("Compartir tiempo")
                     .accessibilityIdentifier("compartir-tiempo")
@@ -191,6 +193,7 @@ struct TiempoDetalleView: View {
                 Text(tiempo.texto(largo: true)).font(FuentePlano.titulo(44)).monospacedDigit()
                     .foregroundStyle(p.penalizacion(tiempo.penalizacion) ?? p.texto)
                     .lineLimit(1).minimumScaleFactor(0.62)
+                    .sustituirContenido(alCambiar: tiempo.penalizacion)
                 Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute())
                     .font(TerminalFuente.media.font(13)).foregroundStyle(p.secundario)
             }
@@ -249,6 +252,7 @@ struct TiempoDetalleView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(tiempo.texto(largo: true)).font(TerminalFuente.negrita.font(36)).foregroundStyle(tono)
                         .lineLimit(1).minimumScaleFactor(0.6)
+                        .sustituirContenido(alCambiar: tiempo.penalizacion)
                     Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute())
                         .font(TerminalFuente.media.font(12.5)).foregroundStyle(.white.opacity(0.78))
                 }
@@ -325,12 +329,9 @@ struct TiempoDetalleView: View {
                             .lineLimit(1).minimumScaleFactor(0.5)
                             .foregroundStyle(penalizacion.map(paleta.tinta) ?? paleta.texto)
                             .id(valor)
-                            .transition(reducirMovimiento ? .identity : .asymmetric(
-                                insertion: .scale(scale: 0.92).animation(.interpolatingSpring(stiffness: 500, damping: sqrt(500)))
-                                    .combined(with: .opacity.animation(.terminalFundido(0.18))),
-                                removal: .opacity.animation(.terminalFundido(0.12))))
+                            .transition(reducirMovimiento ? .identity : .opacity.combined(with: .scale(scale: 0.92)))
                     }
-                    .animation(reducirMovimiento ? nil : .terminalFundido(0.18), value: valor)
+                    .animarMovimiento(.contenido, valor: valor)
                 }
                 .padding(.vertical, 20)
                 .frame(maxWidth: .infinity)
@@ -416,18 +417,15 @@ struct TiempoDetalleView: View {
                         .foregroundStyle(tinta.map(paleta.acento) ?? paleta.texto)
                         .lineLimit(1).minimumScaleFactor(0.55)
                         .id(valor)
-                        .transition(reducirMovimiento ? .identity : .asymmetric(
-                            insertion: .scale(scale: 0.92).animation(.interpolatingSpring(stiffness: 500, damping: sqrt(500)))
-                                .combined(with: .opacity.animation(.terminalFundido(0.18))),
-                            removal: .opacity.animation(.terminalFundido(0.12))))
+                        .transition(reducirMovimiento ? .identity : .opacity.combined(with: .scale(scale: 0.92)))
                 }
-                .animation(reducirMovimiento ? nil : .terminalFundido(0.18), value: valor)
+                .animarMovimiento(.contenido, valor: valor)
                 .padding(.horizontal, 18)
                 .padding(.vertical, 20)
             }
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .recorteDiario(paleta, radio: 8)
-            .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: tiempo.penalizacion)
+            .animarMovimiento(.seleccion, valor: tiempo.penalizacion)
 
             if let edicion {
                 HStack(spacing: 8) {
@@ -515,6 +513,7 @@ struct TiempoDetalleView: View {
                     .foregroundStyle(color)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                    .sustituirContenido(alCambiar: tiempo.penalizacion)
                 if penalizacion == .masDos {
                     Text("+2")
                         .font(TerminalFuente.negrita.font(11))

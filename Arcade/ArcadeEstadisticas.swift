@@ -7,44 +7,44 @@ struct ArcadeEstadisticas: View {
 
     var body: some View {
         let paleta = tema.paletaArcade
-        VStack(spacing: 0) {
+        PantallaConCabeceraDesplazable(centrarContenido: tiempos.isEmpty) {
             CabeceraArcade(titulo: "Estadísticas", subtitulo: Text(vm.sesionActual.nombre)) {
                 EtiquetaArcade(titulo: Text(vm.sesionActual.categoria), tinta: .amarillo)
             }
+        } contenido: {
             if tiempos.isEmpty {
                 TarjetaEstadoVacio(diseno: .arcade, contenido: .estadisticas)
                     .padding(.bottom, 72)
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 18) {
-                        resumen.modifier(EntradaDiario(indice: 0))
-                        VStack(spacing: 12) {
-                            SelloArcade(titulo: "Promedios actuales", tinta: .cian)
-                            TiemposActualesView(actual: tiempos, categoria: vm.sesionActual.categoria)
-                                .padding(8)
-                                .marcoArcade(paleta, fondo: paleta.profunda, paso: 6, doble: true, sombra: CGSize(width: 2, height: 4))
-                        }
-                        .modifier(EntradaDiario(indice: 1))
-                        VStack(spacing: 12) {
-                            SelloArcade(titulo: "Récords personales", tinta: .amarillo)
-                            TiemposPBView(actual: tiempos, categoria: vm.sesionActual.categoria)
-                                .padding(8)
-                                .marcoArcade(paleta, fondo: paleta.profunda, borde: paleta.tinta(.amarillo),
-                                             paso: 6, doble: true, sombra: CGSize(width: 2, height: 4))
-                        }
-                        .modifier(EntradaDiario(indice: 2))
-                        VStack(spacing: 12) {
-                            SelloArcade(titulo: "Progreso", tinta: .rojo)
-                            GraficoArcade(tiempos: tiempos)
-                        }
-                        .modifier(EntradaDiario(indice: 3))
+                LazyVStack(spacing: 18) {
+                    resumen
+                    VStack(spacing: 12) {
+                        SelloArcade(titulo: "Promedios actuales", tinta: .cian)
+                        TiemposActualesView(vm: vm, categoria: vm.sesionActual.categoria)
+                            .padding(8)
+                            .marcoArcade(paleta, fondo: paleta.profunda, paso: 6, doble: true, sombra: CGSize(width: 2, height: 4))
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 7)
-                    .padding(.bottom, 78)
+                    VStack(spacing: 12) {
+                        SelloArcade(titulo: "Récords personales", tinta: .amarillo)
+                        TiemposPBView(vm: vm, categoria: vm.sesionActual.categoria)
+                            .padding(8)
+                            .marcoArcade(paleta, fondo: paleta.profunda, borde: paleta.tinta(.amarillo),
+                                         paso: 6, doble: true, sombra: CGSize(width: 2, height: 4))
+                    }
+                    VStack(spacing: 12) {
+                        SelloArcade(titulo: "Progreso", tinta: .rojo)
+                        GraficoArcade(tiempos: tiempos)
+                    }
                 }
-                .scrollIndicators(.hidden)
+                .padding(.horizontal, 16)
+                .padding(.top, 7)
+                .padding(.bottom, 78)
             }
+        }
+        .scrollIndicators(.hidden)
+        .animarMovimiento(.estructura, valor: tiempos.isEmpty)
+        .task(id: vm.revisionEstadisticas) {
+            await vm.cargarRecordsEstadisticos()
         }
     }
 
@@ -53,11 +53,11 @@ struct ArcadeEstadisticas: View {
         return Grid(horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow {
                 celda("Solves", valor: String(tiempos.count), tinta: .amarillo)
-                celda("Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: tiempos), formato: .compacto), tinta: .cian)
+                celda("Media", valor: EstiloVisual.promedio(vm.resumenEstadistico.media, formato: .compacto), tinta: .cian)
             }
             GridRow {
-                celda("Mejor", valor: mejorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—", tinta: .verde)
-                celda("Peor", valor: peorTiempo(tiempos: tiempos)?.texto(largo: true) ?? "—", tinta: .rojo)
+                celda("Mejor", valor: vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—", tinta: .verde)
+                celda("Peor", valor: vm.resumenEstadistico.peor?.texto(largo: true) ?? "—", tinta: .rojo)
             }
         }
         .padding(14)
@@ -78,6 +78,7 @@ struct ArcadeEstadisticas: View {
                     .foregroundStyle(paleta.tinta(tinta))
             }
             Text(valor).font(TerminalFuente.negrita.font(33))
+                .sustituirContenido(alCambiar: valor)
                 .foregroundStyle(tinta == .amarillo ? paleta.texto : paleta.tinta(tinta))
                 .lineLimit(1).minimumScaleFactor(0.52)
         }
@@ -145,8 +146,6 @@ struct PulsacionMetricaArcade: ButtonStyle {
 private struct GraficoArcade: View {
     let tiempos: [Tiempo]
     @Environment(\.temaApp) private var tema
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @State private var avance = 0.0
 
     var body: some View {
         let paleta = tema.paletaArcade
@@ -167,7 +166,7 @@ private struct GraficoArcade: View {
                         }
                         .frame(width: 37)
                         TrazoArcade(puntos: puntos, media: tiempos.filter { $0.penalizacion != .dnf }.reduce(0) { $0 + $1.tiempo } / Double(puntos.count),
-                                    inferior: inferior, superior: superior, avance: reducirMovimiento ? 1 : avance, paleta: paleta)
+                                    inferior: inferior, superior: superior, paleta: paleta)
                     }.frame(height: 175)
                     HStack(spacing: 8) {
                         leyenda("Mejor: \(minimo.formatted(.number.precision(.fractionLength(1))))s", tinta: .verde)
@@ -176,10 +175,6 @@ private struct GraficoArcade: View {
                     }
                 }
                 .padding(14)
-                .task(id: puntos.map { [$0.value, Double($0.indice)] }) {
-                    avance = 0
-                    if !reducirMovimiento { withAnimation(.terminalFundido(0.55)) { avance = 1 } }
-                }
             } else {
                 Text("Sin tiempos válidos para mostrar").font(FuenteArcade.pixel(12))
                     .foregroundStyle(paleta.secundario).frame(maxWidth: .infinity, minHeight: 180)
@@ -207,54 +202,65 @@ private struct GraficoArcade: View {
     }
 }
 
-private struct TrazoArcade: View, Animatable {
+private struct TrazoArcade: View {
     let puntos: [Item]
     let media: Double
     let inferior: Double
     let superior: Double
-    nonisolated var avance: Double
     let paleta: PaletaArcade
-    nonisolated var animatableData: Double {
-        get { avance }
-        set { avance = newValue }
+
+    private struct Geometria {
+        let coordenadas: [CGPoint]
+        let linea: Path
+        let minimo: Double
+    }
+
+    private func preparar(_ puntos: [Item], _ size: CGSize) -> Geometria? {
+        guard let primero = puntos.first, let ultimo = puntos.last else { return nil }
+        let rango = max(superior - inferior, 0.5)
+        func altura(_ valor: Double) -> CGFloat { size.height - (valor - inferior) / rango * size.height }
+        let coords = puntos.map { item in
+            CGPoint(x: puntos.count == 1 ? size.width / 2 : size.width * CGFloat(item.indice - primero.indice) / CGFloat(max(ultimo.indice - primero.indice, 1)),
+                    y: min(size.height - 4, max(4, altura(item.value))))
+        }
+        let camino = Path { $0.addLines(coords) }
+        return Geometria(coordenadas: coords, linea: camino,
+                         minimo: puntos.min(by: { $0.value < $1.value })?.value ?? 0)
     }
 
     var body: some View {
-        Canvas { dibujo, size in
-            guard let primero = puntos.first, let ultimo = puntos.last else { return }
-            let rango = max(superior - inferior, 0.5)
-            func altura(_ valor: Double) -> CGFloat { size.height - (valor - inferior) / rango * size.height }
-            func horizontal(_ y: CGFloat) -> Path {
-                Path { ruta in
-                    ruta.move(to: CGPoint(x: 0, y: y))
-                    ruta.addLine(to: CGPoint(x: size.width, y: y))
+        TrazadoGrafico(datos: puntos, preparar: preparar) { geometria in
+            Canvas { dibujo, size in
+                guard let geometria else { return }
+                let rango = max(superior - inferior, 0.5)
+                func altura(_ valor: Double) -> CGFloat { size.height - (valor - inferior) / rango * size.height }
+                func horizontal(_ y: CGFloat) -> Path {
+                    Path { ruta in
+                        ruta.move(to: CGPoint(x: 0, y: y))
+                        ruta.addLine(to: CGPoint(x: size.width, y: y))
+                    }
                 }
-            }
-            for i in 0...4 {
-                dibujo.stroke(horizontal(size.height * CGFloat(i) / 4), with: .color(paleta.borde.opacity(0.28)),
-                              style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
-            }
-            dibujo.stroke(horizontal(min(size.height, max(0, altura(media)))), with: .color(paleta.tinta(.amarillo).opacity(0.8)),
-                          style: StrokeStyle(lineWidth: 1.5, dash: [3, 2.2]))
-            let coords = puntos.map { item in
-                CGPoint(x: puntos.count == 1 ? size.width / 2 : size.width * CGFloat(item.indice - primero.indice) / CGFloat(max(ultimo.indice - primero.indice, 1)),
-                        y: min(size.height - 4, max(4, altura(item.value))))
-            }
-            let camino = Path { $0.addLines(coords) }
-            let cian = paleta.tinta(.cian)
-            let revelado = size.width * min(1, max(0, avance))
-            var trazo = dibujo
-            trazo.clip(to: Path(CGRect(x: 0, y: 0, width: revelado, height: size.height)))
-            trazo.stroke(camino, with: .color(cian.opacity(0.22)), style: StrokeStyle(lineWidth: 7, lineCap: .square))
-            trazo.stroke(camino, with: .color(cian), style: StrokeStyle(lineWidth: 2.6, lineCap: .square))
-            guard coords.count <= 40 else { return }
-            let minimo = puntos.map(\.value).min() ?? 0
-            for (item, posicion) in zip(puntos, coords) where posicion.x <= revelado + 0.75 {
-                let mejor = item.value <= minimo + 0.000001
-                let lado: CGFloat = mejor ? 7.5 : 5.5
-                let cuadro = CGRect(x: posicion.x - lado/2, y: posicion.y - lado/2, width: lado, height: lado)
-                dibujo.fill(Path(cuadro.insetBy(dx: -1, dy: -1)), with: .color(paleta.sombra))
-                dibujo.fill(Path(cuadro), with: .color(paleta.tinta(mejor ? .verde : .amarillo)))
+                for i in 0...4 {
+                    dibujo.stroke(horizontal(size.height * CGFloat(i) / 4), with: .color(paleta.borde.opacity(0.28)),
+                                  style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
+                }
+                dibujo.stroke(horizontal(min(size.height, max(0, altura(media)))), with: .color(paleta.tinta(.amarillo).opacity(0.8)),
+                              style: StrokeStyle(lineWidth: 1.5, dash: [3, 2.2]))
+                let cian = paleta.tinta(.cian)
+                let revelado = size.width
+                var trazo = dibujo
+                trazo.clip(to: Path(CGRect(x: 0, y: 0, width: revelado, height: size.height)))
+                trazo.stroke(geometria.linea, with: .color(cian.opacity(0.22)), style: StrokeStyle(lineWidth: 7, lineCap: .square))
+                trazo.stroke(geometria.linea, with: .color(cian), style: StrokeStyle(lineWidth: 2.6, lineCap: .square))
+                let coords = geometria.coordenadas
+                guard coords.count <= 40 else { return }
+                for (item, posicion) in zip(puntos, coords) where posicion.x <= revelado + 0.75 {
+                    let mejor = item.value <= geometria.minimo + 0.000001
+                    let lado: CGFloat = mejor ? 7.5 : 5.5
+                    let cuadro = CGRect(x: posicion.x - lado/2, y: posicion.y - lado/2, width: lado, height: lado)
+                    dibujo.fill(Path(cuadro.insetBy(dx: -1, dy: -1)), with: .color(paleta.sombra))
+                    dibujo.fill(Path(cuadro), with: .color(paleta.tinta(mejor ? .verde : .amarillo)))
+                }
             }
         }
     }

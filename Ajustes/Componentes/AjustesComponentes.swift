@@ -40,6 +40,7 @@ struct AjustesFilaValor: View {
             Text(valor)
                 .foregroundStyle(temaApp.texto.opacity(0.65))
                 .multilineTextAlignment(.trailing)
+                .sustituirContenido(alCambiar: valor)
             if bloqueada {
                 Image(systemName: "lock.fill")
                     .font(.caption2)
@@ -58,6 +59,7 @@ struct AjustesFilaValor: View {
             }
         }
         .opacity(bloqueada ? 0.5 : 1)
+        .animarMovimiento(.seleccion, valor: bloqueada)
         .accessibilityElement(children: .combine)
         .accessibilityValue(bloqueada ? Text("\(Text(valor)). Bloqueado por Tema del sistema") : Text(valor))
     }
@@ -169,6 +171,7 @@ struct AjustesVistaPreviaScramble: View {
     let tamano: TamanoScramble
     var fuente: FuenteScrambleAjuste = .predeterminado
     @Environment(\.temaApp) private var temaApp
+    private var movimiento = Movimiento()
 
     var body: some View {
         let ejemplo = "R U2 F' D L2 B R' U"
@@ -197,8 +200,8 @@ struct AjustesVistaPreviaScramble: View {
                     RoundedRectangle(cornerRadius: 10).fill(temaApp.superficie)
                 }
             }
-            .animation(.easeInOut(duration: 0.2), value: tamano)
-            .animation(.easeInOut(duration: 0.2), value: fuente)
+            .animation(movimiento.animacion(.seleccion, alternativa: .easeInOut(duration: 0.2)), value: tamano)
+            .animation(movimiento.animacion(.contenido, alternativa: .easeInOut(duration: 0.2)), value: fuente)
             .accessibilityLabel("Vista previa del scramble: R U2 F prima D L2 B R prima U")
             .accessibilityIdentifier("preview-scramble")
     }
@@ -208,6 +211,7 @@ struct AjustesVistaPreviaTimer: View {
     let tamano: Double
     var fuente: FuenteTimerAjuste = .predeterminado
     @Environment(\.temaApp) private var temaApp
+    private var movimiento = Movimiento()
 
     var body: some View {
         Text(AjustesInicioCronometro.ejemploTemporizador)
@@ -223,8 +227,8 @@ struct AjustesVistaPreviaTimer: View {
                 temaApp.superficie,
                 in: RoundedRectangle(cornerRadius: 10, style: .continuous)
             )
-            .animation(.easeInOut(duration: 0.2), value: tamano)
-            .animation(.easeInOut(duration: 0.2), value: fuente)
+            .animation(movimiento.animacion(.seleccion, alternativa: .easeInOut(duration: 0.2)), value: tamano)
+            .animation(movimiento.animacion(.contenido, alternativa: .easeInOut(duration: 0.2)), value: fuente)
             .accessibilityLabel("Vista previa del temporizador")
             .accessibilityValue(AjustesInicioCronometro.ejemploTemporizador)
             .accessibilityIdentifier("preview-timer")

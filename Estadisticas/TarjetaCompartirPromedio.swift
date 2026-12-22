@@ -142,14 +142,16 @@ private struct DatosPromedioCompartido {
         }
     }
 
-    init(promedio: TipoPromedioEstadistico, tiempos: [Tiempo]) {
+    init(seleccion: SeleccionPromedio) {
+        let promedio = seleccion.promedio
+        let tiempos = seleccion.tiempos
         let esAo: Bool
         switch promedio {
         case .mo3: esAo = false
         case .ao: esAo = true
         }
 
-        let resultado = promedio.calcularResultado(tiempos: tiempos)
+        let resultado = seleccion.resultado
         let (mejorID, peorID) = extremosPromedio(tiempos: tiempos)
 
         self.tituloMetrica = promedio.titulo
@@ -191,15 +193,15 @@ private struct DatosPromedioCompartido {
 // MARK: - Vista principal de la tarjeta de promedio
 
 struct TarjetaCompartirPromedioView: View {
-    let promedio: TipoPromedioEstadistico
-    let tiempos: [Tiempo]
+    let seleccion: SeleccionPromedio
     let categoria: String
-    let esRecord: Bool
     let estilo: EstiloTarjetaCompartir
     var fuenteTimer: FuenteTimerAjuste = .predeterminado
 
+    private var esRecord: Bool { seleccion.esRecord }
+
     private var datos: DatosPromedioCompartido {
-        DatosPromedioCompartido(promedio: promedio, tiempos: tiempos)
+        DatosPromedioCompartido(seleccion: seleccion)
     }
 
     var body: some View {
@@ -903,10 +905,8 @@ private struct TarjetaPromedioRetro: View {
 @MainActor
 enum GeneradorImagenPromedio {
     static func renderizar(
-        promedio: TipoPromedioEstadistico,
-        tiempos: [Tiempo],
+        seleccion: SeleccionPromedio,
         categoria: String,
-        esRecord: Bool,
         estilo: EstiloTarjetaCompartir,
         fuenteTimer: FuenteTimerAjuste = .predeterminado,
         locale: Locale
@@ -935,10 +935,8 @@ enum GeneradorImagenPromedio {
         }
 
         let tarjeta = TarjetaCompartirPromedioView(
-            promedio: promedio,
-            tiempos: tiempos,
+            seleccion: seleccion,
             categoria: categoria,
-            esRecord: esRecord,
             estilo: estilo,
             fuenteTimer: fuenteTimer
         )

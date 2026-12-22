@@ -6,7 +6,8 @@ struct ArcadeContenedor: View {
     @Binding var pestana: PestanaCuvoTimer
     @Environment(\.temaApp) private var tema
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @State private var direccion: CGFloat = 1
+    @State private var movimientoPestanas = MovimientoPestanas<PestanaCuvoTimer>()
+    private var movimiento = Movimiento()
     private let altoIconosDock: CGFloat = 48
     private let rellenoVerticalDock: CGFloat = 6
 
@@ -27,21 +28,16 @@ struct ArcadeContenedor: View {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.bottom, pestana == .cronometro && !enCurso ? espacioDock : 0)
-                    .id(pestana)
-                    .transition(transicion)
+                    .intercambiarPestana(pestana, movimiento: movimientoPestanas)
             }
-            .animation(reducirMovimiento ? nil : .terminalResorte, value: pestana)
+            .animarMovimiento(.navegacion, valor: pestana)
             ZStack {
                 if !enCurso {
                     barra
-                        .transition(reducirMovimiento ? .identity : .asymmetric(
-                            insertion: .offset(y: 60).animation(.terminalResorte)
-                                .combined(with: .opacity.animation(.terminalFundido(0.22))),
-                            removal: .offset(y: 60).animation(.terminalResorteRapido)
-                                .combined(with: .opacity.animation(.terminalFundido(0.14)))))
+                        .transition(movimiento.transicion(RespuestaMovimiento.barraCronometro))
                 }
             }
-            .animation(reducirMovimiento ? nil : .terminalResorte, value: enCurso)
+            .animarMovimiento(.estructura, valor: enCurso, habilitado: !enCurso)
         }
         .overlay {
             if enCurso && vm.timerState.estaCorriendo {
@@ -52,16 +48,6 @@ struct ArcadeContenedor: View {
         .foregroundStyle(tema.texto)
         .tint(tema.acento)
         .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: tema)
-        .onChange(of: pestana) { _, _ in vm.actualizarVista() }
-    }
-
-    private var transicion: AnyTransition {
-        guard !reducirMovimiento else { return .identity }
-        return .asymmetric(
-            insertion: .modifier(active: DesplazamientoDiario(fraccion: direccion / 7), identity: DesplazamientoDiario(fraccion: 0))
-                .animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.20))),
-            removal: .modifier(active: DesplazamientoDiario(fraccion: -direccion / 9), identity: DesplazamientoDiario(fraccion: 0))
-                .animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.15))))
     }
 
     @ViewBuilder private var pantalla: some View {
@@ -76,15 +62,14 @@ struct ArcadeContenedor: View {
 
     private var barra: some View {
         BarraArcade(opciones: Self.opciones, pestana: pestana, prefijo: "arcade-tab") { nueva in
-            let anterior = Self.opciones.firstIndex { $0.0 == pestana } ?? 0
-            let destino = Self.opciones.firstIndex { $0.0 == nueva } ?? 0
-            direccion = destino >= anterior ? 1 : -1
+            movimientoPestanas.seleccionar(nueva, desde: pestana)
             pestana = nueva
         }
     }
 }
 
 struct BarraArcade<Destino: Hashable>: View {
+    private var movimiento = Movimiento()
     static var margenInferior: CGFloat { 9 }
     let opciones: [(Destino, LocalizedStringKey, String, String, PaletaArcade.Tinta)]
     let pestana: Destino
@@ -102,10 +87,10 @@ struct BarraArcade<Destino: Hashable>: View {
             let ancho = espacio.size.width / CGFloat(opciones.count)
             ZStack(alignment: .leading) {
                 BrilloArcade(paleta: paleta, color: paleta.tinta(opciones[seleccion].4))
-                    .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: opciones[seleccion].4)
+                    .animation(movimiento.animacion(.seleccion, alternativa: reducirMovimiento ? nil : .terminalFundido(0.28)), value: opciones[seleccion].4)
                     .frame(width: 44, height: 42)
                     .offset(x: ancho * CGFloat(seleccion) + (ancho - 44) / 2)
-                    .animation(reducirMovimiento ? nil : .terminalResorteRapido, value: seleccion)
+                    .animation(movimiento.animacion(.navegacion, alternativa: reducirMovimiento ? nil : .terminalResorteRapido), value: seleccion)
                 HStack(spacing: 0) {
                     ForEach(opciones.indices, id: \.self) { indice in
                         let (tab, titulo, icono, activo, tinta) = opciones[indice]
@@ -114,7 +99,7 @@ struct BarraArcade<Destino: Hashable>: View {
                         } label: {
                             GlifoTerminal(sistema: indice == seleccion ? activo : icono, tamano: 22)
                                 .foregroundStyle(indice == seleccion ? paleta.sobre(tinta) : paleta.texto.opacity(0.78))
-                                .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: seleccion)
+                                .animation(movimiento.animacion(.seleccion, alternativa: reducirMovimiento ? nil : .terminalFundido(0.28)), value: seleccion)
                         }
                         .buttonStyle(IconoDockArcade())
                         .accessibilityLabel(titulo)
@@ -140,8 +125,7 @@ private struct IconoDockArcade: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed && !reducirMovimiento ? 0.86 : 1)
-            .animation(reducirMovimiento ? nil : .interpolatingSpring(stiffness: 500, damping: sqrt(500)),
-                       value: configuration.isPressed)
+            .animarMovimiento(configuration.isPressed ? .pulsacion : .liberacion, valor: configuration.isPressed)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
     }

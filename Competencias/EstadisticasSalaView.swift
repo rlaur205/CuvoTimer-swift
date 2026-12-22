@@ -17,11 +17,12 @@ struct ContenedorSalaView: View {
     let diseno: DisenoApp
     let salir: () -> Void
 
-    private enum PestanaSala {
+    private enum PestanaSala: CaseIterable {
         case cronometro, estadisticas, ajustes
     }
 
     @State private var pestanaSeleccionada: PestanaSala = .cronometro
+    @State private var movimientoPestanas = MovimientoPestanas<PestanaSala>()
     @State private var temaSeleccionado: TemaTemporalSala?
     @State private var mostrarScramble = true
     @State private var esquemaSistema: ColorScheme?
@@ -32,6 +33,8 @@ struct ContenedorSalaView: View {
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
     @Environment(\.colorScheme) private var esquemaHeredado
+    @Environment(\.layoutDirection) private var direccionLectura
+    private var movimiento = Movimiento()
     private var estiloRetro: Bool { diseno == .retro }
     private var estiloHorizonte: Bool { diseno == .horizonte }
     private var estiloPlumon: Bool { diseno == .plumon }
@@ -97,7 +100,10 @@ struct ContenedorSalaView: View {
             }
         }
         .onChange(of: modelo.sala?.ronda?.torneo?.finished, initial: true) { _, finalizado in
-            if finalizado == true { pestanaSeleccionada = .estadisticas }
+            if finalizado == true {
+                if diseno != .clasico { movimientoPestanas.seleccionar(.estadisticas, desde: pestanaSeleccionada) }
+                pestanaSeleccionada = .estadisticas
+            }
         }
         .statusBarHidden(intentoActivo)
         .background((estiloRetro ? paletaSala.fondo : (estiloHorizonte ? horizonteSala.fondo : (estiloPlumon ? plumonSala.fondo : temaSala.fondo))).ignoresSafeArea())
@@ -141,76 +147,15 @@ struct ContenedorSalaView: View {
     @ViewBuilder
     private var estadisticas: some View {
         if let sala = modelo.sala, let actual = sala.ronda, let torneo = actual.torneo {
-            let vista = ClasificacionTorneoOnlineView(
+            ClasificacionTorneoOnlineView(
                 torneo: torneo, categoria: actual.categoria,
                 nombre: { modelo.nombreVisible($0.name, id: $0.id) },
                 repetir: sala.esAnfitrion ? { Task { await modelo.repetirTorneo() } } : nil,
-                puedeRepetir: modelo.puedeRepetirTorneo, errorRepeticion: modelo.error, diseno: diseno
+                puedeRepetir: modelo.puedeRepetirTorneo, errorRepeticion: modelo.error, diseno: diseno, alSalir: solicitarSalida
             )
-            if diseno.arteTorneoOnline {
-                vista
-                    .safeAreaInset(edge: .top, spacing: 0) {
-                        cabeceraEstadisticasTorneo
-                    }
-            } else {
-                NavigationStack {
-                    vista.toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Salir de la sala", systemImage: "xmark", action: solicitarSalida).labelStyle(.iconOnly)
-                        }
-                    }
-                }
-            }
         } else {
             EstadisticasSalaView(modelo: modelo, diseno: diseno, salirSala: solicitarSalida)
                 .id(modelo.sala?.ronda?.revisionModeracion)
-        }
-    }
-
-    @ViewBuilder
-    private var cabeceraEstadisticasTorneo: some View {
-        switch diseno {
-        case .terminal:
-            PestanaTerminal(titulo: Text("Torneo online")) {
-                BotonTerminal("Salir de la sala", icono: "xmark", accion: solicitarSalida)
-            }
-        case .diario:
-            CabeceraDiario(titulo: "Torneo online", volver: solicitarSalida, tituloVolver: "Salir de la sala", iconoVolver: "xmark") {}
-                .padding(.horizontal, 16)
-        case .arcade:
-            CabeceraArcade(titulo: "Torneo online") {
-                ArcadePulsador(titulo: "Salir de la sala", icono: "xmark", tinta: .rojo, accion: solicitarSalida)
-            }
-        case .ticket:
-            CabeceraTicket(titulo: "Torneo online") {
-                BotonIconoTicket(titulo: "Salir de la sala", icono: "xmark", accion: solicitarSalida)
-            }
-        case .plano:
-            CabeceraPlano(titulo: "Torneo online") {
-                HerramientaPlano(titulo: "Salir de la sala", icono: "xmark", color: temaSala.paletaPlano.coral,
-                                fondoSolido: true, accion: solicitarSalida)
-            }
-        default:
-            Text("Torneo online")
-                .font(.system(size: 17, weight: .semibold, design: diseno.fuenteTituloTorneo))
-                .padding(.horizontal, 54)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .foregroundStyle(estiloHorizonte ? horizonteSala.texto : estiloPlumon ? plumonSala.tinta : paletaSala.texto)
-                .accessibilityAddTraits(.isHeader)
-                .overlay(alignment: .leading) {
-                    Group {
-                        if estiloHorizonte {
-                            IconoBotonHorizonte(titulo: "Salir de la sala", icono: "xmark", accion: solicitarSalida)
-                        } else if estiloPlumon {
-                            IconoBotonPlumon(titulo: "Salir de la sala", icono: "xmark", semilla: 419, accion: solicitarSalida)
-                        } else {
-                            IconoBotonRetro(titulo: "Salir de la sala", icono: "xmark",
-                                            relleno: paletaSala.coral, accion: solicitarSalida)
-                        }
-                    }
-                    .padding(.leading, 16)
-                }
-                .background(estiloHorizonte || estiloPlumon ? .clear : paletaSala.fondo)
         }
     }
 
@@ -228,18 +173,30 @@ struct ContenedorSalaView: View {
     }
 
     private var navegacionNativa: some View {
-        TabView(selection: $pestanaSeleccionada) {
+        let seleccionSegura = Binding<PestanaSala>(
+            get: { pestanaSeleccionada },
+            set: { nueva in
+                guard !intentoActivo else { return }
+                pestanaSeleccionada = nueva
+            }
+        )
+        return TabView(selection: MovimientoPestanas.seleccion(
+            seleccionSegura, movimiento: $movimientoPestanas
+        )) {
             cronometro
                 .background { fondoPestanaNativa }
                 .toolbar(intentoActivo ? .hidden : .automatic, for: .tabBar)
+                .entradaPestana(.cronometro, movimiento: movimientoPestanas)
                 .tabItem { Image(systemName: "stopwatch.fill").accessibilityLabel("Cronómetro") }
                 .tag(PestanaSala.cronometro)
             estadisticas
                 .background { fondoPestanaNativa }
+                .entradaPestana(.estadisticas, movimiento: movimientoPestanas)
                 .tabItem { Image(systemName: "chart.bar").accessibilityLabel("Estadísticas") }
                 .tag(PestanaSala.estadisticas)
             ajustes
                 .background { fondoPestanaNativa }
+                .entradaPestana(.ajustes, movimiento: movimientoPestanas)
                 .tabItem { Image(systemName: "gearshape").accessibilityLabel("Ajustes") }
                 .tag(PestanaSala.ajustes)
         }
@@ -263,22 +220,37 @@ struct ContenedorSalaView: View {
                 .opacity(pestanaSeleccionada == .cronometro ? 1 : 0)
                 .allowsHitTesting(pestanaSeleccionada == .cronometro)
                 .accessibilityHidden(pestanaSeleccionada != .cronometro)
-            if pestanaSeleccionada == .estadisticas { estadisticas }
-            if pestanaSeleccionada == .ajustes { ajustes }
+            if pestanaSeleccionada == .estadisticas {
+                estadisticas.transition(transicionPestanaSala)
+            }
+            if pestanaSeleccionada == .ajustes {
+                ajustes.transition(transicionPestanaSala)
+            }
         }
+        .animarMovimiento(.navegacion, valor: pestanaSeleccionada)
         .frame(maxHeight: .infinity)
+    }
+
+    private var transicionPestanaSala: AnyTransition {
+        let entrada = movimientoPestanas.entrada(para: pestanaSeleccionada)
+        return movimiento.transicion(entrada?.intercambio(direccionLectura: direccionLectura) ?? .opacity)
+    }
+
+    private func seleccionarPestana(_ nueva: PestanaSala) {
+        guard nueva != pestanaSeleccionada, !intentoActivo else { return }
+        movimientoPestanas.seleccionar(nueva, desde: pestanaSeleccionada)
+        pestanaSeleccionada = nueva
     }
 
     @ViewBuilder
     private var dockFlotante: some View {
-        let seleccionar: (PestanaSala) -> Void = { pestanaSeleccionada = $0 }
         switch diseno {
         case .retro:
             BarraRetro(opciones: [
                 (.cronometro, "Cronómetro", "stopwatch"),
                 (.estadisticas, "Estadísticas", "chart.bar.xaxis"),
                 (.ajustes, "Ajustes", "slider.horizontal.3"),
-            ], pestana: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionar)
+            ], pestana: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionarPestana)
                 .padding(.bottom, 8)
         case .plano:
             let p = temaSala.paletaPlano
@@ -286,25 +258,25 @@ struct ContenedorSalaView: View {
                 (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", p.cian),
                 (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", p.esmeralda),
                 (.ajustes, "Ajustes", "gearshape", "gearshape.fill", p.lila),
-            ], seleccion: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionar)
+            ], seleccion: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionarPestana)
         case .ticket:
             DockTicket(opciones: [
                 (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", .coral),
                 (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", .teal),
                 (.ajustes, "Ajustes", "gearshape", "gearshape.fill", .violeta),
-            ], seleccion: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionar)
+            ], seleccion: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionarPestana)
         case .arcade:
             BarraArcade(opciones: [
                 (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", .rojo),
                 (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", .amarillo),
                 (.ajustes, "Ajustes", "gearshape", "gearshape.fill", .magenta),
-            ], pestana: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionar)
+            ], pestana: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionarPestana)
         case .diario:
             BarraDiario(opciones: [
                 (.cronometro, "Cronómetro", "stopwatch", .bermellon),
                 (.estadisticas, "Estadísticas", "chart.bar.xaxis", .esmeralda),
                 (.ajustes, "Ajustes", "gearshape", .ciruela),
-            ], pestana: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionar)
+            ], pestana: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionarPestana)
         case .terminal: barraTerminal
         case .plumon: barraPlumon
         case .clasico, .horizonte: EmptyView()
@@ -322,7 +294,7 @@ struct ContenedorSalaView: View {
             ForEach(opciones.indices, id: \.self) { indice in
                 let (pestana, titulo, icono) = opciones[indice]
                 BotonPestanaTerminal(titulo: titulo, icono: icono, activa: pestanaSeleccionada == pestana, paleta: paleta, usaIndicadorCompartido: true) {
-                    pestanaSeleccionada = pestana
+                    seleccionarPestana(pestana)
                 }
                 .accessibilityIdentifier("salas-tab-\(pestana)")
             }
@@ -336,12 +308,13 @@ struct ContenedorSalaView: View {
             (.cronometro, "Cronómetro", "stopwatch", "salas-tab-cronometro"),
             (.estadisticas, "Estadísticas", "chart.bar", "salas-tab-estadisticas"),
             (.ajustes, "Ajustes", "gearshape", "salas-tab-ajustes"),
-        ], pestana: pestanaSeleccionada) { pestanaSeleccionada = $0 }
+        ], pestana: pestanaSeleccionada, seleccionar: seleccionarPestana)
             .padding(.bottom, 8)
     }
 }
 
 private struct EstadisticasSalaView: View {
+    private var movimiento = Movimiento()
     @ObservedObject var modelo: SalasOnlineViewModel
     let diseno: DisenoApp
     let salirSala: () -> Void
@@ -368,28 +341,7 @@ private struct EstadisticasSalaView: View {
 
     var body: some View {
         if diseno == .clasico {
-            NavigationStack {
-                contenido
-                    .fondoSalaClasica(tema)
-                    .barraSuperiorSalaClasica(tema)
-                    .navigationTitle(jugadorSeleccionado == nil ? "Estadísticas" : "Jugador")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        if jugadorSeleccionado != nil {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button("Volver", systemImage: "chevron.left") { jugadorSeleccionado = nil }
-                                    .labelStyle(.iconOnly)
-                                    .accessibilityIdentifier("salas-estadisticas-volver")
-                            }
-                        } else {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button("Salir de la sala", systemImage: "xmark", action: salirSala)
-                                    .labelStyle(.iconOnly)
-                                    .accessibilityIdentifier("salas-salir")
-                            }
-                        }
-                    }
-            }
+            contenido.fondoSalaClasica(tema)
         } else {
             contenido
         }
@@ -397,62 +349,84 @@ private struct EstadisticasSalaView: View {
 
     private var contenido: some View {
         VStack(spacing: 0) {
-            if diseno == .retro || estiloHorizonte || estiloPlumon { encabezado }
             if let id = jugadorSeleccionado, let jugador = modelo.sala?.ronda?.clasificacion.first(where: { $0.id == id }) {
                 DetalleJugadorSalaView(jugador: jugador, numeroRonda: modelo.sala?.ronda?.numero ?? 1,
-                                       modelo: modelo, diseno: diseno)
+                                       modelo: modelo, diseno: diseno, cabecera: { cabeceraDesplazable })
                     .id(id)
+                    .transition(diseno == .clasico ? .opacity : movimiento.transicion(RespuestaMovimiento.elemento))
             } else {
-                lista
+                lista.transition(diseno == .clasico ? .opacity : movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
+        .animarMovimiento(.navegacion, valor: jugadorSeleccionado, habilitado: diseno != .clasico)
         .padding(.horizontal, 16)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if diseno == .plano {
-                CabeceraPlano(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
-                              volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil }, herramientasSolidas: true) {
-                    if jugadorSeleccionado == nil {
-                        HerramientaPlano(titulo: "Salir de la sala", icono: "xmark", color: tema.paletaPlano.coral, fondoSolido: true, accion: salirSala)
-                    }
-                }
-            } else if diseno == .ticket {
-                CabeceraTicket(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
-                               volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil }) {
-                    if jugadorSeleccionado == nil {
-                        BotonIconoTicket(titulo: "Salir de la sala", icono: "xmark", accion: salirSala)
-                    }
-                }
-            } else if diseno == .arcade {
-                CabeceraArcade(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
-                              volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil }) {
-                    if jugadorSeleccionado == nil {
-                        ArcadePulsador(titulo: "Salir de la sala", icono: "xmark", tinta: .rojo, accion: salirSala)
-                    }
-                }
-            } else if diseno == .diario {
-                CabeceraDiario(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
-                              volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil },
-                              iconoVolver: "chevron.left") {
-                    if jugadorSeleccionado == nil {
-                        SelloDiario(titulo: "Salir de la sala", icono: "xmark", tinta: .bermellon, rellenoPapel: true, neutral: true, accion: salirSala)
-                            .accessibilityIdentifier("salas-salir")
-                    }
-                }
-                .padding(.bottom, 14)
-            } else if diseno == .terminal {
-                let detalle = jugadorSeleccionado != nil
-                PestanaTerminal(titulo: Text(detalle ? "Jugador" : "Estadísticas"),
-                                volver: detalle ? { jugadorSeleccionado = nil } : nil) {
-                    if !detalle {
-                        BotonTerminal("Salir de la sala", icono: "xmark", color: tema.texto, accion: salirSala)
-                            .accessibilityIdentifier("salas-salir")
-                    }
-                }
-            }
-        }
         .frame(maxWidth: 650)
         .frame(maxWidth: .infinity)
         .foregroundStyle(texto)
+    }
+
+    @ViewBuilder private var cabeceraDesplazable: some View {
+        if diseno == .clasico {
+            let detalle = jugadorSeleccionado != nil
+            CabeceraNativaDesplazable(titulo: Text(detalle ? "Jugador" : "Estadísticas"),
+                                          alineacion: detalle ? .leading : .trailing) {
+                if detalle {
+                    BotonCabeceraClasica(titulo: "Volver", icono: "chevron.left") { jugadorSeleccionado = nil }
+                        .accessibilityIdentifier("salas-estadisticas-volver")
+                } else {
+                    BotonCabeceraClasica(titulo: "Salir de la sala", icono: "xmark", accion: salirSala)
+                        .accessibilityIdentifier("salas-salir")
+                }
+            }
+        } else if diseno == .retro || estiloHorizonte || estiloPlumon {
+            encabezado
+        } else {
+            cabeceraTematica.padding(.horizontal, -16)
+        }
+    }
+
+    @ViewBuilder private var cabeceraTematica: some View {
+        if diseno == .plano {
+            CabeceraPlano(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
+                          volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil }, herramientasSolidas: true) {
+                if jugadorSeleccionado == nil {
+                    HerramientaPlano(titulo: "Salir de la sala", icono: "xmark", color: tema.paletaPlano.coral, fondoSolido: true, accion: salirSala)
+                }
+            }
+        } else if diseno == .ticket {
+            CabeceraTicket(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
+                           volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil }) {
+                if jugadorSeleccionado == nil {
+                    BotonIconoTicket(titulo: "Salir de la sala", icono: "xmark", accion: salirSala)
+                }
+            }
+        } else if diseno == .arcade {
+            CabeceraArcade(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
+                          volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil }) {
+                if jugadorSeleccionado == nil {
+                    ArcadePulsador(titulo: "Salir de la sala", icono: "xmark", tinta: .rojo, accion: salirSala)
+                }
+            }
+        } else if diseno == .diario {
+            CabeceraDiario(titulo: jugadorSeleccionado == nil ? "Estadísticas" : "Jugador",
+                          volver: jugadorSeleccionado == nil ? nil : { jugadorSeleccionado = nil },
+                          iconoVolver: "chevron.left") {
+                if jugadorSeleccionado == nil {
+                    SelloDiario(titulo: "Salir de la sala", icono: "xmark", tinta: .bermellon, rellenoPapel: true, neutral: true, accion: salirSala)
+                        .accessibilityIdentifier("salas-salir")
+                }
+            }
+            .padding(.bottom, 14)
+        } else if diseno == .terminal {
+            let detalle = jugadorSeleccionado != nil
+            PestanaTerminal(titulo: Text(detalle ? "Jugador" : "Estadísticas"),
+                            volver: detalle ? { jugadorSeleccionado = nil } : nil) {
+                if !detalle {
+                    BotonTerminal("Salir de la sala", icono: "xmark", color: tema.texto, accion: salirSala)
+                        .accessibilityIdentifier("salas-salir")
+                }
+            }
+        }
     }
 
     private var encabezado: some View {
@@ -582,7 +556,10 @@ private struct EstadisticasSalaView: View {
     }
 
     private var lista: some View {
-        ScrollView {
+        let jugadores = jugadores
+        return PantallaConCabeceraDesplazable {
+            cabeceraDesplazable
+        } contenido: {
             VStack(alignment: .leading, spacing: estiloPlumon ? 10 : 14) {
                 VStack(alignment: .leading, spacing: 8) {
                     tituloClasificacion
@@ -730,6 +707,7 @@ private struct EstadisticasSalaView: View {
                 }
             }
             .padding(.vertical, 10)
+            .animarMovimiento(.estructura, valor: jugadores.map(\.id), habilitado: diseno != .clasico)
         }
     }
 
@@ -829,11 +807,12 @@ private struct EstadisticasSalaView: View {
     }
 }
 
-private struct DetalleJugadorSalaView: View {
+private struct DetalleJugadorSalaView<Cabecera: View>: View {
     let jugador: JugadorRonda
     let numeroRonda: Int
     @ObservedObject var modelo: SalasOnlineViewModel
     let diseno: DisenoApp
+    @ViewBuilder let cabecera: () -> Cabecera
 
     @State private var historial: [ResultadoHistorialSala] = []
     @State private var cargando = true
@@ -860,7 +839,7 @@ private struct DetalleJugadorSalaView: View {
     }
 
     var body: some View {
-        ScrollView {
+        PantallaConCabeceraDesplazable(cabecera: cabecera) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
                     if diseno == .terminal {

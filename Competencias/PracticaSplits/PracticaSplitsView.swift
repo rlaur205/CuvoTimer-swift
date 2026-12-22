@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PracticaSplitsView: View {
-    private enum Pestana: Hashable {
+    private enum Pestana: CaseIterable {
         case cronometro, tiempos, estadisticas, sesiones, ajustes
 
         var titulo: LocalizedStringKey {
@@ -20,6 +20,7 @@ struct PracticaSplitsView: View {
     @Environment(\.temaApp) private var tema
     @StateObject private var modelo = PracticaSplitsModelo()
     @State private var pestana = Pestana.cronometro
+    @State private var movimientoPestanas = MovimientoPestanas<Pestana>()
     @State private var confirmarSalida = false
     @State private var confirmarBorrado = false
     @State private var mostrarDiagrama = false
@@ -45,14 +46,11 @@ struct PracticaSplitsView: View {
                     pestanas
                 }
             }
+            .animarMovimiento(.contenido, valor: modelo.carga)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(tema.fondo.ignoresSafeArea())
-            .navigationTitle(pestana == .cronometro && modelo.sesion != nil ? "" : pestana.titulo)
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
             .fondoNavegacion(tema)
-            .toolbarBackground(tema.fondo, for: .navigationBar)
-            .toolbarColorScheme(tema.colorScheme, for: .navigationBar)
-            .toolbar { barra }
         }
         .foregroundStyle(tema.texto)
         .tint(acentoLegibleSplits(tema))
@@ -98,18 +96,21 @@ struct PracticaSplitsView: View {
     }
 
     private var pestanas: some View {
-        TabView(selection: $pestana) {
+        TabView(selection: MovimientoPestanas.seleccion($pestana, movimiento: $movimientoPestanas)) {
             CronometroSplitsView(modelo: modelo, inspeccion: inspeccion, mantener: mantener, espera: espera,
-                                mostrarMezcla: mostrarMezcla, crearSesion: crearSesion)
+                                mostrarMezcla: mostrarMezcla, crearSesion: crearSesion, cabecera: cabeceraCronometro)
                 .toolbar(modelo.timerState.intentoActivo ? .hidden : .visible, for: .tabBar)
+                .entradaPestana(.cronometro, movimiento: movimientoPestanas)
                 .tabItem { Image(systemName: "stopwatch.fill").accessibilityLabel("Cronómetro") }
                 .tag(Pestana.cronometro)
 
-            TiemposSplitsView(sesion: modelo.sesion)
+            TiemposSplitsView(sesion: modelo.sesion) { cabecera(.tiempos) }
+                .entradaPestana(.tiempos, movimiento: movimientoPestanas)
                 .tabItem { Image(systemName: "tray").accessibilityLabel("Tiempos") }
                 .tag(Pestana.tiempos)
 
-            EstadisticasSplitsView(sesion: modelo.sesion)
+            EstadisticasSplitsView(sesion: modelo.sesion) { cabecera(.estadisticas) }
+                .entradaPestana(.estadisticas, movimiento: movimientoPestanas)
                 .tabItem { Image(systemName: "chart.bar").accessibilityLabel("Estadísticas") }
                 .tag(Pestana.estadisticas)
 
@@ -118,11 +119,15 @@ struct PracticaSplitsView: View {
             } seleccionar: { id in
                 modelo.seleccionar(id)
                 pestana = .cronometro
+            } cabecera: {
+                cabecera(.sesiones)
             }
+            .entradaPestana(.sesiones, movimiento: movimientoPestanas)
             .tabItem { Image(systemName: "archivebox").accessibilityLabel("Sesiones") }
             .tag(Pestana.sesiones)
 
             ajustes
+                .entradaPestana(.ajustes, movimiento: movimientoPestanas)
                 .tabItem { Image(systemName: "gearshape").accessibilityLabel("Ajustes") }
                 .tag(Pestana.ajustes)
         }
@@ -131,54 +136,64 @@ struct PracticaSplitsView: View {
         .toolbarColorScheme(tema.colorScheme, for: .tabBar)
     }
 
-    @ToolbarContentBuilder
-    private var barra: some ToolbarContent {
-        if pestana == .cronometro, let sesion = modelo.sesion, !modelo.timerState.intentoActivo {
-            if #available(iOS 26.0, *) {
-                ToolbarItem(placement: .topBarLeading) { tituloSesion(sesion) }
-                    .sharedBackgroundVisibility(.hidden)
-            } else {
-                ToolbarItem(placement: .topBarLeading) { tituloSesion(sesion) }
-            }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("Eliminar último tiempo", systemImage: "trash", role: .destructive) { confirmarBorrado = true }
-                    .disabled(!modelo.puedeEditar || sesion.intentos.isEmpty)
-                Button("Ver mezcla y diagrama", systemImage: "cube.transparent") { mostrarDiagrama = true }
-                    .disabled(modelo.scramble == nil)
-                    .popover(isPresented: $mostrarDiagrama, arrowEdge: .top) {
-                        if let mezcla = modelo.scramble {
-                            VStack(spacing: 16) {
-                                if !mostrarMezcla {
-                                    Text(mezcla).font(.headline).multilineTextAlignment(.center).textSelection(.enabled)
-                                }
-                                ImagenScrambleView(scramble: mezcla, categoria: sesion.categoria)
-                                    .frame(width: 240, height: 160)
-                            }
-                            .padding(16)
-                            .background(tema.fondo)
-                            .foregroundStyle(tema.texto)
-                            .presentationCompactAdaptation(.popover)
-                        }
-                    }
-            }
-        }
-        if pestana == .sesiones {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Crear sesión de splits", systemImage: "plus", action: crearSesion)
+    private func cabecera(_ pestana: Pestana) -> some View {
+        CabeceraNativaDesplazable(titulo: Text(pestana.titulo), margenAcciones: pestana == .sesiones ? 102 : 54) {
+            if pestana == .sesiones {
+                BotonCabeceraClasica(titulo: "Crear sesión de splits", icono: "plus", accion: crearSesion)
                     .disabled(!modelo.puedeEditar)
             }
+            botonSalir
         }
-        ToolbarItem(placement: .topBarTrailing) {
-            Button("Salir de la práctica por splits", systemImage: "xmark") {
-                if modelo.timerState.intentoActivo || modelo.cambiosSinGuardar {
-                    confirmarSalida = true
-                } else {
-                    cerrar()
+    }
+
+    @ViewBuilder private func cabeceraCronometro() -> some View {
+        if let sesion = modelo.sesion {
+            HStack(spacing: 4) {
+                tituloSesion(sesion)
+                Spacer(minLength: 4)
+                BotonCabeceraClasica(titulo: "Eliminar último tiempo", icono: "trash", rol: .destructive) {
+                    confirmarBorrado = true
                 }
+                .disabled(!modelo.puedeEditar || sesion.intentos.isEmpty)
+                BotonCabeceraClasica(titulo: "Ver mezcla y diagrama", icono: "cube.transparent") {
+                    mostrarDiagrama = true
+                }
+                .disabled(modelo.scramble == nil)
+                .popover(isPresented: $mostrarDiagrama, arrowEdge: .top) {
+                    if let mezcla = modelo.scramble {
+                        VStack(spacing: 16) {
+                            if !mostrarMezcla {
+                                Text(mezcla).font(.headline).multilineTextAlignment(.center).textSelection(.enabled)
+                            }
+                            ImagenScrambleView(scramble: mezcla, categoria: sesion.categoria)
+                                .frame(width: 240, height: 160)
+                        }
+                        .padding(16)
+                        .background(tema.fondo)
+                        .foregroundStyle(tema.texto)
+                        .presentationCompactAdaptation(.popover)
+                    }
+                }
+                botonSalir
             }
-            .disabled(modelo.guardando)
-            .accessibilityIdentifier("splits-salir")
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .padding(.horizontal, 12)
+        } else {
+            cabecera(.cronometro)
         }
+    }
+
+    private var botonSalir: some View {
+        BotonCabeceraClasica(titulo: "Salir de la práctica por splits", icono: "xmark") {
+            if modelo.timerState.intentoActivo || modelo.cambiosSinGuardar {
+                confirmarSalida = true
+            } else {
+                cerrar()
+            }
+        }
+        .disabled(modelo.guardando)
+        .accessibilityIdentifier("splits-salir")
     }
 
     private func tituloSesion(_ sesion: SesionSplits) -> some View {
@@ -197,6 +212,7 @@ struct PracticaSplitsView: View {
 
     private var ajustes: some View {
         List {
+            cabecera(.ajustes).filaCabeceraDesplazable()
             Section("Cronómetro de splits") {
                 Toggle("Inspección de 15 segundos", isOn: $inspeccion)
                     .filaTema(tema)
@@ -217,6 +233,7 @@ struct PracticaSplitsView: View {
                     .filaTema(tema)
             }
         }
+        .animarMovimiento(.estructura, valor: mantener)
         .scrollContentBackground(.hidden)
     }
 
@@ -230,13 +247,14 @@ private struct EditorSesionSplits: Identifiable {
     let sesion: SesionSplits?
 }
 
-private struct CronometroSplitsView: View {
+private struct CronometroSplitsView<Cabecera: View>: View {
     @ObservedObject var modelo: PracticaSplitsModelo
     let inspeccion: Bool
     let mantener: Bool
     let espera: Double
     let mostrarMezcla: Bool
     let crearSesion: () -> Void
+    @ViewBuilder let cabecera: () -> Cabecera
     @Environment(\.temaApp) private var tema
     @Environment(\.dynamicTypeSize) private var tipoDinamico
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
@@ -257,16 +275,18 @@ private struct CronometroSplitsView: View {
                 contenido(sesion)
             }
         } else {
-            ContentUnavailableView {
-                Label("Práctica por splits", systemImage: "stopwatch")
-            } description: {
-                Text("Crea una sesión y elige las fases que quieres cronometrar.")
-            } actions: {
-                Button("Crear sesión de splits", action: crearSesion)
-                    .buttonStyle(.borderedProminent)
-                    .tint(tema.acento)
-                    .foregroundStyle(tema.textoSobreAcento)
-                    .accessibilityIdentifier("splits-crear-sesion")
+            PantallaConCabeceraDesplazable(centrarContenido: true, cabecera: cabecera) {
+                ContentUnavailableView {
+                    Label("Práctica por splits", systemImage: "stopwatch")
+                } description: {
+                    Text("Crea una sesión y elige las fases que quieres cronometrar.")
+                } actions: {
+                    Button("Crear sesión de splits", action: crearSesion)
+                        .buttonStyle(.borderedProminent)
+                        .tint(tema.acento)
+                        .foregroundStyle(tema.textoSobreAcento)
+                        .accessibilityIdentifier("splits-crear-sesion")
+                }
             }
         }
     }
@@ -274,6 +294,7 @@ private struct CronometroSplitsView: View {
     private func contenido(_ sesion: SesionSplits) -> some View {
         VStack(spacing: 0) {
             if !modelo.timerState.intentoActivo {
+                cabecera()
                 mezcla(sesion)
                     .padding(.horizontal, 24)
                     .padding(.top, 16)

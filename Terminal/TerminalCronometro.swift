@@ -17,6 +17,7 @@ struct CajaMezclaTerminal: ViewModifier {
 }
 
 struct RecientesTerminal: View {
+    private var movimiento = Movimiento()
     let tiempos: [Tiempo]
     @Environment(\.temaApp) private var tema
 
@@ -42,8 +43,10 @@ struct RecientesTerminal: View {
                     .overlay(alignment: .trailing) {
                         if tiempo.id != ultimos.first?.id { paleta.divisor.frame(width: 1) }
                     }
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento, alternativa: .identity))
             }
         }
+        .animarMovimiento(.estructura, valor: ultimos.map(\.id))
         .fixedSize(horizontal: false, vertical: true)
         .panelTerminal(paleta)
         .accessibilityElement(children: .contain)
@@ -53,7 +56,9 @@ struct RecientesTerminal: View {
 }
 
 struct MetricasCronometroTerminal: View {
+    private var movimiento = Movimiento()
     let tiempos: [Tiempo]
+    let resumen: ResumenEstadisticasPractica
     @Binding var mostrarPromedios: Bool
     @Environment(\.temaApp) private var tema
     @Environment(\.dynamicTypeSize) private var tipoDinamico
@@ -64,16 +69,16 @@ struct MetricasCronometroTerminal: View {
         let columnas = tipoDinamico.isAccessibilitySize ? 2 : 4
         let metricas: [(LocalizedStringKey, String, Color)] = [
             ("Solves", "\(tiempos.count)", paleta.texto),
-            ("Media", EstiloVisual.promedio(mediaTotal(tiempos: tiempos)), paleta.azul),
-            ("Mejor", mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", paleta.verde),
-            ("Peor", peorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", paleta.rojo),
+            ("Media", EstiloVisual.promedio(resumen.media), paleta.azul),
+            ("Mejor", resumen.mejor?.texto(largo: false) ?? "—", paleta.verde),
+            ("Peor", resumen.peor?.texto(largo: false) ?? "—", paleta.rojo),
             ("Mo3", EstiloVisual.promedio(mo3(tiempos: tiempos)), paleta.purpura),
             ("Ao5", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 5)), paleta.cian),
             ("Ao12", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 12)), paleta.purpura),
             ("Ao50", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 50)), paleta.purpura)
         ]
         return Button {
-            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
+            withAnimation(movimiento.animacion(.estructura, alternativa: reducirMovimiento ? nil : .terminalResorte)) {
                 mostrarPromedios.toggle()
             }
         } label: {

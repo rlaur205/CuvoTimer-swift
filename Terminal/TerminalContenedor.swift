@@ -6,7 +6,8 @@ struct TerminalContenedor: View {
     @Binding var pestana: PestanaCuvoTimer
     let paleta: PaletaTerminal
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @State private var direccion: CGFloat = 1
+    private var movimiento = Movimiento()
+    @State private var movimientoPestanas = MovimientoPestanas<PestanaCuvoTimer>()
 
     private var intentoActivo: Bool { pestana == .cronometro && vm.timerState.intentoActivo }
     var body: some View {
@@ -15,19 +16,18 @@ struct TerminalContenedor: View {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.bottom, pestana == .cronometro ? 72 : 0)
-                    .id(pestana)
-                    .transition(transicionPantalla)
+                    .intercambiarPestana(pestana, movimiento: movimientoPestanas)
             }
-            .animation(reducirMovimiento ? nil : .terminalResorte, value: pestana)
+            .animarMovimiento(.navegacion, valor: pestana)
             ZStack {
                 if !intentoActivo {
                     barra
                         .padding(.horizontal, 16)
                         .padding(.bottom, 10)
-                        .transition(transicionBarra)
+                        .transition(movimiento.transicion(RespuestaMovimiento.barraCronometro))
                 }
             }
-            .animation(reducirMovimiento ? nil : .terminalResorte, value: intentoActivo)
+            .animarMovimiento(.estructura, valor: intentoActivo, habilitado: !intentoActivo)
         }
             .overlay {
                 if intentoActivo && vm.timerState.estaCorriendo {
@@ -43,31 +43,6 @@ struct TerminalContenedor: View {
             .environment(\.temaApp, paleta.tema)
             .environment(\.colorScheme, paleta.oscura ? .dark : .light)
             .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: paleta.oscura)
-            .onChange(of: pestana) { _, _ in vm.actualizarVista() }
-    }
-
-    private var transicionPantalla: AnyTransition {
-        guard !reducirMovimiento else { return .identity }
-        return .asymmetric(
-            insertion: .modifier(
-                active: DesplazamientoPestanaTerminal(fraccion: direccion / 7),
-                identity: DesplazamientoPestanaTerminal(fraccion: 0)
-            ).animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.20))),
-            removal: .modifier(
-                active: DesplazamientoPestanaTerminal(fraccion: -direccion / 9),
-                identity: DesplazamientoPestanaTerminal(fraccion: 0)
-            ).animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.15)))
-        )
-    }
-
-    private var transicionBarra: AnyTransition {
-        guard !reducirMovimiento else { return .identity }
-        return .asymmetric(
-            insertion: .offset(y: 72).animation(.terminalResorte)
-                .combined(with: .opacity.animation(.terminalFundido(0.22))),
-            removal: .offset(y: 72).animation(.terminalResorteRapido)
-                .combined(with: .opacity.animation(.terminalFundido(0.14)))
-        )
     }
 
     @ViewBuilder
@@ -92,9 +67,7 @@ struct TerminalContenedor: View {
                 let (titulo, icono) = datos(opcion)
                 BotonPestanaTerminal(titulo: titulo, icono: icono, activa: pestana == opcion, paleta: paleta,
                                     usaIndicadorCompartido: true) {
-                    if let actual = opciones.firstIndex(of: pestana), let siguiente = opciones.firstIndex(of: opcion) {
-                        direccion = siguiente >= actual ? 1 : -1
-                    }
+                    movimientoPestanas.seleccionar(opcion, desde: pestana)
                     pestana = opcion
                 }
                 .accessibilityIdentifier("terminal-tab-\(opcion)")
@@ -133,18 +106,5 @@ extension AnyTransition {
             insertion: .opacity.animation(.terminalFundido(0.22)),
             removal: .opacity.animation(.terminalFundido(0.18))
         )
-    }
-}
-
-private struct DesplazamientoPestanaTerminal: GeometryEffect {
-    var fraccion: CGFloat
-
-    var animatableData: CGFloat {
-        get { fraccion }
-        set { fraccion = newValue }
-    }
-
-    func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(translationX: size.width * fraccion, y: 0))
     }
 }

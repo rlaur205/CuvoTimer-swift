@@ -46,6 +46,7 @@ struct MetricaView: View {
                 .foregroundStyle(color ?? temaApp.texto)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .sustituirContenido(alCambiar: valor)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

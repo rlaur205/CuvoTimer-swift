@@ -406,6 +406,11 @@ struct ClasificacionTorneoOnlineView: View {
     var puedeRepetir = true
     var errorRepeticion: String? = nil
     var diseno: DisenoApp = .clasico
+    var alSalir: (() -> Void)? = nil
+    @Environment(\.dismiss) private var cerrar
+    @Environment(\.retro) private var retro
+    @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     @Environment(\.temaApp) private var tema
     @Environment(\.locale) private var locale
     private var arte = PaletaTorneoOnline()
@@ -424,7 +429,9 @@ struct ClasificacionTorneoOnlineView: View {
         let avance = torneo.cuts.indices.contains(numero - 1) ? torneo.cuts[numero - 1] : nil
         let esperandoIntentos = clasificacion.contains { $0.results.count < torneo.intentosMinimosParaClasificar }
 
-        ScrollView {
+        PantallaConCabeceraDesplazable {
+            cabecera
+        } contenido: {
             LazyVStack(alignment: .leading, spacing: 14) {
                 if let ganador = torneo.finished ? torneo.completed.last?.standings.first : nil {
                     PanelTorneoOnline(diseno: diseno) {
@@ -554,10 +561,63 @@ struct ClasificacionTorneoOnlineView: View {
         .foregroundStyle(texto)
         .tint(acento)
         .background { if !tematico { colores.fondo.ignoresSafeArea() } }
-        .toolbarBackground(colores.fondo, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .navigationTitle("Torneo online")
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    @ViewBuilder
+    private var cabecera: some View {
+        let volver = alSalir == nil
+        let accion = alSalir ?? { cerrar() }
+        let etiqueta: LocalizedStringKey = volver ? "Volver" : "Salir de la sala"
+        let icono = volver ? "chevron.left" : "xmark"
+
+        switch diseno {
+        case .clasico:
+            CabeceraNativaDesplazable(titulo: Text("Torneo online"), alineacion: .leading) {
+                BotonCabeceraClasica(titulo: etiqueta, icono: icono, accion: accion)
+            }
+        case .terminal:
+            PestanaTerminal(titulo: Text("Torneo online")) {
+                BotonTerminal(etiqueta, icono: icono, accion: accion)
+            }
+        case .diario:
+            CabeceraDiario(titulo: "Torneo online", volver: accion, tituloVolver: etiqueta, iconoVolver: icono) {}
+                .padding(.horizontal, 16)
+        case .arcade:
+            CabeceraArcade(titulo: "Torneo online") {
+                ArcadePulsador(titulo: etiqueta, icono: icono, tinta: .rojo, accion: accion)
+            }
+        case .ticket:
+            CabeceraTicket(titulo: "Torneo online") {
+                BotonIconoTicket(titulo: etiqueta, icono: icono, accion: accion)
+            }
+        case .plano:
+            CabeceraPlano(titulo: "Torneo online") {
+                HerramientaPlano(titulo: etiqueta, icono: icono, color: tema.paletaPlano.coral,
+                                fondoSolido: true, accion: accion)
+            }
+        default:
+            Text("Torneo online")
+                .font(.system(size: 17, weight: .semibold, design: diseno.fuenteTituloTorneo))
+                .padding(.horizontal, 54)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .foregroundStyle(diseno == .horizonte ? horizonte.texto : diseno == .plumon ? plumon.tinta : retro.texto)
+                .accessibilityAddTraits(.isHeader)
+                .overlay(alignment: .leading) {
+                    Group {
+                        if diseno == .horizonte {
+                            IconoBotonHorizonte(titulo: etiqueta, icono: icono, accion: accion)
+                        } else if diseno == .plumon {
+                            IconoBotonPlumon(titulo: etiqueta, icono: icono, semilla: 419, accion: accion)
+                        } else {
+                            IconoBotonRetro(titulo: etiqueta, icono: icono,
+                                            relleno: retro.coral, accion: accion)
+                        }
+                    }
+                    .padding(.leading, 16)
+                }
+                .background(diseno == .horizonte || diseno == .plumon ? .clear : retro.fondo)
+        }
     }
 
     private func promedio(_ puesto: TorneoOnline.Puesto) -> String {

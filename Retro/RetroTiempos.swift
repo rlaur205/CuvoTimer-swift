@@ -7,6 +7,11 @@ struct RetroTiempos: View {
     @State private var seleccionado: Tiempo?
     @State private var mostrarOrden = false
     @State private var confirmarBorrado = false
+    @Namespace private var geometriaTiempos
+    private var movimiento = Movimiento()
+    private var disposicion = MovimientoDisposicion()
+    private var historial = MovimientoHistorial()
+    private var borrado = BorradoMovimientoHistorial()
 
     var body: some View {
         PantallaRetro {
@@ -16,33 +21,50 @@ struct RetroTiempos: View {
                         titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
                         icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula),
                         relleno: paleta.amarillo
-                    ) { mostrarCuadricula.toggle() }
+                    ) { disposicion.cambiar { mostrarCuadricula.toggle() } }
                     IconoBotonRetro(titulo: "Ordenar tiempos", icono: "arrow.up.arrow.down", relleno: paleta.lavanda) { mostrarOrden = true }
-                        .popover(isPresented: $mostrarOrden, arrowEdge: .top) {
-                            PanelOrden(vm: vm, lista: .tiempos, diseno: .retro)
-                        }
                     IconoBotonRetro(titulo: "Eliminar tiempos", icono: "trash", relleno: paleta.coral) { confirmarBorrado = true }
                         .disabled(vm.tiemposRecorrer.isEmpty)
                 }
             }
 
             if mostrarCuadricula, !vm.tiemposRecorrer.isEmpty {
-                CuadriculaTiempos(tiempos: vm.tiemposRecorrer, diseno: .retro) { seleccionado = $0 }
-            } else {
-                ForEach(vm.tiemposRecorrer) { tiempo in
-                    RetroFilaTiempo(tiempo: tiempo) { seleccionado = tiempo }
+                CuadriculaTiempos(tiempos: vm.tiemposRecorrer, diseno: .retro,
+                                 geometriaTiempos: geometriaTiempos, propiedadesGeometria: disposicion.propiedades,
+                                 ordenMovimiento: historial.ordenCuadricula, marcosMovimiento: historial.marcosActivos) {
+                    seleccionado = $0
                 }
+            } else {
+                LazyVStack(alignment: .leading, spacing: 17) {
+                    ForEach(vm.tiemposRecorrer) { tiempo in
+                        RetroFilaTiempo(tiempo: tiempo, geometriaTiempos: geometriaTiempos,
+                                        propiedadesGeometria: disposicion.propiedades) { seleccionado = tiempo }
+                            .tarjetaMovimientoHistorial(tiempo.id, en: geometriaTiempos, propiedades: disposicion.propiedades)
+                            .marcoMovimientoHistorial(tiempo.id, marcos: historial.marcosDeLista(vm.tiemposRecorrer.count))
+                            .transition(movimiento.transicion(RespuestaMovimiento.elemento))
+                    }
+                }
+                .entradaVentanaHistorial(historial.ordenLista, habilitada: historial.marcosDeLista(vm.tiemposRecorrer.count) != nil)
             }
         }
+        .ventanaMovimientoHistorial(historial)
         .overlay {
             if vm.tiemposRecorrer.isEmpty {
                 TarjetaEstadoVacio(diseno: .retro)
                     .padding(.top, 72)
                     .padding(.bottom, 52)
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
-        .sheet(item: $seleccionado) { tiempo in
-            RetroDetalleTiempo(vm: vm, original: tiempo)
+        .animarMovimiento(.estructura, valor: vm.revisionTiempos)
+        .menuOrdenHistorial(visible: mostrarOrden, vm: vm, diseno: .retro,
+                            cambiarTiempos: { historial.ordenar($0, en: vm, cuadricula: mostrarCuadricula) },
+                            cerrar: { mostrarOrden = false })
+        .onDisappear { mostrarOrden = false }
+        .sheet(item: $seleccionado, onDismiss: { borrado.aplicar(en: vm) }) { tiempo in
+            RetroDetalleTiempo(vm: vm, original: tiempo, alEliminar: {
+                borrado.preparar(tiempo) { seleccionado = nil }
+            })
         }
         .sheet(isPresented: $confirmarBorrado) {
             ConfirmacionRetro(
@@ -56,6 +78,8 @@ struct RetroTiempos: View {
 
 struct RetroFilaTiempo: View {
     let tiempo: Tiempo
+    var geometriaTiempos: Namespace.ID? = nil
+    var propiedadesGeometria: MatchedGeometryProperties = .position
     let abrirDetalle: () -> Void
     @Environment(\.retro) private var paleta
 
@@ -63,7 +87,7 @@ struct RetroFilaTiempo: View {
         Button(action: abrirDetalle) {
             tarjeta
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PulsacionPlana())
         .accessibilityHint("Abre los detalles del tiempo")
     }
 
@@ -81,9 +105,11 @@ struct RetroFilaTiempo: View {
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                     .foregroundStyle(paleta.tinta)
+                    .geometriaMovimiento(tiempo.id, en: geometriaTiempos, propiedades: propiedadesGeometria)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
                     .cajaRetro(colorTiempo, relieve: false, radio: 8)
+                    .sustituirContenido(alCambiar: tiempo.penalizacion)
                     .layoutPriority(1)
                 Spacer(minLength: 0)
                 Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
@@ -97,6 +123,7 @@ struct RetroFilaTiempo: View {
         .padding(11)
         .cajaRetro()
         .contentShape(Rectangle())
+        .animarMovimiento(.estructura, valor: tiempo.penalizacion)
     }
 }
 
@@ -111,6 +138,7 @@ struct RetroDetalleTiempo: View {
     @ScaledMetric(relativeTo: .footnote) private var tamanoScramble = 15.6
     let original: Tiempo
     var soloLectura = false
+    var alEliminar: (() -> Void)? = nil
 
     private var tiempo: Tiempo {
         vm.sesionActual.tiempos.first { $0.id == original.id } ?? original
@@ -159,9 +187,13 @@ struct RetroDetalleTiempo: View {
             .cajaRetro()
             .padding(.trailing, anchoPapelera + separacion)
             .overlay(alignment: .trailing) {
-                Button(role: .destructive) {
-                    vm.eliminarTiempoSeleccionado(tiempo: original)
-                    cerrar()
+                 Button(role: .destructive) {
+                    if let alEliminar {
+                        alEliminar()
+                    } else {
+                        vm.eliminarTiempoSeleccionado(tiempo: original)
+                        cerrar()
+                    }
                 } label: {
                     Image(systemName: "trash")
                         .scaleEffect(1.5)
@@ -180,6 +212,7 @@ struct RetroDetalleTiempo: View {
                 Text(tiempo.texto(largo: true))
                     .font(.system(.largeTitle, design: .monospaced, weight: .black))
                     .lineLimit(1).minimumScaleFactor(0.55)
+                    .sustituirContenido(alCambiar: tiempo.penalizacion)
                 Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
                     .font(.system(.caption, design: .monospaced))
             }
@@ -197,6 +230,7 @@ struct RetroDetalleTiempo: View {
                             .frame(minWidth: 19)
                     }
                 }
+                .animarMovimiento(.contenido, valor: generandoCompartir)
             }
             .buttonStyle(BotonRetro(relleno: paleta.menta))
             .disabled(generandoCompartir)
@@ -252,5 +286,6 @@ struct PenalizacionesRetro: View {
                 .accessibilityAddTraits(seleccion == opcion ? .isSelected : [])
             }
         }
+        .animarMovimiento(.seleccion, valor: seleccion)
     }
 }

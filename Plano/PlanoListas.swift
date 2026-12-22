@@ -4,6 +4,8 @@ struct FilaTiempoPlano: View {
     let tiempo: Tiempo
     var cuadricula = false
     var mostrarScramble = false
+    var cifras: Namespace.ID? = nil
+    var propiedades: MatchedGeometryProperties = .position
     @Environment(\.temaApp) private var tema
 
     var body: some View {
@@ -12,6 +14,7 @@ struct FilaTiempoPlano: View {
         let valor = Text(tiempo.texto(largo: false, formato: cuadricula ? .compacto : .completo))
             .font(TerminalFuente.negrita.font(cuadricula ? 20 : 24))
             .foregroundStyle(tinta ?? p.texto).lineLimit(1).minimumScaleFactor(0.55)
+            .geometriaMovimiento(tiempo.id, en: cifras, propiedades: propiedades)
         Group {
             if cuadricula {
                 PosicionTiempoCuadricula(alturaMinima: 73, margen: 9) {
@@ -55,6 +58,7 @@ struct FilaSesionPlano: View {
     let sesion: Sesion
     let indice: Int
     let seleccionada: Bool
+    var indicadorSesion: Namespace.ID? = nil
     @Environment(\.temaApp) private var tema
 
     var body: some View {
@@ -72,6 +76,7 @@ struct FilaSesionPlano: View {
                 Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
                     .frame(width: 29, height: 29).background(color, in: ChaflanPlano(corte: 6))
                     .accessibilityLabel("Sesión actual")
+                    .indicadorSesionMovimiento(en: indicadorSesion)
             }
         }
         .padding(.horizontal, 12).frame(height: 74)

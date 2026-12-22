@@ -5,6 +5,10 @@ enum PestanaCuvoTimer: CaseIterable {
     
 }
 
+extension EnvironmentValues {
+    @Entry var visitaCronometroPrincipal: Binding<UUID?>? = nil
+}
+
 struct ContentView: View {
     @ObservedObject var vm: RubikViewModel
     @ObservedObject private var simulador: SimuladorCompetencia
@@ -24,7 +28,9 @@ struct ContentView: View {
     @AppStorage(AjustesInicioCronometro.claveInspeccion)
     private var inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
-    @State private var pestana: PestanaCuvoTimer = .cronometro
+    @State private var pestanaActual: PestanaCuvoTimer = .cronometro
+    @State private var visitaCronometro = UUID()
+    @State private var movimientoPestanas = MovimientoPestanas<PestanaCuvoTimer>()
     @State private var mostrarCompetencia = false
     @State private var mostrarMenuCompetir = false
     @State private var simuladorTerminalAbierto = false
@@ -88,6 +94,14 @@ struct ContentView: View {
         }
     }
 
+    private var pestana: Binding<PestanaCuvoTimer> {
+        Binding(get: { pestanaActual }, set: { nueva in
+            guard nueva != pestanaActual, !vm.timerState.intentoActivo else { return }
+            if pestanaActual == .cronometro { visitaCronometro = UUID() }
+            pestanaActual = nueva
+        })
+    }
+
     var body: some View {
         Group {
             switch vm.cargaHistorial {
@@ -101,8 +115,12 @@ struct ContentView: View {
                 }
             case .listo:
                 interfazDiseno
+                    .environment(\.visitaCronometroPrincipal, Binding(
+                        get: { pestanaActual == .cronometro ? visitaCronometro : nil },
+                        set: { _ in }
+                    ))
                     .transaction(value: vm.timerState.intentoActivo) {
-                        if !inspeccionActivada {
+                        if !inspeccionActivada && vm.timerState.intentoActivo {
                             $0.animation = nil
                             $0.disablesAnimations = true
                         }
@@ -115,6 +133,7 @@ struct ContentView: View {
                     }
             }
         }
+        .animarMovimiento(.contenido, valor: vm.cargaHistorial)
         .task { await vm.cargarHistorial() }
         .task { await simulador.cargarHistorial() }
         .environmentObject(cuenta)
@@ -178,6 +197,7 @@ struct ContentView: View {
                 .environment(\.plumon, PaletaPlumon(oscura: esquema == .dark))
             .aparienciaTerminal(temaEfectivo)
         }
+        .habilitarMovimiento(true)
     }
 
     private func abrirCompetencia() {
@@ -193,58 +213,58 @@ struct ContentView: View {
         case .clasico:
             interfazOriginal
         case .retro:
-            RetroContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+            RetroContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: pestana)
         case .horizonte:
-            HorizonteContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+            HorizonteContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: pestana)
         case .plumon:
-            PlumonContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+            PlumonContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: pestana)
         case .plano:
-            PlanoContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+            PlanoContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: pestana)
                 .environment(\.temaApp, temaEfectivo)
                 .environment(\.colorScheme, esquemaActivo)
         case .ticket:
-            TicketContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+            TicketContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: pestana)
                 .environment(\.temaApp, temaEfectivo)
                 .environment(\.colorScheme, esquemaActivo)
         case .arcade:
-            ArcadeContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+            ArcadeContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: pestana)
                 .environment(\.temaApp, temaEfectivo)
                 .environment(\.colorScheme, esquemaActivo)
         case .diario:
-            DiarioContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana)
+            DiarioContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: pestana)
                 .environment(\.temaApp, temaEfectivo)
                 .environment(\.colorScheme, esquemaActivo)
         case .terminal:
-            TerminalContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: $pestana, paleta: temaEfectivo.paletaTerminal)
+            TerminalContenedor(vm: vm, abrirCompetencia: abrirCompetencia, pestana: pestana, paleta: temaEfectivo.paletaTerminal)
         }
     }
 
     private var interfazOriginal: some View {
-        TabView(selection: $pestana) {
+        TabView(selection: MovimientoPestanas.seleccion(pestana, movimiento: $movimientoPestanas)) {
             Group {
                 CronometroView(vm: vm, abrirCompetencia: abrirCompetencia)
-                    .onAppear { vm.actualizarVista() }
+                    .entradaPestana(.cronometro, movimiento: movimientoPestanas)
                     .tabItem {
                         Image(systemName: "stopwatch.fill").accessibilityLabel("Cronómetro")
                     }
                     .tag(PestanaCuvoTimer.cronometro)
 
                 ListaTiemposView(vm: vm)
-                    .onAppear { vm.actualizarVista() }
+                    .entradaPestana(.tiempos, movimiento: movimientoPestanas)
                     .tabItem {
                         Image(systemName: "tray").accessibilityLabel("Tiempos")
                     }
                     .tag(PestanaCuvoTimer.tiempos)
 
                 EstadisticasView(vm: vm)
-                    .onAppear { vm.actualizarVista() }
+                    .entradaPestana(.estadisticas, movimiento: movimientoPestanas)
                     .tabItem {
                         Image(systemName: "chart.bar").accessibilityLabel("Estadísticas")
                     }
                     .tag(PestanaCuvoTimer.estadisticas)
 
                 CategoriasView(vm: vm)
-                    .onAppear { vm.actualizarVista() }
+                    .entradaPestana(.sesiones, movimiento: movimientoPestanas)
                     .tabItem {
                         Image(systemName: "archivebox").accessibilityLabel("Sesiones")
                     }
@@ -252,6 +272,7 @@ struct ContentView: View {
 
 
                 AjustesView(vm: vm)
+                    .entradaPestana(.ajustes, movimiento: movimientoPestanas)
                     .tabItem {
                         Image(systemName: "gearshape")
                             .accessibilityLabel("Ajustes")

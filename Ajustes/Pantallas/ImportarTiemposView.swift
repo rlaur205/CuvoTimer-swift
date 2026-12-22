@@ -67,9 +67,66 @@ struct ImportarTiemposView: View {
     private var contenidoDiario: some View {
         let paleta = tema.paletaDiario
         let altura: PresentationDetent = importacion != nil && sesionesCreadas == nil ? .large : .height(332)
-        return VStack(spacing: 0) {
+        return Group {
+            if let importacion, sesionesCreadas == nil, !guardando {
+                List {
+                    cabeceraImportacionTematica
+                        .padding(.horizontal, 18)
+                        .filaCabeceraDesplazable()
+                    vistaPrevia(importacion)
+                    if let error {
+                        Text(error).font(.footnote)
+                            .foregroundStyle(diseno == .arcade ? tema.paletaArcade.tinta(.rojo) : paleta.acento(.bermellon))
+                    }
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+            } else {
+                PantallaConCabeceraDesplazable {
+                    cabeceraImportacionTematica.padding(.horizontal, 18)
+                } contenido: {
+                    VStack(spacing: 10) {
+                        if let sesionesCreadas {
+                            Text("Sesiones creadas: \(sesionesCreadas.formatted())")
+                            Button("Listo") { cerrar() }.buttonStyle(BotonDiario(anchoCompleto: true))
+                        } else if guardando {
+                            ProgressView("Guardando sesiones…")
+                        } else if leyendo {
+                            ProgressView("Leyendo respaldo…")
+                        } else {
+                            if diseno == .plano { CotaPlano(titulo: "Importar desde") }
+                            else if diseno == .ticket { CorteSeccionTicket(titulo: "Importar desde") }
+                            else if diseno == .arcade { SelloArcade(titulo: "Importar desde", tinta: .cian) }
+                            else { EncabezadoSeccionDiario(titulo: "Importar desde", tinta: .cobalto) }
+                            VStack(spacing: 0) {
+                                fuenteDiario(.csTimer)
+                                paleta.regla.frame(height: 1).padding(.horizontal, 14)
+                                fuenteDiario(.cubeTime)
+                                paleta.regla.frame(height: 1).padding(.horizontal, 14)
+                                fuenteDiario(.twistyTimer)
+                            }
+                            .panelDiarioOArcade(tema)
+                        }
+                        if let error { Text(error).font(.footnote).foregroundStyle(diseno == .arcade ? tema.paletaArcade.tinta(.rojo) : paleta.acento(.bermellon)) }
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 12)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+        .foregroundStyle(tema.texto)
+        .presentationBackground(tema.fondo)
+        .presentationDetents([altura])
+        .presentationCornerRadius(diseno == .plano ? 8 : diseno == .arcade ? 0 : diseno == .ticket ? 16 : 12)
+        .presentationDragIndicator(diseno == .arcade ? .hidden : .visible)
+        .interactiveDismissDisabled(guardando)
+    }
+
+    private var cabeceraImportacionTematica: some View {
+        let paleta = tema.paletaDiario
+        return VStack(spacing: 10) {
             if diseno == .arcade { TiradorArcade() }
-            VStack(spacing: 10) {
             if diseno != .plano { paleta.regla.frame(height: 1) }
             HStack {
                 Text("Importar tiempos").font(diseno == .plano ? FuentePlano.titulo(22) : diseno == .ticket ? FuenteTicket.titulo(24) : diseno == .arcade ? FuenteArcade.pixel(18) : .system(size: 20, weight: .bold))
@@ -83,43 +140,8 @@ struct ImportarTiemposView: View {
                     .buttonStyle(.plain)
                     .disabled(guardando)
             }
-            if let sesionesCreadas {
-                Text("Sesiones creadas: \(sesionesCreadas.formatted())")
-                Button("Listo") { cerrar() }.buttonStyle(BotonDiario(anchoCompleto: true))
-            } else if guardando {
-                ProgressView("Guardando sesiones…")
-            } else if let importacion {
-                List { vistaPrevia(importacion) }
-                    .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
-            } else if leyendo {
-                ProgressView("Leyendo respaldo…")
-            } else {
-                if diseno == .plano { CotaPlano(titulo: "Importar desde") }
-                else if diseno == .ticket { CorteSeccionTicket(titulo: "Importar desde") }
-                else if diseno == .arcade { SelloArcade(titulo: "Importar desde", tinta: .cian) }
-                else { EncabezadoSeccionDiario(titulo: "Importar desde", tinta: .cobalto) }
-                VStack(spacing: 0) {
-                    fuenteDiario(.csTimer)
-                    paleta.regla.frame(height: 1).padding(.horizontal, 14)
-                    fuenteDiario(.cubeTime)
-                    paleta.regla.frame(height: 1).padding(.horizontal, 14)
-                    fuenteDiario(.twistyTimer)
-                }
-                .panelDiarioOArcade(tema)
-            }
-            if let error { Text(error).font(.footnote).foregroundStyle(diseno == .arcade ? tema.paletaArcade.tinta(.rojo) : paleta.acento(.bermellon)) }
-            Spacer(minLength: 4)
         }
-        .padding(.horizontal, 18)
         .padding(.top, 4)
-        }
-        .foregroundStyle(tema.texto)
-        .presentationBackground(tema.fondo)
-        .presentationDetents([altura])
-        .presentationCornerRadius(diseno == .plano ? 8 : diseno == .arcade ? 0 : diseno == .ticket ? 16 : 12)
-        .presentationDragIndicator(diseno == .arcade ? .hidden : .visible)
-        .interactiveDismissDisabled(guardando)
     }
 
     private func fuenteDiario(_ opcion: FuenteImportacion) -> some View {
@@ -143,6 +165,11 @@ struct ImportarTiemposView: View {
     private var contenidoClasico: some View {
         NavigationStack {
             List {
+                CabeceraNativaDesplazable(titulo: Text("Importar tiempos")) {
+                    BotonCabeceraClasica(titulo: "Cerrar", icono: "xmark") { cerrar() }
+                        .disabled(guardando)
+                }
+                .filaCabeceraDesplazable()
                 if let sesionesCreadas {
                     Section {
                         Text("Sesiones creadas: \(sesionesCreadas.formatted())")
@@ -167,15 +194,10 @@ struct ImportarTiemposView: View {
                         .foregroundStyle(.red)
                 }
             }
+            .animarMovimiento(.contenido, valor: leyendo || guardando)
+            .animarMovimiento(.contenido, valor: error != nil)
             .listStyle(.insetGrouped)
-            .navigationTitle("Importar tiempos")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cerrar") { cerrar() }
-                        .disabled(guardando)
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .tint(diseno == .retro ? (retro.oscura ? retro.lima : retro.tinta) : (diseno == .horizonte ? horizonte.acento : (diseno == .plumon ? plumon.azul : tema.acento)))
         }
         .presentationBackground(diseno == .plumon ? plumon.fondo : tema.fondo)

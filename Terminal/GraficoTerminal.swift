@@ -100,60 +100,86 @@ struct GraficoTerminal: View {
     }
 
     private func trazado(_ serie: Serie, paleta: PaletaTerminal) -> some View {
-        Canvas { dibujo, espacio in
-            let rect = CGRect(origin: .zero, size: espacio).insetBy(dx: 6 / escala, dy: 8 / escala)
-            guard rect.width > 0, rect.height > 0 else { return }
+        TrazadoGrafico(datos: DatosTrazado(tiempos: tiempos, escala: escala), preparar: { _, tamano in
+            preparar(serie, tamano: tamano)
+        }) { geometria in
+            Canvas { dibujo, _ in
+                guard let geometria else { return }
+                let rect = geometria.rect
 
-            func coordenada(_ indice: Int, _ valor: Double) -> CGPoint {
-                let x = serie.primero == serie.ultimo ? 0.5 : Double(indice - serie.primero) / Double(serie.ultimo - serie.primero)
-                let y = min(1, max(0, (valor - serie.piso) / serie.rango))
-                return CGPoint(x: rect.minX + x * rect.width, y: rect.maxY - y * rect.height)
-            }
-
-            for i in 0...4 {
-                let proporcion = CGFloat(i) / 4
-                let y = rect.minY + proporcion * rect.height
-                let x = rect.minX + proporcion * rect.width
-                dibujo.stroke(
-                    Path { $0.move(to: CGPoint(x: rect.minX, y: y)); $0.addLine(to: CGPoint(x: rect.maxX, y: y)) },
-                    with: .color(paleta.divisor), lineWidth: 1 / escala
-                )
-                dibujo.stroke(
-                    Path { $0.move(to: CGPoint(x: x, y: rect.minY)); $0.addLine(to: CGPoint(x: x, y: rect.maxY)) },
-                    with: .color(paleta.divisor.opacity(0.65)), lineWidth: 1 / escala
-                )
-            }
-            let yMedia = coordenada(serie.primero, serie.promedio).y
-            dibujo.stroke(Path {
-                $0.move(to: CGPoint(x: rect.minX, y: yMedia))
-                $0.addLine(to: CGPoint(x: rect.maxX, y: yMedia))
-            }, with: .color(paleta.oro.opacity(0.8)), style: StrokeStyle(lineWidth: 1.5 / escala, dash: [8 / escala, 6 / escala]))
-
-            let puntos = serie.puntos.map { coordenada($0.indice, $0.value) }
-            let promedios = serie.ao5.map { coordenada($0.0, $0.1) }
-            if promedios.count >= 2 {
-                dibujo.stroke(linea(promedios), with: .color(paleta.purpura.opacity(0.9)),
-                              style: StrokeStyle(lineWidth: 1.8 / escala, dash: [7 / escala, 5 / escala]))
-            }
-            if puntos.count >= 2 {
-                dibujo.stroke(linea(puntos), with: .color(paleta.azul), lineWidth: 2.2 / escala)
-            }
-            if puntos.count <= 50 {
-                for punto in puntos {
-                    let radio = 2.5 / escala
-                    let fondo = 3.5 / escala
-                    dibujo.fill(Path(CGRect(x: punto.x - fondo, y: punto.y - fondo,
-                                            width: fondo * 2, height: fondo * 2)), with: .color(paleta.superficie))
-                    dibujo.fill(Path(CGRect(x: punto.x - radio, y: punto.y - radio,
-                                            width: radio * 2, height: radio * 2)), with: .color(paleta.azul))
+                for i in 0...4 {
+                    let proporcion = CGFloat(i) / 4
+                    let y = rect.minY + proporcion * rect.height
+                    let x = rect.minX + proporcion * rect.width
+                    dibujo.stroke(
+                        Path { $0.move(to: CGPoint(x: rect.minX, y: y)); $0.addLine(to: CGPoint(x: rect.maxX, y: y)) },
+                        with: .color(paleta.divisor), lineWidth: 1 / escala
+                    )
+                    dibujo.stroke(
+                        Path { $0.move(to: CGPoint(x: x, y: rect.minY)); $0.addLine(to: CGPoint(x: x, y: rect.maxY)) },
+                        with: .color(paleta.divisor.opacity(0.65)), lineWidth: 1 / escala
+                    )
                 }
+                dibujo.stroke(Path {
+                    $0.move(to: CGPoint(x: rect.minX, y: geometria.yMedia))
+                    $0.addLine(to: CGPoint(x: rect.maxX, y: geometria.yMedia))
+                }, with: .color(paleta.oro.opacity(0.8)), style: StrokeStyle(lineWidth: 1.5 / escala, dash: [8 / escala, 6 / escala]))
+
+                let puntos = geometria.puntos
+                if let promedios = geometria.promedios {
+                    dibujo.stroke(promedios, with: .color(paleta.purpura.opacity(0.9)),
+                                  style: StrokeStyle(lineWidth: 1.8 / escala, dash: [7 / escala, 5 / escala]))
+                }
+                if let linea = geometria.linea {
+                    dibujo.stroke(linea, with: .color(paleta.azul), lineWidth: 2.2 / escala)
+                }
+                if puntos.count <= 50 {
+                    for punto in puntos {
+                        let radio = 2.5 / escala
+                        let fondo = 3.5 / escala
+                        dibujo.fill(Path(CGRect(x: punto.x - fondo, y: punto.y - fondo,
+                                                width: fondo * 2, height: fondo * 2)), with: .color(paleta.superficie))
+                        dibujo.fill(Path(CGRect(x: punto.x - radio, y: punto.y - radio,
+                                                width: radio * 2, height: radio * 2)), with: .color(paleta.azul))
+                    }
+                }
+                let mejor = puntos[serie.mejor]
+                let radio = 5.5 / escala
+                dibujo.stroke(Path(CGRect(x: mejor.x - radio, y: mejor.y - radio, width: 2 * radio, height: 2 * radio)),
+                              with: .color(paleta.verde), lineWidth: 1.6 / escala)
             }
-            let mejor = puntos[serie.mejor]
-            let radio = 5.5 / escala
-            dibujo.stroke(Path(CGRect(x: mejor.x - radio, y: mejor.y - radio, width: 2 * radio, height: 2 * radio)),
-                          with: .color(paleta.verde), lineWidth: 1.6 / escala)
         }
         .accessibilityHidden(true)
+    }
+
+    private struct DatosTrazado: Equatable {
+        let tiempos: [Tiempo]
+        let escala: CGFloat
+    }
+
+    private struct Geometria {
+        let rect: CGRect
+        let yMedia: CGFloat
+        let puntos: [CGPoint]
+        let linea: Path?
+        let promedios: Path?
+    }
+
+    private func preparar(_ serie: Serie, tamano: CGSize) -> Geometria? {
+        let rect = CGRect(origin: .zero, size: tamano).insetBy(dx: 6 / escala, dy: 8 / escala)
+        guard rect.width > 0, rect.height > 0 else { return nil }
+
+        func coordenada(_ indice: Int, _ valor: Double) -> CGPoint {
+            let x = serie.primero == serie.ultimo ? 0.5 : Double(indice - serie.primero) / Double(serie.ultimo - serie.primero)
+            let y = min(1, max(0, (valor - serie.piso) / serie.rango))
+            return CGPoint(x: rect.minX + x * rect.width, y: rect.maxY - y * rect.height)
+        }
+
+        let puntos = serie.puntos.map { coordenada($0.indice, $0.value) }
+        let promedios = serie.ao5.map { coordenada($0.0, $0.1) }
+        return Geometria(rect: rect, yMedia: coordenada(serie.primero, serie.promedio).y,
+                         puntos: puntos, linea: puntos.count >= 2 ? linea(puntos) : nil,
+                         promedios: promedios.count >= 2 ? linea(promedios) : nil)
     }
 
     private func linea(_ puntos: [CGPoint]) -> Path {

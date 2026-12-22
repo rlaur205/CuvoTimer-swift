@@ -6,6 +6,8 @@ struct RetroSesiones: View {
     @State private var mostrarFormulario = false
     @State private var mostrarOrden = false
     @State private var porEliminar: Sesion?
+    @Namespace private var selloActivo
+    private var movimiento = Movimiento()
 
     var body: some View {
         PantallaRetro {
@@ -24,8 +26,11 @@ struct RetroSesiones: View {
             }
             ForEach(vm.sesionesOrdenadas) { sesion in
                 fila(sesion)
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
+        .animarMovimiento(.estructura, valor: vm.sesionActual.id)
+        .animarMovimiento(.estructura, valor: vm.sesionesOrdenadas.map(\.id))
         .sheet(isPresented: $mostrarFormulario) {
             RetroNuevaSesion(vm: vm)
         }
@@ -66,13 +71,15 @@ struct RetroSesiones: View {
                 Spacer(minLength: 3)
                 if activa {
                     SelloRetro(texto: Text("ACTIVA"), color: paleta.coral)
+                        .geometriaMovimiento("activa", en: selloActivo, propiedades: .position)
+                        .transition(movimiento.transicion(.identity))
                 }
             }
             .padding(11)
             .contentShape(Rectangle())
             .cajaRetro()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PulsacionPlana())
         .accessibilityAddTraits(activa ? .isSelected : [])
         .contextMenu {
             Button("Eliminar sesión", systemImage: "trash", role: .destructive) { porEliminar = sesion }
@@ -88,6 +95,8 @@ private struct RetroNuevaSesion: View {
     @State private var puzzle = "3x3"
     @State private var evento = "3x3"
     @FocusState private var editandoNombre: Bool
+    @Namespace private var seleccionEvento
+    private var movimiento = Movimiento()
 
     var body: some View {
         PanelRetro(titulo: "Nueva sesión") {
@@ -124,15 +133,21 @@ private struct RetroNuevaSesion: View {
                                     Text(LocalizedStringKey(opcionEvento.nombre))
                                     Spacer()
                                     if !opcionEvento.badge.isEmpty { Text(opcionEvento.badge) }
-                                    if evento == opcionEvento.id { Image(systemName: "checkmark") }
+                                    if evento == opcionEvento.id {
+                                        Image(systemName: "checkmark")
+                                            .geometriaMovimiento("evento", en: seleccionEvento, propiedades: .position)
+                                    }
                                 }
                             }
                             .buttonStyle(BotonRetro(relleno: evento == opcionEvento.id ? paleta.menta : nil))
                             .accessibilityAddTraits(evento == opcionEvento.id ? .isSelected : [])
                         }
                     }
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
                 }
             }
+            .animarMovimiento(.estructura, valor: puzzle)
+            .animarMovimiento(.seleccion, valor: evento)
 
         }
         .safeAreaInset(edge: .bottom) {
@@ -169,7 +184,7 @@ private struct RetroNuevaSesion: View {
             .contentShape(Rectangle())
             .cajaRetro(seleccionada ? paleta.lima : nil, relieve: false, radio: 11)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PulsacionPlana())
         .accessibilityAddTraits(seleccionada ? .isSelected : [])
     }
 }

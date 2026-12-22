@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct Item: Identifiable {
+struct Item: Identifiable, Equatable {
     let value: Double
     let indice: Int
     var id: Int { indice }
@@ -20,58 +20,67 @@ struct EstadisticasView: View {
         NavigationStack {
             Group {
                 if actual.isEmpty {
-                    TarjetaEstadoVacio(diseno: temaApp.esTerminal ? .terminal : .clasico, contenido: .estadisticas)
-                        .padding(.bottom, 72)
+                    PantallaConCabeceraDesplazable(centrarContenido: true) {
+                        cabecera
+                    } contenido: {
+                        TarjetaEstadoVacio(diseno: temaApp.esTerminal ? .terminal : .clasico, contenido: .estadisticas)
+                            .padding(.bottom, 72)
+                    }
                 } else if temaApp.esTerminal {
                     contenidoTerminal
                 } else {
                     lista
                 }
             }
+            .animarMovimiento(.contenido, valor: actual.isEmpty)
             .background(temaApp.fondo.ignoresSafeArea())
             .foregroundStyle(temaApp.texto)
-            .navigationTitle("Estadísticas")
-            .toolbar(temaApp.esTerminal ? .hidden : .automatic, for: .navigationBar)
+            .toolbar(.hidden, for: .navigationBar)
             .fondoNavegacion(temaApp)
-            .toolbarBackground(temaApp.fondo, for: .navigationBar)
-            .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if temaApp.esTerminal {
-                    let paleta = temaApp.paletaTerminal
-                    let puzzle = Text(vm.sesionActual.categoria)
-                        .foregroundColor(paleta.oro).font(TerminalFuente.negrita.font(12.5))
-                    let nombre = Text(vm.sesionActual.categoria.caseInsensitiveCompare(vm.sesionActual.nombre) == .orderedSame
-                                      ? "" : " / " + vm.sesionActual.nombre)
-                        .foregroundColor(paleta.secundario).font(TerminalFuente.media.font(11.5))
-                    PestanaTerminal(titulo: Text("Estadísticas")) {
-                        Text("\(puzzle)\(nombre)")
-                            .font(TerminalFuente.seminegrita.font(12, relativa: .caption))
-                            .lineLimit(1)
-                            .padding(.horizontal, 14)
-                    }
-                }
+        }
+        .task(id: vm.revisionEstadisticas) {
+            await vm.cargarRecordsEstadisticos()
+        }
+    }
+
+    @ViewBuilder private var cabecera: some View {
+        if temaApp.esTerminal {
+            let paleta = temaApp.paletaTerminal
+            let puzzle = Text(vm.sesionActual.categoria)
+                .foregroundColor(paleta.oro).font(TerminalFuente.negrita.font(12.5))
+            let nombre = Text(vm.sesionActual.categoria.caseInsensitiveCompare(vm.sesionActual.nombre) == .orderedSame
+                              ? "" : " / " + vm.sesionActual.nombre)
+                .foregroundColor(paleta.secundario).font(TerminalFuente.media.font(11.5))
+            PestanaTerminal(titulo: Text("Estadísticas")) {
+                Text("\(puzzle)\(nombre)")
+                    .font(TerminalFuente.seminegrita.font(12, relativa: .caption))
+                    .lineLimit(1)
+                    .padding(.horizontal, 14)
             }
+        } else {
+            CabeceraClasicaDesplazable(titulo: "Estadísticas") { EmptyView() }
         }
     }
 
     private var lista: some View {
         List {
+            cabecera.filaCabeceraDesplazable()
             Section {
-                TiemposBasicosView(actual: actual)
+                TiemposBasicosView(actual: actual, resumen: vm.resumenEstadistico)
                     .listRowBackground(FondoBloqueEstadistico(estilo: estiloResumen))
                     .listRowSeparator(.hidden)
             } header: {
                 EncabezadoBloqueEstadistico(titulo: "Resumen", sistema: "square.grid.2x2.fill", estilo: estiloResumen)
             }
             Section {
-                TiemposActualesView(actual: actual, categoria: vm.sesionActual.categoria)
+                TiemposActualesView(vm: vm, categoria: vm.sesionActual.categoria)
                     .listRowBackground(FondoBloqueEstadistico(estilo: estiloPromedios))
                     .listRowSeparator(.hidden)
             } header: {
                 EncabezadoBloqueEstadistico(titulo: "Promedios actuales", sistema: "chart.line.uptrend.xyaxis", estilo: estiloPromedios)
             }
             Section {
-                TiemposPBView(actual: actual, categoria: vm.sesionActual.categoria)
+                TiemposPBView(vm: vm, categoria: vm.sesionActual.categoria)
                     .listRowBackground(FondoBloqueEstadistico(estilo: estiloRecords))
                     .listRowSeparator(.hidden)
             } header: {
@@ -92,27 +101,29 @@ struct EstadisticasView: View {
 
     private var contenidoTerminal: some View {
         let paleta = temaApp.paletaTerminal
-        return ScrollView {
+        return PantallaConCabeceraDesplazable {
+            cabecera
+        } contenido: {
             LazyVStack(spacing: 14) {
                 Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                     GridRow {
-                        MetricaView(titulo: "Mejor", valor: mejorTiempo(tiempos: actual)?.texto(largo: false, formato: .compacto) ?? "—", color: paleta.verde, destacadaTerminal: true)
-                        MetricaView(titulo: "Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: actual), formato: .compacto), destacadaTerminal: true)
+                        MetricaView(titulo: "Mejor", valor: vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—", color: paleta.verde, destacadaTerminal: true)
+                        MetricaView(titulo: "Media", valor: EstiloVisual.promedio(vm.resumenEstadistico.media, formato: .compacto), destacadaTerminal: true)
                     }
                     GridRow {
                         MetricaView(titulo: "Solves", valor: "\(actual.count)", miniTerminal: true)
-                        MetricaView(titulo: "Peor", valor: peorTiempo(tiempos: actual)?.texto(largo: false, formato: .compacto) ?? "—", color: paleta.rojo, miniTerminal: true)
+                        MetricaView(titulo: "Peor", valor: vm.resumenEstadistico.peor?.texto(largo: false, formato: .compacto) ?? "—", color: paleta.rojo, miniTerminal: true)
                     }
                 }
                 .panelTerminal(paleta)
                 .modifier(EntradaPanelEstadisticoTerminal(indice: 0))
 
                 panelTerminal("Promedios actuales", acento: paleta.azul) {
-                    TiemposActualesView(actual: actual, categoria: vm.sesionActual.categoria)
+                    TiemposActualesView(vm: vm, categoria: vm.sesionActual.categoria)
                 }
                 .modifier(EntradaPanelEstadisticoTerminal(indice: 1))
                 panelTerminal("Récords personales", acento: paleta.oro) {
-                    TiemposPBView(actual: actual, categoria: vm.sesionActual.categoria)
+                    TiemposPBView(vm: vm, categoria: vm.sesionActual.categoria)
                 }
                 .modifier(EntradaPanelEstadisticoTerminal(indice: 2))
                 panelTerminal("Progreso", acento: paleta.verde) {

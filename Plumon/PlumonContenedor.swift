@@ -31,8 +31,9 @@ struct PlumonContenedor: View {
     @ObservedObject var vm: RubikViewModel
     let abrirCompetencia: () -> Void
     @Binding var pestana: PestanaCuvoTimer
+    @State private var movimientoPestanas = MovimientoPestanas<PestanaCuvoTimer>()
+    private var movimiento = Movimiento()
     @Environment(\.colorScheme) private var esquema
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
     private var paleta: PaletaPlumon { PaletaPlumon(oscura: esquema == .dark) }
 
@@ -40,7 +41,10 @@ struct PlumonContenedor: View {
         GeometryReader { espacio in
             let zonaSegura = espacio.safeAreaInsets.bottom
 
-            pantalla
+            ZStack {
+                pantalla.intercambiarPestana(pestana, movimiento: movimientoPestanas)
+            }
+                .animarMovimiento(.navegacion, valor: pestana)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if vm.timerState.intentoActivo {
@@ -50,8 +54,10 @@ struct PlumonContenedor: View {
                     } else {
                         barraPlumon
                             .padding(.bottom, zonaInferior(zonaSegura))
+                            .transition(movimiento.transicion(RespuestaMovimiento.barraCronometro))
                     }
                 }
+                .animarMovimiento(.estructura, valor: vm.timerState.intentoActivo, habilitado: !vm.timerState.intentoActivo)
                 .ignoresSafeArea(.container, edges: .bottom)
         }
         .ignoresSafeArea(.container, edges: vm.timerState.estaCorriendo ? .all : [])
@@ -61,11 +67,6 @@ struct PlumonContenedor: View {
         .environment(\.plumon, paleta)
         .environment(\.temaApp, paleta.oscura ? .oscuro : .claro)
         .environment(\.colorScheme, paleta.oscura ? .dark : .light)
-        .onChange(of: pestana) { _, nueva in
-            if nueva != .ajustes {
-                vm.actualizarVista()
-            }
-        }
     }
 
     private func zonaInferior(_ segura: CGFloat) -> CGFloat {
@@ -78,16 +79,12 @@ struct PlumonContenedor: View {
         switch pestana {
         case .cronometro:
             PlumonCronometro(vm: vm, abrirCompetencia: abrirCompetencia)
-                .onAppear { vm.actualizarVista() }
         case .tiempos:
             PlumonTiempos(vm: vm)
-                .onAppear { vm.actualizarVista() }
         case .estadisticas:
             PlumonEstadisticas(vm: vm)
-                .onAppear { vm.actualizarVista() }
         case .sesiones:
             PlumonSesiones(vm: vm)
-                .onAppear { vm.actualizarVista() }
         case .ajustes:
             PlumonAjustes(vm: vm)
         }
@@ -96,7 +93,10 @@ struct PlumonContenedor: View {
     private var barraPlumon: some View {
         BarraPlumon(opciones: PestanaCuvoTimer.allCases.map {
             ($0, $0.tituloPlumon, $0.iconoPlumon, $0.idAccesibilidadPlumon)
-        }, pestana: pestana) { pestana = $0 }
+        }, pestana: pestana) { nueva in
+            movimientoPestanas.seleccionar(nueva, desde: pestana)
+            pestana = nueva
+        }
     }
 }
 
@@ -159,6 +159,7 @@ struct BarraPlumon<Destino: Hashable>: View {
 }
 
 struct CirculoPestanaPlumon: View {
+    private var movimiento = Movimiento()
     let semilla: Int
     let color: Color
     let animarAlAparecer: Bool
@@ -181,7 +182,7 @@ struct CirculoPestanaPlumon: View {
             .accessibilityHidden(true)
             .onAppear {
                 guard animarAlAparecer, !reducirMovimiento, progreso < 1 else { return }
-                withAnimation(.easeOut(duration: 0.25)) {
+                withAnimation(movimiento.animacion(.panel, alternativa: .easeOut(duration: 0.25))) {
                     progreso = 1
                 }
             }

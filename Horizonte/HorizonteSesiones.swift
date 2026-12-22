@@ -8,6 +8,9 @@ struct HorizonteSesiones: View {
     @State private var mostrarFormulario = false
     @State private var mostrarOrden = false
     @State private var porEliminar: Sesion?
+    private var movimiento = Movimiento()
+    @Namespace private var indicador
+    private var disposicion = MovimientoDisposicion()
 
     var body: some View {
         HorizontePantalla(alturaPaisaje: 118, sutil: true) {
@@ -29,9 +32,12 @@ struct HorizonteSesiones: View {
             LazyVStack(spacing: 10) {
                 ForEach(vm.sesionesOrdenadas) { sesion in
                     fila(sesion)
+                        .transition(movimiento.transicion(RespuestaMovimiento.elemento))
                 }
             }
         }
+        .animarMovimiento(.estructura, valor: vm.sesionesOrdenadas.map(\.id))
+        .animarMovimiento(.estructura, valor: vm.sesionActual.id)
         .sheet(isPresented: $mostrarFormulario) {
             HorizonteNuevaSesion(vm: vm)
         }
@@ -57,7 +63,7 @@ struct HorizonteSesiones: View {
     private func fila(_ sesion: Sesion) -> some View {
         let activa = vm.sesionActual.id == sesion.id
         return Button {
-            vm.seleccionarSesion(sesion)
+            disposicion.cambiar { vm.seleccionarSesion(sesion) }
         } label: {
             HStack(spacing: 12) {
                 IconoPuzzle(categoria: sesion.categoria, size: 28, multiplicadorTrazo: 1.45)
@@ -92,6 +98,8 @@ struct HorizonteSesiones: View {
                     .padding(.horizontal, 9)
                     .padding(.vertical, 5)
                     .background(paleta.acento.opacity(paleta.oscura ? 0.18 : 0.12), in: Capsule())
+                    .geometriaMovimiento("activa", en: indicador, propiedades: disposicion.propiedades)
+                    .transition(movimiento.transicion(.opacity))
                 }
             }
             .padding(13)
@@ -185,6 +193,8 @@ private struct HorizonteNuevaSesion: View {
                 }
             }
         }
+        .animarMovimiento(.estructura, valor: puzzle)
+        .animarMovimiento(.seleccion, valor: evento)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 HorizonteSeparador()

@@ -68,7 +68,9 @@ struct MenuCompetirView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            PantallaConCabeceraDesplazable {
+                cabecera
+            } contenido: {
                 VStack(spacing: 14) {
                     opcion("Jugar con amigos", detalle: "Crear o unirse a una sala", icono: "person.2.fill", color: paleta.naranja, semilla: 1011, destacadoPlumon: false) {
                         if diseno == .terminal {
@@ -104,6 +106,7 @@ struct MenuCompetirView: View {
                 .frame(maxWidth: 580)
                 .frame(maxWidth: .infinity)
             }
+            .entradaPanelMovimiento(habilitada: diseno != .clasico)
             .background {
                 if diseno == .plano {
                     FondoPlano(paleta: tema.paletaPlano).ignoresSafeArea()
@@ -123,38 +126,7 @@ struct MenuCompetirView: View {
             }
             .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)))
             .tint(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
-            .navigationTitle("Competir")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? .hidden : .automatic, for: .navigationBar)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if diseno == .plano {
-                    CabeceraPlano(titulo: "Competir") { HerramientaPlano(titulo: "Cerrar", icono: "xmark", color: tema.paletaPlano.coral) { cerrar() } }
-                } else if diseno == .ticket {
-                    CabeceraTicket(titulo: "Competir") { BotonIconoTicket(titulo: "Cerrar", icono: "xmark") { cerrar() } }
-                } else if diseno == .arcade {
-                    CabeceraArcade(titulo: "Competir") {
-                        ArcadePulsador(titulo: "Cerrar", icono: "xmark", tinta: .rojo) { cerrar() }
-                    }
-                } else if diseno == .diario {
-                    CabeceraDiario(titulo: "Competir") {
-                        SelloDiario(titulo: "Cerrar", icono: "xmark", tinta: .bermellon) { cerrar() }
-                    }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                } else if diseno == .terminal {
-                    PestanaTerminal(titulo: Text("Competir")) {
-                        BotonTerminal("Cerrar", icono: "xmark") { cambiarPantallaTerminal { cerrar() } }
-                    }
-                }
-            }
-            .toolbarBackground(estiloPlumon ? plumon.fondo : .clear, for: .navigationBar)
-            .toolbarColorScheme(estiloPlumon ? (plumon.oscura ? .dark : .light) : nil, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Cerrar", systemImage: "xmark") { cerrar() }
-                        .labelStyle(.iconOnly)
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $mostrarSalas) {
                 SalasOnlineView(diseno: diseno)
             }
@@ -191,6 +163,32 @@ struct MenuCompetirView: View {
         }
         .environment(\.temaApp, tema)
         .presentationBackground(estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.fondo : (estiloPlumon ? plumon.fondo : tema.fondo)))
+    }
+
+    @ViewBuilder private var cabecera: some View {
+        if diseno == .plano {
+            CabeceraPlano(titulo: "Competir") { HerramientaPlano(titulo: "Cerrar", icono: "xmark", color: tema.paletaPlano.coral) { cerrar() } }
+        } else if diseno == .ticket {
+            CabeceraTicket(titulo: "Competir") { BotonIconoTicket(titulo: "Cerrar", icono: "xmark") { cerrar() } }
+        } else if diseno == .arcade {
+            CabeceraArcade(titulo: "Competir") {
+                ArcadePulsador(titulo: "Cerrar", icono: "xmark", tinta: .rojo) { cerrar() }
+            }
+        } else if diseno == .diario {
+            CabeceraDiario(titulo: "Competir") {
+                SelloDiario(titulo: "Cerrar", icono: "xmark", tinta: .bermellon) { cerrar() }
+            }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+        } else if diseno == .terminal {
+            PestanaTerminal(titulo: Text("Competir")) {
+                BotonTerminal("Cerrar", icono: "xmark") { cambiarPantallaTerminal { cerrar() } }
+            }
+        } else {
+            CabeceraNativaDesplazable(titulo: Text("Competir")) {
+                BotonCabeceraClasica(titulo: "Cerrar", icono: "xmark") { cerrar() }
+            }
+        }
     }
 
     private var confirmacionDiario: some View {
@@ -437,7 +435,7 @@ struct MenuCompetirView: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PulsacionPlana())
         }
     }
 }

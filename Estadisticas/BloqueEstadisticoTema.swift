@@ -153,6 +153,7 @@ struct GraficoProgresoEstadistico: View {
                 .frame(height: 200)
             }
         }
+        .animarMovimiento(.contenido, valor: items.isEmpty)
         .padding(.vertical, 12)
         .accessibilityLabel("Progreso de los tiempos de la sesión")
     }

@@ -8,6 +8,7 @@ struct CrearCategoriaView: View {
     @Environment(\.temaApp) private var temaApp
     @Binding var mostrarFormulario: Bool
     @Binding var mostrarAlertaNombreInvalido: Bool
+    private var movimiento = Movimiento()
 
     @State private var nuevoNombre = ""
     @State private var alturaTerminal: CGFloat = 0
@@ -186,7 +187,7 @@ struct CrearCategoriaView: View {
             }
             .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 28)
         }
-        .animation(.terminalResorte, value: puzzleIdx)
+        .animarMovimiento(.estructura, valor: puzzleIdx)
     }
 
     private var contenidoTicket: some View {
@@ -240,7 +241,7 @@ struct CrearCategoriaView: View {
             }
             .padding(16)
         }
-        .animation(.terminalResorte, value: puzzleIdx)
+        .animarMovimiento(.estructura, valor: puzzleIdx)
     }
 
     private var contenidoArcade: some View {
@@ -490,6 +491,7 @@ struct CrearCategoriaView: View {
                     .foregroundStyle(isSelected ? (temaApp.colorScheme == .dark ? Color.black : Color.white) : temaApp.texto)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .sustituirContenido(alCambiar: iconCategoria)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 62)
@@ -499,8 +501,9 @@ struct CrearCategoriaView: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(temaApp.linea, lineWidth: isSelected ? 0 : 1)
             }
+            .animarMovimiento(.seleccion, valor: isSelected)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PulsacionPlana())
         .popover(
             isPresented: Binding(
                 get: { popoverPuzzleIdx == idx },
@@ -555,7 +558,7 @@ struct CrearCategoriaView: View {
                     .background(seleccionado ? temaApp.acento.opacity(0.12) : Color.clear)
                     .cornerRadius(8)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PulsacionPlana())
             }
         }
         .padding(14)

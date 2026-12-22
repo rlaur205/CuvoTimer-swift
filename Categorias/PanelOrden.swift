@@ -9,11 +9,14 @@ struct PanelOrden: View {
     @ObservedObject var vm: RubikViewModel
     let lista: Lista
     var diseno: DisenoApp = .clasico
+    var cambiarTiempos: ((OrdenTiempos) -> Void)? = nil
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
     @ScaledMetric(relativeTo: .subheadline) private var ancho = 176.0
+    @Namespace private var indicador
+    private var movimiento = Movimiento()
 
     private var fondo: Color {
         switch diseno {
@@ -38,7 +41,7 @@ struct PanelOrden: View {
             opciones
         }
         .padding(diseno == .terminal ? 8 : diseno == .diario ? 11 : 9)
-        .frame(width: diseno == .terminal || diseno == .diario ? min(ancho, 112) : min(ancho, 280))
+        .frame(width: min(ancho, diseno == .terminal ? 112 : diseno == .diario ? 132 : 280))
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(texto)
         .background(fondo, in: RoundedRectangle(cornerRadius: diseno == .diario ? 8 : diseno == .plano ? 4 : 0))
@@ -53,13 +56,14 @@ struct PanelOrden: View {
         }
         .presentationBackground(fondo)
         .presentationCompactAdaptation(.popover)
+        .entradaPanelMovimiento(habilitada: diseno != .clasico && diseno != .terminal)
     }
 
     @ViewBuilder
     private var opciones: some View {
         switch lista {
         case .tiempos:
-            filas(OrdenTiempos.allCases, orden: vm.ordenTiempos, cambiar: vm.cambiarOrdenTiempos)
+            filas(OrdenTiempos.allCases, orden: vm.ordenTiempos, cambiar: cambiarTiempos ?? vm.cambiarOrdenTiempos)
         case .sesiones:
             filas(OrdenSesiones.allCases, orden: vm.ordenSesiones, cambiar: vm.cambiarOrdenSesiones)
         }
@@ -79,9 +83,7 @@ struct PanelOrden: View {
                 HStack(spacing: 6) {
                     Text(LocalizedStringKey(criterio.rawValue)).textCase(diseno == .plano ? .uppercase : nil)
                     if activo {
-                        Image(systemName: ascendente ? "arrow.up" : "arrow.down")
-                            .font(.caption.weight(.semibold))
-                            .accessibilityHidden(true)
+                        flecha(ascendente: ascendente)
                     }
                     Spacer(minLength: 0)
                 }
@@ -154,9 +156,47 @@ struct PanelOrden: View {
                     }
                     .buttonStyle(.plain)
             case .clasico:
-                boton.buttonStyle(.plain)
+                boton.buttonStyle(PulsacionPlana())
                     .background(activo ? tema.acento.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
             }
         }
+        .animarMovimiento(.estructura, valor: orden.criterio)
+    }
+
+    @ViewBuilder
+    private func flecha(ascendente: Bool) -> some View {
+        let imagen = Image(systemName: ascendente ? "arrow.up" : "arrow.down")
+            .font(.caption.weight(.semibold))
+            .accessibilityHidden(true)
+        if movimiento.activo {
+            imagen
+                .sustituirContenido(alCambiar: ascendente)
+                .matchedGeometryEffect(id: "orden", in: indicador, properties: .position)
+                .transition(.identity)
+        } else {
+            imagen
+        }
+    }
+}
+
+extension View {
+    func menuOrdenHistorial(
+        visible: Bool,
+        vm: RubikViewModel,
+        diseno: DisenoApp = .clasico,
+        cambiarTiempos: ((OrdenTiempos) -> Void)? = nil,
+        cerrar: @escaping () -> Void
+    ) -> some View {
+        accessibilityHidden(visible)
+            .panelAncladoTerminal(visible: visible, margen: 12, cerrar: cerrar) {
+                PanelOrden(vm: vm, lista: .tiempos, diseno: diseno, cambiarTiempos: cambiarTiempos)
+                    .clipShape(.rect(cornerRadius: 26))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 26)
+                            .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
+                            .allowsHitTesting(false)
+                    }
+                    .shadow(color: .black.opacity(0.15), radius: 9, y: 3)
+            }
     }
 }

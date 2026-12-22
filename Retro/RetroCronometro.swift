@@ -17,6 +17,7 @@ struct RetroCronometro: View {
     @State private var mostrarDiagrama = false
     @State private var tiempoPorEliminar: Tiempo?
     @State private var expandido = false
+    private var movimiento = Movimiento()
 
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
     private var intentoActivo: Bool { vm.timerState.intentoActivo }
@@ -48,7 +49,7 @@ struct RetroCronometro: View {
     private func contenido(compacto: Bool) -> some View {
         VStack(spacing: 14) {
             if !intentoActivo {
-                encabezado
+                encabezado.transition(movimiento.transicion(.offset(y: -16).combined(with: .opacity)))
                 if mostrarScramble {
                     tarjetaScramble
                 } else {
@@ -59,13 +60,14 @@ struct RetroCronometro: View {
             instrumento(compacto: compacto)
             if !intentoActivo {
                 if mostrarScramble && !tiempos.isEmpty { recientes }
-                resumen
+                resumen.transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
         .padding(.horizontal, intentoActivo ? 0 : 17)
         .padding(.top, intentoActivo ? 0 : 2)
         .padding(.bottom, intentoActivo ? 0 : 10)
         .frame(maxHeight: .infinity)
+        .animarMovimiento(.estructura, valor: intentoActivo, habilitado: !intentoActivo)
     }
 
     private var encabezado: some View {
@@ -75,10 +77,12 @@ struct RetroCronometro: View {
                 Text(vm.sesionActual.categoria.uppercased())
                     .font(.system(.headline, design: .monospaced, weight: .heavy))
                     .foregroundStyle(paleta.texto)
+                    .sustituirContenido(alCambiar: vm.sesionActual.categoria)
                 if vm.sesionActual.nombre.localizedCaseInsensitiveCompare(vm.sesionActual.categoria) != .orderedSame {
                     Text(vm.sesionActual.nombre.uppercased())
                         .font(.system(.caption, design: .monospaced, weight: .semibold))
                         .foregroundStyle(paleta.secundario)
+                        .sustituirContenido(alCambiar: vm.sesionActual.nombre)
                 }
             }
             .padding(.leading, 4)
@@ -113,6 +117,7 @@ struct RetroCronometro: View {
                 }
             }
             .fixedSize()
+            .animarMovimiento(.estructura, valor: tiempos.isEmpty)
         }
     }
 
@@ -131,6 +136,8 @@ struct RetroCronometro: View {
                 }
             }
         }
+        .animarMovimiento(.contenido, valor: vm.scrambleListo)
+        .animarMovimiento(.contenido, valor: vm.estadoScramble == .error)
         .foregroundStyle(paleta.tinta)
         .tint(paleta.tinta)
         .padding(.horizontal, 10)
@@ -157,6 +164,7 @@ struct RetroCronometro: View {
             mantenerParaIniciar: mantener,
             tiempoEspera: AjustesInicioCronometro.esperaValida(espera)
         ) { valor, color in
+            let record = vm.esRecordDelUltimoResultado
             VStack(spacing: 6) {
                 Text(valor)
                     .font(fuenteTimer == .predeterminado
@@ -168,11 +176,13 @@ struct RetroCronometro: View {
                     .minimumScaleFactor(0.42)
                     .padding(.horizontal, 10)
                     .accessibilityIdentifier("timer-digitos")
-                if vm.esRecordDelUltimoResultado {
+                if record {
                     EtiquetaRecordCronometro(color: paleta.tinta, fondo: paleta.menta)
+                        .transition(movimiento.transicion(RespuestaMovimiento.aparicion))
                 }
             }
             .offset(y: intentoActivo ? 0 : (compacto && expandido ? -16 : -8))
+            .animarMovimiento(.seleccion, valor: record, habilitado: !intentoActivo)
         }
         .frame(minHeight: tipoDinamico.isAccessibilitySize ? 240 : 152, maxHeight: .infinity)
         .background {
@@ -198,9 +208,12 @@ struct RetroCronometro: View {
                     .padding(.horizontal, 3)
                     .foregroundStyle(estado == .normal ? paleta.texto : paleta.tinta)
                     .cajaRetro(estado == .mejor ? paleta.amarillo : estado == .peor ? paleta.coral : nil, relieve: false, radio: 8)
+                    .sustituirContenido(alCambiar: tiempo.penalizacion)
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+        .animarMovimiento(.estructura, valor: ultimos.map(\.id))
         .accessibilityLabel("Últimos tiempos")
         .accessibilityIdentifier("retro-ultimos-tiempos")
     }
@@ -208,9 +221,9 @@ struct RetroCronometro: View {
     private var resumen: some View {
         let metricas = [
             ("Solves", "\(tiempos.count)"),
-            ("Media", EstiloVisual.promedio(mediaTotal(tiempos: tiempos))),
-            ("Mejor", mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—"),
-            ("Peor", peorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—")
+            ("Media", EstiloVisual.promedio(vm.resumenEstadistico.media)),
+            ("Mejor", vm.resumenEstadistico.mejor?.texto(largo: false) ?? "—"),
+            ("Peor", vm.resumenEstadistico.peor?.texto(largo: false) ?? "—")
         ]
         let promedios = [
             ("Mo3", EstiloVisual.promedio(mo3(tiempos: tiempos))),
@@ -220,7 +233,7 @@ struct RetroCronometro: View {
         ]
 
         return Button {
-            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
+            withAnimation(movimiento.animacion(.estructura, alternativa: reducirMovimiento ? nil : .terminalResorte)) {
                 expandido.toggle()
             }
         } label: {
@@ -230,9 +243,11 @@ struct RetroCronometro: View {
                         Text(LocalizedStringKey(dato.0)).font(.caption2.weight(.semibold))
                         Text(dato.0 == "Solves" ? dato.1 : FormatoVisualTiempo.compacto.aplicar(dato.1)).font(.system(.headline, design: .monospaced, weight: .black))
                             .lineLimit(1).minimumScaleFactor(0.6)
+                            .sustituirContenido(alCambiar: dato.1)
                     }
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -242,7 +257,7 @@ struct RetroCronometro: View {
             .foregroundStyle(paleta.tinta)
             .cajaRetro(paleta.menta)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PulsacionPlana())
         .accessibilityHint(expandido ? "Oculta los promedios" : "Muestra los promedios")
     }
 }

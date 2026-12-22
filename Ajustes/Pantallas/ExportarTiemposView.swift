@@ -110,6 +110,10 @@ struct ExportarTiemposView: View {
     private var contenidoClasico: some View {
         NavigationStack {
             List {
+                CabeceraNativaDesplazable(titulo: Text("Exportar tiempos")) {
+                    BotonCabeceraClasica(titulo: "Cerrar", icono: "xmark") { cerrar() }
+                }
+                .filaCabeceraDesplazable()
                 Section {
                     if totalTiempos == 0 {
                         Text("No hay tiempos para exportar.")
@@ -145,14 +149,10 @@ struct ExportarTiemposView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .animarMovimiento(.contenido, valor: error != nil)
+            .animarMovimiento(.contenido, valor: confirmacion != nil)
             .listStyle(.insetGrouped)
-            .navigationTitle("Exportar tiempos")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cerrar") { cerrar() }
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .tint(diseno == .retro ? (retro.oscura ? retro.lima : retro.tinta) : (diseno == .horizonte ? horizonte.acento : (diseno == .plumon ? plumon.azul : tema.acento)))
         }
         .presentationBackground(diseno == .plumon ? plumon.fondo : tema.fondo)
@@ -162,52 +162,53 @@ struct ExportarTiemposView: View {
 
     private var contenidoTerminal: some View {
         let paleta = tema.paletaTerminal
-        return VStack(spacing: 0) {
-            TiradorTerminal()
-            PestanaTerminal(titulo: Text("Exportar tiempos"), marcoPestana: false) {
-                Button("Cerrar", action: cerrarTerminal)
-                    .font(TerminalFuente.media.font(12))
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 46)
-                    .foregroundStyle(paleta.azul)
-                    .buttonStyle(.plain)
-                    .overlay(alignment: .leading) { paleta.borde.frame(width: 1) }
+        return PantallaConCabeceraDesplazable {
+            VStack(spacing: 0) {
+                TiradorTerminal()
+                PestanaTerminal(titulo: Text("Exportar tiempos"), marcoPestana: false) {
+                    Button("Cerrar", action: cerrarTerminal)
+                        .font(TerminalFuente.media.font(12))
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 46)
+                        .foregroundStyle(paleta.azul)
+                        .buttonStyle(.plain)
+                        .overlay(alignment: .leading) { paleta.borde.frame(width: 1) }
+                }
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Group {
-                        if totalTiempos == 0 {
-                            Text("No hay tiempos para exportar.")
-                        } else {
-                            Text("Historial completo de \(totalTiempos.formatted()) tiempos")
-                        }
+        } contenido: {
+            VStack(alignment: .leading, spacing: 14) {
+                Group {
+                    if totalTiempos == 0 {
+                        Text("No hay tiempos para exportar.")
+                    } else {
+                        Text("Historial completo de \(totalTiempos.formatted()) tiempos")
                     }
-                    .font(TerminalFuente.media.font(12))
-                    .foregroundStyle(paleta.secundario)
-
-                    VStack(spacing: 0) {
-                        FilaArchivoTerminal(titulo: "csTimer · JSON (.txt)", icono: "chevron.right") { exportar(.csTimer) }
-                        paleta.divisor.frame(height: 1)
-                        FilaArchivoTerminal(titulo: "Hoja de cálculo · CSV", icono: "chevron.right") { exportar(.csv) }
-                        paleta.divisor.frame(height: 1)
-                        FilaArchivoTerminal(titulo: "Respaldo Twisty Timer · CSV (.txt)", icono: "chevron.right") { exportar(.twistyTimer) }
-                            .disabled(tiemposOmitidosTwisty == totalTiempos)
-                    }
-                    .panelTerminal(paleta)
-                    .disabled(totalTiempos == 0)
-                    if tiemposOmitidosTwisty > 0 {
-                        Text("El respaldo de Twisty Timer omite \(tiemposOmitidosTwisty.formatted()) tiempos de puzzles incompatibles.")
-                            .foregroundStyle(paleta.secundario)
-                    }
-                    if let error { Text(error).foregroundStyle(paleta.rojo) }
-                    if let confirmacion { Text(confirmacion).foregroundStyle(paleta.secundario) }
                 }
                 .font(TerminalFuente.media.font(12))
-                .padding(14)
+                .foregroundStyle(paleta.secundario)
+
+                VStack(spacing: 0) {
+                    FilaArchivoTerminal(titulo: "csTimer · JSON (.txt)", icono: "chevron.right") { exportar(.csTimer) }
+                    paleta.divisor.frame(height: 1)
+                    FilaArchivoTerminal(titulo: "Hoja de cálculo · CSV", icono: "chevron.right") { exportar(.csv) }
+                    paleta.divisor.frame(height: 1)
+                    FilaArchivoTerminal(titulo: "Respaldo Twisty Timer · CSV (.txt)", icono: "chevron.right") { exportar(.twistyTimer) }
+                        .disabled(tiemposOmitidosTwisty == totalTiempos)
+                }
+                .panelTerminal(paleta)
+                .disabled(totalTiempos == 0)
+                if tiemposOmitidosTwisty > 0 {
+                    Text("El respaldo de Twisty Timer omite \(tiemposOmitidosTwisty.formatted()) tiempos de puzzles incompatibles.")
+                        .foregroundStyle(paleta.secundario)
+                }
+                if let error { Text(error).foregroundStyle(paleta.rojo) }
+                if let confirmacion { Text(confirmacion).foregroundStyle(paleta.secundario) }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(.hidden)
+            .font(TerminalFuente.media.font(12))
+            .padding(14)
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
         .foregroundStyle(paleta.texto)
         .fondoHojaTerminal(tema, altura: error != nil || confirmacion != nil || tiemposOmitidosTwisty > 0 ? 352 : 285)
     }

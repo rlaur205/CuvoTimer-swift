@@ -26,14 +26,8 @@ struct RetroAjustes: View {
     @State private var restablecer = false
 
     var body: some View {
-        AjustesDesplazables(
-            separacion: 17,
-            margenes: EdgeInsets(top: 17, leading: 17, bottom: 15, trailing: 17)
-        ) {
+        PantallaRetro {
             EncabezadoRetro(titulo: "Ajustes") { EmptyView() }
-                .padding(.horizontal, 17)
-                .padding(.top, 12)
-        } contenido: {
             cuentaSeccion
             apariencia
             texto
@@ -41,7 +35,6 @@ struct RetroAjustes: View {
             datos
             acerca
         }
-        .background { paleta.fondo }
         .sheet(item: $panel, content: contenidoPanel)
         .sheet(isPresented: $restablecer) {
             ConfirmacionRetro(
@@ -110,6 +103,8 @@ struct RetroAjustes: View {
                         .accessibilityAddTraits(seleccionado ? .isSelected : [])
                     }
                 }
+                .animarMovimiento(.estructura, valor: retroDelSistema)
+                .animarMovimiento(.estructura, valor: retroOscuro)
             }
         }
         .toggleStyle(InterruptorRetro())
@@ -127,6 +122,8 @@ struct RetroAjustes: View {
                 .padding(9)
                 .cajaRetro(relieve: false)
                 .accessibilityLabel("Vista previa del scramble")
+                .animarMovimiento(.estructura, valor: tamanoScramble)
+                .animarMovimiento(.contenido, valor: fuenteScramble)
         }
     }
 
@@ -147,6 +144,8 @@ struct RetroAjustes: View {
                 .padding(8)
                 .cajaRetro(relieve: false)
                 .accessibilityLabel("Vista previa del temporizador")
+                .animarMovimiento(.seleccion, valor: tamanoTimer)
+                .animarMovimiento(.contenido, valor: fuenteTimer)
             Toggle("Inspección de 15 s", isOn: $inspeccionActivada)
             Toggle("Ocultar tiempo en curso", isOn: $ocultarTiempo)
             Toggle("Mantener para iniciar", isOn: $mantener)
@@ -156,6 +155,7 @@ struct RetroAjustes: View {
             ), rango: AjustesInicioCronometro.rangoEspera, paso: 0.1, texto: espera.formatted(.number.precision(.fractionLength(1))) + " s")
                 .disabled(!mantener)
                 .opacity(mantener ? 1 : 0.5)
+                .animarMovimiento(.seleccion, valor: mantener)
         }
         .toggleStyle(InterruptorRetro())
     }
@@ -243,6 +243,7 @@ struct RetroAjustes: View {
                     .accessibilityAddTraits(seleccion.wrappedValue == valor ? .isSelected : [])
                 }
             }
+            .animarMovimiento(.estructura, valor: seleccion.wrappedValue)
         }
     }
 
@@ -264,7 +265,10 @@ struct RetroAjustes: View {
             HStack {
                 Text(titulo)
                 Spacer(minLength: 8)
-                if let detalle { Text(detalle).foregroundStyle(paleta.secundario) }
+                if let detalle {
+                    Text(detalle).foregroundStyle(paleta.secundario)
+                        .sustituirContenido(alCambiar: detalle)
+                }
                 Image(systemName: "arrow.up.right").font(.caption.weight(.heavy))
             }
         }
@@ -314,6 +318,7 @@ struct InterruptorRetro: ToggleStyle {
                 .padding(4)
                 .frame(width: 48, height: 25)
                 .cajaRetro(configuration.isOn ? paleta.lima : (pomoCircular ? paleta.lavanda : nil), relieve: false, radio: 12)
+                .animarMovimiento(.estructura, valor: configuration.isOn)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())

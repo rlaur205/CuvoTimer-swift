@@ -42,68 +42,56 @@ struct CuentaView: View {
                 contenido
             })
         case .plano:
-            return AnyView(VStack(spacing: 0) {
+            return AnyView(PantallaConCabeceraDesplazable {
                 CabeceraPlano(titulo: "Cuenta") {
                     HerramientaPlano(titulo: "Cerrar", icono: "xmark", color: tema.paletaPlano.coral) { cerrar() }
                         .accessibilityIdentifier("cuenta-cerrar")
                 }
-                ScrollView { contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity) }
+            } contenido: {
+                contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity)
             }
             .font(FuentePlano.cuerpo(16))
             .foregroundStyle(tema.texto).tint(tema.acento)
             .background { FondoPlano(paleta: tema.paletaPlano).ignoresSafeArea() })
         case .ticket:
-            return AnyView(VStack(spacing: 0) {
+            return AnyView(PantallaConCabeceraDesplazable {
                 CabeceraTicket(titulo: "Cuenta") {
                     BotonIconoTicket(titulo: "Cerrar", icono: "xmark") { cerrar() }
                         .accessibilityIdentifier("cuenta-cerrar")
                 }
-                ScrollView { contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity) }
+            } contenido: {
+                contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity)
             }
             .foregroundStyle(tema.texto)
             .tint(tema.acento)
             .background { FondoTicket(paleta: tema.paletaTicket).ignoresSafeArea() })
         case .arcade:
-            return AnyView(VStack(spacing: 0) {
+            return AnyView(PantallaConCabeceraDesplazable {
                 CabeceraArcade(titulo: "Cuenta") {
                     ArcadePulsador(titulo: "Cerrar", icono: "xmark", tinta: .rojo) { cerrar() }
                         .accessibilityIdentifier("cuenta-cerrar")
                 }
-                ScrollView {
-                    contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity)
-                }
+            } contenido: {
+                contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity)
             }
             .foregroundStyle(tema.texto)
             .tint(tema.acento)
             .background { FondoArcade(paleta: tema.paletaArcade).ignoresSafeArea() })
         case .diario:
-            return AnyView(VStack(spacing: 0) {
+            return AnyView(PantallaConCabeceraDesplazable {
                 CabeceraDiario(titulo: "Cuenta") {
                     SelloDiario(titulo: "Cerrar", icono: "xmark", tinta: .bermellon, rellenoPapel: true) { cerrar() }
                         .accessibilityIdentifier("cuenta-cerrar")
                 }
-                ScrollView {
-                    contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity)
-                }
+            } contenido: {
+                contenido.padding(16).frame(maxWidth: 550).frame(maxWidth: .infinity)
             }
             .foregroundStyle(tema.texto)
             .tint(tema.acento)
             .background { FondoPapelDiario(paleta: tema.paletaDiario).ignoresSafeArea() })
         case .clasico, .terminal:
             return AnyView(NavigationStack {
-                ScrollView {
-                    contenido
-                        .padding(.horizontal, diseno == .terminal ? 16 : 20)
-                        .padding(.vertical, 20)
-                        .frame(maxWidth: 550)
-                        .frame(maxWidth: .infinity)
-                }
-                .background(tema.fondo)
-                .foregroundStyle(tema.texto)
-                .navigationTitle("Cuenta")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar(diseno == .terminal ? .hidden : .automatic, for: .navigationBar)
-                .safeAreaInset(edge: .top, spacing: 0) {
+                PantallaConCabeceraDesplazable {
                     if diseno == .terminal {
                         PestanaTerminal(titulo: Text("Cuenta")) {
                             Button("Cerrar") { cerrar() }
@@ -115,14 +103,22 @@ struct CuentaView: View {
                                 .overlay(alignment: .leading) { tema.linea.frame(width: 1) }
                                 .accessibilityIdentifier("cuenta-cerrar")
                         }
+                    } else {
+                        CabeceraNativaDesplazable(titulo: Text("Cuenta")) {
+                            BotonCabeceraClasica(titulo: "Cerrar", icono: "xmark") { cerrar() }
+                                .accessibilityIdentifier("cuenta-cerrar")
+                        }
                     }
+                } contenido: {
+                    contenido
+                        .padding(.horizontal, diseno == .terminal ? 16 : 20)
+                        .padding(.vertical, 20)
+                        .frame(maxWidth: 550)
+                        .frame(maxWidth: .infinity)
                 }
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cerrar") { cerrar() }
-                            .accessibilityIdentifier("cuenta-cerrar")
-                    }
-                }
+                .background(tema.fondo)
+                .foregroundStyle(tema.texto)
+                .toolbar(.hidden, for: .navigationBar)
                 .tint(tema.acento)
             })
         }
@@ -164,6 +160,10 @@ struct CuentaView: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        .animarMovimiento(.contenido, valor: cuenta.usuario?.id)
+        .animarMovimiento(.contenido, valor: cuenta.usuario?.username == nil || editandoNombre)
+        .animarMovimiento(.contenido, valor: trabajando)
+        .animarMovimiento(.contenido, valor: error != nil)
         .padding(diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? 16 : estiloRetro ? 18 : 22)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(diseno == .arcade || diseno == .ticket || diseno == .plano ? .clear : estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : (estiloPlumon ? plumon.fondo : tema.superficie)), in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : diseno == .diario ? 6 : estiloRetro ? 14 : (estiloPlumon ? 18 : 20), style: .continuous))
@@ -268,7 +268,7 @@ struct CuentaView: View {
             .frame(maxWidth: .infinity, minHeight: diseno == .terminal ? 48 : 50)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PulsacionPlana())
         .foregroundStyle(proveedor == .apple ? Color.white : Color.black)
         .background(proveedor == .apple ? Color.black : Color.white, in: RoundedRectangle(cornerRadius: diseno == .terminal || diseno == .arcade ? 0 : diseno == .diario || diseno == .plano ? 6 : diseno == .ticket ? 10 : 12))
         .overlay {

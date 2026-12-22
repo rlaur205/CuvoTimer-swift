@@ -27,6 +27,9 @@ struct RetroContenedor: View {
     let abrirCompetencia: () -> Void
     @Binding var pestana: PestanaCuvoTimer
     @Environment(\.colorScheme) private var esquema
+    @Environment(\.layoutDirection) private var direccionLectura
+    @State private var pestanas = MovimientoPestanas<PestanaCuvoTimer>()
+    private var movimiento = Movimiento()
     private var paleta: PaletaRetro { PaletaRetro(oscura: esquema == .dark) }
 
     var body: some View {
@@ -35,8 +38,12 @@ struct RetroContenedor: View {
             ZStack {
                 pantalla
                     .id(pestana)
-                    .transition(.opacity.combined(with: .offset(y: 9)))
+                    .transition(movimiento.transicion(
+                        pestanas.entrada(para: pestana)?.intercambio(direccionLectura: direccionLectura) ?? .opacity,
+                        alternativa: .opacity.combined(with: .offset(y: 9))
+                    ))
             }
+            .animarMovimiento(.navegacion, valor: pestana)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if vm.timerState.intentoActivo {
@@ -46,8 +53,10 @@ struct RetroContenedor: View {
                 } else {
                     barra
                         .padding(.bottom, zonaInferiorRetro(zonaInferior))
+                        .transition(movimiento.transicion(.offset(y: 20).combined(with: .opacity)))
                 }
             }
+            .animarMovimiento(.estructura, valor: vm.timerState.intentoActivo, habilitado: !vm.timerState.intentoActivo)
             .ignoresSafeArea(.container, edges: .bottom)
         }
         .ignoresSafeArea(.container, edges: vm.timerState.estaCorriendo ? .all : [])
@@ -74,7 +83,10 @@ struct RetroContenedor: View {
 
     private var barra: some View {
         BarraRetro(opciones: PestanaCuvoTimer.allCases.map { ($0, $0.titulo, $0.icono) },
-                   pestana: pestana, prefijo: "retro-tab") { pestana = $0 }
+                   pestana: pestana, prefijo: "retro-tab") { nueva in
+            pestanas.seleccionar(nueva, desde: pestana)
+            pestana = nueva
+        }
     }
 }
 
@@ -85,6 +97,7 @@ struct BarraRetro<Destino: Hashable>: View {
     let seleccionar: (Destino) -> Void
     @Environment(\.retro) private var paleta
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    private var movimiento = Movimiento()
     private let separacionPestanas: CGFloat = 2
 
     var body: some View {
@@ -93,8 +106,12 @@ struct BarraRetro<Destino: Hashable>: View {
                 let (opcion, titulo, icono) = opciones[indice]
                 let elegida = pestana == opcion
                 Button {
-                    withAnimation(reducirMovimiento ? nil : .spring(response: 0.40, dampingFraction: 0.78)) {
+                    if movimiento.habilitado {
                         seleccionar(opcion)
+                    } else {
+                        withAnimation(reducirMovimiento ? nil : .spring(response: 0.40, dampingFraction: 0.78)) {
+                            seleccionar(opcion)
+                        }
                     }
                 } label: {
                     Image(systemName: icono)
@@ -106,7 +123,7 @@ struct BarraRetro<Destino: Hashable>: View {
                         .foregroundStyle(elegida ? paleta.tinta : paleta.texto)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PulsacionPlana())
                 .accessibilityLabel(titulo)
                 .accessibilityAddTraits(elegida ? .isSelected : [])
                 .accessibilityIdentifier("\(prefijo)-\(opcion)")
@@ -125,6 +142,7 @@ struct BarraRetro<Destino: Hashable>: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
+        .animarMovimiento(.navegacion, valor: pestana)
         .padding(4)
         .cajaRetro(radio: 28)
         .padding(.horizontal, 16)

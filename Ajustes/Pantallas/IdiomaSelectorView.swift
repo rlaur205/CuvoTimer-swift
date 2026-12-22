@@ -3,9 +3,14 @@ import SwiftUI
 struct IdiomaSelectorView: View {
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
     @Environment(\.temaApp) private var temaApp
+    @Environment(\.dismiss) private var cerrar
 
     var body: some View {
         List {
+            CabeceraNativaDesplazable(titulo: Text("Idioma"), alineacion: .leading) {
+                BotonCabeceraClasica(titulo: "Volver", icono: "chevron.left") { cerrar() }
+            }
+            .filaCabeceraDesplazable()
             Section {
                 ForEach(IdiomaAjuste.allCases) { idioma in
                     Button {
@@ -45,10 +50,7 @@ struct IdiomaSelectorView: View {
         .scrollContentBackground(.hidden)
         .background(temaApp.fondo)
         .foregroundStyle(temaApp.texto)
-        .navigationTitle("Idioma")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(temaApp.fondo, for: .navigationBar)
-        .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
+        .toolbar(.hidden, for: .navigationBar)
     }
 }
 

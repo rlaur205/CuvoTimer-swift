@@ -27,6 +27,7 @@ struct CronometroCompetenciaView: View {
 
     @State private var mostrarDiagrama = false
     @State private var reintentos = 0
+    private var movimiento = Movimiento()
 
     private var intentoActivo: Bool { simulador.timerState.intentoActivo }
     private var configuracion: ConfiguracionCompetencia { competencia.configuracion }
@@ -88,8 +89,8 @@ struct CronometroCompetenciaView: View {
     private var pantallaClasica: some View {
         VStack(spacing: estiloPlumon ? 12 : 14) {
             if !intentoActivo {
-                encabezado
-                scramble
+                encabezado.transition(movimiento.transicion(RespuestaMovimiento.elemento))
+                scramble.animarMovimiento(.contenido, valor: competencia.scramblePendiente != nil, habilitado: diseno != .clasico)
             }
             superficie
             if !intentoActivo {
@@ -100,6 +101,7 @@ struct CronometroCompetenciaView: View {
         .padding(.horizontal, intentoActivo ? 0 : 18)
         .padding(.vertical, intentoActivo ? 0 : 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animarMovimiento(.estructura, valor: intentoActivo, habilitado: diseno != .clasico && !intentoActivo)
     }
 
     private var pantallaEditorial: some View {
@@ -577,8 +579,10 @@ struct CronometroCompetenciaView: View {
                     .padding(.vertical, 6)
                     .modifier(SuperficieCompetencia(diseno: diseno))
                     .accessibilityElement(children: .combine)
+                    .transition(estiloRetro ? movimiento.transicion(RespuestaMovimiento.elemento) : .opacity)
                 }
             }
+            .animarMovimiento(.estructura, valor: ronda.intentos.map(\.id), habilitado: diseno != .clasico)
         }
     }
 

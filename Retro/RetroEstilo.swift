@@ -45,8 +45,8 @@ extension EnvironmentValues {
 }
 
 extension View {
-    func cajaRetro(_ relleno: Color? = nil, relieve: Bool = true, radio: CGFloat = 16, desplazamiento: CGFloat = 3, grosor: CGFloat = 1.6) -> some View {
-        modifier(CajaRetro(relleno: relleno, relieve: relieve, radio: radio, desplazamiento: desplazamiento, grosor: grosor))
+    func cajaRetro(_ relleno: Color? = nil, relieve: Bool = true, radio: CGFloat = 16, desplazamiento: CGFloat = 3, grosor: CGFloat = 1.6, opacidadRelieve: Double = 1) -> some View {
+        modifier(CajaRetro(relleno: relleno, relieve: relieve, radio: radio, desplazamiento: desplazamiento, grosor: grosor, opacidadRelieve: opacidadRelieve))
     }
 }
 
@@ -57,6 +57,7 @@ private struct CajaRetro: ViewModifier {
     let radio: CGFloat
     let desplazamiento: CGFloat
     let grosor: CGFloat
+    let opacidadRelieve: Double
 
     func body(content: Content) -> some View {
         let forma = RoundedRectangle(cornerRadius: radio, style: .continuous)
@@ -64,7 +65,9 @@ private struct CajaRetro: ViewModifier {
             .background(relleno ?? paleta.papel, in: forma)
             .background {
                 if relieve {
-                    forma.fill(paleta.sombra).offset(x: desplazamiento, y: desplazamiento + 1)
+                    forma.fill(paleta.sombra)
+                        .offset(x: desplazamiento, y: desplazamiento + 1)
+                        .opacity(opacidadRelieve)
                 }
             }
             .overlay { forma.strokeBorder(paleta.linea, lineWidth: grosor).allowsHitTesting(false) }
@@ -74,17 +77,21 @@ private struct CajaRetro: ViewModifier {
 struct BotonRetro: ButtonStyle {
     @Environment(\.retro) private var paleta
     @Environment(\.isEnabled) private var habilitado
+    private var movimiento = Movimiento()
     var relleno: Color? = nil
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let presionado = configuration.isPressed
+        let desplazamiento: CGFloat = presionado && (!movimiento.habilitado || movimiento.activo) ? 2 : 0
+        return configuration.label
             .font(.system(.subheadline, design: .monospaced, weight: .bold))
             .foregroundStyle(relleno == nil ? paleta.texto : paleta.tinta)
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
-            .cajaRetro(relleno, relieve: !configuration.isPressed, radio: 12)
-            .offset(x: configuration.isPressed ? 2 : 0, y: configuration.isPressed ? 2 : 0)
+            .cajaRetro(relleno, radio: 12, opacidadRelieve: presionado ? 0 : 1)
+            .offset(x: desplazamiento, y: desplazamiento)
+            .animarMovimiento(presionado ? .pulsacion : .liberacion, valor: presionado)
             .opacity(habilitado ? 1 : 0.45)
     }
 }
@@ -159,6 +166,7 @@ struct EncabezadoRetro<Acciones: View>: View {
 
     private func sello(_ cantidad: Int) -> some View {
         SelloRetro(texto: Text(cantidad, format: .number), color: paleta.amarillo, destacado: true, relieve: true)
+            .sustituirContenido(alCambiar: cantidad)
             .accessibilityLabel("Total: \(cantidad)")
     }
 }
@@ -210,6 +218,7 @@ struct PanelRetro<Accesorios: View, Contenido: View>: View {
             contenido()
         }
         .padding(.top, 9)
+        .entradaPanelMovimiento()
         .foregroundStyle(paleta.texto)
         .background(paleta.fondo.ignoresSafeArea())
         .presentationBackground(paleta.fondo)

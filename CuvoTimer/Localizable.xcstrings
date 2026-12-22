@@ -10665,9 +10665,6 @@
         }
       }
     },
-    "Registra tu primer tiempo en el cronómetro para ver estadísticas." : {
-
-    },
     "Registra tu primer tiempo en el cronómetro para ver tu progreso." : {
       "localizations" : {
         "en" : {
@@ -10702,10 +10699,8 @@
         }
       }
     },
-    "Registra tu primer tiempo en el cronómetro." : {
-
-    },
     "Registra tu primera resolución para ver tu progreso." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

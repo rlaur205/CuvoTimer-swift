@@ -6,25 +6,27 @@ struct EstadisticasCronometroView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.temaApp) private var temaApp
     @Binding var mostrarPromedios: Bool
+    private var movimiento = Movimiento()
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
 
     var body: some View {
+        let valores = metricas
         Button {
-            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
+            withAnimation(movimiento.animacion(.estructura, alternativa: reducirMovimiento ? nil : .terminalResorte)) {
                 mostrarPromedios.toggle()
             }
         } label: {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: 18) {
-                ForEach(0..<(mostrarPromedios ? metricas.count : 4), id: \.self) { index in
-                    resumen(metricas[index].0, valor: metricas[index].1)
-                        .transition(.opacity)
+                ForEach(0..<(mostrarPromedios ? valores.count : 4), id: \.self) { index in
+                    resumen(valores[index].0, valor: valores[index].1)
+                        .transition(movimiento.transicion(.opacity))
                 }
             }
             .padding(16)
             .background(FondoBloqueEstadistico(estilo: temaApp.estilo(.resumen), radio: 20))
             .contentShape(RoundedRectangle(cornerRadius: 20))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PulsacionPlana())
         .accessibilityValue(mostrarPromedios ? "Expandido" : "Contraído")
         .accessibilityHint(mostrarPromedios ? "Toca para ocultar los promedios" : "Toca para mostrar Mo3, Ao5, Ao12 y Ao50")
     }
@@ -32,9 +34,9 @@ struct EstadisticasCronometroView: View {
     private var metricas: [(String, String)] {
         [
             ("Solves", "\(tiempos.count)"),
-            ("Media", EstiloVisual.promedio(mediaTotal(tiempos: tiempos))),
-            ("Mejor", mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—"),
-            ("Peor", peorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—"),
+            ("Media", EstiloVisual.promedio(vm.resumenEstadistico.media)),
+            ("Mejor", vm.resumenEstadistico.mejor?.texto(largo: false) ?? "—"),
+            ("Peor", vm.resumenEstadistico.peor?.texto(largo: false) ?? "—"),
             ("Mo3", EstiloVisual.promedio(mo3(tiempos: tiempos))),
             ("Ao5", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 5))),
             ("Ao12", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 12))),
@@ -54,6 +56,7 @@ struct EstadisticasCronometroView: View {
                 .font(.system(.title3, design: .rounded, weight: .bold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
+                .sustituirContenido(alCambiar: valor)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -108,8 +111,10 @@ struct TiemposRecientesCronometro: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)
+                    .sustituirContenido(alCambiar: tiempo.penalizacion)
             }
         }
+        .animarMovimiento(.estructura, valor: ultimos.map(\.id))
     }
 
     private func colorUltimoTiempo(

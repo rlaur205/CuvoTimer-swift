@@ -4,8 +4,10 @@ struct SesionTimeView: View {
     @ObservedObject var vm: RubikViewModel
     let sesion: Sesion
     var indice = 0
+    var indicadorSesion: Namespace.ID? = nil
     let eliminarTiempo: () -> Void
     @Environment(\.temaApp) private var temaApp
+    private var movimiento = Movimiento()
     private var seleccionada: Bool { vm.sesionActual.id == sesion.id }
 
     var body: some View {
@@ -23,8 +25,9 @@ struct SesionTimeView: View {
                 .accessibilityRepresentation {
                     Button {
                         vm.seleccionarSesion(sesion)
-                    } label: {
-                        contenidoEditorial
+                     } label: {
+                         contenidoEditorial
+                            .habilitarMovimiento(false)
                     }
                     .accessibilityAction(named: Text("Eliminar sesión"), eliminarTiempo)
                     .accessibilityAddTraits(seleccionada ? .isSelected : [])
@@ -35,7 +38,7 @@ struct SesionTimeView: View {
             } label: {
                 contenidoClasico
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PulsacionPlana())
             .accessibilityAddTraits(seleccionada ? .isSelected : [])
             .contextMenu {
                 Button("Eliminar sesión", systemImage: "trash", role: .destructive, action: eliminarTiempo)
@@ -60,17 +63,21 @@ struct SesionTimeView: View {
                     .font(.title3)
                     .foregroundStyle(temaApp.acento)
                     .accessibilityLabel("Sesión actual")
+                    .indicadorSesionMovimiento(en: indicadorSesion, transicion: RespuestaMovimiento.aparicion)
             }
         }
         .padding(.vertical, 8)
         .contentShape(Rectangle())
+        .animarMovimiento(.seleccion, valor: seleccionada)
     }
 
     @ViewBuilder
     private var contenidoEditorial: some View {
-        if temaApp.esPlano { FilaSesionPlano(sesion: sesion, indice: indice, seleccionada: seleccionada) }
-        else if temaApp.esTicket { FilaSesionTicket(sesion: sesion, indice: indice, seleccionada: seleccionada) }
-        else if temaApp.esArcade { contenidoArcade }
+        if temaApp.esPlano {
+            FilaSesionPlano(sesion: sesion, indice: indice, seleccionada: seleccionada, indicadorSesion: indicadorSesion)
+        } else if temaApp.esTicket {
+            FilaSesionTicket(sesion: sesion, indice: indice, seleccionada: seleccionada, indicadorSesion: indicadorSesion)
+        } else if temaApp.esArcade { contenidoArcade }
         else if temaApp.esDiario { contenidoDiario } else { contenidoTerminal }
     }
 
@@ -97,6 +104,7 @@ struct SesionTimeView: View {
                 if seleccionada {
                     GlifoTerminal(sistema: "checkmark", tamano: 12).foregroundStyle(paleta.tinta(.verde))
                         .accessibilityLabel("Sesión actual")
+                        .indicadorSesionMovimiento(en: indicadorSesion)
                 } else {
                     Text("Solves").font(FuenteArcade.pixel(9)).tracking(1).foregroundStyle(paleta.secundario)
                 }
@@ -142,6 +150,7 @@ struct SesionTimeView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(paleta.acento(.esmeralda))
                         .accessibilityLabel("Sesión actual")
+                        .indicadorSesionMovimiento(en: indicadorSesion)
                 } else {
                     Text("Solves").textCase(.uppercase)
                         .font(TerminalFuente.negrita.font(9))
@@ -184,6 +193,7 @@ struct SesionTimeView: View {
                     GlifoTerminal(sistema: "checkmark", tamano: 14)
                         .foregroundStyle(paleta.verde)
                         .accessibilityLabel("Sesión actual")
+                        .indicadorSesionMovimiento(en: indicadorSesion)
                 } else {
                     Text("Solves")
                         .font(TerminalFuente.media.font(10, relativa: .caption))

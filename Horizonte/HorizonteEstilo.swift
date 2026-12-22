@@ -432,6 +432,7 @@ struct BotonHorizonte: ButtonStyle {
                 }
             }
             .opacity(habilitado && configuration.isPressed ? 0.78 : 1)
+            .animarMovimiento(configuration.isPressed ? .pulsacion : .liberacion, valor: configuration.isPressed)
     }
 }
 
@@ -634,6 +635,7 @@ struct HorizontePanel<Accesorios: View, Contenido: View>: View {
                 }
             }
         }
+        .entradaPanelMovimiento()
         .background {
             HorizonteFondoPintura(
                 paleta: paleta,

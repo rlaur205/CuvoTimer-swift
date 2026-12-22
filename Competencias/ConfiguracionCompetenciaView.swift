@@ -1,8 +1,9 @@
 import SwiftUI
 
-struct ConfiguracionCompetenciaView: View {
+struct ConfiguracionCompetenciaView<Cabecera: View>: View {
     let diseno: DisenoApp
     let iniciar: (ConfiguracionCompetencia) async -> Bool
+    @ViewBuilder let cabecera: () -> Cabecera
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
@@ -12,28 +13,35 @@ struct ConfiguracionCompetenciaView: View {
     private var estiloHorizonte: Bool { diseno == .horizonte }
     private var estiloPlumon: Bool { diseno == .plumon }
     @Environment(\.locale) private var locale
-    @FocusState private var campo: Int?
+    @FocusState private var campo: String?
     @State private var categoria = "3x3"
     @State private var cantidad = 3
     @State private var cortes: [String: String] = [:]
     @State private var mostrarError = false
 
     private var nombres: [String] { ConfiguracionCompetencia.nombresRondas(cantidad) }
+    private var metas: [(indice: Int, clave: String)] {
+        nombres.indices.map { ($0, claveCorte($0)) }
+    }
     private var formato: FormatoCompetencia { .para(categoria: categoria) }
+    private var movimiento = Movimiento()
 
     var body: some View {
         Group {
             switch diseno {
             case .retro:
                 PantallaRetro {
+                    cabecera()
                     SeccionRetro(titulo: "Categoría", color: paleta.lavanda) { selectorCategoria }
                     SeccionRetro(titulo: "Rondas", color: paleta.amarillo) { selectorRondas }
                     SeccionRetro(titulo: "Metas en segundos", color: paleta.menta) { campos }
                     error
                     iniciarBoton.buttonStyle(BotonRetro(relleno: paleta.lima))
                 }
+                .animarMovimiento(.estructura, valor: mostrarError)
             case .horizonte:
                 HorizontePantalla(alturaPaisaje: 120, sutil: true) {
+                    cabecera()
                     HorizonteSeccion(titulo: "Categoría") { selectorCategoria }
                     HorizonteSeccion(titulo: "Rondas") { selectorRondas }
                     HorizonteSeccion(titulo: "Metas en segundos") { campos }
@@ -42,6 +50,7 @@ struct ConfiguracionCompetenciaView: View {
                 }
             case .plumon:
                 PlumonPantalla {
+                    cabecera()
                     PlumonSeccion(titulo: "Categoría", semilla: 1101) { selectorCategoriaPlumon }
                     PlumonSeccion(titulo: "Rondas", semilla: 1111) { selectorRondasPlumon }
                     PlumonSeccion(titulo: "Metas en segundos", semilla: 1121) { camposPlumon }
@@ -61,7 +70,7 @@ struct ConfiguracionCompetenciaView: View {
                 .foregroundStyle(plumon.tinta)
                 .tint(plumon.azul)
             case .terminal:
-                ScrollView {
+                PantallaConCabeceraDesplazable(cabecera: cabecera) {
                     VStack(spacing: 12) {
                         seccionTerminal("Categoría") { selectorCategoriaTerminal }
                         seccionTerminal("Rondas") { rondasTerminal }
@@ -77,7 +86,7 @@ struct ConfiguracionCompetenciaView: View {
                     .padding(.vertical, 14)
                 }
             case .plano:
-                ScrollView {
+                PantallaConCabeceraDesplazable(cabecera: cabecera) {
                     VStack(spacing: 14) {
                         SeccionAjustes(titulo: "Categoría", acento: tema.paletaPlano.cian) { selectorCategoriaTerminal.padding(10) }
                         SeccionAjustes(titulo: "Rondas", acento: tema.paletaPlano.amarillo) { rondasTerminal.padding(10) }
@@ -88,7 +97,7 @@ struct ConfiguracionCompetenciaView: View {
                     .padding(16)
                 }
             case .ticket:
-                ScrollView {
+                PantallaConCabeceraDesplazable(cabecera: cabecera) {
                     VStack(spacing: 14) {
                         SeccionAjustes(titulo: "Categoría", acento: tema.acento, tintaDiario: .cobalto) { selectorCategoriaTerminal.padding(10) }
                         SeccionAjustes(titulo: "Rondas", acento: tema.acento, tintaDiario: .ocre) { rondasTerminal.padding(10) }
@@ -99,7 +108,7 @@ struct ConfiguracionCompetenciaView: View {
                     .padding(16)
                 }
             case .arcade:
-                ScrollView {
+                PantallaConCabeceraDesplazable(cabecera: cabecera) {
                     VStack(spacing: 12) {
                         seccionArcade("Categoría", tinta: .cian) { selectorCategoriaTerminal }
                         seccionArcade("Rondas", tinta: .amarillo) { rondasArcade }
@@ -112,7 +121,7 @@ struct ConfiguracionCompetenciaView: View {
                 }
                 .scrollIndicators(.hidden)
             case .diario:
-                ScrollView {
+                PantallaConCabeceraDesplazable(cabecera: cabecera) {
                     VStack(spacing: 12) {
                         seccionDiario("Categoría", tinta: .cobalto) { selectorCategoriaTerminal }
                         seccionDiario("Rondas", tinta: .ocre) { rondasDiario }
@@ -126,6 +135,7 @@ struct ConfiguracionCompetenciaView: View {
                 .scrollIndicators(.hidden)
             case .clasico:
                 Form {
+                    cabecera().filaCabeceraDesplazable()
                     Section("Categoría") { selectorCategoria.filaTema(tema) }
                     Section("Rondas") { selectorRondas.filaTema(tema) }
                     Section("Metas en segundos") { campos.filaTema(tema) }
@@ -138,18 +148,22 @@ struct ConfiguracionCompetenciaView: View {
                 .background(tema.fondo)
             }
         }
+        .animarMovimiento(.estructura, valor: cantidad, habilitado: diseno != .clasico)
+        .animarMovimiento(.estructura, valor: mostrarError, habilitado: diseno != .clasico && diseno != .retro)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                if let campo, campo + 1 < nombres.count {
-                    Button("Siguiente") { self.campo = campo + 1 }
+                if let campo, let indice = metas.firstIndex(where: { $0.clave == campo }), indice + 1 < metas.count {
+                    Button("Siguiente") { self.campo = metas[indice + 1].clave }
                 } else {
                     Button("Listo") { campo = nil }
                 }
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .onChange(of: cantidad) { campo = nil }
+        .onChange(of: cantidad) {
+            if let campo, !metas.contains(where: { $0.clave == campo }) { self.campo = nil }
+        }
     }
 
     private func seccionTerminal<Contenido: View>(_ titulo: LocalizedStringKey, @ViewBuilder contenido: () -> Contenido) -> some View {
@@ -184,6 +198,7 @@ struct ConfiguracionCompetenciaView: View {
             Text(nombres.map { String(localized: String.LocalizationValue($0), locale: locale) }.joined(separator: " · "))
                 .font(TerminalFuente.media.font(12))
                 .foregroundStyle(tema.paletaArcade.secundario)
+                .sustituirContenido(alCambiar: cantidad)
         }
     }
 
@@ -219,6 +234,7 @@ struct ConfiguracionCompetenciaView: View {
             Text(nombres.map { String(localized: String.LocalizationValue($0), locale: locale) }.joined(separator: " · "))
                 .font(.system(size: 12))
                 .foregroundStyle(paleta.secundario)
+                .sustituirContenido(alCambiar: cantidad)
         }
     }
 
@@ -248,6 +264,7 @@ struct ConfiguracionCompetenciaView: View {
             Text(nombres.map { String(localized: String.LocalizationValue($0), locale: locale) }.joined(separator: " · "))
                 .font(TerminalFuente.media.font(11, relativa: .caption))
                 .foregroundStyle(tema.paletaTerminal.secundario)
+                .sustituirContenido(alCambiar: cantidad)
         }
     }
 
@@ -301,11 +318,12 @@ struct ConfiguracionCompetenciaView: View {
             Text(nombres.map { String(localized: String.LocalizationValue($0), locale: locale) }.joined(separator: " · "))
                 .font(.footnote)
                 .foregroundStyle(estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : tema.texto.opacity(0.65)))
+                .sustituirContenido(alCambiar: cantidad, habilitado: diseno != .clasico)
         }
     }
 
     private var campos: some View {
-        ForEach(nombres.indices, id: \.self) { indice in
+        ForEach(metas, id: \.clave) { indice, clave in
             let titulo = tituloCorte(indice)
             let entrada = bindingCorte(indice)
             HStack(spacing: 12) {
@@ -326,10 +344,11 @@ struct ConfiguracionCompetenciaView: View {
                         else if diseno == .diario { RoundedRectangle(cornerRadius: 6).strokeBorder(tema.linea.opacity(0.65), lineWidth: 1.2) }
                         else if diseno == .terminal { Rectangle().strokeBorder(tema.linea, lineWidth: 1) }
                     }
-                    .focused($campo, equals: indice)
+                    .focused($campo, equals: clave)
                     .accessibilityLabel(titulo)
                     .accessibilityIdentifier("competencia-corte-\(indice)")
             }
+            .transition(movimiento.transicion(RespuestaMovimiento.elemento))
         }
     }
 
@@ -459,18 +478,19 @@ struct ConfiguracionCompetenciaView: View {
                 .font(PlumonTipografia.etiqueta(.footnote, peso: .medium))
                 .foregroundStyle(plumon.secundario)
                 .fixedSize(horizontal: false, vertical: true)
+                .sustituirContenido(alCambiar: cantidad)
         }
     }
 
     private var camposPlumon: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(nombres.indices, id: \.self) { indice in
+            ForEach(metas, id: \.clave) { indice, clave in
                 if indice > 0 {
                     PlumonDivisorTrazo(semilla: 1123 &+ indice * 19, grosor: 2.0, corto: false)
                 }
                 let titulo = tituloCorte(indice)
                 let entrada = bindingCorte(indice)
-                let enfocado = campo == indice
+                let enfocado = campo == clave
                 HStack(spacing: 12) {
                     Text(titulo)
                         .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
@@ -497,7 +517,7 @@ struct ConfiguracionCompetenciaView: View {
                                 .fill(enfocado ? plumon.azul : plumon.trazoMedio)
                                 .allowsHitTesting(false)
                             }
-                            .focused($campo, equals: indice)
+                            .focused($campo, equals: clave)
                             .accessibilityLabel(titulo)
                             .accessibilityIdentifier("competencia-corte-\(indice)")
 
@@ -507,6 +527,7 @@ struct ConfiguracionCompetenciaView: View {
                     }
                 }
                 .frame(minHeight: 44)
+                .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
     }

@@ -6,7 +6,8 @@ struct TicketContenedor: View {
     @Binding var pestana: PestanaCuvoTimer
     @Environment(\.temaApp) private var tema
     @Environment(\.accessibilityReduceMotion) private var reducir
-    @State private var direccion: CGFloat = 1
+    @State private var movimientoPestanas = MovimientoPestanas<PestanaCuvoTimer>()
+    private var movimiento = Movimiento()
 
     var body: some View {
         let activo = pestana == .cronometro && vm.timerState.intentoActivo
@@ -16,28 +17,26 @@ struct TicketContenedor: View {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.bottom, pestana == .cronometro && !activo ? 72 : 0)
-                    .id(pestana)
-                    .transition(transicion)
+                    .intercambiarPestana(pestana, movimiento: movimientoPestanas)
             }
-            .animation(reducir ? nil : .terminalResorte, value: pestana)
-            if !activo {
-                DockTicket(opciones: [
-                    (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", .coral),
-                    (.tiempos, "Tiempos", "tray", "tray.fill", .indigo),
-                    (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", .teal),
-                    (.sesiones, "Sesiones", "archivebox", "archivebox.fill", .oro),
-                    (.ajustes, "Ajustes", "gearshape", "gearshape.fill", .violeta),
-                ], seleccion: pestana, prefijo: "ticket-tab") { nueva in
-                    direccion = (PestanaCuvoTimer.allCases.firstIndex(of: nueva) ?? 0) >=
-                        (PestanaCuvoTimer.allCases.firstIndex(of: pestana) ?? 0) ? 1 : -1
-                    pestana = nueva
+            .animarMovimiento(.navegacion, valor: pestana)
+            ZStack {
+                if !activo {
+                    DockTicket(opciones: [
+                        (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", .coral),
+                        (.tiempos, "Tiempos", "tray", "tray.fill", .indigo),
+                        (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", .teal),
+                        (.sesiones, "Sesiones", "archivebox", "archivebox.fill", .oro),
+                        (.ajustes, "Ajustes", "gearshape", "gearshape.fill", .violeta),
+                    ], seleccion: pestana, prefijo: "ticket-tab") { nueva in
+                        movimientoPestanas.seleccionar(nueva, desde: pestana)
+                        pestana = nueva
+                    }
+                    .transition(movimiento.transicion(RespuestaMovimiento.barraCronometro))
                 }
-                .transition(reducir ? .identity : .asymmetric(
-                    insertion: .offset(y: 58).animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.22))),
-                    removal: .offset(y: 58).animation(.terminalResorteRapido).combined(with: .opacity.animation(.terminalFundido(0.14)))))
             }
+            .animarMovimiento(.estructura, valor: activo, habilitado: !activo)
         }
-        .animation(reducir ? nil : .terminalResorte, value: activo)
         .animation(reducir ? nil : .terminalFundido(0.28), value: tema)
         .overlay {
             if activo && vm.timerState.estaCorriendo {
@@ -47,16 +46,6 @@ struct TicketContenedor: View {
         }
         .foregroundStyle(tema.texto)
         .tint(tema.acento)
-        .onChange(of: pestana) { _, _ in vm.actualizarVista() }
-    }
-
-    private var transicion: AnyTransition {
-        guard !reducir else { return .identity }
-        return .asymmetric(
-            insertion: .modifier(active: DesplazamientoDiario(fraccion: direccion / 7), identity: DesplazamientoDiario(fraccion: 0))
-                .animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.20))),
-            removal: .modifier(active: DesplazamientoDiario(fraccion: -direccion / 9), identity: DesplazamientoDiario(fraccion: 0))
-                .animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.15))))
     }
 
     @ViewBuilder private var pantalla: some View {
@@ -71,6 +60,7 @@ struct TicketContenedor: View {
 }
 
 struct DockTicket<Destino: Hashable>: View {
+    private var movimiento = Movimiento()
     let opciones: [(Destino, LocalizedStringKey, String, String, PaletaTicket.Tinta)]
     let seleccion: Destino
     let prefijo: String
@@ -88,13 +78,14 @@ struct DockTicket<Destino: Hashable>: View {
                 paleta.tinta(opciones[indice].4)
                     .frame(width: ancho + ((indice == 0 || indice == cantidad - 1) ? 4 : 0))
                     .offset(x: indice == 0 ? 0 : 4 + CGFloat(indice) * ancho)
-                    .animation(reducir ? nil : .terminalResorteRapido, value: indice)
+                    .animation(movimiento.animacion(.navegacion, alternativa: reducir ? nil : .terminalResorteRapido), value: indice)
                 HStack(spacing: 0) {
                     ForEach(opciones.indices, id: \.self) { i in
                         let (destino, titulo, normal, activo, tinta) = opciones[i]
                         Button { seleccionar(destino) } label: {
                             GlifoTerminal(sistema: i == indice ? activo : normal, tamano: 19)
                                 .foregroundStyle(i == indice ? paleta.sobre(tinta) : paleta.texto.opacity(0.8))
+                                .animarMovimiento(.seleccion, valor: i == indice)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .contentShape(Rectangle())
                                 .overlay(alignment: .top) {

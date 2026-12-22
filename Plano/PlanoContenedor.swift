@@ -6,7 +6,8 @@ struct PlanoContenedor: View {
     @Binding var pestana: PestanaCuvoTimer
     @Environment(\.temaApp) private var tema
     @Environment(\.accessibilityReduceMotion) private var reducir
-    @State private var direccion: CGFloat = 1
+    @State private var movimientoPestanas = MovimientoPestanas<PestanaCuvoTimer>()
+    private var movimiento = Movimiento()
 
     var body: some View {
         let p = tema.paletaPlano
@@ -16,29 +17,27 @@ struct PlanoContenedor: View {
             ZStack {
                 pantalla.padding(.top, activo ? 0 : -14).frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.bottom, pestana == .cronometro && !activo ? BarraPlano<PestanaCuvoTimer>.altura + 3 : 0)
-                    .id(pestana)
-                    .transition(transicion)
+                    .intercambiarPestana(pestana, movimiento: movimientoPestanas)
             }
-            .animation(reducir ? nil : .terminalResorte, value: pestana)
-            if !activo {
-                BarraPlano(opciones: [
-                    (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", p.cian),
-                    (.tiempos, "Tiempos", "tray", "tray.fill", p.amarillo),
-                    (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", p.esmeralda),
-                    (.sesiones, "Sesiones", "archivebox", "archivebox.fill", p.naranja),
-                    (.ajustes, "Ajustes", "gearshape", "gearshape.fill", p.lila),
-                ], seleccion: pestana, prefijo: "plano-tab") { nueva in
-                    direccion = (PestanaCuvoTimer.allCases.firstIndex(of: nueva) ?? 0) >
-                        (PestanaCuvoTimer.allCases.firstIndex(of: pestana) ?? 0) ? 1 : -1
-                    pestana = nueva
+            .animarMovimiento(.navegacion, valor: pestana)
+            ZStack {
+                if !activo {
+                    BarraPlano(opciones: [
+                        (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", p.cian),
+                        (.tiempos, "Tiempos", "tray", "tray.fill", p.amarillo),
+                        (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", p.esmeralda),
+                        (.sesiones, "Sesiones", "archivebox", "archivebox.fill", p.naranja),
+                        (.ajustes, "Ajustes", "gearshape", "gearshape.fill", p.lila),
+                    ], seleccion: pestana, prefijo: "plano-tab") { nueva in
+                        movimientoPestanas.seleccionar(nueva, desde: pestana)
+                        pestana = nueva
+                    }
+                    .transition(movimiento.transicion(RespuestaMovimiento.barraCronometro))
                 }
-                .transition(reducir ? .identity : .asymmetric(
-                    insertion: .offset(y: 72).animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.22))),
-                    removal: .offset(y: 72).animation(.terminalResorteRapido).combined(with: .opacity.animation(.terminalFundido(0.14)))))
             }
+            .animarMovimiento(.estructura, valor: activo, habilitado: !activo)
         }
         .animation(reducir ? nil : .terminalFundido(0.28), value: tema)
-        .animation(reducir ? nil : .terminalResorte, value: activo)
         .overlay {
             if activo && vm.timerState.estaCorriendo {
                 Color.clear.contentShape(Rectangle()).onTapGesture(perform: vm.detenerResolucion)
@@ -47,16 +46,6 @@ struct PlanoContenedor: View {
         }
         .font(FuentePlano.cuerpo(16))
         .foregroundStyle(p.texto).tint(p.acento)
-        .onChange(of: pestana) { _, _ in vm.actualizarVista() }
-    }
-
-    private var transicion: AnyTransition {
-        guard !reducir else { return .identity }
-        return .asymmetric(
-            insertion: .modifier(active: DesplazamientoDiario(fraccion: direccion / 7), identity: DesplazamientoDiario(fraccion: 0))
-                .animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.20))),
-            removal: .modifier(active: DesplazamientoDiario(fraccion: -direccion / 9), identity: DesplazamientoDiario(fraccion: 0))
-                .animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.15))))
     }
 
     @ViewBuilder private var pantalla: some View {
@@ -71,6 +60,7 @@ struct PlanoContenedor: View {
 }
 
 struct BarraPlano<Destino: Hashable>: View {
+    private var movimiento = Movimiento()
     static var altura: CGFloat { 58 }
     let opciones: [(Destino, LocalizedStringKey, String, String, Color)]
     let seleccion: Destino
@@ -92,16 +82,16 @@ struct BarraPlano<Destino: Hashable>: View {
                         Circle().fill(contraste.opacity(0.55)).frame(width: 3.2, height: 3.2).padding(.top, 3.4)
                     }
                     .frame(width: max(0, ancho - 4))
-                    .animation(reducir ? nil : .terminalFundido(0.28), value: tinta)
+                    .animation(movimiento.animacion(.seleccion, alternativa: reducir ? nil : .terminalFundido(0.28)), value: tinta)
                     .offset(x: ancho * CGFloat(indice) + 2)
-                    .animation(reducir ? nil : .terminalResorteRapido, value: indice)
+                    .animation(movimiento.animacion(.navegacion, alternativa: reducir ? nil : .terminalResorteRapido), value: indice)
                 HStack(spacing: 0) {
                     ForEach(opciones.indices, id: \.self) { i in
                         let (destino, titulo, normal, activo, _) = opciones[i]
                         Button { seleccionar(destino) } label: {
                             GlifoTerminal(sistema: i == indice ? activo : normal, tamano: 22)
                                 .foregroundStyle(i == indice ? contraste : p.texto.opacity(0.72))
-                                .animation(reducir ? nil : .terminalFundido(0.28), value: indice)
+                                .animation(movimiento.animacion(.seleccion, alternativa: reducir ? nil : .terminalFundido(0.28)), value: indice)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .contentShape(Rectangle())
                         }
@@ -137,8 +127,7 @@ struct BarraPlano<Destino: Hashable>: View {
 private struct PulsacionIconoBarraPlano: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reducir
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.scaleEffect(configuration.isPressed ? 0.86 : 1)
-            .animation(reducir ? nil : .interpolatingSpring(mass: 1, stiffness: 500, damping: sqrt(500)),
-                       value: configuration.isPressed)
+        configuration.label.scaleEffect(configuration.isPressed && !reducir ? 0.86 : 1)
+            .animarMovimiento(configuration.isPressed ? .pulsacion : .liberacion, valor: configuration.isPressed)
     }
 }

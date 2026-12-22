@@ -15,7 +15,7 @@ struct FuenteSelectorFila<Fuente: FuenteAjuste>: View {
                             muestraIndicador: true)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PulsacionPlana())
         .accessibilityIdentifier("selector-\(identificador)")
         .popover(isPresented: Binding(
             get: { !tema.esTerminal && mostrarSelector },
@@ -81,7 +81,7 @@ private struct FuenteSelectorView<Fuente: FuenteAjuste>: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PulsacionPlana())
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(LocalizedStringKey(opcion.nombre))
                 .accessibilityValue(seleccion == opcion ? "Seleccionado" : "")
@@ -113,8 +113,10 @@ private struct FuenteSelectorTerminal<Fuente: FuenteAjuste>: View {
         VStack(spacing: 0) {
             TiradorTerminal()
             VStack(spacing: 12) {
-                EncabezadoHojaAjustesTerminal(titulo: titulo, cerrar: cerrar, textoCerrar: "Cerrar", tamanoTitulo: 22)
-                ScrollView {
+                PantallaConCabeceraDesplazable {
+                    EncabezadoHojaAjustesTerminal(titulo: titulo, cerrar: cerrar, textoCerrar: "Cerrar", tamanoTitulo: 22)
+                        .padding(.bottom, 12)
+                } contenido: {
                     LazyVStack(spacing: 0) {
                         ForEach(Fuente.allCases) { opcion in
                             let activa = seleccion == opcion
@@ -150,9 +152,9 @@ private struct FuenteSelectorTerminal<Fuente: FuenteAjuste>: View {
                         }
                     }
                     .padding(.vertical, 4)
+                    .panelTerminal(paleta)
                 }
                 .scrollIndicators(.hidden)
-                .panelTerminal(paleta)
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 24)

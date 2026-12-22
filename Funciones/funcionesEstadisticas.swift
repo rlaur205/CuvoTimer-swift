@@ -9,16 +9,40 @@ enum ResultadoPromedio: Equatable, Sendable {
 struct ResultadoPB: Sendable {
     let resultado: ResultadoPromedio
     let tiempos: [Tiempo]
+
+    static let insuficiente = ResultadoPB(resultado: .insuficiente, tiempos: [])
 }
 
+struct ResumenEstadisticasPractica: Sendable {
+    var mejor: Tiempo? = nil
+    var peor: Tiempo? = nil
+    var media: ResultadoPromedio = .insuficiente
+    var desviacion = "—"
+    var actuales: [Int: ResultadoPromedio] = [:]
+
+    init(tiempos: [Tiempo] = []) {
+        guard !tiempos.isEmpty else { return }
+        mejor = mejorTiempo(tiempos: tiempos)
+        peor = peorTiempo(tiempos: tiempos)
+        media = mediaTotal(tiempos: tiempos)
+        desviacion = desviacionEstadistica(tiempos: tiempos)
+        actuales = [3: mo3(tiempos: tiempos)]
+        for cantidad in ventanasAoEstadisticas {
+            actuales[cantidad] = avg(tiempos: tiempos, cantidad: cantidad)
+        }
+    }
+}
+
+let ventanasAoEstadisticas = [5, 12, 25, 50, 100, 200, 500, 1000]
+
 func mejorTiempo(tiempos: [Tiempo]) -> Tiempo? {
-    tiempos
+    tiempos.lazy
         .filter { $0.segundosValidos != nil }
         .min { ($0.segundosValidos ?? .infinity) < ($1.segundosValidos ?? .infinity) }
 }
 
 func peorTiempo(tiempos: [Tiempo]) -> Tiempo? {
-    tiempos
+    tiempos.lazy
         .filter { $0.segundosValidos != nil }
         .max { ($0.segundosValidos ?? -.infinity) < ($1.segundosValidos ?? -.infinity) }
 }
@@ -62,7 +86,7 @@ func PBavg(tiempos: [Tiempo], cantidad: Int) -> ResultadoPB {
     }
 }
 
-func desviacion(tiempos: [Tiempo]) -> String {
+private func desviacionEstadistica(tiempos: [Tiempo]) -> String {
     let validos = tiempos.compactMap(\.segundosValidos)
     guard validos.count >= 2 else {
         return "—"
@@ -143,6 +167,7 @@ private func mejorVentanaPB(
     var ventanaDNF: ArraySlice<Tiempo>?
 
     for inicio in 0...(tiempos.count - cantidad) {
+        if inicio.isMultiple(of: 64), Task.isCancelled { return .insuficiente }
         let ventana = tiempos[inicio..<(inicio + cantidad)]
         switch evaluar(ventana) {
         case .valor(let valor):

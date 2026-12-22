@@ -27,6 +27,7 @@ struct HistorialCompetenciasView: View {
             case .clasico: listaClasica
             }
         }
+        .toolbar(.hidden, for: .navigationBar)
         .alert("¿Eliminar competencia?", isPresented: Binding(
             get: { diseno != .terminal && porEliminar != nil },
             set: { if diseno != .terminal && !$0 { porEliminar = nil } }
@@ -40,7 +41,7 @@ struct HistorialCompetenciasView: View {
 
     private var listaDiario: some View {
         let paleta = tema.paletaDiario
-        return VStack(spacing: 0) {
+        return PantallaConCabeceraDesplazable {
             if diseno == .arcade {
                 CabeceraArcade(titulo: "Historial", volver: { cerrar() }) {}
                     .background { FondoArcade(paleta: tema.paletaArcade).ignoresSafeArea(edges: .top) }
@@ -48,36 +49,35 @@ struct HistorialCompetenciasView: View {
                 CabeceraDiario(titulo: "Historial", volver: { cerrar() }, iconoVolver: "chevron.left", tintaVolver: .cobalto) {}
                     .background { FondoPapelDiario(paleta: paleta).ignoresSafeArea(edges: .top) }
             }
-            ScrollView {
-                if historial.isEmpty {
-                    VStack(spacing: 12) {
-                        GlifoTerminal(sistema: "trophy", tamano: 22)
-                            .foregroundStyle(paleta.acento(.cobalto))
-                            .frame(width: 48, height: 48)
-                            .recorteDiario(paleta, tinta: .cobalto, radio: 6, sombra: 0)
-                            .accessibilityHidden(true)
-                        Text("Sin competencias").font(FuenteDiario.negrita.font(18))
-                        Text("Inicia una competencia para verla aquí.")
-                            .font(.system(size: 13.5)).foregroundStyle(paleta.secundario)
-                    }
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 28)
-                    .frame(maxWidth: .infinity)
-                    .panelDiarioOArcade(tema)
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 44)
-                    .modifier(EntradaDiario(indice: 0))
-                } else {
-                    LazyVStack(spacing: 12) {
-                        ForEach(historial) { competencia in
-                            enlace(competencia)
-                                .padding(12)
-                                .panelDiarioOArcade(tema)
-                        }
-                    }
-                    .padding(16)
+        } contenido: {
+            if historial.isEmpty {
+                VStack(spacing: 12) {
+                    GlifoTerminal(sistema: "trophy", tamano: 22)
+                        .foregroundStyle(paleta.acento(.cobalto))
+                        .frame(width: 48, height: 48)
+                        .recorteDiario(paleta, tinta: .cobalto, radio: 6, sombra: 0)
+                        .accessibilityHidden(true)
+                    Text("Sin competencias").font(FuenteDiario.negrita.font(18))
+                    Text("Inicia una competencia para verla aquí.")
+                        .font(.system(size: 13.5)).foregroundStyle(paleta.secundario)
                 }
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 28)
+                .frame(maxWidth: .infinity)
+                .panelDiarioOArcade(tema)
+                .padding(.horizontal, 32)
+                .padding(.vertical, 44)
+                .entradaPanelMovimiento()
+            } else {
+                LazyVStack(spacing: 12) {
+                    ForEach(historial) { competencia in
+                        enlace(competencia)
+                            .padding(12)
+                            .panelDiarioOArcade(tema)
+                    }
+                }
+                .padding(16)
             }
         }
         .foregroundStyle(tema.texto)
@@ -89,25 +89,30 @@ struct HistorialCompetenciasView: View {
         let paleta = tema.paletaTerminal
         return Group {
             if historial.isEmpty {
-                ScrollView {
+                PantallaConCabeceraDesplazable {
+                    tituloTerminal
+                } contenido: {
                     VacioTerminal(icono: "trophy", titulo: "Sin competencias",
                                   descripcion: "Inicia una competencia para verla aquí.")
                         .padding(.horizontal, 32)
                         .padding(.vertical, 44)
                 }
             } else {
-                List(historial) { competencia in
-                    Button { detalleTerminal = competencia } label: { filaTerminal(competencia) }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("competencia-historial-fila")
-                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button("Eliminar", systemImage: "trash") { porEliminar = competencia.id }
-                                .tint(paleta.rojo)
-                                .accessibilityIdentifier("competencia-historial-borrar")
-                        }
+                List {
+                    tituloTerminal.filaCabeceraDesplazable()
+                    ForEach(historial) { competencia in
+                        Button { detalleTerminal = competencia } label: { filaTerminal(competencia) }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("competencia-historial-fila")
+                            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button("Eliminar", systemImage: "trash") { porEliminar = competencia.id }
+                                    .tint(paleta.rojo)
+                                    .accessibilityIdentifier("competencia-historial-borrar")
+                            }
+                    }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
@@ -116,9 +121,6 @@ struct HistorialCompetenciasView: View {
         .background(paleta.fondo)
         .foregroundStyle(paleta.texto)
         .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            PestanaTerminal(titulo: Text("Historial"), volver: { cerrar() }) {}
-        }
         .hojaTerminal(item: $detalleTerminal, tema: tema) { competencia in
             DialogoHistorialTerminal(competencia: competencia, repetir: repetir)
         }
@@ -136,6 +138,10 @@ struct HistorialCompetenciasView: View {
                 }
             }
         }
+    }
+
+    private var tituloTerminal: some View {
+        PestanaTerminal(titulo: Text("Historial"), volver: { cerrar() }) {}
     }
 
     private func filaTerminal(_ competencia: CompetenciaSimulada) -> some View {
@@ -181,6 +187,10 @@ struct HistorialCompetenciasView: View {
 
     private var listaClasica: some View {
         List {
+            CabeceraNativaDesplazable(titulo: Text("Historial"), alineacion: .leading) {
+                BotonCabeceraClasica(titulo: "Volver", icono: "chevron.left") { cerrar() }
+            }
+            .filaCabeceraDesplazable()
             if historial.isEmpty {
                 ContentUnavailableView(
                     "Sin competencias",
@@ -198,8 +208,6 @@ struct HistorialCompetenciasView: View {
         .background(tema.fondo)
         .foregroundStyle(tema.texto)
         .tint(tema.acento)
-        .navigationTitle("Historial")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func filaClasica(_ competencia: CompetenciaSimulada) -> some View {
@@ -240,7 +248,9 @@ struct HistorialCompetenciasView: View {
     private var listaRetro: some View {
         List {
             Group {
-                EncabezadoRetro(titulo: "Historial", contador: historial.count) {}
+                EncabezadoRetro(titulo: "Historial", contador: historial.count) {
+                    IconoBotonRetro(titulo: "Volver", icono: "chevron.left", relleno: paleta.naranja) { cerrar() }
+                }
 
                 if historial.isEmpty {
                     VacioRetro(
@@ -258,6 +268,7 @@ struct HistorialCompetenciasView: View {
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
         }
+        .animarMovimiento(.estructura, valor: historial.map(\.id))
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(paleta.fondo)
@@ -267,6 +278,11 @@ struct HistorialCompetenciasView: View {
 
     private var listaHorizonte: some View {
         List {
+            HorizonteEncabezado(titulo: "Historial") {
+                IconoBotonHorizonte(titulo: "Volver", icono: "chevron.left") { cerrar() }
+            }
+            .filaCabeceraDesplazable()
+            .padding(.horizontal, 18)
             Group {
                 if historial.isEmpty {
                     VacioHorizonte(
@@ -289,14 +305,17 @@ struct HistorialCompetenciasView: View {
         .background { HorizontePaisajeView(modo: .sutil(altura: 110)) }
         .foregroundStyle(horizonte.texto)
         .tint(horizonte.acento)
-        .navigationTitle("Historial")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: Plumón
 
     private var listaPlumon: some View {
         List {
+            PlumonEncabezado(titulo: "Historial") {
+                IconoBotonPlumon(titulo: "Volver", icono: "chevron.left", semilla: 1401) { cerrar() }
+            }
+            .filaCabeceraDesplazable()
+            .padding(.horizontal, 18)
             Group {
                 if historial.isEmpty {
                     VacioPlumon(
@@ -325,8 +344,6 @@ struct HistorialCompetenciasView: View {
         .background(plumon.fondo)
         .foregroundStyle(plumon.tinta)
         .tint(plumon.azul)
-        .navigationTitle("Historial")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(plumon.fondo, for: .navigationBar)
         .toolbarColorScheme(plumon.oscura ? .dark : .light, for: .navigationBar)
     }
@@ -453,6 +470,7 @@ private struct DetalleCompetenciaView: View {
     let diseno: DisenoApp
     let repetir: (ConfiguracionCompetencia) async -> Bool
 
+    @Environment(\.dismiss) private var cerrar
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
@@ -469,12 +487,17 @@ private struct DetalleCompetenciaView: View {
             case .clasico, .terminal, .diario, .arcade, .ticket, .plano: detalleClasico
             }
         }
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     // MARK: Clásico
 
     private var detalleClasico: some View {
         List {
+            CabeceraNativaDesplazable(titulo: Text("Detalle"), alineacion: .leading) {
+                BotonCabeceraClasica(titulo: "Volver", icono: "chevron.left") { cerrar() }
+            }
+            .filaCabeceraDesplazable()
             Section("Competencia") {
                 LabeledContent("Categoría", value: competencia.configuracion.categoria)
                 LabeledContent("Formato", value: competencia.configuracion.formato.rawValue)
@@ -529,14 +552,15 @@ private struct DetalleCompetenciaView: View {
         .background(tema.fondo)
         .foregroundStyle(tema.texto)
         .tint(tema.acento)
-        .navigationTitle("Detalle")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: Plumón
 
     private var detallePlumon: some View {
         PlumonPantalla {
+            PlumonEncabezado(titulo: "Detalle") {
+                IconoBotonPlumon(titulo: "Volver", icono: "chevron.left", semilla: 1410) { cerrar() }
+            }
             PlumonSeccion(titulo: "Competencia", semilla: 1411) {
                 filaPlumonDato("Categoría", valor: competencia.configuracion.categoria)
                 PlumonDivisorTrazo(semilla: 1413, grosor: 2.0, corto: false)
@@ -658,8 +682,6 @@ private struct DetalleCompetenciaView: View {
         }
         .foregroundStyle(plumon.tinta)
         .tint(plumon.azul)
-        .navigationTitle("Detalle")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(plumon.fondo, for: .navigationBar)
         .toolbarColorScheme(plumon.oscura ? .dark : .light, for: .navigationBar)
     }
@@ -682,6 +704,9 @@ private struct DetalleCompetenciaView: View {
 
     private var detalleRetro: some View {
         PantallaRetro {
+            EncabezadoRetro(titulo: "Detalle") {
+                IconoBotonRetro(titulo: "Volver", icono: "chevron.left", relleno: paleta.naranja) { cerrar() }
+            }
             EncabezadoRetro(titulo: "Detalle") {}
 
             SeccionRetro(titulo: "Competencia", color: paleta.amarillo) {
@@ -744,6 +769,9 @@ private struct DetalleCompetenciaView: View {
 
     private var detalleHorizonte: some View {
         HorizontePantalla(alturaPaisaje: 110, sutil: true) {
+            HorizonteEncabezado(titulo: "Detalle") {
+                IconoBotonHorizonte(titulo: "Volver", icono: "chevron.left") { cerrar() }
+            }
             HorizonteSeccion(titulo: "Competencia") {
                 LabeledContent("Categoría", value: competencia.configuracion.categoria)
                 LabeledContent("Formato", value: competencia.configuracion.formato.rawValue)
@@ -803,8 +831,6 @@ private struct DetalleCompetenciaView: View {
         }
         .foregroundStyle(horizonte.texto)
         .tint(horizonte.acento)
-        .navigationTitle("Detalle")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: Lógica
@@ -907,11 +933,11 @@ private struct DialogoHistorialTerminal: View {
                     .accessibilityHidden(true)
                     .aparicionHojaTerminal()
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Detalle de competencia")
-                        .font(.system(size: 24, weight: .semibold))
-                        .accessibilityAddTraits(.isHeader)
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12) {
+                            Text("Detalle de competencia")
+                                .font(.system(size: 24, weight: .semibold))
+                                .accessibilityAddTraits(.isHeader)
                             Text(competencia.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
                                 .font(TerminalFuente.media.font(14))
                             MarcasCompetenciaView(competencia: competencia, diseno: .terminal)

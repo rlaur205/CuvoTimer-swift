@@ -6,7 +6,8 @@ struct DiarioContenedor: View {
     @Binding var pestana: PestanaCuvoTimer
     @Environment(\.temaApp) private var tema
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @State private var direccion: CGFloat = 1
+    @State private var movimientoPestanas = MovimientoPestanas<PestanaCuvoTimer>()
+    private var movimiento = Movimiento()
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -15,22 +16,16 @@ struct DiarioContenedor: View {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.bottom, pestana == .cronometro && !vm.timerState.intentoActivo ? 62.5 + BarraDiario<PestanaCuvoTimer>.margenInferior : 0)
-                    .id(pestana)
-                    .transition(transicion)
+                    .intercambiarPestana(pestana, movimiento: movimientoPestanas)
             }
-            .animation(reducirMovimiento ? nil : .terminalResorte, value: pestana)
+            .animarMovimiento(.navegacion, valor: pestana)
             ZStack {
                 if !(pestana == .cronometro && vm.timerState.intentoActivo) {
                     barra
-                        .transition(reducirMovimiento ? .identity : .asymmetric(
-                            insertion: .offset(y: 58).animation(.terminalResorte)
-                                .combined(with: .opacity.animation(.terminalFundido(0.22))),
-                            removal: .offset(y: 58).animation(.terminalResorteRapido)
-                                .combined(with: .opacity.animation(.terminalFundido(0.14)))
-                        ))
+                        .transition(movimiento.transicion(RespuestaMovimiento.barraCronometro))
                 }
             }
-            .animation(reducirMovimiento ? nil : .terminalResorte, value: vm.timerState.intentoActivo)
+            .animarMovimiento(.estructura, valor: vm.timerState.intentoActivo, habilitado: !vm.timerState.intentoActivo)
         }
         .overlay {
             if pestana == .cronometro && vm.timerState.estaCorriendo {
@@ -43,16 +38,6 @@ struct DiarioContenedor: View {
         .foregroundStyle(tema.texto)
         .tint(tema.acento)
         .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: tema.colorScheme)
-    }
-
-    private var transicion: AnyTransition {
-        guard !reducirMovimiento else { return .identity }
-        return .asymmetric(
-            insertion: .modifier(active: DesplazamientoDiario(fraccion: direccion / 7), identity: DesplazamientoDiario(fraccion: 0))
-                .animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.20))),
-            removal: .modifier(active: DesplazamientoDiario(fraccion: -direccion / 9), identity: DesplazamientoDiario(fraccion: 0))
-                .animation(.terminalResorte).combined(with: .opacity.animation(.terminalFundido(0.15)))
-        )
     }
 
     @ViewBuilder
@@ -75,15 +60,14 @@ struct DiarioContenedor: View {
             (.ajustes, "Ajustes", "gearshape", .ciruela)
         ]
         return BarraDiario(opciones: opciones, pestana: pestana, prefijo: "diario-tab") { nueva in
-            let anterior = opciones.firstIndex { $0.0 == pestana } ?? 0
-            let destino = opciones.firstIndex { $0.0 == nueva } ?? 0
-            direccion = destino >= anterior ? 1 : -1
+            movimientoPestanas.seleccionar(nueva, desde: pestana)
             pestana = nueva
         }
     }
 }
 
 struct BarraDiario<Destino: Hashable>: View {
+    private var movimiento = Movimiento()
     static var margenInferior: CGFloat { 9 }
     let opciones: [(Destino, LocalizedStringKey, String, PaletaDiario.Tinta)]
     let pestana: Destino
@@ -100,10 +84,10 @@ struct BarraDiario<Destino: Hashable>: View {
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .fill(paleta.acento(opciones[seleccion].3))
-                    .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: opciones[seleccion].3)
+                    .animation(movimiento.animacion(.seleccion, alternativa: reducirMovimiento ? nil : .terminalFundido(0.28)), value: opciones[seleccion].3)
                     .frame(width: ancho)
                     .offset(x: ancho * CGFloat(seleccion))
-                    .animation(reducirMovimiento ? nil : .terminalResorteRapido, value: seleccion)
+                    .animation(movimiento.animacion(.navegacion, alternativa: reducirMovimiento ? nil : .terminalResorteRapido), value: seleccion)
                     .allowsHitTesting(false)
                 HStack(spacing: 0) {
                     ForEach(opciones.indices, id: \.self) { indice in
@@ -114,7 +98,7 @@ struct BarraDiario<Destino: Hashable>: View {
                         } label: {
                             GlifoTerminal(sistema: icono, tamano: 22)
                                 .foregroundStyle(activa ? paleta.sobre(tinta) : paleta.texto.opacity(0.76))
-                                .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: activa)
+                                .animation(movimiento.animacion(.seleccion, alternativa: reducirMovimiento ? nil : .terminalFundido(0.28)), value: activa)
                         }
                         .buttonStyle(PestanaDiarioBoton())
                         .accessibilityLabel(titulo)
@@ -133,26 +117,13 @@ struct BarraDiario<Destino: Hashable>: View {
     }
 }
 
-struct DesplazamientoDiario: GeometryEffect {
-    var fraccion: CGFloat
-    var animatableData: CGFloat {
-        get { fraccion }
-        set { fraccion = newValue }
-    }
-
-    func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(translationX: size.width * fraccion, y: 0))
-    }
-}
-
 struct PestanaDiarioBoton: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed && !reducirMovimiento ? 0.88 : 1)
-            .animation(reducirMovimiento ? nil : .interpolatingSpring(stiffness: 500, damping: sqrt(500)),
-                       value: configuration.isPressed)
+            .animarMovimiento(configuration.isPressed ? .pulsacion : .liberacion, valor: configuration.isPressed)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
     }

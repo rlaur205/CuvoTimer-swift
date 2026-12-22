@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PlanoCronometro: View {
+    private var movimiento = Movimiento()
     @ObservedObject var vm: RubikViewModel
     let abrirCompetencia: () -> Void
     @Environment(\.temaApp) private var tema
@@ -30,6 +31,7 @@ struct PlanoCronometro: View {
                     if mostrarScramble || !vm.scrambleListo { mezcla }
                     else if !tiempos.isEmpty { recientes }
                 }
+                .transition(movimiento.transicion(.offset(y: -16).combined(with: .opacity).combined(with: RespuestaMovimiento.salidaSinInteraccion)))
             }
             SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener,
                                  tiempoEspera: AjustesInicioCronometro.esperaValida(espera)) { texto, color in
@@ -42,6 +44,7 @@ struct PlanoCronometro: View {
                 if !activo {
                     Color.clear.marcoPlano(p, fondo: p.superficie.opacity(p.oscura ? 0.55 : 0.72), cronometro: true)
                         .allowsHitTesting(false)
+                        .transition(movimiento.transicion(.opacity))
                 }
             }
             .padding(.horizontal, 4)
@@ -51,11 +54,13 @@ struct PlanoCronometro: View {
                     if mostrarScramble && vm.scrambleListo && !tiempos.isEmpty { recientes }
                     resumen
                 }
+                .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
         .padding(.horizontal, 16)
         .padding(.top, activo ? 0 : 12)
         .padding(.bottom, activo ? 0 : 10)
+        .animarMovimiento(.estructura, valor: activo, habilitado: !activo)
         .panelAncladoTerminal(visible: diagrama && !activo && vm.scrambleListo, margen: 16, cerrar: { diagrama = false }) {
             VStack(spacing: 8) {
                 if !mostrarScramble { textoMezcla }
@@ -144,8 +149,10 @@ struct PlanoCronometro: View {
                 .overlay(alignment: .trailing) {
                     if tiempo.id != ultimos.last?.id { p.bordeSuave.frame(width: 1).padding(.vertical, 3) }
                 }
+                .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
+        .animarMovimiento(.estructura, valor: ultimos.map(\.id))
         .padding(.horizontal, 4).padding(.vertical, 3)
         .frame(height: 50).placaPlano(p)
         .accessibilityIdentifier("cronometro-tiempos-recientes")
@@ -153,18 +160,18 @@ struct PlanoCronometro: View {
 
     private var resumen: some View {
         Button {
-            withAnimation(reducir ? nil : .terminalResorte) {
+            withAnimation(movimiento.animacion(.estructura, alternativa: reducir ? nil : .terminalResorte)) {
                 expandido.toggle()
                 alturaResumen = expandido ? 64.5 : 0
             }
-            withAnimation(reducir ? nil : .terminalFundido(expandido ? 0.15 : 0.11)) { opacidadResumen = expandido ? 1 : 0 }
+            withAnimation(movimiento.animacion(.contenido)) { opacidadResumen = expandido ? 1 : 0 }
         } label: {
             VStack(spacing: 0) {
                 cotas([
                     ("Solves", String(tiempos.count), colorPlano(0xFFD84D), .white),
-                    ("Media", EstiloVisual.promedio(mediaTotal(tiempos: tiempos)), colorPlano(0x38E8FF), .white),
-                    ("Mejor", mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", colorPlano(0x3CE89E), colorPlano(0x6EE7B7)),
-                    ("Peor", peorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", colorPlano(0xFF6B7A), colorPlano(0xFF9AA5)),
+                    ("Media", EstiloVisual.promedio(vm.resumenEstadistico.media), colorPlano(0x38E8FF), .white),
+                    ("Mejor", vm.resumenEstadistico.mejor?.texto(largo: false) ?? "—", colorPlano(0x3CE89E), colorPlano(0x6EE7B7)),
+                    ("Peor", vm.resumenEstadistico.peor?.texto(largo: false) ?? "—", colorPlano(0xFF6B7A), colorPlano(0xFF9AA5)),
                 ], divisor: .white.opacity(0.24))
                 .background(p.hero)
                 VStack(spacing: 0) {
@@ -236,6 +243,7 @@ struct DigitosPlano: View {
                 .tracking(fuente == .predeterminado ? 0.6 : 0)
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.35)
                 .foregroundStyle(dnf ? p.coral : color ?? p.texto)
+                .accessibilityIdentifier("timer-digitos")
             if masDos || record {
                 HStack(spacing: 6) {
                     if masDos {

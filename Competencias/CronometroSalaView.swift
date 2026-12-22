@@ -849,6 +849,7 @@ struct CronometroSalaView: View {
                     .accessibilityIdentifier("salas-puntos-jugador-\(jugador.id)")
                 }
             }
+            .animarMovimiento(.estructura, valor: jugadores.map(\.id), habilitado: diseno != .clasico && !vistaActiva)
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(height: CGFloat(filasCompletas) * altoFilaPuntos)

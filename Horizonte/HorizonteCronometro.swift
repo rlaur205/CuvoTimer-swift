@@ -24,6 +24,7 @@ struct HorizonteCronometro: View {
     @State private var destacarNuevoResultado = false
 
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
+    private var movimiento = Movimiento()
     private var intentoActivo: Bool { vm.timerState.intentoActivo }
     private var corriendo: Bool { vm.timerState.estaCorriendo }
 
@@ -65,16 +66,17 @@ struct HorizonteCronometro: View {
             }
         }
         .onChange(of: vm.resultadoCronometro?.id) { _, nuevoID in
-            guard nuevoID != nil else { return }
+            guard let nuevoID else { return }
             if reducirMovimiento {
-                destacarNuevoResultado = true
+                destacarNuevoResultado = false
             } else {
-                withAnimation(.easeOut(duration: 0.25)) {
+                withAnimation(movimiento.animacion(.seleccion)) {
                     destacarNuevoResultado = true
                 }
                 Task { @MainActor in
                     try? await Task.sleep(for: .seconds(0.95))
-                    withAnimation(.easeOut(duration: 0.45)) {
+                    guard vm.resultadoCronometro?.id == nuevoID, !intentoActivo else { return }
+                    withAnimation(movimiento.animacion(.contenido)) {
                         destacarNuevoResultado = false
                     }
                 }
@@ -120,7 +122,7 @@ struct HorizonteCronometro: View {
         .padding(.top, compacto ? 4 : 8)
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(reducirMovimiento ? nil : .easeOut(duration: 0.2), value: intentoActivo)
+        .animarMovimiento(.estructura, valor: intentoActivo, habilitado: !intentoActivo)
     }
 
     private var encabezado: some View {
@@ -331,9 +333,9 @@ struct HorizonteCronometro: View {
     private var resumen: some View {
         let metricas: [(String, String, Color?)] = [
             ("Solves", "\(tiempos.count)", nil),
-            ("Media", EstiloVisual.promedio(mediaTotal(tiempos: tiempos)), paleta.acento),
-            ("Mejor", mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", paleta.positivo),
-            ("Peor", peorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", paleta.peligro)
+            ("Media", EstiloVisual.promedio(vm.resumenEstadistico.media), paleta.acento),
+            ("Mejor", vm.resumenEstadistico.mejor?.texto(largo: false) ?? "—", paleta.positivo),
+            ("Peor", vm.resumenEstadistico.peor?.texto(largo: false) ?? "—", paleta.peligro)
         ]
         let promedios: [(String, String, Color?)] = [
             ("Mo3", EstiloVisual.promedio(mo3(tiempos: tiempos)), paleta.lavanda),
@@ -343,7 +345,7 @@ struct HorizonteCronometro: View {
         ]
 
         return Button {
-            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
+            withAnimation(movimiento.animacion(.estructura, alternativa: reducirMovimiento ? nil : .terminalResorte)) {
                 expandido.toggle()
             }
         } label: {

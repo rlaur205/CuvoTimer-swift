@@ -34,6 +34,7 @@ struct AjustesView: View {
     @AppStorage(AparienciaDiseno.claveVarianteDiario) private var varianteDiario: VarianteHorizonte = .sistema
     @AppStorage(AparienciaDiseno.claveVarianteTerminal) private var varianteTerminal: VarianteHorizonte = .sistema
     @Environment(\.temaApp) private var temaApp
+    private var movimiento = Movimiento()
 
     private var esperaConfigurada: Binding<Double> {
         Binding(
@@ -63,9 +64,13 @@ struct AjustesView: View {
                         secciones
                     }
                 } else {
-                    List { secciones }
-                        .listStyle(.insetGrouped)
-                        .id(temaApp)
+                    List {
+                        CabeceraClasicaDesplazable(titulo: "Ajustes") { EmptyView() }
+                            .filaCabeceraDesplazable()
+                        secciones
+                    }
+                    .listStyle(.insetGrouped)
+                    .id(temaApp)
                 }
             }
             .scrollContentBackground(.hidden)
@@ -77,16 +82,13 @@ struct AjustesView: View {
                 else { temaApp.fondo.ignoresSafeArea() }
             }
             .foregroundStyle(temaApp.texto)
-            .navigationTitle("Ajustes")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar(temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano ? .hidden : .automatic, for: .navigationBar)
+            .toolbar(.hidden, for: .navigationBar)
             .tint(temaApp.acento)
             .fondoNavegacion(temaApp)
-            .toolbarBackground(temaApp.fondo, for: .navigationBar)
-            .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
         }
         .sheet(isPresented: $mostrarSelectorTema) {
             TemaSelectorView(diseno: disenoApp)
+                .entradaPanelMovimiento(habilitada: disenoApp != .clasico && disenoApp != .retro)
         }
         .pantallaOHoja(presentada: $mostrarCuenta, pantallaCompleta: disenoApp == .terminal || disenoApp == .diario || disenoApp == .arcade || disenoApp == .ticket || disenoApp == .plano) {
             CuentaView(diseno: disenoApp)
@@ -201,7 +203,7 @@ struct AjustesView: View {
                     .foregroundStyle(temaApp.texto)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PulsacionPlana())
             .accessibilityIdentifier("abrir-cuenta")
             .filaTema(temaApp)
         }
@@ -231,7 +233,7 @@ struct AjustesView: View {
     }
 
     private func restablecerAjustes() {
-        withAnimation(.easeInOut(duration: 0.2)) {
+        withAnimation(movimiento.animacion(.contenido, alternativa: .easeInOut(duration: 0.2))) {
             idiomaElegido = .sistema
             if disenoApp == .terminal { varianteTerminal = .sistema }
             if disenoApp == .diario { varianteDiario = .sistema }

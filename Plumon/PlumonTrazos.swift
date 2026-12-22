@@ -1004,6 +1004,7 @@ struct BotonPlumon: ButtonStyle {
             }
             .contentShape(Rectangle())
             .opacity(habilitado && configuration.isPressed ? 0.68 : 1)
+            .animarMovimiento(configuration.isPressed ? .pulsacion : .liberacion, valor: configuration.isPressed)
     }
 }
 
@@ -1092,6 +1093,7 @@ struct PlumonPanel<Accesorios: View, Contenido: View>: View {
         .background(paleta.fondo.ignoresSafeArea())
         .foregroundStyle(paleta.tinta)
         .tint(paleta.azul)
+        .entradaPanelMovimiento()
         .presentationBackground(paleta.fondo)
     }
 }

@@ -25,6 +25,7 @@ struct PlumonCronometro: View {
     @State private var progresoTrazoRecord: CGFloat = 0
 
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
+    private var movimiento = Movimiento()
     private var intentoActivo: Bool { vm.timerState.intentoActivo }
     private var corriendo: Bool { vm.timerState.estaCorriendo }
 
@@ -79,7 +80,7 @@ struct PlumonCronometro: View {
                 progresoTrazoRecord = 1
             } else {
                 progresoTrazoRecord = 0
-                withAnimation(.easeInOut(duration: 0.65)) {
+                withAnimation(movimiento.animacion(.panel)) {
                     progresoTrazoRecord = 1
                 }
             }
@@ -124,7 +125,7 @@ struct PlumonCronometro: View {
         .padding(.top, compacto ? 4 : 8)
         .padding(.bottom, compacto ? 8 : 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(reducirMovimiento ? nil : .easeOut(duration: 0.2), value: intentoActivo)
+        .animarMovimiento(.estructura, valor: intentoActivo, habilitado: !intentoActivo)
     }
 
     // MARK: - Encabezado y scramble
@@ -321,9 +322,9 @@ struct PlumonCronometro: View {
     private func bloqueEstadisticas(compacto: Bool) -> some View {
         let metricas: [(String, String, Color?)] = [
             ("Solves", "\(tiempos.count)", nil),
-            ("Media", EstiloVisual.promedio(mediaTotal(tiempos: tiempos)), paleta.azul),
-            ("Mejor", mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", paleta.verde),
-            ("Peor", peorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", paleta.rojo)
+            ("Media", EstiloVisual.promedio(vm.resumenEstadistico.media), paleta.azul),
+            ("Mejor", vm.resumenEstadistico.mejor?.texto(largo: false) ?? "—", paleta.verde),
+            ("Peor", vm.resumenEstadistico.peor?.texto(largo: false) ?? "—", paleta.rojo)
         ]
         let promedios: [(String, String, Color?)] = [
             ("Mo3", EstiloVisual.promedio(mo3(tiempos: tiempos)), paleta.azul),
@@ -333,7 +334,7 @@ struct PlumonCronometro: View {
         ]
 
         return Button {
-            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
+            withAnimation(movimiento.animacion(.estructura, alternativa: reducirMovimiento ? nil : .terminalResorte)) {
                 expandido.toggle()
             }
         } label: {

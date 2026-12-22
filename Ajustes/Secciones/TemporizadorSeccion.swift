@@ -89,6 +89,7 @@ struct TemporizadorSeccion: View {
                 .accessibilityValue(textoTiempoEspera)
         }
         .opacity(mantenerParaIniciar ? 1 : 0.45)
+        .animarMovimiento(.seleccion, valor: mantenerParaIniciar)
         .padding(.vertical, 4)
     }
 

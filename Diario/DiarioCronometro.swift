@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct DiarioCronometro: View {
+    private var movimiento = Movimiento()
     @ObservedObject var vm: RubikViewModel
     let abrirCompetencia: () -> Void
     @Environment(\.temaApp) private var tema
@@ -28,14 +29,15 @@ struct DiarioCronometro: View {
                     else if !tiempos.isEmpty { recientes }
                 }
                 .padding(.horizontal, 16)
+                .transition(transicionControles(.offset(y: -16).combined(with: .opacity).combined(with: RespuestaMovimiento.salidaSinInteraccion)))
             }
             SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener,
                                  tiempoEspera: AjustesInicioCronometro.esperaValida(espera)) { texto, color in
                 digitos(texto, color: color)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .top) { if !activo { ornamento.padding(.top, 12) } }
-            .overlay(alignment: .bottom) { if !activo { ornamento.padding(.bottom, 12) } }
+            .overlay(alignment: .top) { if !activo { ornamento.padding(.top, 12).transition(transicionControles(.opacity)) } }
+            .overlay(alignment: .bottom) { if !activo { ornamento.padding(.bottom, 12).transition(transicionControles(.opacity)) } }
 
             if !activo {
                 VStack(spacing: 8) {
@@ -44,6 +46,7 @@ struct DiarioCronometro: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
+                .transition(transicionControles(RespuestaMovimiento.elemento))
             }
         }
         .panelAncladoTerminal(visible: verDiagrama && !activo && vm.scrambleListo, margen: 16, cerrar: { verDiagrama = false }) {
@@ -66,6 +69,11 @@ struct DiarioCronometro: View {
                 }
             }
         }
+    }
+
+    // La animación de entrada pertenece a los controles. La lectura adopta su marco final al detenerse.
+    private func transicionControles(_ transicion: AnyTransition) -> AnyTransition {
+        movimiento.transicion(transicion).animation(movimiento.animacion(.estructura))
     }
 
     private var diagrama: some View {
@@ -115,11 +123,6 @@ struct DiarioCronometro: View {
         ZStack {
             if vm.scrambleListo {
                 MezclaCronometroDesplazable(scramble: vm.scrambleActual) { textoMezcla }
-                .id(vm.scrambleActual)
-                .transition(reducirMovimiento ? .identity : .asymmetric(
-                    insertion: .opacity.animation(.terminalFundido(0.15)),
-                    removal: .opacity.animation(.terminalFundido(0.11))
-                ))
             } else if vm.estadoScramble == .error {
                 HStack(spacing: 8) {
                     Text("No se pudo generar el scramble.").foregroundStyle(paleta.acento(.bermellon))
@@ -139,7 +142,6 @@ struct DiarioCronometro: View {
             BordeRasgadoDiario().fill(paleta.superficie)
                 .overlay { BordeRasgadoDiario().stroke(paleta.borde.opacity(0.55), lineWidth: 1) }
         }
-        .animation(reducirMovimiento ? nil : .terminalResorte, value: vm.scrambleActual)
     }
 
     private var textoMezcla: some View {
@@ -190,23 +192,25 @@ struct DiarioCronometro: View {
                     .foregroundStyle(tinta.map(paleta.acento) ?? (tiempo.penalizacion == .masDos ? paleta.acento(.ocre) : paleta.texto))
                     .frame(maxWidth: .infinity, minHeight: 38)
                     .recorteDiario(paleta, tinta: tinta, radio: 5, sombra: tinta == nil ? 0 : 2, banda: true)
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
+        .animarMovimiento(.estructura, valor: ultimos.map(\.id))
         .accessibilityIdentifier("cronometro-tiempos-recientes")
     }
 
     private var folio: some View {
         Button {
-            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
+            withAnimation(movimiento.animacion(.estructura, alternativa: reducirMovimiento ? nil : .terminalResorte)) {
                 expandido.toggle()
             }
         } label: {
             VStack(spacing: 8) {
                 HStack(spacing: 7) {
                     metrica("Solves", valor: String(tiempos.count), tinta: .ocre)
-                    metrica("Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: tiempos)), tinta: .cobalto)
-                    metrica("Mejor", valor: mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", tinta: .esmeralda)
-                    metrica("Peor", valor: peorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", tinta: .bermellon)
+                    metrica("Media", valor: EstiloVisual.promedio(vm.resumenEstadistico.media), tinta: .cobalto)
+                    metrica("Mejor", valor: vm.resumenEstadistico.mejor?.texto(largo: false) ?? "—", tinta: .esmeralda)
+                    metrica("Peor", valor: vm.resumenEstadistico.peor?.texto(largo: false) ?? "—", tinta: .bermellon)
                 }
                 if expandido {
                     HStack(spacing: 7) {
@@ -215,10 +219,7 @@ struct DiarioCronometro: View {
                         metrica("Ao12", valor: EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 12)), tinta: .petroleo)
                         metrica("Ao50", valor: EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 50)), tinta: .terracota)
                     }
-                    .transition(reducirMovimiento ? .identity : .asymmetric(
-                        insertion: .opacity.animation(.terminalFundido(0.15)),
-                        removal: .opacity.animation(.terminalFundido(0.11))
-                    ))
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
                 }
             }
             .padding(9)
@@ -240,6 +241,7 @@ struct DiarioCronometro: View {
                 .padding(.vertical, 2)
                 .background(paleta.acento(tinta))
             Text(FormatoVisualTiempo.compacto.aplicar(valor))
+                .sustituirContenido(alCambiar: valor)
                 .font(FuenteDiario.negrita.font(20))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

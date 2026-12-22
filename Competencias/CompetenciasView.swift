@@ -11,6 +11,7 @@ struct CompetenciasView: View {
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
+    private var movimiento = Movimiento()
 
     private var estiloHorizonte: Bool { diseno == .horizonte }
     private var estiloPlumon: Bool { diseno == .plumon }
@@ -34,6 +35,7 @@ struct CompetenciasView: View {
             GeometryReader { geometria in
                 ZStack {
                     pantalla
+                        .animarMovimiento(.contenido, valor: simulador.cargaHistorial)
                         .allowsHitTesting(!mostrarTarjeta)
                         .accessibilityHidden(mostrarTarjeta)
 
@@ -42,6 +44,7 @@ struct CompetenciasView: View {
                             HorizontePaisajeView(modo: .completo(atenuado: true))
                         }
                         Color.black.opacity(diseno == .terminal ? 0.60 : estiloHorizonte ? 0.25 : (estiloPlumon ? (plumon.oscura ? 0.72 : 0.42) : 0.46)).ignoresSafeArea()
+                            .zIndex(movimiento.activo ? 1 : 0)
                         ViewThatFits(in: .vertical) {
                             tarjeta.fixedSize(horizontal: false, vertical: true)
                             ScrollView { tarjeta }
@@ -50,8 +53,12 @@ struct CompetenciasView: View {
                             .frame(maxWidth: diseno == .terminal ? 500 : 390)
                             .frame(maxHeight: max(0, geometria.size.height - 32))
                             .padding(.horizontal, 18)
+                             .transition(movimiento.transicion(diseno == .clasico ? RespuestaMovimiento.aparicion : RespuestaMovimiento.elemento))
+                            .animarMovimiento(.contenido, valor: resumen != nil)
+                            .zIndex(movimiento.activo ? 2 : 0)
                     }
                 }
+                .animarMovimiento(.estructura, valor: mostrarTarjeta)
             }
             .disabled(simulador.guardando)
             .background {
@@ -72,9 +79,6 @@ struct CompetenciasView: View {
                 )
                 .disabled(simulador.guardando)
                 .background(fondo.ignoresSafeArea())
-                .toolbar(diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? .hidden : .visible, for: .navigationBar)
-                .toolbarBackground(estiloPlumon ? plumon.fondo : .clear, for: .navigationBar)
-                .toolbarColorScheme(estiloPlumon ? (plumon.oscura ? .dark : .light) : nil, for: .navigationBar)
             }
         }
         .task { await simulador.cargarHistorial() }
@@ -98,7 +102,9 @@ struct CompetenciasView: View {
     @ViewBuilder
     private var pantalla: some View {
         if simulador.cargaHistorial != .listo {
-            Group {
+            PantallaConCabeceraDesplazable(centrarContenido: true) {
+                cabeceraConfiguracion
+            } contenido: {
                 if simulador.cargaHistorial == .error {
                     ContentUnavailableView {
                         Label("No se pudo abrir el historial de competencias.", systemImage: "tray")
@@ -109,10 +115,7 @@ struct CompetenciasView: View {
                     ProgressView("Abriendo historial…")
                 }
             }
-            .navigationTitle("Competencia")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { cerrar() } }
-            }
+            .toolbar(.hidden, for: .navigationBar)
         } else if let torneo = simulador.activa, let ronda = torneo.rondaActual {
             CronometroCompetenciaView(
                 simulador: simulador, competencia: torneo, ronda: ronda, diseno: diseno,
@@ -124,49 +127,45 @@ struct CompetenciasView: View {
                 if diseno == .terminal, resumen != nil {
                     tema.fondo
                 } else {
-                    ConfiguracionCompetenciaView(diseno: diseno, iniciar: iniciar)
+                    ConfiguracionCompetenciaView(diseno: diseno, iniciar: iniciar, cabecera: { cabeceraConfiguracion })
                 }
             }
-                .navigationTitle("Competencia")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar(mostrarTarjeta || diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? .hidden : .visible, for: .navigationBar)
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    if diseno == .plano {
-                        CabeceraPlano(titulo: "Simular torneo") { HerramientaPlano(titulo: "Cerrar", icono: "xmark") { cerrar() } }
-                    } else if diseno == .ticket {
-                        CabeceraTicket(titulo: "Simular torneo") {
-                            BotonIconoTicket(titulo: "Cerrar", icono: "xmark") { cerrar() }
-                        }
-                    } else if diseno == .arcade {
-                        CabeceraArcade(titulo: "Competencia") {
-                            ArcadePulsador(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .amarillo) { mostrarHistorial = true }
-                            ArcadePulsador(titulo: "Cerrar", icono: "xmark", tinta: .rojo) { cerrar() }
-                        }
-                    } else if diseno == .diario {
-                        CabeceraDiario(titulo: "Competencia") {
-                            SelloDiario(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .ocre) { mostrarHistorial = true }
-                            SelloDiario(titulo: "Cerrar", icono: "xmark", tinta: .bermellon) { cerrar() }
-                        }
-                    } else if diseno == .terminal {
-                        PestanaTerminal(titulo: Text("Competencia")) {
-                            BotonTerminal("Historial", icono: "clock.arrow.circlepath", color: tema.paletaTerminal.oro) { mostrarHistorial = true }
-                            Button("Cerrar") { cerrar() }
-                                .font(TerminalFuente.media.font(12))
-                                .padding(.horizontal, 14)
-                                .frame(minHeight: 46)
-                                .buttonStyle(.plain)
-                                .overlay(alignment: .leading) { tema.linea.frame(width: 1) }
-                        }
-                    }
-                }
-                .toolbarBackground(estiloPlumon ? plumon.fondo : .clear, for: .navigationBar)
-                .toolbarColorScheme(estiloPlumon ? (plumon.oscura ? .dark : .light) : nil, for: .navigationBar)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { cerrar() } }
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("Historial", systemImage: "clock.arrow.circlepath") { mostrarHistorial = true }
-                    }
-                }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+
+    @ViewBuilder private var cabeceraConfiguracion: some View {
+        if diseno == .plano {
+            CabeceraPlano(titulo: "Simular torneo") { HerramientaPlano(titulo: "Cerrar", icono: "xmark") { cerrar() } }
+        } else if diseno == .ticket {
+            CabeceraTicket(titulo: "Simular torneo") {
+                BotonIconoTicket(titulo: "Cerrar", icono: "xmark") { cerrar() }
+            }
+        } else if diseno == .arcade {
+            CabeceraArcade(titulo: "Competencia") {
+                ArcadePulsador(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .amarillo) { mostrarHistorial = true }
+                ArcadePulsador(titulo: "Cerrar", icono: "xmark", tinta: .rojo) { cerrar() }
+            }
+        } else if diseno == .diario {
+            CabeceraDiario(titulo: "Competencia") {
+                SelloDiario(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .ocre) { mostrarHistorial = true }
+                SelloDiario(titulo: "Cerrar", icono: "xmark", tinta: .bermellon) { cerrar() }
+            }
+        } else if diseno == .terminal {
+            PestanaTerminal(titulo: Text("Competencia")) {
+                BotonTerminal("Historial", icono: "clock.arrow.circlepath", color: tema.paletaTerminal.oro) { mostrarHistorial = true }
+                Button("Cerrar") { cerrar() }
+                    .font(TerminalFuente.media.font(12))
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 46)
+                    .buttonStyle(.plain)
+                    .overlay(alignment: .leading) { tema.linea.frame(width: 1) }
+            }
+        } else {
+            CabeceraNativaDesplazable(titulo: Text("Competencia"), margenAcciones: 102) {
+                BotonCabeceraClasica(titulo: "Historial", icono: "clock.arrow.circlepath") { mostrarHistorial = true }
+                BotonCabeceraClasica(titulo: "Cerrar", icono: "xmark") { cerrar() }
+            }
         }
     }
 

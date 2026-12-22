@@ -10,6 +10,9 @@ struct PlumonSesiones: View {
     @State private var mostrarFormulario = false
     @State private var mostrarOrden = false
     @State private var porEliminar: Sesion?
+    private var movimiento = Movimiento()
+    @Namespace private var indicador
+    private var disposicion = MovimientoDisposicion()
 
     var body: some View {
         PlumonPantalla {
@@ -48,9 +51,12 @@ struct PlumonSesiones: View {
                         )
                     }
                     fila(sesion)
+                        .transition(movimiento.transicion(RespuestaMovimiento.elemento))
                 }
             }
         }
+        .animarMovimiento(.estructura, valor: vm.sesionesOrdenadas.map(\.id))
+        .animarMovimiento(.estructura, valor: vm.sesionActual.id)
         .sheet(isPresented: $mostrarFormulario) {
             PlumonNuevaSesion(vm: vm)
         }
@@ -76,7 +82,7 @@ struct PlumonSesiones: View {
     private func fila(_ sesion: Sesion) -> some View {
         let activa = vm.sesionActual.id == sesion.id
         return Button {
-            vm.seleccionarSesion(sesion)
+            disposicion.cambiar { vm.seleccionarSesion(sesion) }
         } label: {
             HStack(spacing: 12) {
                 IconoPuzzle(categoria: sesion.categoria, size: 26, multiplicadorTrazo: 1.45)
@@ -109,6 +115,8 @@ struct PlumonSesiones: View {
                             )
                             .fill(paleta.verde)
                             .frame(width: 19, height: 19)
+                            .geometriaMovimiento("activa", en: indicador, propiedades: disposicion.propiedades)
+                            .transition(movimiento.transicion(.opacity))
                             .accessibilityLabel("Activa")
                         }
                     }
@@ -238,6 +246,8 @@ private struct PlumonNuevaSesion: View {
                 }
             }
         }
+        .animarMovimiento(.estructura, valor: puzzle)
+        .animarMovimiento(.seleccion, valor: evento)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 PlumonDivisorTrazo(semilla: 280, grosor: 2.0, corto: false)

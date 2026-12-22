@@ -7,6 +7,11 @@ struct HorizonteTiempos: View {
     @State private var seleccionado: Tiempo?
     @State private var mostrarOrden = false
     @State private var confirmarBorrado = false
+    @Namespace private var cifras
+    private var disposicion = MovimientoDisposicion()
+    private var movimiento = Movimiento()
+    private var historial = MovimientoHistorial()
+    private var borrado = BorradoMovimientoHistorial()
 
     var body: some View {
         HorizontePantalla(alturaPaisaje: 148) {
@@ -17,14 +22,11 @@ struct HorizonteTiempos: View {
                         icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula),
                         colorAcento: paleta.lavanda
                     ) {
-                        mostrarCuadricula.toggle()
+                        disposicion.cambiar { mostrarCuadricula.toggle() }
                     }
 
                     IconoBotonHorizonte(titulo: "Ordenar tiempos", icono: "arrow.up.arrow.down", colorAcento: paleta.dorado) {
                         mostrarOrden = true
-                    }
-                    .popover(isPresented: $mostrarOrden, arrowEdge: .top) {
-                        PanelOrden(vm: vm, lista: .tiempos, diseno: .horizonte)
                     }
 
                     IconoBotonHorizonte(
@@ -40,24 +42,40 @@ struct HorizonteTiempos: View {
             }
 
             if mostrarCuadricula, !vm.tiemposRecorrer.isEmpty {
-                CuadriculaTiempos(tiempos: vm.tiemposRecorrer, diseno: .horizonte) { seleccionado = $0 }
+                CuadriculaTiempos(tiempos: vm.tiemposRecorrer, diseno: .horizonte,
+                                 geometriaTiempos: cifras, propiedadesGeometria: disposicion.propiedades,
+                                 ordenMovimiento: historial.ordenCuadricula, marcosMovimiento: historial.marcosActivos) { seleccionado = $0 }
             } else {
                 LazyVStack(spacing: 10) {
                     ForEach(vm.tiemposRecorrer) { tiempo in
-                        HorizonteFilaTiempo(tiempo: tiempo) { seleccionado = tiempo }
+                        HorizonteFilaTiempo(tiempo: tiempo, cifras: cifras, propiedades: disposicion.propiedades) { seleccionado = tiempo }
+                            .tarjetaMovimientoHistorial(tiempo.id, en: cifras, propiedades: disposicion.propiedades)
+                            .marcoMovimientoHistorial(tiempo.id, marcos: historial.marcosDeLista(vm.tiemposRecorrer.count))
+                            .transition(movimiento.transicion(RespuestaMovimiento.elemento))
                     }
                 }
+                .entradaVentanaHistorial(historial.ordenLista, habilitada: historial.marcosDeLista(vm.tiemposRecorrer.count) != nil)
             }
         }
+        .ventanaMovimientoHistorial(historial)
+        .animarMovimiento(.estructura, valor: vm.revisionTiempos)
         .overlay {
             if vm.tiemposRecorrer.isEmpty {
                 TarjetaEstadoVacio(diseno: .horizonte)
                     .padding(.top, 72)
                     .padding(.bottom, 52)
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
-        .sheet(item: $seleccionado) { tiempo in
-            HorizonteDetalleTiempo(vm: vm, original: tiempo)
+        .animarMovimiento(.estructura, valor: vm.tiemposRecorrer.isEmpty)
+        .menuOrdenHistorial(visible: mostrarOrden, vm: vm, diseno: .horizonte,
+                            cambiarTiempos: { historial.ordenar($0, en: vm, cuadricula: mostrarCuadricula) },
+                            cerrar: { mostrarOrden = false })
+        .onDisappear { mostrarOrden = false }
+        .sheet(item: $seleccionado, onDismiss: { borrado.aplicar(en: vm) }) { tiempo in
+            HorizonteDetalleTiempo(vm: vm, original: tiempo, alEliminar: {
+                borrado.preparar(tiempo) { seleccionado = nil }
+            })
         }
         .sheet(isPresented: $confirmarBorrado) {
             ConfirmacionHorizonte(
@@ -73,6 +91,8 @@ struct HorizonteTiempos: View {
 struct HorizonteFilaTiempo: View {
     @ScaledMetric(relativeTo: .title2) private var tiempoTamano: CGFloat = 27.5
     let tiempo: Tiempo
+    var cifras: Namespace.ID? = nil
+    var propiedades: MatchedGeometryProperties = .position
     let abrirDetalle: () -> Void
     @Environment(\.horizonte) private var paleta
 
@@ -89,6 +109,7 @@ struct HorizonteFilaTiempo: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(tiempo.texto(largo: true))
+                        .geometriaMovimiento(tiempo.id, en: cifras, propiedades: propiedades)
                         .font(.system(size: tiempoTamano, weight: .bold, design: .serif))
                         .monospacedDigit()
                         .foregroundStyle(colorTiempo)
@@ -137,6 +158,7 @@ struct HorizonteDetalleTiempo: View {
 
     let original: Tiempo
     var soloLectura = false
+    var alEliminar: (() -> Void)? = nil
 
     private var tiempo: Tiempo {
         vm.sesionActual.tiempos.first { $0.id == original.id } ?? original
@@ -208,8 +230,12 @@ struct HorizonteDetalleTiempo: View {
         .accessibilityAction(.escape) { cerrar() }
         .alert("¿Eliminar tiempo?", isPresented: $confirmarEliminar) {
             Button("Eliminar", role: .destructive) {
-                vm.eliminarTiempoSeleccionado(tiempo: original)
-                cerrar()
+                if let alEliminar {
+                    alEliminar()
+                } else {
+                    vm.eliminarTiempoSeleccionado(tiempo: original)
+                    cerrar()
+                }
             }
             Button("Cancelar", role: .cancel) {}
         } message: {
@@ -222,6 +248,7 @@ struct HorizonteDetalleTiempo: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .center, spacing: 8) {
                     Text(tiempo.texto(largo: true))
+                        .sustituirContenido(alCambiar: tiempo.penalizacion)
                         .font(HorizonteTipografia.digito(tamano: 40, fuente: fuenteTimer))
                         .monospacedDigit()
                         .foregroundStyle(tiempo.penalizacion == .dnf ? paleta.peligro : paleta.texto)
@@ -298,6 +325,7 @@ struct HorizonteDetalleTiempo: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(activa ? textoActivo : paleta.texto)
             .background(activa ? colorActivo : Color.clear)
+            .animarMovimiento(.seleccion, valor: tiempo.penalizacion)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -141,7 +141,7 @@ struct SelectorDiseno: View {
             }
             .contentShape(forma)
         }
-        .buttonStyle(TarjetaDisenoButtonStyle())
+        .buttonStyle(TarjetaDisenoButtonStyle(usaMovimientoRetro: diseno == .retro))
         .disabled(!disponible)
         .accessibilityLabel(diseno == .terminal ? opcion.nombreTerminal : Text(opcion.nombre))
         .accessibilityValue(disponible ? Text("") : Text("Próximamente"))
@@ -172,9 +172,17 @@ struct SelectorDiseno: View {
 }
 
 private struct TarjetaDisenoButtonStyle: ButtonStyle {
+    let usaMovimientoRetro: Bool
+    private var movimiento = Movimiento()
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+        let puedeAnimar = !reducirMovimiento && (!movimiento.habilitado || movimiento.activo)
+        let presion = configuration.isPressed && puedeAnimar
+        let ritmo: RitmoMovimiento = presion ? .pulsacion : .liberacion
+        let original: Animation? = puedeAnimar ? .easeOut(duration: 0.15) : nil
+        return configuration.label
+            .scaleEffect(presion ? 0.96 : 1)
+            .animation(usaMovimientoRetro ? movimiento.animacion(ritmo, alternativa: original) : original, value: presion)
     }
 }

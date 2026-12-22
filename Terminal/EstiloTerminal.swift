@@ -197,6 +197,7 @@ private struct PresionBarraTerminal: ButtonStyle {
 }
 
 struct BarraTerminal<Opciones: View>: View {
+    private var movimiento = Movimiento()
     let paleta: PaletaTerminal
     var indiceActivo: Int? = nil
     var cantidadOpciones = 0
@@ -221,7 +222,7 @@ struct BarraTerminal<Opciones: View>: View {
                             .frame(width: ancho)
                             .offset(x: ancho * CGFloat(indiceActivo))
                             .animation(
-                                reducirMovimiento ? nil : .interpolatingSpring(stiffness: 620, damping: 32.37),
+                                movimiento.animacion(.navegacion, alternativa: reducirMovimiento ? nil : .interpolatingSpring(stiffness: 620, damping: 32.37)),
                                 value: indiceActivo
                             )
                     }
@@ -238,6 +239,8 @@ struct BarraTerminal<Opciones: View>: View {
 }
 
 struct BotonPestanaTerminal: View {
+    private var movimiento = Movimiento()
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     let titulo: LocalizedStringKey
     let icono: String
     let activa: Bool
@@ -251,7 +254,10 @@ struct BotonPestanaTerminal: View {
             let forma = RoundedRectangle(cornerRadius: 5)
             GlifoTerminal(sistema: icono, tamano: 23)
                 .foregroundStyle(activa ? paleta.azul : paleta.secundario)
-                .animation(usaIndicadorCompartido ? .timingCurve(0.4, 0, 0.2, 1, duration: 0.28) : nil, value: activa)
+                .animation(
+                    usaIndicadorCompartido ? movimiento.animacion(.seleccion, alternativa: reducirMovimiento ? nil : .timingCurve(0.4, 0, 0.2, 1, duration: 0.28)) : nil,
+                    value: activa
+                )
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(resalta ? paleta.fondo : .clear, in: forma)
                 .overlay {
@@ -417,6 +423,7 @@ extension View {
 }
 
 private struct PanelAncladoTerminal<Panel: View>: ViewModifier {
+    private var movimiento = Movimiento()
     let visible: Bool
     let margen: CGFloat
     let cerrar: () -> Void
@@ -433,13 +440,14 @@ private struct PanelAncladoTerminal<Panel: View>: ViewModifier {
                         .onTapGesture(perform: cerrar)
                         .accessibilityHidden(true)
                     panel()
-                        .transition(reducirMovimiento ? .identity : .opacity.combined(with: .scale(scale: 0.8, anchor: .topTrailing)))
+                        .transition(movimiento.transicion(RespuestaMovimiento.elemento,
+                            alternativa: reducirMovimiento ? .identity : .opacity.combined(with: .scale(scale: 0.8, anchor: .topTrailing))))
                         .padding(.trailing, margen)
                         .accessibilityElement(children: .contain)
                         .accessibilityAction(.escape, cerrar)
                 }
             }
-            .animation(reducirMovimiento ? nil : .easeOut(duration: visible ? 0.16 : 0.09), value: visible)
+            .animation(movimiento.animacion(.panel, alternativa: reducirMovimiento ? nil : .easeOut(duration: visible ? 0.16 : 0.09)), value: visible)
             .allowsHitTesting(visible)
         }
     }
@@ -540,6 +548,7 @@ private struct FondoHojaTerminal: ViewModifier {
     let fraccionInicial: CGFloat?
     @Environment(\.cerrarHojaTerminal) private var cerrar
     @Environment(\.movimientoHojaTerminal) private var movimiento
+    private var ritmo = Movimiento()
     @GestureState private var arrastre: CGFloat = 0
     @State private var expandida = false
 
@@ -568,10 +577,10 @@ private struct FondoHojaTerminal: ViewModifier {
                                     .onEnded { gesto in
                                         let distancia = gesto.predictedEndTranslation.height
                                         if distancia < -45, fraccionInicial != nil {
-                                            withAnimation(.easeOut(duration: 0.18)) { expandida = true }
+                                            withAnimation(ritmo.animacion(.seleccion)) { expandida = true }
                                         } else if permiteCerrar, distancia > 90 {
                                             if expandida {
-                                                withAnimation(.easeOut(duration: 0.18)) { expandida = false }
+                                                withAnimation(ritmo.animacion(.seleccion)) { expandida = false }
                                             } else {
                                                 cerrar()
                                             }
@@ -614,6 +623,7 @@ extension View {
     func hojaTerminal<Item: Identifiable, Contenido: View>(
         item: Binding<Item?>,
         tema: TemaApp,
+        alCerrar: (() -> Void)? = nil,
         @ViewBuilder contenido: @escaping (Item) -> Contenido
     ) -> some View {
         let hoja = Binding<Item?>(
@@ -624,8 +634,8 @@ extension View {
             get: { tema.esTerminal ? item.wrappedValue : nil },
             set: { if tema.esTerminal { item.wrappedValue = $0 } }
         )
-        return sheet(item: hoja, content: contenido)
-            .background(PresentadorHojaTerminal(item: pantalla, contenido: contenido))
+        return sheet(item: hoja, onDismiss: alCerrar, content: contenido)
+            .background(PresentadorHojaTerminal(item: pantalla, alCerrar: alCerrar, contenido: contenido))
     }
 }
 
@@ -666,6 +676,8 @@ private struct PresentadorHojaTerminal<Item: Identifiable, Contenido: View>: UIV
     @Binding var item: Item?
     @Environment(\.self) private var entorno
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    private var ritmo = Movimiento()
+    let alCerrar: (() -> Void)?
     let contenido: (Item) -> Contenido
 
     func makeUIViewController(context: Context) -> UIViewController {
@@ -684,7 +696,7 @@ private struct PresentadorHojaTerminal<Item: Identifiable, Contenido: View>: UIV
             guard let item = self.item else {
                 guard let actual = coordinador.presentada, !coordinador.cerrando else { return }
                 coordinador.cerrando = true
-                withAnimation(reducirMovimiento ? nil : .easeIn(duration: 0.20), completionCriteria: .removed) {
+                withAnimation(ritmo.animacion(.panel, alternativa: reducirMovimiento ? nil : .easeIn(duration: 0.20)), completionCriteria: .removed) {
                     coordinador.movimiento?.visible = false
                 } completion: { [weak coordinador, weak actual] in
                     guard let coordinador, let actual, coordinador.presentada === actual else { return }
@@ -693,6 +705,7 @@ private struct PresentadorHojaTerminal<Item: Identifiable, Contenido: View>: UIV
                         coordinador.presentada = nil
                         coordinador.movimiento = nil
                         coordinador.cerrando = false
+                        alCerrar?()
                         coordinador.actualizar?()
                     }
                 }
@@ -713,7 +726,9 @@ private struct PresentadorHojaTerminal<Item: Identifiable, Contenido: View>: UIV
             coordinador.movimiento = movimiento
             ancla.present(hoja, animated: false) { [weak coordinador, weak hoja] in
                 guard let coordinador, let hoja, coordinador.presentada === hoja, !coordinador.cerrando else { return }
-                withAnimation(reducirMovimiento ? nil : .easeOut(duration: 0.28)) { movimiento.visible = true }
+                withAnimation(ritmo.animacion(.panel, alternativa: reducirMovimiento ? nil : .easeOut(duration: 0.28))) {
+                    movimiento.visible = true
+                }
             }
         }
         DispatchQueue.main.async { coordinador.actualizar?() }

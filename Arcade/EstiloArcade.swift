@@ -375,6 +375,7 @@ struct BotonArcade: ButtonStyle {
     var resaltaFoco = false
     @Environment(\.temaApp) private var tema
     @Environment(\.isEnabled) private var habilitado
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
     func makeBody(configuration: Configuration) -> some View {
         let paleta = tema.paletaArcade
@@ -387,8 +388,9 @@ struct BotonArcade: ButtonStyle {
             .frame(maxWidth: anchoCompleto ? .infinity : nil)
             .marcoArcade(paleta, fondo: relleno && habilitado ? color : paleta.superficie,
                          borde: relleno && habilitado ? paleta.sombra : paleta.borde, paso: 3, doble: resaltaFoco && habilitado,
-                         sombra: CGSize(width: 2, height: configuration.isPressed ? 1 : 3))
-            .offset(y: configuration.isPressed ? 2 : 0)
+                         sombra: CGSize(width: 2, height: configuration.isPressed && !reducirMovimiento ? 1 : 3))
+            .offset(y: configuration.isPressed && !reducirMovimiento ? 2 : 0)
+            .animarMovimiento(configuration.isPressed ? .pulsacion : .liberacion, valor: configuration.isPressed)
             .opacity(habilitado ? 1 : 0.48)
             .contentShape(Rectangle())
     }

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ArcadeCronometro: View {
+    private var movimiento = Movimiento()
     @ObservedObject var vm: RubikViewModel
     let abrirCompetencia: () -> Void
     @Environment(\.temaApp) private var tema
@@ -27,6 +28,7 @@ struct ArcadeCronometro: View {
                     if mostrarScramble || !vm.scrambleListo { mezcla }
                     else if !tiempos.isEmpty { recientes }
                 }
+                .transition(movimiento.transicion(.offset(y: -16).combined(with: .opacity).combined(with: RespuestaMovimiento.salidaSinInteraccion)))
             }
             SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener, tiempoEspera: AjustesInicioCronometro.esperaValida(espera)) { texto, color in
                 ArcadeDigitos(texto: texto, color: color ?? paleta.texto, tamano: CGFloat(tamano), fuente: fuente,
@@ -35,7 +37,7 @@ struct ArcadeCronometro: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay {
-                if !activo { esquinas }
+                if !activo { esquinas.transition(movimiento.transicion(.opacity)) }
             }
             if !activo {
                 VStack(spacing: 8) {
@@ -43,10 +45,12 @@ struct ArcadeCronometro: View {
                     marcador
                 }
                 .padding(.bottom, 8)
+                .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
         .padding(.horizontal, 16)
         .padding(.top, activo ? 0 : 13)
+        .animarMovimiento(.estructura, valor: activo, habilitado: !activo)
         .panelAncladoTerminal(visible: verDiagrama && !activo && vm.scrambleListo, margen: 16, cerrar: { verDiagrama = false }) {
             VStack(spacing: 8) {
                 if !mostrarScramble { textoMezcla }
@@ -131,23 +135,25 @@ struct ArcadeCronometro: View {
                     .frame(maxWidth: .infinity, minHeight: 33)
                     .marcoArcade(paleta, fondo: fondo ?? paleta.superficie, borde: tinta.map(paleta.tinta),
                                  paso: 3.5, sombra: CGSize(width: 1.5, height: 2.5), grosor: 1.7)
+                    .transition(movimiento.transicion(.opacity))
             }
         }
+        .animarMovimiento(.estructura, valor: ultimos.map(\.id))
         .accessibilityIdentifier("cronometro-tiempos-recientes")
     }
 
     private var marcador: some View {
         Button {
-            withAnimation(reducirMovimiento ? nil : .terminalResorte) {
+            withAnimation(movimiento.animacion(.estructura, alternativa: reducirMovimiento ? nil : .terminalResorte)) {
                 expandido.toggle()
             }
         } label: {
             VStack(spacing: 7) {
                 filaMarcador([
                     ("Solves", String(tiempos.count), .amarillo),
-                    ("Media", EstiloVisual.promedio(mediaTotal(tiempos: tiempos)), .cian),
-                    ("Mejor", mejorTiempo(tiempos: tiempos)?.texto(largo: false) ?? "—", .verde),
-                    ("Peor", peorTiempo(tiempos: tiempos)?.texto(largo: true) ?? "—", .rojo)
+                    ("Media", EstiloVisual.promedio(vm.resumenEstadistico.media), .cian),
+                    ("Mejor", vm.resumenEstadistico.mejor?.texto(largo: false) ?? "—", .verde),
+                    ("Peor", vm.resumenEstadistico.peor?.texto(largo: true) ?? "—", .rojo)
                 ])
                 if expandido {
                     filaMarcador([
@@ -156,9 +162,7 @@ struct ArcadeCronometro: View {
                         ("Ao12", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 12)), .naranja),
                         ("Ao50", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 50)), .verde)
                     ])
-                    .transition(reducirMovimiento ? .identity : .asymmetric(
-                        insertion: .opacity.animation(.terminalFundido(0.15)),
-                        removal: .opacity.animation(.terminalFundido(0.11))))
+                    .transition(movimiento.transicion(.opacity))
                 }
             }
             .padding(.horizontal, 8).padding(.vertical, 10)

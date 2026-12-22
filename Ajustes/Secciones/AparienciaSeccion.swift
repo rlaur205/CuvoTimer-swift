@@ -98,7 +98,7 @@ struct AparienciaSeccion: View {
         } header: {
             Text("APARIENCIA")
         }
-        .animation(.easeInOut(duration: 0.2), value: temaDelSistema)
+        .animarMovimiento(.seleccion, valor: temaDelSistema)
     }
 
     private var aparienciaTerminal: some View {

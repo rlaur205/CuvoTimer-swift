@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TicketCronometro: View {
+    private var movimiento = Movimiento()
     @ObservedObject var vm: RubikViewModel
     let abrirCompetencia: () -> Void
     @Environment(\.temaApp) private var tema
@@ -27,6 +28,7 @@ struct TicketCronometro: View {
                     if mostrarScramble || !vm.scrambleListo { mezcla }
                     else if !tiempos.isEmpty { recientes }
                 }
+                .transition(movimiento.transicion(.offset(y: -16).combined(with: .opacity).combined(with: RespuestaMovimiento.salidaSinInteraccion)))
             }
             SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener,
                                  tiempoEspera: AjustesInicioCronometro.esperaValida(espera)) { texto, color in
@@ -35,17 +37,19 @@ struct TicketCronometro: View {
                               record: !activo && vm.resultadoCronometro.map { $0.id == mejorTiempo(tiempos: tiempos)?.id } == true)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { if !activo { papel.allowsHitTesting(false) } }
+            .background { if !activo { papel.allowsHitTesting(false).transition(movimiento.transicion(.opacity)) } }
             .padding(.horizontal, 6)
             if !activo {
                 VStack(spacing: 8) {
                     if mostrarScramble && !tiempos.isEmpty { recientes }
                     recibo
                 }
+                .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, activo ? 0 : 8)
+        .animarMovimiento(.estructura, valor: activo, habilitado: !activo)
         .panelAncladoTerminal(visible: verDiagrama && !activo && vm.scrambleListo, margen: 14, cerrar: { verDiagrama = false }) {
             VStack(spacing: 8) {
                 if !mostrarScramble { textoMezcla }
@@ -182,16 +186,16 @@ struct TicketCronometro: View {
 
     private var recibo: some View {
         Button {
-            withAnimation(reducir ? nil : .terminalResorte) {
+            withAnimation(movimiento.animacion(.estructura, alternativa: reducir ? nil : .terminalResorte)) {
                 expandido.toggle()
             }
         } label: {
             VStack(spacing: 0) {
                 fila([
                     ("Solves", String(tiempos.count), .yellow, .white),
-                    ("Media", EstiloVisual.promedio(mediaTotal(tiempos: tiempos)), Color(red: 0.58, green: 0.77, blue: 0.99), .white),
-                    ("Mejor", mejorTiempo(tiempos: tiempos)?.texto(largo: true) ?? "—", .mint, .green),
-                    ("Peor", peorTiempo(tiempos: tiempos)?.texto(largo: true) ?? "—", .pink.opacity(0.75), .pink),
+                    ("Media", EstiloVisual.promedio(vm.resumenEstadistico.media), Color(red: 0.58, green: 0.77, blue: 0.99), .white),
+                    ("Mejor", vm.resumenEstadistico.mejor?.texto(largo: true) ?? "—", .mint, .green),
+                    ("Peor", vm.resumenEstadistico.peor?.texto(largo: true) ?? "—", .pink.opacity(0.75), .pink),
                 ], divisor: .white.opacity(0.22))
                 .padding(.vertical, 10)
                 .background(paleta.hero)
@@ -204,9 +208,7 @@ struct TicketCronometro: View {
                         ("AO50", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 50)), paleta.tinta(.oro), paleta.texto),
                     ], divisor: paleta.borde.opacity(0.22))
                     .padding(.vertical, 11)
-                    .transition(reducir ? .identity : .asymmetric(
-                        insertion: .opacity.animation(.terminalFundido(0.15)),
-                        removal: .opacity.animation(.terminalFundido(0.11))))
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
                 }
             }
             .padding(.bottom, 5)
@@ -252,6 +254,7 @@ struct DigitosTicket: View {
                 .tracking(fuente == .predeterminado ? 0.8 : 0)
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.36)
                 .foregroundStyle(resultado?.penalizacion == .dnf ? paleta.acento : color ?? paleta.texto)
+                .accessibilityIdentifier("timer-digitos")
             if resultado?.penalizacion == .masDos || record {
                 HStack(spacing: 6) {
                     if resultado?.penalizacion == .masDos { insignia("+2", tinta: .oro) }

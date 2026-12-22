@@ -38,6 +38,7 @@ struct TextoSeccion: View {
                     }
                 }
                 .accessibilityHidden(true)
+                .animarMovimiento(.seleccion, valor: tamanoScramble)
 
                 AjustesVistaPreviaScramble(tamano: tamanoScramble, fuente: fuenteScramble)
             }

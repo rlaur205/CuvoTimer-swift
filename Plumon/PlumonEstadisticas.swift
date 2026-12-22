@@ -12,16 +12,16 @@ struct PlumonEstadisticas: View {
     @ObservedObject var vm: RubikViewModel
     @Environment(\.plumon) private var paleta
     @Environment(\.dynamicTypeSize) private var tipoDinamico
-    @State private var seleccionado: VentanaPlumon?
+    @State private var seleccionado: SeleccionPromedio?
 
-    private let cantidades = [3, 5, 12, 25, 50, 100, 200, 500, 1000]
+    private let cantidades = [3] + ventanasAoEstadisticas
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
 
     private struct ItemPlumon: Identifiable {
         let id: String
         let titulo: String
         let valor: String
-        let ventana: VentanaPlumon?
+        let ventana: SeleccionPromedio?
         let esRecordDestacado: Bool
     }
 
@@ -54,20 +54,19 @@ struct PlumonEstadisticas: View {
                     .padding(.bottom, 52)
             }
         }
+        .animarMovimiento(.estructura, valor: tiempos.isEmpty)
         .sheet(item: $seleccionado) { ventana in
-            PlumonListaPromedio(
-                vm: vm,
-                promedio: ventana.promedio,
-                tiempos: ventana.tiempos,
-                esRecord: ventana.esRecord
-            )
+            PlumonListaPromedio(vm: vm, seleccion: ventana)
+        }
+        .task(id: vm.revisionEstadisticas) {
+            await vm.cargarRecordsEstadisticos()
         }
     }
 
     private var resumen: some View {
-        let media = EstiloVisual.promedio(mediaTotal(tiempos: tiempos), formato: .compacto)
-        let mejor = mejorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—"
-        let peor = peorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—"
+        let media = EstiloVisual.promedio(vm.resumenEstadistico.media, formato: .compacto)
+        let mejor = vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—"
+        let peor = vm.resumenEstadistico.peor?.texto(largo: false, formato: .compacto) ?? "—"
 
         return PlumonSeccion(titulo: "Resumen", semilla: 401, paddingInterno: 0, tamanoTitulo: etiquetaGrande) {
             HStack(spacing: 0) {
@@ -96,6 +95,7 @@ struct PlumonEstadisticas: View {
                 .font(.system(size: etiquetaPequena, weight: .bold))
                 .foregroundStyle(paleta.secundario)
             Text(valor)
+                .sustituirContenido(alCambiar: valor)
                 .font(PlumonTipografia.digito(tamano: 32))
                 .monospacedDigit()
                 .foregroundStyle(sinDatos ? paleta.terciario.opacity(0.65) : (esDNF ? paleta.rojo : paleta.tinta))
@@ -122,6 +122,7 @@ struct PlumonEstadisticas: View {
                 .font(.system(size: etiquetaPequena, weight: .bold))
                 .foregroundStyle(paleta.secundario)
             Text(valor)
+                .sustituirContenido(alCambiar: valor)
                 .font(PlumonTipografia.digito(tamano: 32))
                 .monospacedDigit()
                 .foregroundStyle(sinDatos ? paleta.terciario.opacity(0.65) : paleta.verde)
@@ -156,13 +157,13 @@ struct PlumonEstadisticas: View {
         ]
         for cantidad in cantidades {
             let tipo: TipoPromedioEstadistico = cantidad == 3 ? .mo3 : .ao(cantidad)
-            let resultado = cantidad == 3 ? mo3(tiempos: tiempos) : avg(tiempos: tiempos, cantidad: cantidad)
-            let ventana = tiempos.count >= cantidad ? Array(tiempos.suffix(cantidad)) : []
+            let resultado = vm.resumenEstadistico.actuales[cantidad] ?? .insuficiente
+            let ventana = resultado != .insuficiente ? Array(tiempos.suffix(cantidad)) : []
             items.append(ItemPlumon(
                 id: "act-\(cantidad)",
                 titulo: tipo.titulo,
                 valor: EstiloVisual.promedio(resultado, formato: .compacto),
-                ventana: ventana.isEmpty ? nil : VentanaPlumon(promedio: tipo, tiempos: ventana, esRecord: false),
+                ventana: ventana.isEmpty ? nil : SeleccionPromedio(promedio: tipo, tiempos: ventana, resultado: resultado, esRecord: false),
                 esRecordDestacado: false
             ))
         }
@@ -175,21 +176,21 @@ struct PlumonEstadisticas: View {
     private var records: some View {
         var items: [ItemPlumon] = cantidades.map { cantidad in
             let tipo: TipoPromedioEstadistico = cantidad == 3 ? .mo3 : .ao(cantidad)
-            let pb = cantidad == 3 ? PBmo3(tiempos: tiempos) : PBavg(tiempos: tiempos, cantidad: cantidad)
+            let pb = vm.recordsEstadisticos[cantidad] ?? .insuficiente
             let valor = EstiloVisual.promedio(pb.resultado, formato: .compacto)
             let destacado = valor != "—" && valor != "DNF"
             return ItemPlumon(
                 id: "pb-\(cantidad)",
                 titulo: tipo.titulo,
                 valor: valor,
-                ventana: pb.tiempos.isEmpty ? nil : VentanaPlumon(promedio: tipo, tiempos: pb.tiempos, esRecord: true),
+                ventana: pb.tiempos.isEmpty ? nil : SeleccionPromedio(promedio: tipo, tiempos: pb.tiempos, resultado: pb.resultado, esRecord: true),
                 esRecordDestacado: destacado
             )
         }
         items.append(ItemPlumon(
             id: "desviacion",
             titulo: "Desviación",
-            valor: desviacion(tiempos: tiempos),
+            valor: vm.resumenEstadistico.desviacion,
             ventana: nil,
             esRecordDestacado: false
         ))
@@ -352,12 +353,12 @@ struct PlumonEstadisticas: View {
                             let tamanoPunto: CGFloat = puntos.count > 40 ? 5.5 : 8.0
 
                             ZStack(alignment: .topLeading) {
-                                PlumonCurvaGraficaForma(
-                                    puntos: coords.map(\.punto),
-                                    semilla: 471,
-                                    grosor: 3.1
-                                )
-                                .fill(paleta.tinta)
+                                TrazadoGrafico(datos: coords.map(\.punto), preparar: { puntos, tamano in
+                                    PlumonCurvaGraficaForma(puntos: puntos, semilla: 471, grosor: 3.1)
+                                        .path(in: CGRect(origin: .zero, size: tamano))
+                                }) { trazo in
+                                    trazo.fill(paleta.tinta)
+                                }
                                 .clipShape(Path(plotFrame.insetBy(dx: -4, dy: -4)))
 
                                 ForEach(coords, id: \.indice) { par in
@@ -411,13 +412,6 @@ struct PlumonEstadisticas: View {
         .padding(.vertical, 11)
         .accessibilityElement(children: .combine)
     }
-
-    private struct VentanaPlumon: Identifiable {
-        var id: String { "\(esRecord ? "pb" : "act")-\(promedio.id)" }
-        let promedio: TipoPromedioEstadistico
-        let tiempos: [Tiempo]
-        let esRecord: Bool
-    }
 }
 
 private struct PlumonListaPromedio: View {
@@ -425,9 +419,11 @@ private struct PlumonListaPromedio: View {
     @ScaledMetric(relativeTo: .caption) private var etiquetaMediana: CGFloat = 13.8
     @ScaledMetric(relativeTo: .subheadline) private var etiquetaGrande: CGFloat = 16.5
     let vm: RubikViewModel
-    let promedio: TipoPromedioEstadistico
-    let tiempos: [Tiempo]
-    let esRecord: Bool
+    let seleccion: SeleccionPromedio
+
+    private var promedio: TipoPromedioEstadistico { seleccion.promedio }
+    private var tiempos: [Tiempo] { seleccion.tiempos }
+    private var esRecord: Bool { seleccion.esRecord }
 
     @Environment(\.plumon) private var paleta
     @Environment(\.locale) private var locale
@@ -441,7 +437,7 @@ private struct PlumonListaPromedio: View {
     }
 
     private var valorPromedio: String {
-        EstiloVisual.promedio(promedio.calcularResultado(tiempos: tiempos))
+        EstiloVisual.promedio(seleccion.resultado)
     }
 
     var body: some View {
@@ -592,15 +588,13 @@ private struct PlumonListaPromedio: View {
         switch modo {
         case .imagen:
             guard let imagen = GeneradorImagenPromedio.renderizar(
-                promedio: promedio,
-                tiempos: tiempos,
+                seleccion: seleccion,
                 categoria: vm.sesionActual.categoria,
-                esRecord: esRecord,
                 estilo: .plumon(paleta),
                 fuenteTimer: fuenteTimer,
                 locale: locale
             ) else { return }
-            let valor = EstiloVisual.promedio(promedio.calcularResultado(tiempos: tiempos))
+            let valor = EstiloVisual.promedio(seleccion.resultado)
             let titulo = "\(promedio.titulo) \(valor) · \(vm.sesionActual.categoria) · CuvoTimer"
             PresentadorCompartir.compartir(imagen: imagen, titulo: titulo)
 
@@ -609,7 +603,7 @@ private struct PlumonListaPromedio: View {
             let texto = ExportadorTextoPromedio.generar(
                 cantidad: cantidad,
                 tiempos: tiempos,
-                resultado: promedio.calcularResultado(tiempos: tiempos)
+                resultado: seleccion.resultado
             )
             PresentadorCompartir.compartir(texto: texto)
         }

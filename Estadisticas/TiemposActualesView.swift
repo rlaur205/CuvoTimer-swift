@@ -1,10 +1,11 @@
 import SwiftUI
 
 struct TiemposActualesView: View {
-    let actual: [Tiempo]
+    @ObservedObject var vm: RubikViewModel
+    private var actual: [Tiempo] { vm.sesionActual.tiempos }
     let categoria: String
-    @State private var promedioSeleccionado: TipoPromedioEstadistico?
-    private let cantidades = [5, 12, 25, 50, 100, 200, 500, 1000]
+    @State private var promedioSeleccionado: SeleccionPromedio?
+    private let cantidades = ventanasAoEstadisticas
 
     @Environment(\.temaApp) private var temaApp
     private var columnas: [GridItem] {
@@ -24,45 +25,35 @@ struct TiemposActualesView: View {
             } else {
                 MetricaView(titulo: "Último", valor: actual.last?.texto(largo: false, formato: .compacto) ?? "—")
             }
+            let mo3Actual = vm.resumenEstadistico.actuales[3] ?? .insuficiente
             MetricaConDetalle(
                 titulo: "Mo3",
-                tiempo: EstiloVisual.promedio(mo3(tiempos: actual), formato: .compacto),
-                disponible: actual.count >= 3,
+                tiempo: EstiloVisual.promedio(mo3Actual, formato: .compacto),
+                disponible: mo3Actual != .insuficiente,
                 hintDisponible: "Muestra los tiempos de este promedio", tintaDiario: .ciruela, tintaArcade: .amarillo, capaPlano: 1
             ) {
-                promedioSeleccionado = .mo3
+                promedioSeleccionado = SeleccionPromedio(promedio: .mo3, tiempos: Array(actual.suffix(3)),
+                                                          resultado: mo3Actual, esRecord: false)
             }
             ForEach(cantidades.indices, id: \.self) { indice in
                 let cantidad = cantidades[indice]
+                let resultado = vm.resumenEstadistico.actuales[cantidad] ?? .insuficiente
                 MetricaConDetalle(
                     titulo: LocalizedStringKey("Ao" + String(cantidad)),
-                    tiempo: EstiloVisual.promedio(avg(tiempos: actual, cantidad: cantidad), formato: .compacto),
-                    disponible: actual.count >= cantidad,
+                    tiempo: EstiloVisual.promedio(resultado, formato: .compacto),
+                    disponible: resultado != .insuficiente,
                     hintDisponible: "Muestra los tiempos de este promedio", tintaDiario: cantidad == 5 ? .cobalto : .petroleo,
                     tintaArcade: ArcadeMetrica.tintas[(indice + 2) % ArcadeMetrica.tintas.count],
                     capaPlano: indice + 2
                 ) {
-                    promedioSeleccionado = .ao(cantidad)
+                    promedioSeleccionado = SeleccionPromedio(promedio: .ao(cantidad), tiempos: Array(actual.suffix(cantidad)),
+                                                              resultado: resultado, esRecord: false)
                 }
             }
         }
         .padding(.vertical, (temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano) ? 0 : 8)
-        .hojaTerminal(item: $promedioSeleccionado, tema: temaApp) { promedio in
-            DetalleTiemposSheet(
-                promedio: promedio,
-                categoria: categoria,
-                tiempos: detallePromedio(promedio),
-                esRecord: false
-            )
-        }
-    }
-
-    private func detallePromedio(_ promedio: TipoPromedioEstadistico) -> [Tiempo] {
-        switch promedio {
-        case .mo3:
-            return actual.count >= 3 ? Array(actual.suffix(3)) : []
-        case .ao(let cantidad):
-            return actual.count >= cantidad ? Array(actual.suffix(cantidad)) : []
+        .hojaTerminal(item: $promedioSeleccionado, tema: temaApp) { seleccion in
+            DetalleTiemposSheet(seleccion: seleccion, categoria: categoria)
         }
     }
 }

@@ -8,7 +8,7 @@ struct PlanoEstadisticas: View {
     private var categoria: String { vm.sesionActual.categoria }
 
     var body: some View {
-        VStack(spacing: 0) {
+        PantallaConCabeceraDesplazable(centrarContenido: tiempos.isEmpty) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Estadísticas").font(FuentePlano.titulo(32)).accessibilityAddTraits(.isHeader)
@@ -19,42 +19,42 @@ struct PlanoEstadisticas: View {
                 EtiquetaPlano(titulo: categoria, color: p.cian)
             }
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 8)
+        } contenido: {
             if tiempos.isEmpty {
                 TarjetaEstadoVacio(diseno: .plano, contenido: .estadisticas)
                     .padding(.bottom, 72)
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 18) {
-                        resumen.modifier(EntradaPlano(indice: 0))
-                        VStack(spacing: 10) {
-                            CotaPlano(titulo: "Promedios actuales")
-                            TiemposActualesView(actual: tiempos, categoria: categoria)
-                                .placaPlano(p, corte: 11, grosor: 1.6).clipShape(ChaflanPlano(corte: 11))
-                                .overlay { ChaflanPlano(corte: 8).strokeBorder(p.bordeSuave).padding(3).allowsHitTesting(false) }
-                        }
-                        .modifier(EntradaPlano(indice: 1))
-                        VStack(spacing: 10) {
-                            CotaPlano(titulo: "Récords personales", color: p.amarillo)
-                            TiemposPBView(actual: tiempos, categoria: categoria)
-                        }
-                        .modifier(EntradaPlano(indice: 2))
-                        VStack(spacing: 10) {
-                            CotaPlano(titulo: "Progreso", color: p.esmeralda)
-                            GraficoPlano(tiempos: tiempos)
-                        }
-                        .modifier(EntradaPlano(indice: 3))
+                LazyVStack(spacing: 18) {
+                    resumen
+                    VStack(spacing: 10) {
+                        CotaPlano(titulo: "Promedios actuales")
+                        TiemposActualesView(vm: vm, categoria: categoria)
+                            .placaPlano(p, corte: 11, grosor: 1.6).clipShape(ChaflanPlano(corte: 11))
+                            .overlay { ChaflanPlano(corte: 8).strokeBorder(p.bordeSuave).padding(3).allowsHitTesting(false) }
                     }
-                    .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 94)
+                    VStack(spacing: 10) {
+                        CotaPlano(titulo: "Récords personales", color: p.amarillo)
+                        TiemposPBView(vm: vm, categoria: categoria)
+                    }
+                    VStack(spacing: 10) {
+                        CotaPlano(titulo: "Progreso", color: p.esmeralda)
+                        GraficoPlano(tiempos: tiempos)
+                    }
                 }
-                .scrollIndicators(.hidden)
+                .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 94)
             }
+        }
+        .scrollIndicators(.hidden)
+        .animarMovimiento(.estructura, valor: tiempos.isEmpty)
+        .task(id: vm.revisionEstadisticas) {
+            await vm.cargarRecordsEstadisticos()
         }
     }
 
     private var resumen: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                MetricaPlano(titulo: "Mejor", valor: mejorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—",
+                MetricaPlano(titulo: "Mejor", valor: vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—",
                              color: p.esmeralda, grande: true)
                     .background {
                         Canvas { dibujo, s in
@@ -64,11 +64,11 @@ struct PlanoEstadisticas: View {
                         }
                         .background(p.suave(p.esmeralda)).clipped()
                     }
-                MetricaPlano(titulo: "Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: tiempos), formato: .compacto), color: p.cian, grande: true)
+                MetricaPlano(titulo: "Media", valor: EstiloVisual.promedio(vm.resumenEstadistico.media, formato: .compacto), color: p.cian, grande: true)
             }
             HStack(spacing: 0) {
                 MetricaPlano(titulo: "Solves", valor: String(tiempos.count), color: p.amarillo, grande: true)
-                MetricaPlano(titulo: "Peor", valor: peorTiempo(tiempos: tiempos)?.texto(largo: true) ?? "—", color: p.coral, grande: true)
+                MetricaPlano(titulo: "Peor", valor: vm.resumenEstadistico.peor?.texto(largo: true) ?? "—", color: p.coral, grande: true)
             }
         }
         .overlay {
@@ -114,6 +114,7 @@ struct MetricaPlano: View {
                 Text(valor).font(TerminalFuente.negrita.font(grande ? 33 : 25.5))
                     .foregroundStyle(valor == "—" ? p.terciario : p.texto)
                     .lineLimit(1).minimumScaleFactor(0.50)
+                    .sustituirContenido(alCambiar: valor)
             }
         }
         .padding(.horizontal, 13)
@@ -143,14 +144,12 @@ struct MetricaPlano: View {
 private struct GraficoPlano: View {
     let tiempos: [Tiempo]
     @Environment(\.temaApp) private var tema
-    @Environment(\.accessibilityReduceMotion) private var reducir
-    @State private var avance: CGFloat = 0
 
     var body: some View {
         let p = tema.paletaPlano
         let puntos = grafica(tiempos: tiempos)
         Group {
-            if let primero = puntos.first, let ultimo = puntos.last {
+            if !puntos.isEmpty {
                 let valores = puntos.map(\.value)
                 let minimo = valores.min() ?? 0
                 let maximo = valores.max() ?? 0
@@ -184,27 +183,27 @@ private struct GraficoPlano: View {
                                               with: .color(color), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
                             }
                         }
-                        Canvas { grafico, s in
-                            func y(_ valor: Double) -> CGFloat { min(s.height, max(0, s.height * (1 - (valor - inferior) / rango))) }
-                            let coordenadas = puntos.map { punto in
-                                let x = puntos.count == 1 ? s.width / 2 : s.width * CGFloat(punto.indice - primero.indice) / CGFloat(max(1, ultimo.indice - primero.indice))
-                                return CGPoint(x: x, y: y(punto.value))
-                            }
-                            grafico.stroke(Path { $0.addLines(coordenadas) }, with: .color(p.cian), style: StrokeStyle(lineWidth: 2.5, lineCap: .square))
-                            if coordenadas.count <= 35 {
-                                for (i, pos) in coordenadas.enumerated() {
-                                    let valor = valores[i]
-                                    let color = valor == minimo ? p.esmeralda : valor == maximo ? p.coral : p.cian
-                                    let r: CGFloat = valor == minimo || valor == maximo ? 4.5 : 3.5
-                                    grafico.fill(Path {
-                                        $0.addLines([.init(x: pos.x, y: pos.y-r), .init(x: pos.x+r, y: pos.y),
-                                                     .init(x: pos.x, y: pos.y+r), .init(x: pos.x-r, y: pos.y)])
-                                        $0.closeSubpath()
-                                    }, with: .color(color))
+                        TrazadoGrafico(datos: puntos, preparar: { puntos, size in
+                            preparar(puntos, size, inferior: inferior, rango: rango)
+                        }) { geometria in
+                            Canvas { grafico, _ in
+                                let coordenadas = geometria.coordenadas
+                                grafico.stroke(geometria.linea, with: .color(p.cian), style: StrokeStyle(lineWidth: 2.5, lineCap: .square))
+                                if coordenadas.count <= 35 {
+                                    for (i, pos) in coordenadas.enumerated() {
+                                        let valor = valores[i]
+                                        let color = valor == minimo ? p.esmeralda : valor == maximo ? p.coral : p.cian
+                                        let r: CGFloat = valor == minimo || valor == maximo ? 4.5 : 3.5
+                                        grafico.fill(Path {
+                                            $0.addLines([.init(x: pos.x, y: pos.y-r), .init(x: pos.x+r, y: pos.y),
+                                                         .init(x: pos.x, y: pos.y+r), .init(x: pos.x-r, y: pos.y)])
+                                            $0.closeSubpath()
+                                        }, with: .color(color))
+                                    }
                                 }
                             }
                         }
-                        .mask(alignment: .leading) { ReveladoPlano(progreso: reducir ? 1 : avance) }
+                        .clipped()
                     }
                     .padding(.vertical, 4)
                     .accessibilityLabel("Gráfica de progreso")
@@ -215,27 +214,17 @@ private struct GraficoPlano: View {
                     .foregroundStyle(p.secundario).frame(maxWidth: .infinity, minHeight: 120)
             }
         }
-        .animation(reducir ? nil : .terminalFundido(0.52), value: avance)
         .padding(14).marcoPlano(p, fondo: p.profunda)
-        .task(id: puntos.map { [$0.value, Double($0.indice)] }) {
-            withTransaction(Transaction(animation: nil)) { avance = 0 }
-            await Task.yield()
-            guard !Task.isCancelled else { return }
-            avance = 1
+    }
+
+    private func preparar(_ puntos: [Item], _ size: CGSize, inferior: Double, rango: Double)
+        -> (coordenadas: [CGPoint], linea: Path) {
+        guard let primero = puntos.first, let ultimo = puntos.last else { return ([], Path()) }
+        let coordenadas = puntos.map { punto in
+            let x = puntos.count == 1 ? size.width / 2 : size.width * CGFloat(punto.indice - primero.indice) / CGFloat(max(1, ultimo.indice - primero.indice))
+            let y = min(size.height, max(0, size.height * (1 - (punto.value - inferior) / rango)))
+            return CGPoint(x: x, y: y)
         }
-    }
-}
-
-
-private struct ReveladoPlano: Shape {
-    var progreso: CGFloat
-
-    var animatableData: CGFloat {
-        get { progreso }
-        set { progreso = newValue }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width * min(1, max(0, progreso)), height: rect.height))
+        return (coordenadas, Path { $0.addLines(coordenadas) })
     }
 }

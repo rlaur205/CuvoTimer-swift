@@ -308,8 +308,8 @@ struct PulsacionPlano: ButtonStyle {
     var escala: CGFloat = 0.97
     @Environment(\.accessibilityReduceMotion) private var reducir
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.scaleEffect(configuration.isPressed ? escala : 1)
-            .animation(reducir ? nil : .terminalResorteRapido, value: configuration.isPressed)
+        configuration.label.scaleEffect(configuration.isPressed && !reducir ? escala : 1)
+            .animarMovimiento(configuration.isPressed ? .pulsacion : .liberacion, valor: configuration.isPressed)
     }
 }
 
@@ -359,26 +359,10 @@ struct BotonPlano: ButtonStyle {
             .placaPlano(p, fondo: relleno ? tinta : p.suave(tinta), borde: relleno ? p.borde : tinta, corte: 8)
             .opacity(habilitado ? 1 : 0.42)
             .contentShape(Rectangle())
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .scaleEffect(configuration.isPressed && !reducir ? 0.97 : 1)
             .animation(reducir ? nil : .terminalResorteRapido, value: configuration.isPressed)
     }
 }
-
-struct EntradaPlano: ViewModifier {
-    var indice: Int
-    @Environment(\.accessibilityReduceMotion) private var reducir
-    @State private var visible = false
-
-    func body(content: Content) -> some View {
-        content.opacity(visible || reducir ? 1 : 0)
-            .offset(y: visible || reducir ? 0 : 18)
-            .onAppear {
-                withAnimation(reducir ? nil : .interpolatingSpring(mass: 1, stiffness: 420, damping: 2 * 0.82 * sqrt(420))
-                    .delay(min(Double(indice) * 0.035, 0.24))) { visible = true }
-            }
-    }
-}
-
 
 struct InterruptorPlano: ToggleStyle {
     @Environment(\.temaApp) private var tema

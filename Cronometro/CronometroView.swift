@@ -20,6 +20,7 @@ struct CronometroView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.temaApp) private var temaApp
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    private var movimiento = Movimiento()
     @State private var mostrarDiagrama = false
     @State private var mostrarPromedios = false
     @State private var confirmarBorrado = false
@@ -48,54 +49,15 @@ struct CronometroView: View {
             }
             .background(temaApp.fondo.ignoresSafeArea())
             .foregroundStyle(temaApp.texto)
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    BotonCompetencia(abrir: abrirCompetencia)
-                }
-                if #available(iOS 26.0, *) {
-                    ToolbarItem(placement: .topBarLeading) {
-                        tituloSesion
-                    }
-                    .sharedBackgroundVisibility(.hidden)
-                } else {
-                    ToolbarItem(placement: .topBarLeading) {
-                        tituloSesion
-                    }
-                }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button("Eliminar último tiempo", systemImage: "trash", role: .destructive) {
-                        confirmarBorrado = true
-                    }
-                    .disabled(vm.sesionActual.tiempos.isEmpty)
-                    Button(mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama", systemImage: "cube.transparent") {
-                        mostrarDiagrama = true
-                    }
-                    .disabled(!vm.scrambleListo)
-                    .popover(isPresented: Binding(
-                        get: { !temaApp.esTerminal && mostrarDiagrama },
-                        set: { if !temaApp.esTerminal { mostrarDiagrama = $0 } }
-                    ), arrowEdge: .top) {
-                        diagrama
-                    }
-                }
-            }
             .panelAncladoTerminal(visible: diagramaTerminalDisponible && mostrarDiagrama, cerrar: { mostrarDiagrama = false }) {
                 diagramaTerminal
             }
             .onChange(of: diagramaTerminalDisponible) { disponibleAntes, disponible in
                 if disponibleAntes && !disponible { mostrarDiagrama = false }
             }
-            .toolbar(vm.timerState.intentoActivo || temaApp.esTerminal ? .hidden : .visible, for: .navigationBar, .tabBar)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if temaApp.esTerminal && !vm.timerState.intentoActivo {
-                    barraTerminal
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
+            .toolbar(vm.timerState.intentoActivo ? .hidden : .visible, for: .tabBar)
             .fondoNavegacion(temaApp)
-            .toolbarBackground(temaApp.fondo, for: .navigationBar)
-            .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
             .alert("¿Eliminar último tiempo?", isPresented: Binding(
                 get: { !temaApp.esTerminal && confirmarBorrado },
                 set: { if !temaApp.esTerminal { confirmarBorrado = $0 } }
@@ -124,6 +86,36 @@ struct CronometroView: View {
                 .allowsHitTesting(temaApp.esTerminal && confirmarBorrado)
             }
         }
+    }
+
+    private var barraClasica: some View {
+        HStack(spacing: 6) {
+            BotonCabeceraClasica(titulo: "Competir", icono: "trophy", accion: abrirCompetencia)
+                .accessibilityIdentifier("abrir-competencia")
+                .fondoControlesCabecera()
+            tituloSesion
+            Spacer(minLength: 4)
+            HStack(spacing: 0) {
+                BotonCabeceraClasica(titulo: "Eliminar último tiempo", icono: "trash", rol: .destructive) {
+                    confirmarBorrado = true
+                }
+                .disabled(vm.sesionActual.tiempos.isEmpty)
+                BotonCabeceraClasica(titulo: mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama", icono: "cube.transparent") {
+                    mostrarDiagrama = true
+                }
+                .disabled(!vm.scrambleListo)
+                .popover(isPresented: Binding(
+                    get: { !temaApp.esTerminal && mostrarDiagrama },
+                    set: { if !temaApp.esTerminal { mostrarDiagrama = $0 } }
+                ), arrowEdge: .top) {
+                    diagrama
+                }
+            }
+            .fondoControlesCabecera()
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 16)
     }
 
     private var barraTerminal: some View {
@@ -190,7 +182,6 @@ struct CronometroView: View {
         }
         .lineLimit(1)
         .frame(maxWidth: 140, alignment: .leading)
-        .fixedSize(horizontal: true, vertical: false)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -224,7 +215,12 @@ struct CronometroView: View {
     private var contenido: some View {
         VStack(spacing: 0) {
             if !vm.timerState.intentoActivo {
-                contenidoSuperior
+                Group {
+                    if temaApp.esTerminal { barraTerminal }
+                    else { barraClasica }
+                    contenidoSuperior
+                }
+                .transition(movimiento.transicion(.offset(y: -16).combined(with: .opacity).combined(with: RespuestaMovimiento.salidaSinInteraccion)))
             }
 
             TimerAreaView(
@@ -242,15 +238,17 @@ struct CronometroView: View {
                 VStack(spacing: temaApp.esTerminal ? 0 : 10.8) {
                     if mostrarScramble && !vm.sesionActual.tiempos.isEmpty { recientes }
                     if temaApp.esTerminal {
-                        MetricasCronometroTerminal(tiempos: vm.sesionActual.tiempos, mostrarPromedios: $mostrarPromedios)
+                        MetricasCronometroTerminal(tiempos: vm.sesionActual.tiempos, resumen: vm.resumenEstadistico, mostrarPromedios: $mostrarPromedios)
                     } else {
                         EstadisticasCronometroView(vm: vm, mostrarPromedios: $mostrarPromedios)
                     }
                 }
                 .padding(.horizontal, temaApp.esTerminal ? 16 : 20)
                 .padding(.bottom, temaApp.esTerminal ? 6 : 16)
+                .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
+        .animarMovimiento(.estructura, valor: vm.timerState.intentoActivo, habilitado: !vm.timerState.intentoActivo)
     }
 
     @ViewBuilder
@@ -268,20 +266,12 @@ struct CronometroView: View {
             Group {
                 if !vm.scrambleListo {
                     avisoScramble
-                } else if temaApp.esTerminal {
-                    ZStack {
-                        mezclaVisible
-                            .id(vm.scrambleActual)
-                            .transition(reducirMovimiento ? .identity : .asymmetric(
-                                insertion: .opacity.animation(.terminalFundido(0.15)),
-                                removal: .opacity.animation(.terminalFundido(0.11))
-                            ))
-                    }
-                    .animation(reducirMovimiento ? nil : .terminalResorte, value: vm.scrambleActual)
                 } else {
                     mezclaVisible
                 }
             }
+            .animarMovimiento(.contenido, valor: vm.scrambleListo)
+            .animarMovimiento(.contenido, valor: vm.estadoScramble == .error)
             .modifier(CajaMezclaTerminal(tema: temaApp))
             .padding(.horizontal, temaApp.esTerminal ? 16 : 24)
             .padding(.top, temaApp.esTerminal ? 10 : 16)
@@ -293,6 +283,8 @@ struct CronometroView: View {
                 if !vm.scrambleListo { avisoScramble }
             }
             .fixedSize(horizontal: false, vertical: true)
+            .animarMovimiento(.contenido, valor: vm.scrambleListo)
+            .animarMovimiento(.contenido, valor: vm.estadoScramble == .error)
             .padding(.horizontal, temaApp.esTerminal ? 16 : 20)
             .padding(.top, temaApp.esTerminal ? 10 : 16)
         }
@@ -342,17 +334,29 @@ struct CronometroView: View {
 struct MezclaCronometroDesplazable<Contenido: View>: View {
     let scramble: String
     @ViewBuilder let contenido: () -> Contenido
+    private var movimiento = Movimiento()
 
     var body: some View {
         AlturaMezclaCronometro {
             textoCompleto
                 .hidden()
                 .accessibilityHidden(true)
-            ScrollView { textoCompleto }
-                .id(scramble)
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicators(.visible)
+            if movimiento.activo {
+                ZStack {
+                    desplazable.transition(.opacity)
+                }
+                .animarMovimiento(.contenido, valor: scramble)
+            } else {
+                desplazable
+            }
         }
+    }
+
+    private var desplazable: some View {
+        ScrollView { textoCompleto }
+            .id(scramble)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.visible)
     }
 
     private var textoCompleto: some View {

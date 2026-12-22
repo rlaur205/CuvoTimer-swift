@@ -12,6 +12,8 @@ struct FilaTiempoTicket: View {
     let tiempo: Tiempo
     var cuadricula = false
     var mostrarScramble = false
+    var cifras: Namespace.ID? = nil
+    var propiedades: MatchedGeometryProperties = .position
     @Environment(\.temaApp) private var tema
 
     var body: some View {
@@ -21,6 +23,7 @@ struct FilaTiempoTicket: View {
             .font(TerminalFuente.negrita.font(cuadricula ? 17 : 23))
             .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
             .lineLimit(1).minimumScaleFactor(0.52)
+            .geometriaMovimiento(tiempo.id, en: cifras, propiedades: propiedades)
         if cuadricula {
             PosicionTiempoCuadricula(alturaMinima: 70, margen: 9) {
                 HStack {
@@ -75,6 +78,7 @@ struct FilaSesionTicket: View {
     let sesion: Sesion
     let indice: Int
     let seleccionada: Bool
+    var indicadorSesion: Namespace.ID? = nil
     @Environment(\.temaApp) private var tema
 
     var body: some View {
@@ -100,6 +104,7 @@ struct FilaSesionTicket: View {
                         .font(.system(size: 12, weight: .bold)).foregroundStyle(paleta.sobre(.teal))
                         .frame(width: 27, height: 27).background(paleta.tinta(.teal), in: Circle())
                         .accessibilityLabel("Sesión actual")
+                        .indicadorSesionMovimiento(en: indicadorSesion)
                         .padding(.trailing, 13)
                 }
             }

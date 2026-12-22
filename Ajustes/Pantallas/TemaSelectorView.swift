@@ -75,7 +75,13 @@ struct TemaSelectorView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            PantallaConCabeceraDesplazable {
+                CabeceraNativaDesplazable(titulo: Text(seleccionSala == nil ? "Tema de la app" : "Tema de la sala")) {
+                    BotonCabeceraClasica(titulo: "Listo", icono: "checkmark") { dismiss() }
+                        .accessibilityIdentifier("cerrar-selector-tema")
+                }
+                .foregroundStyle(temaVisible.texto)
+            } contenido: {
                 if diseno == .terminal {
                     SelectorVarianteTerminal(variante: $varianteTerminal)
                         .padding(16)
@@ -112,19 +118,8 @@ struct TemaSelectorView: View {
                 }
             }
             .background(fondoSelector)
-            .navigationTitle(seleccionSala == nil ? "Tema de la app" : "Tema de la sala")
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
             .tint(acentoSelector)
-            .toolbarBackground(fondoSelector, for: .navigationBar)
-            .toolbarColorScheme(temaVisible.colorScheme, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Listo") {
-                        dismiss()
-                    }
-                    .accessibilityIdentifier("cerrar-selector-tema")
-                }
-            }
         }
         .environment(\.temaApp, temaVisible)
         .environment(\.colorScheme, temaVisible.colorScheme)

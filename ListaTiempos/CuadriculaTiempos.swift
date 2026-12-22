@@ -15,6 +15,10 @@ enum VistaHistorialTiempo {
 struct CuadriculaTiempos: View {
     let tiempos: [Tiempo]
     var diseno: DisenoApp = .clasico
+    var geometriaTiempos: Namespace.ID? = nil
+    var propiedadesGeometria: MatchedGeometryProperties = .position
+    var ordenMovimiento: OrdenMovimientoHistorial? = nil
+    var marcosMovimiento: MarcosHistorial? = nil
     let abrirDetalle: (Tiempo) -> Void
 
     @Environment(\.dynamicTypeSize) private var tipoDinamico
@@ -23,6 +27,7 @@ struct CuadriculaTiempos: View {
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
+    private var movimiento = Movimiento()
     @ScaledMetric(relativeTo: .title3) private var anchoAccesible = 92.0
 
     private var columnas: [GridItem] {
@@ -35,33 +40,42 @@ struct CuadriculaTiempos: View {
     private var separacion: CGFloat { diseno == .terminal || diseno == .plano ? 8 : diseno == .diario ? 12 : 10 }
 
     var body: some View {
+        let historialLargo = tiempos.count > 100
         LazyVGrid(columns: columnas, spacing: separacion) {
             ForEach(tiempos) { tiempo in
                 Button {
                     abrirDetalle(tiempo)
                 } label: {
                     if diseno == .terminal {
-                        tarjetaTerminal(tiempo)
+                        tarjetaTerminal(tiempo, registrarEnReposo: !historialLargo)
                     } else if diseno == .plano {
-                        FilaTiempoPlano(tiempo: tiempo, cuadricula: true)
+                        FilaTiempoPlano(tiempo: tiempo, cuadricula: true, cifras: historialLargo && propiedadesGeometria.isEmpty ? nil : geometriaTiempos, propiedades: propiedadesGeometria)
                     } else if diseno == .ticket {
-                        FilaTiempoTicket(tiempo: tiempo, cuadricula: true)
+                        FilaTiempoTicket(tiempo: tiempo, cuadricula: true, cifras: historialLargo && propiedadesGeometria.isEmpty ? nil : geometriaTiempos, propiedades: propiedadesGeometria)
                     } else if diseno == .arcade {
-                        tarjetaArcade(tiempo)
+                        tarjetaArcade(tiempo, registrarEnReposo: !historialLargo)
                     } else if diseno == .diario {
-                        tarjetaDiario(tiempo)
+                        tarjetaDiario(tiempo, registrarEnReposo: !historialLargo)
                     } else {
-                        tarjeta(tiempo)
+                        tarjeta(tiempo, registrarEnReposo: !historialLargo)
                     }
                 }
-                .buttonStyle(.plain)
-                .transition((diseno == .terminal || diseno == .diario) ? (reducirMovimiento ? .identity : .terminalElementoLista) : .opacity)
+                .buttonStyle(PulsacionPlana(animada: diseno == .clasico))
+                .transition(movimiento.transicion(
+                    diseno == .clasico ? RespuestaMovimiento.aparicion : .opacity,
+                    alternativa: (diseno == .terminal || diseno == .diario)
+                        ? (reducirMovimiento ? .identity : .terminalElementoLista) : .opacity
+                ))
                 .accessibilityLabel("\(tiempo.texto(largo: true)), \(Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute()))")
+                .tarjetaMovimientoHistorial(tiempo.id, en: marcosMovimiento == nil ? nil : geometriaTiempos,
+                                           propiedades: propiedadesGeometria, registrarEnReposo: !historialLargo)
+                .arcoMovimientoHistorial(tiempo.id, orden: ordenMovimiento, marcos: marcosMovimiento)
             }
         }
+        .entradaVentanaHistorial(ordenMovimiento, habilitada: marcosMovimiento != nil)
     }
 
-    private func tarjetaArcade(_ tiempo: Tiempo) -> some View {
+    private func tarjetaArcade(_ tiempo: Tiempo, registrarEnReposo: Bool = true) -> some View {
         let paleta = tema.paletaArcade
         let tinta = tintaPenalizacionArcade(tiempo.penalizacion)
         return PosicionTiempoCuadricula(alturaMinima: 65, margen: 9) {
@@ -76,12 +90,13 @@ struct CuadriculaTiempos: View {
             Text(tiempo.texto(largo: false, formato: .compacto)).font(TerminalFuente.negrita.font(19))
                 .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
                 .lineLimit(1).minimumScaleFactor(0.56)
+                .geometriaMovimiento(tiempo.id, en: geometriaTiempos, propiedades: propiedadesGeometria, registrarEnReposo: registrarEnReposo)
         }
         .marcoArcade(paleta, fondo: tinta.map(paleta.suave) ?? paleta.profunda, borde: tinta.map(paleta.tinta), doble: true)
         .contentShape(Rectangle())
     }
 
-    private func tarjetaDiario(_ tiempo: Tiempo) -> some View {
+    private func tarjetaDiario(_ tiempo: Tiempo, registrarEnReposo: Bool = true) -> some View {
         let paleta = tema.paletaDiario
         let tinta = tintaPenalizacionDiario(tiempo.penalizacion)
         return PosicionTiempoCuadricula(alturaMinima: 70, margen: 9) {
@@ -100,12 +115,13 @@ struct CuadriculaTiempos: View {
                 .font(FuenteDiario.negrita.font(18))
                 .foregroundStyle(tinta.map(paleta.acento) ?? paleta.texto)
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                .geometriaMovimiento(tiempo.id, en: geometriaTiempos, propiedades: propiedadesGeometria, registrarEnReposo: registrarEnReposo)
         }
         .recorteDiario(paleta, tinta: tinta, radio: 6, sombra: 2, banda: true)
         .contentShape(Rectangle())
     }
 
-    private func tarjetaTerminal(_ tiempo: Tiempo) -> some View {
+    private func tarjetaTerminal(_ tiempo: Tiempo, registrarEnReposo: Bool = true) -> some View {
         let paleta = tema.paletaTerminal
         let valor = tiempo.texto(largo: false, formato: .compacto)
         let color: Color = switch tiempo.penalizacion {
@@ -132,13 +148,14 @@ struct CuadriculaTiempos: View {
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .geometriaMovimiento(tiempo.id, en: geometriaTiempos, propiedades: propiedadesGeometria, registrarEnReposo: registrarEnReposo)
         }
         .background(paleta.superficie)
         .overlay { Rectangle().strokeBorder(paleta.borde, lineWidth: 1) }
         .contentShape(Rectangle())
     }
 
-    private func tarjeta(_ tiempo: Tiempo) -> some View {
+    private func tarjeta(_ tiempo: Tiempo, registrarEnReposo: Bool = true) -> some View {
         let rellenoRetro = switch tiempo.penalizacion {
         case .ninguna: Color?.none
         case .masDos: paleta.amarillo
@@ -196,6 +213,8 @@ struct CuadriculaTiempos: View {
                 .minimumScaleFactor(0.6)
                 .foregroundStyle(texto)
                 .padding(.horizontal, 2)
+                .sustituirContenido(alCambiar: tiempo.penalizacion, habilitado: diseno == .clasico)
+                .geometriaMovimiento(tiempo.id, en: geometriaTiempos, propiedades: propiedadesGeometria, registrarEnReposo: registrarEnReposo)
         }
         .modifier(FondoTarjetaTiempo(diseno: diseno, rellenoRetro: rellenoRetro, semillaPlumon: semillaPlumonEstable(tiempo.id)))
         .contentShape(Rectangle())

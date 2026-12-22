@@ -10,16 +10,16 @@ struct HorizonteEstadisticas: View {
     @ObservedObject var vm: RubikViewModel
     @Environment(\.horizonte) private var paleta
     @Environment(\.dynamicTypeSize) private var tipoDinamico
-    @State private var seleccionado: VentanaHorizonte?
+    @State private var seleccionado: SeleccionPromedio?
 
-    private let cantidades = [3, 5, 12, 25, 50, 100, 200, 500, 1000]
+    private let cantidades = [3] + ventanasAoEstadisticas
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
 
     private struct ItemEditorial: Identifiable {
         let id: String
         let titulo: String
         let valor: String
-        let ventana: VentanaHorizonte?
+        let ventana: SeleccionPromedio?
     }
 
     var body: some View {
@@ -51,20 +51,19 @@ struct HorizonteEstadisticas: View {
                     .padding(.bottom, 52)
             }
         }
+        .animarMovimiento(.estructura, valor: tiempos.isEmpty)
         .sheet(item: $seleccionado) { ventana in
-            HorizonteListaPromedio(
-                vm: vm,
-                promedio: ventana.promedio,
-                tiempos: ventana.tiempos,
-                esRecord: ventana.esRecord
-            )
+            HorizonteListaPromedio(vm: vm, seleccion: ventana)
+        }
+        .task(id: vm.revisionEstadisticas) {
+            await vm.cargarRecordsEstadisticos()
         }
     }
 
     private var resumen: some View {
-        let media = EstiloVisual.promedio(mediaTotal(tiempos: tiempos), formato: .compacto)
-        let mejor = mejorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—"
-        let peor = peorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—"
+        let media = EstiloVisual.promedio(vm.resumenEstadistico.media, formato: .compacto)
+        let mejor = vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—"
+        let peor = vm.resumenEstadistico.peor?.texto(largo: false, formato: .compacto) ?? "—"
 
         return HorizonteSeccion(titulo: "Resumen", tono: .coral, paddingInterno: 0, escalaTitulo: 1.05) {
             HStack(spacing: 0) {
@@ -96,13 +95,13 @@ struct HorizonteEstadisticas: View {
         ]
         for cantidad in cantidades {
             let tipo: TipoPromedioEstadistico = cantidad == 3 ? .mo3 : .ao(cantidad)
-            let resultado = cantidad == 3 ? mo3(tiempos: tiempos) : avg(tiempos: tiempos, cantidad: cantidad)
-            let ventana = tiempos.count >= cantidad ? Array(tiempos.suffix(cantidad)) : []
+            let resultado = vm.resumenEstadistico.actuales[cantidad] ?? .insuficiente
+            let ventana = resultado != .insuficiente ? Array(tiempos.suffix(cantidad)) : []
             items.append(ItemEditorial(
                 id: "act-\(cantidad)",
                 titulo: tipo.titulo,
                 valor: EstiloVisual.promedio(resultado, formato: .compacto),
-                ventana: ventana.isEmpty ? nil : VentanaHorizonte(promedio: tipo, tiempos: ventana, esRecord: false)
+                ventana: ventana.isEmpty ? nil : SeleccionPromedio(promedio: tipo, tiempos: ventana, resultado: resultado, esRecord: false)
             ))
         }
 
@@ -114,18 +113,18 @@ struct HorizonteEstadisticas: View {
     private var records: some View {
         var items: [ItemEditorial] = cantidades.map { cantidad in
             let tipo: TipoPromedioEstadistico = cantidad == 3 ? .mo3 : .ao(cantidad)
-            let pb = cantidad == 3 ? PBmo3(tiempos: tiempos) : PBavg(tiempos: tiempos, cantidad: cantidad)
+            let pb = vm.recordsEstadisticos[cantidad] ?? .insuficiente
             return ItemEditorial(
                 id: "pb-\(cantidad)",
                 titulo: tipo.titulo,
                 valor: EstiloVisual.promedio(pb.resultado, formato: .compacto),
-                ventana: pb.tiempos.isEmpty ? nil : VentanaHorizonte(promedio: tipo, tiempos: pb.tiempos, esRecord: true)
+                ventana: pb.tiempos.isEmpty ? nil : SeleccionPromedio(promedio: tipo, tiempos: pb.tiempos, resultado: pb.resultado, esRecord: true)
             )
         }
         items.append(ItemEditorial(
             id: "desviacion",
             titulo: "Desviación",
-            valor: desviacion(tiempos: tiempos),
+            valor: vm.resumenEstadistico.desviacion,
             ventana: nil
         ))
 
@@ -297,6 +296,7 @@ struct HorizonteEstadisticas: View {
                 .textCase(.uppercase)
                 .foregroundStyle(paleta.secundario)
             Text(valor)
+                .sustituirContenido(alCambiar: valor)
                 .font(.system(size: 32, weight: .bold, design: .serif))
                 .monospacedDigit()
                 .foregroundStyle(sinDatos ? paleta.terciario : (esDNF ? paleta.peligro : color))
@@ -316,6 +316,7 @@ struct HorizonteEstadisticas: View {
                 .font(.system(size: etiquetaTamano))
                 .foregroundStyle(paleta.secundario)
             Text(valor)
+                .sustituirContenido(alCambiar: valor)
                 .font(.system(size: metricaTamano, weight: .semibold, design: .serif))
                 .monospacedDigit()
                 .foregroundStyle(sinDatos ? paleta.terciario : (colorValor ?? paleta.texto))
@@ -327,20 +328,15 @@ struct HorizonteEstadisticas: View {
         .padding(.vertical, 11)
         .accessibilityElement(children: .combine)
     }
-
-    private struct VentanaHorizonte: Identifiable {
-        var id: String { "\(esRecord ? "pb" : "act")-\(promedio.id)" }
-        let promedio: TipoPromedioEstadistico
-        let tiempos: [Tiempo]
-        let esRecord: Bool
-    }
 }
 
 private struct HorizonteListaPromedio: View {
     let vm: RubikViewModel
-    let promedio: TipoPromedioEstadistico
-    let tiempos: [Tiempo]
-    let esRecord: Bool
+    let seleccion: SeleccionPromedio
+
+    private var promedio: TipoPromedioEstadistico { seleccion.promedio }
+    private var tiempos: [Tiempo] { seleccion.tiempos }
+    private var esRecord: Bool { seleccion.esRecord }
 
     @Environment(\.horizonte) private var paleta
     @Environment(\.locale) private var locale
@@ -354,7 +350,7 @@ private struct HorizonteListaPromedio: View {
     }
 
     private var valorPromedio: String {
-        EstiloVisual.promedio(promedio.calcularResultado(tiempos: tiempos))
+        EstiloVisual.promedio(seleccion.resultado)
     }
 
     var body: some View {
@@ -504,15 +500,13 @@ private struct HorizonteListaPromedio: View {
         switch modo {
         case .imagen:
             guard let imagen = GeneradorImagenPromedio.renderizar(
-                promedio: promedio,
-                tiempos: tiempos,
+                seleccion: seleccion,
                 categoria: vm.sesionActual.categoria,
-                esRecord: esRecord,
                 estilo: .horizonte(paleta),
                 fuenteTimer: fuenteTimer,
                 locale: locale
             ) else { return }
-            let valor = EstiloVisual.promedio(promedio.calcularResultado(tiempos: tiempos))
+            let valor = EstiloVisual.promedio(seleccion.resultado)
             let titulo = "\(promedio.titulo) \(valor) · \(vm.sesionActual.categoria) · CuvoTimer"
             PresentadorCompartir.compartir(imagen: imagen, titulo: titulo)
 
@@ -521,7 +515,7 @@ private struct HorizonteListaPromedio: View {
             let texto = ExportadorTextoPromedio.generar(
                 cantidad: cantidad,
                 tiempos: tiempos,
-                resultado: promedio.calcularResultado(tiempos: tiempos)
+                resultado: seleccion.resultado
             )
             PresentadorCompartir.compartir(texto: texto)
         }

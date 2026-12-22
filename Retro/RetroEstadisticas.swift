@@ -4,9 +4,10 @@ import Charts
 struct RetroEstadisticas: View {
     @ObservedObject var vm: RubikViewModel
     @Environment(\.retro) private var paleta
-    @State private var seleccionado: VentanaRetro?
+    @State private var seleccionado: SeleccionPromedio?
+    private var movimiento = Movimiento()
 
-    private let cantidades = [3, 5, 12, 25, 50, 100, 200, 500, 1000]
+    private let cantidades = [3] + ventanasAoEstadisticas
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
 
     var body: some View {
@@ -15,10 +16,10 @@ struct RetroEstadisticas: View {
                 SelloRetro(texto: Text(vm.sesionActual.categoria), color: paleta.lavanda)
             }
             if !tiempos.isEmpty {
-                resumen
-                promedios
-                records
-                progreso
+                resumen.transition(movimiento.transicion(RespuestaMovimiento.elemento))
+                promedios.transition(movimiento.transicion(RespuestaMovimiento.elemento))
+                records.transition(movimiento.transicion(RespuestaMovimiento.elemento))
+                progreso.transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
         .overlay {
@@ -26,15 +27,15 @@ struct RetroEstadisticas: View {
                 TarjetaEstadoVacio(diseno: .retro, contenido: .estadisticas)
                     .padding(.top, 72)
                     .padding(.bottom, 52)
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
+        .animarMovimiento(.estructura, valor: tiempos.isEmpty)
         .sheet(item: $seleccionado) { ventana in
-            RetroListaPromedio(
-                vm: vm,
-                promedio: ventana.promedio,
-                tiempos: ventana.tiempos,
-                esRecord: ventana.esRecord
-            )
+            RetroListaPromedio(vm: vm, seleccion: ventana)
+        }
+        .task(id: vm.revisionEstadisticas) {
+            await vm.cargarRecordsEstadisticos()
         }
     }
 
@@ -42,9 +43,9 @@ struct RetroEstadisticas: View {
         SeccionRetro(titulo: "RESUMEN", color: paleta.lima, tituloDestacado: true) {
             cuadricula {
                 metrica("Solves", valor: "\(tiempos.count)", estiloValor: .title3)
-                metrica("Media", valor: EstiloVisual.promedio(mediaTotal(tiempos: tiempos), formato: .compacto))
-                metrica("Mejor tiempo", valor: mejorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—")
-                metrica("Peor tiempo", valor: peorTiempo(tiempos: tiempos)?.texto(largo: false, formato: .compacto) ?? "—")
+                metrica("Media", valor: EstiloVisual.promedio(vm.resumenEstadistico.media, formato: .compacto))
+                metrica("Mejor tiempo", valor: vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—")
+                metrica("Peor tiempo", valor: vm.resumenEstadistico.peor?.texto(largo: false, formato: .compacto) ?? "—")
             }
         }
     }
@@ -54,8 +55,8 @@ struct RetroEstadisticas: View {
             cuadricula {
                 metrica("Último", valor: tiempos.last?.texto(largo: false, formato: .compacto) ?? "—")
                 ForEach(cantidades, id: \.self) { cantidad in
-                    let resultado = cantidad == 3 ? mo3(tiempos: tiempos) : avg(tiempos: tiempos, cantidad: cantidad)
-                    let ventana = tiempos.count >= cantidad ? Array(tiempos.suffix(cantidad)) : []
+                    let resultado = vm.resumenEstadistico.actuales[cantidad] ?? .insuficiente
+                    let ventana = resultado != .insuficiente ? Array(tiempos.suffix(cantidad)) : []
                     promedio(cantidad, resultado: resultado, resoluciones: ventana, esRecord: false)
                 }
             }
@@ -66,19 +67,20 @@ struct RetroEstadisticas: View {
         SeccionRetro(titulo: "RÉCORDS PERSONALES", color: paleta.lavanda, tituloDestacado: true) {
             cuadricula {
                 ForEach(cantidades, id: \.self) { cantidad in
-                    let pb = cantidad == 3 ? PBmo3(tiempos: tiempos) : PBavg(tiempos: tiempos, cantidad: cantidad)
+                    let pb = vm.recordsEstadisticos[cantidad] ?? .insuficiente
                     promedio(cantidad, resultado: pb.resultado, resoluciones: pb.tiempos, esRecord: true)
                 }
-                metrica("Desviación", valor: desviacion(tiempos: tiempos))
+                metrica("Desviación", valor: vm.resumenEstadistico.desviacion)
             }
         }
     }
 
     private var progreso: some View {
-        SeccionRetro(titulo: "PROGRESO", color: paleta.menta, tituloDestacado: true) {
-            let puntos = grafica(tiempos: tiempos)
+        let puntos = grafica(tiempos: tiempos)
+        return SeccionRetro(titulo: "PROGRESO", color: paleta.menta, tituloDestacado: true) {
             if puntos.isEmpty {
                 Text("Aún no hay tiempos válidos para graficar.").font(.subheadline)
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             } else {
                 Chart(puntos) { punto in
                     LineMark(x: .value("Resolución", punto.indice), y: .value("Segundos", punto.value))
@@ -93,8 +95,10 @@ struct RetroEstadisticas: View {
                 .chartYAxisLabel("Segundos")
                 .frame(height: 178)
                 .accessibilityLabel("Gráfica de progreso")
+                .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
+        .animarMovimiento(.estructura, valor: puntos.isEmpty)
     }
 
     private func cuadricula<Contenido: View>(@ViewBuilder _ contenido: () -> Contenido) -> some View {
@@ -111,11 +115,11 @@ struct RetroEstadisticas: View {
                 metrica(titulo, valor: valor)
             } else {
                 Button {
-                    seleccionado = VentanaRetro(promedio: tipo, tiempos: resoluciones, esRecord: esRecord)
+                    seleccionado = SeleccionPromedio(promedio: tipo, tiempos: resoluciones, resultado: resultado, esRecord: esRecord)
                 } label: {
                     metrica(titulo, valor: valor, detalle: true)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PulsacionPlana())
                 .accessibilityHint("Muestra los tiempos del promedio")
             }
         }
@@ -148,6 +152,7 @@ struct RetroEstadisticas: View {
                 .font(.system(estiloValor, design: .monospaced, weight: .black))
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)
+                .sustituirContenido(alCambiar: valor)
         }
         .foregroundStyle(paleta.tinta)
         .padding(8)
@@ -155,21 +160,15 @@ struct RetroEstadisticas: View {
         .cajaRetro(fondo, radio: 10, desplazamiento: 1.5)
         .accessibilityElement(children: .combine)
     }
-
-    private struct VentanaRetro: Identifiable {
-        var id: String { "\(esRecord ? "pb" : "act")-\(promedio.id)" }
-        let promedio: TipoPromedioEstadistico
-        let tiempos: [Tiempo]
-        let esRecord: Bool
-    }
 }
 
 
 private struct RetroListaPromedio: View {
     let vm: RubikViewModel
-    let promedio: TipoPromedioEstadistico
-    let tiempos: [Tiempo]
-    let esRecord: Bool
+    let seleccion: SeleccionPromedio
+
+    private var promedio: TipoPromedioEstadistico { seleccion.promedio }
+    private var tiempos: [Tiempo] { seleccion.tiempos }
     @Environment(\.retro) private var paleta
     @Environment(\.locale) private var locale
     @State private var seleccionado: Tiempo?
@@ -210,14 +209,12 @@ private struct RetroListaPromedio: View {
         switch modo {
         case .imagen:
             guard let imagen = GeneradorImagenPromedio.renderizar(
-                promedio: promedio,
-                tiempos: tiempos,
+                seleccion: seleccion,
                 categoria: vm.sesionActual.categoria,
-                esRecord: esRecord,
                 estilo: .retro(paleta),
                 locale: locale
             ) else { return }
-            let valor = EstiloVisual.promedio(promedio.calcularResultado(tiempos: tiempos))
+            let valor = EstiloVisual.promedio(seleccion.resultado)
             let titulo = "\(promedio.titulo) \(valor) · \(vm.sesionActual.categoria) · CuvoTimer"
             PresentadorCompartir.compartir(imagen: imagen, titulo: titulo)
 
@@ -226,7 +223,7 @@ private struct RetroListaPromedio: View {
             let texto = ExportadorTextoPromedio.generar(
                 cantidad: cantidad,
                 tiempos: tiempos,
-                resultado: promedio.calcularResultado(tiempos: tiempos)
+                resultado: seleccion.resultado
             )
             PresentadorCompartir.compartir(texto: texto)
         }

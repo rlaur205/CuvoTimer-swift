@@ -258,9 +258,9 @@ struct PulsacionTicket: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .contentShape(Rectangle())
-            .offset(y: configuration.isPressed ? hundimiento : 0)
+            .offset(y: configuration.isPressed && !reducir ? hundimiento : 0)
             .scaleEffect(configuration.isPressed && !reducir ? escala : 1)
-            .animation(reducir ? nil : .terminalResorteRapido, value: configuration.isPressed)
+            .animarMovimiento(configuration.isPressed ? .pulsacion : .liberacion, valor: configuration.isPressed)
     }
 }
 

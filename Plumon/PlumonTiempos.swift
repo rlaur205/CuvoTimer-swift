@@ -7,6 +7,11 @@ struct PlumonTiempos: View {
     @State private var seleccionado: Tiempo?
     @State private var mostrarOrden = false
     @State private var confirmarBorrado = false
+    @Namespace private var cifras
+    private var disposicion = MovimientoDisposicion()
+    private var movimiento = Movimiento()
+    private var historial = MovimientoHistorial()
+    private var borrado = BorradoMovimientoHistorial()
 
     var body: some View {
         PlumonPantalla {
@@ -18,7 +23,7 @@ struct PlumonTiempos: View {
                         colorAcento: paleta.tinta,
                         semilla: 201
                     ) {
-                        mostrarCuadricula.toggle()
+                        disposicion.cambiar { mostrarCuadricula.toggle() }
                     }
 
                     IconoBotonPlumon(
@@ -28,9 +33,6 @@ struct PlumonTiempos: View {
                         semilla: 203
                     ) {
                         mostrarOrden = true
-                    }
-                    .popover(isPresented: $mostrarOrden, arrowEdge: .top) {
-                        PanelOrden(vm: vm, lista: .tiempos, diseno: .plumon)
                     }
 
                     IconoBotonPlumon(
@@ -48,32 +50,47 @@ struct PlumonTiempos: View {
             if mostrarCuadricula, !vm.tiemposRecorrer.isEmpty {
                 CuadriculaTiempos(
                     tiempos: vm.tiemposRecorrer,
-                    diseno: .plumon
+                    diseno: .plumon, geometriaTiempos: cifras, propiedadesGeometria: disposicion.propiedades,
+                    ordenMovimiento: historial.ordenCuadricula, marcosMovimiento: historial.marcosActivos
                 ) {
                     seleccionado = $0
                 }
             } else {
                 LazyVStack(spacing: 0) {
-                    ForEach(Array(vm.tiemposRecorrer.enumerated()), id: \.element.id) { idx, tiempo in
-                        if idx > 0 {
+                    ForEach(vm.tiemposRecorrer) { tiempo in
+                        if tiempo.id != vm.tiemposRecorrer.first?.id {
                             PlumonDivisorCorto(semilla: semillaPlumonEstable(tiempo.id, salto: 13))
                         }
-                        PlumonFilaTiempo(tiempo: tiempo) {
+                        PlumonFilaTiempo(tiempo: tiempo, cifras: cifras, propiedades: disposicion.propiedades) {
                             seleccionado = tiempo
                         }
+                        .tarjetaMovimientoHistorial(tiempo.id, en: cifras, propiedades: disposicion.propiedades)
+                        .marcoMovimientoHistorial(tiempo.id, marcos: historial.marcosDeLista(vm.tiemposRecorrer.count))
+                        .transition(movimiento.transicion(RespuestaMovimiento.elemento))
                     }
                 }
+                .entradaVentanaHistorial(historial.ordenLista, habilitada: historial.marcosDeLista(vm.tiemposRecorrer.count) != nil)
             }
         }
+        .ventanaMovimientoHistorial(historial)
+        .animarMovimiento(.estructura, valor: vm.revisionTiempos)
         .overlay {
             if vm.tiemposRecorrer.isEmpty {
                 TarjetaEstadoVacio(diseno: .plumon)
                     .padding(.top, 72)
                     .padding(.bottom, 52)
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
-        .sheet(item: $seleccionado) { tiempo in
-            PlumonDetalleTiempo(vm: vm, original: tiempo)
+        .animarMovimiento(.estructura, valor: vm.tiemposRecorrer.isEmpty)
+        .menuOrdenHistorial(visible: mostrarOrden, vm: vm, diseno: .plumon,
+                            cambiarTiempos: { historial.ordenar($0, en: vm, cuadricula: mostrarCuadricula) },
+                            cerrar: { mostrarOrden = false })
+        .onDisappear { mostrarOrden = false }
+        .sheet(item: $seleccionado, onDismiss: { borrado.aplicar(en: vm) }) { tiempo in
+            PlumonDetalleTiempo(vm: vm, original: tiempo, alEliminar: {
+                borrado.preparar(tiempo) { seleccionado = nil }
+            })
         }
         .alert("Eliminar tiempos", isPresented: $confirmarBorrado) {
             Button("Eliminar", role: .destructive) { vm.eliminarTodosTiempos() }
@@ -89,6 +106,8 @@ struct PlumonFilaTiempo: View {
     let tiempo: Tiempo
     var esMejor: Bool = false
     var esUltimo: Bool = false
+    var cifras: Namespace.ID? = nil
+    var propiedades: MatchedGeometryProperties = .position
     let abrirDetalle: () -> Void
     @Environment(\.plumon) private var paleta
 
@@ -111,6 +130,7 @@ struct PlumonFilaTiempo: View {
                             .foregroundStyle(colorTiempo)
                             .lineLimit(1)
                             .minimumScaleFactor(0.65)
+                            .geometriaMovimiento(tiempo.id, en: cifras, propiedades: propiedades)
                             .padding(.horizontal, esMejor ? 10 : 0)
                             .padding(.vertical, esMejor ? 4 : 0)
                             .overlay {
@@ -182,6 +202,7 @@ struct PlumonDetalleTiempo: View {
 
     let original: Tiempo
     var soloLectura = false
+    var alEliminar: (() -> Void)? = nil
 
     private var tiempo: Tiempo {
         vm.sesionActual.tiempos.first { $0.id == original.id } ?? original
@@ -282,8 +303,12 @@ struct PlumonDetalleTiempo: View {
         .accessibilityAction(.escape) { cerrar() }
         .alert("¿Eliminar tiempo?", isPresented: $confirmarEliminar) {
             Button("Eliminar", role: .destructive) {
-                vm.eliminarTiempoSeleccionado(tiempo: original)
-                cerrar()
+                if let alEliminar {
+                    alEliminar()
+                } else {
+                    vm.eliminarTiempoSeleccionado(tiempo: original)
+                    cerrar()
+                }
             }
             Button("Cancelar", role: .cancel) {}
         } message: {
@@ -296,6 +321,7 @@ struct PlumonDetalleTiempo: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .center, spacing: 8) {
                     Text(tiempo.texto(largo: true))
+                        .sustituirContenido(alCambiar: tiempo.penalizacion)
                         .font(PlumonTipografia.digito(tamano: 44, fuente: fuenteTimer))
                         .monospacedDigit()
                         .foregroundStyle(colorHero)
@@ -398,6 +424,7 @@ struct PlumonDetalleTiempo: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animarMovimiento(.seleccion, valor: tiempo.penalizacion)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

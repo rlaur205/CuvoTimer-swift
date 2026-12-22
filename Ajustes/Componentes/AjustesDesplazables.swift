@@ -8,16 +8,14 @@ struct AjustesDesplazables<Cabecera: View, Contenido: View>: View {
     @ViewBuilder let contenido: () -> Contenido
 
     var body: some View {
-        VStack(spacing: 0) {
-            cabecera()
-
-            ScrollView {
+        ScrollView {
+            VStack(spacing: 0) {
+                cabecera()
                 LazyVStack(alignment: .leading, spacing: separacion, content: contenido)
                     .padding(margenes)
             }
-            .scrollIndicators(muestraIndicadores ? .automatic : .hidden)
-            .scrollDismissesKeyboard(.interactively)
-            .clipped()
         }
+        .scrollIndicators(muestraIndicadores ? .automatic : .hidden)
+        .scrollDismissesKeyboard(.interactively)
     }
 }

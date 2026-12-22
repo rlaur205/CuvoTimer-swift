@@ -3,15 +3,21 @@ import SwiftUI
 struct TiempoRowView: View {
     let tiempo: Tiempo
     var mostrarScramble = false
+    var cifras: Namespace.ID? = nil
+    var propiedades: MatchedGeometryProperties = .position
     let abrirDetalle: () -> Void
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
         if temaApp.esPlano {
-            Button(action: abrirDetalle) { FilaTiempoPlano(tiempo: tiempo, mostrarScramble: mostrarScramble) }
+            Button(action: abrirDetalle) {
+                FilaTiempoPlano(tiempo: tiempo, mostrarScramble: mostrarScramble, cifras: cifras, propiedades: propiedades)
+            }
                 .buttonStyle(PulsacionPlano(escala: 0.975))
         } else if temaApp.esTicket {
-            Button(action: abrirDetalle) { FilaTiempoTicket(tiempo: tiempo, mostrarScramble: mostrarScramble) }
+            Button(action: abrirDetalle) {
+                FilaTiempoTicket(tiempo: tiempo, mostrarScramble: mostrarScramble, cifras: cifras, propiedades: propiedades)
+            }
                 .buttonStyle(PulsacionTicket(escala: 0.975))
                 .accessibilityLabel("\(tiempo.texto(largo: true)), \(Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute()))")
                 .accessibilityHint("Abre los detalles del tiempo")
@@ -22,7 +28,7 @@ struct TiempoRowView: View {
                 else if temaApp.esDiario { contenidoDiario }
                 else { contenido }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PulsacionPlana())
             .accessibilityHint("Abre los detalles del tiempo")
         }
     }
@@ -34,6 +40,7 @@ struct TiempoRowView: View {
             HStack(spacing: 8) {
                 Text(tiempo.texto(largo: false)).font(TerminalFuente.negrita.font(22))
                     .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
+                    .geometriaMovimiento(tiempo.id, en: cifras, propiedades: propiedades)
                 if let tinta {
                     EtiquetaArcade(titulo: Text(tiempo.penalizacion == .dnf ? "DNF" : "+2"), tinta: tinta, tamano: 11)
                 }
@@ -62,6 +69,7 @@ struct TiempoRowView: View {
                     .font(FuenteDiario.negrita.font(23))
                     .monospacedDigit()
                     .foregroundStyle(tinta.map(paleta.acento) ?? paleta.texto)
+                    .geometriaMovimiento(tiempo.id, en: cifras, propiedades: propiedades)
                 Spacer(minLength: 6)
                 Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
                     .font(TerminalFuente.media.font(11))
@@ -92,6 +100,7 @@ struct TiempoRowView: View {
                 Text(tiempo.texto(largo: false))
                     .font(TerminalFuente.negrita.font(22))
                     .foregroundStyle(color)
+                    .geometriaMovimiento(tiempo.id, en: cifras, propiedades: propiedades)
                 Spacer()
                 Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
                     .font(TerminalFuente.media.font(11, relativa: .caption))
@@ -132,6 +141,8 @@ struct TiempoRowView: View {
             .font(.system(.title, design: .rounded, weight: .bold))
             .monospacedDigit()
             .foregroundStyle(temaApp.texto)
+            .sustituirContenido(alCambiar: tiempo.penalizacion)
+            .geometriaMovimiento(tiempo.id, en: cifras, propiedades: propiedades)
     }
 
     private var fecha: some View {

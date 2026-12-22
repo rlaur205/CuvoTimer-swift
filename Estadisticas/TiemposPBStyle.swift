@@ -67,7 +67,7 @@ struct MetricaConDetalle: View {
                 .contentShape(Rectangle())
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PulsacionPlana())
     }
 }
 
@@ -91,24 +91,24 @@ enum TipoPromedioEstadistico: Identifiable, Equatable {
         case .ao: nil
         }
     }
-
-    func calcularResultado(tiempos: [Tiempo]) -> ResultadoPromedio {
-        switch self {
-        case .mo3: calcularMo3Estadistico(tiempos)
-        case .ao(let cantidad): avg(tiempos: tiempos, cantidad: cantidad)
-        }
-    }
 }
 
-private func calcularMo3Estadistico(_ tiempos: [Tiempo]) -> ResultadoPromedio {
-    mo3(tiempos: tiempos)
+struct SeleccionPromedio: Identifiable {
+    let promedio: TipoPromedioEstadistico
+    let tiempos: [Tiempo]
+    let resultado: ResultadoPromedio
+    let esRecord: Bool
+
+    var id: String { "\(esRecord ? "pb" : "act")-\(promedio.id)" }
 }
 
 struct DetalleTiemposSheet: View {
-    let promedio: TipoPromedioEstadistico
+    let seleccion: SeleccionPromedio
     let categoria: String
-    let tiempos: [Tiempo]
-    var esRecord: Bool = false
+
+    private var promedio: TipoPromedioEstadistico { seleccion.promedio }
+    private var tiempos: [Tiempo] { seleccion.tiempos }
+    private var esRecord: Bool { seleccion.esRecord }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.cerrarHojaTerminal) private var cerrarTerminal
@@ -138,31 +138,32 @@ struct DetalleTiemposSheet: View {
     private var detallePlano: some View {
         let p = temaApp.paletaPlano
         let extremos = extremosAo(tiempos: tiempos)
-        return VStack(spacing: 12) {
-            if promedio.modoCompartir != nil {
-                Button("Compartir promedio", action: compartir)
-                    .font(FuentePlano.titulo(14)).foregroundStyle(p.acento)
-                    .frame(minHeight: 42).frame(maxWidth: .infinity, alignment: .trailing)
-                    .accessibilityIdentifier("compartir-promedio")
-            }
-            HStack {
-                Text(promedio.titulo.uppercased()).font(FuentePlano.titulo(24)).tracking(0.6)
-                    .accessibilityAddTraits(.isHeader)
-                if let mejor = extremos.mejor { EtiquetaPlano(titulo: mejor.texto(largo: false, formato: .compacto), color: p.esmeralda) }
-                if let peor = extremos.peor { EtiquetaPlano(titulo: peor.texto(largo: false, formato: .compacto), color: p.coral) }
-                Spacer(minLength: 5)
-                Button("Listo") { dismiss() }
-                    .font(FuentePlano.titulo(14)).foregroundStyle(p.acento)
-            }
-            ScrollView {
-                LazyVStack(spacing: 12) {
-                    ForEach(Array(tiempos.reversed())) { tiempo in
-                        Button { seleccionado = tiempo } label: { FilaTiempoPlano(tiempo: tiempo) }
-                            .buttonStyle(PulsacionPlano(escala: 0.975))
-                    }
+        return PantallaConCabeceraDesplazable {
+            VStack(spacing: 12) {
+                if promedio.modoCompartir != nil {
+                    Button("Compartir promedio", action: compartir)
+                        .font(FuentePlano.titulo(14)).foregroundStyle(p.acento)
+                        .frame(minHeight: 42).frame(maxWidth: .infinity, alignment: .trailing)
+                        .accessibilityIdentifier("compartir-promedio")
                 }
-                .padding(.vertical, 4)
+                HStack {
+                    Text(promedio.titulo.uppercased()).font(FuentePlano.titulo(24)).tracking(0.6)
+                        .accessibilityAddTraits(.isHeader)
+                    if let mejor = extremos.mejor { EtiquetaPlano(titulo: mejor.texto(largo: false, formato: .compacto), color: p.esmeralda) }
+                    if let peor = extremos.peor { EtiquetaPlano(titulo: peor.texto(largo: false, formato: .compacto), color: p.coral) }
+                    Spacer(minLength: 5)
+                    Button("Listo") { dismiss() }
+                        .font(FuentePlano.titulo(14)).foregroundStyle(p.acento)
+                }
             }
+        } contenido: {
+            LazyVStack(spacing: 12) {
+                ForEach(Array(tiempos.reversed())) { tiempo in
+                    Button { seleccionado = tiempo } label: { FilaTiempoPlano(tiempo: tiempo) }
+                        .buttonStyle(PulsacionPlano(escala: 0.975))
+                }
+            }
+            .padding(.vertical, 4)
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
         .background(p.fondo)
@@ -173,54 +174,55 @@ struct DetalleTiemposSheet: View {
         let ticket = temaApp.paletaTicket
         let acento = temaApp.esTicket ? ticket.acento : paleta.acento
         let extremos = extremosAo(tiempos: tiempos)
-        return VStack(spacing: 12) {
-            if temaApp.esArcade { TiradorArcade(tinta: .amarillo) }
+        return PantallaConCabeceraDesplazable {
             VStack(spacing: 12) {
-                if promedio.modoCompartir != nil {
-                    Button("Compartir promedio", action: compartir)
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(acento)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .buttonStyle(.plain)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .accessibilityIdentifier("compartir-promedio")
-                }
-                HStack(spacing: 8) {
-                    Text(temaApp.esTicket ? promedio.titulo.uppercased() : promedio.titulo)
-                        .font(temaApp.esTicket ? FuenteTicket.titulo(22) : .system(size: 22, weight: .bold))
-                        .accessibilityAddTraits(.isHeader)
-                    if case .ao = promedio {
-                        if let mejor = extremos.mejor { insignia("Mejor tiempo", tiempo: mejor, color: temaApp.esTicket ? ticket.tinta(.teal) : paleta.tinta(.verde)) }
-                        if let peor = extremos.peor { insignia("Peor tiempo", tiempo: peor, color: temaApp.esTicket ? ticket.acento : paleta.tinta(.rojo)) }
+                if temaApp.esArcade { TiradorArcade(tinta: .amarillo) }
+                VStack(spacing: 12) {
+                    if promedio.modoCompartir != nil {
+                        Button("Compartir promedio", action: compartir)
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(acento)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .buttonStyle(.plain)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                            .accessibilityIdentifier("compartir-promedio")
                     }
-                    Spacer()
-                    Button("Listo") { dismiss() }
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(acento)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 16)
-            ScrollView {
-                LazyVStack(spacing: 12) {
-                    ForEach(tiempos.reversed()) { tiempo in
-                        if temaApp.esTicket {
-                            Button { seleccionado = tiempo } label: { FilaTiempoTicket(tiempo: tiempo) }
-                                .buttonStyle(.plain)
-                        } else {
-                            filaDetalleArcade(tiempo, paleta: paleta)
+                    HStack(spacing: 8) {
+                        Text(temaApp.esTicket ? promedio.titulo.uppercased() : promedio.titulo)
+                            .font(temaApp.esTicket ? FuenteTicket.titulo(22) : .system(size: 22, weight: .bold))
+                            .accessibilityAddTraits(.isHeader)
+                        if case .ao = promedio {
+                            if let mejor = extremos.mejor { insignia("Mejor tiempo", tiempo: mejor, color: temaApp.esTicket ? ticket.tinta(.teal) : paleta.tinta(.verde)) }
+                            if let peor = extremos.peor { insignia("Peor tiempo", tiempo: peor, color: temaApp.esTicket ? ticket.acento : paleta.tinta(.rojo)) }
                         }
+                        Spacer()
+                        Button("Listo") { dismiss() }
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(acento)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 4)
-                .padding(.bottom, 20)
             }
-            .accessibilityIdentifier("detalle-tiempos-estadisticas")
+        } contenido: {
+            LazyVStack(spacing: 12) {
+                ForEach(tiempos.reversed()) { tiempo in
+                    if temaApp.esTicket {
+                        Button { seleccionado = tiempo } label: { FilaTiempoTicket(tiempo: tiempo) }
+                            .buttonStyle(.plain)
+                    } else {
+                        filaDetalleArcade(tiempo, paleta: paleta)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 20)
         }
+        .accessibilityIdentifier("detalle-tiempos-estadisticas")
         .foregroundStyle(temaApp.texto)
         .background(temaApp.fondo)
     }
@@ -259,33 +261,34 @@ struct DetalleTiemposSheet: View {
 
     private var detalleDiario: some View {
         let paleta = temaApp.paletaDiario
-        return VStack(spacing: 0) {
-            CabeceraDiario(titulo: LocalizedStringKey(promedio.titulo)) {
-                if promedio.modoCompartir != nil {
-                    SelloDiario(titulo: "Compartir promedio", icono: "square.and.arrow.up", tinta: .cobalto, accion: compartir)
-                        .accessibilityIdentifier("compartir-promedio")
-                }
-                SelloDiario(titulo: "Listo", icono: "xmark", tinta: .bermellon) { dismiss() }
-            }
-            if case .ao = promedio {
-                HStack(spacing: 8) {
-                    let extremos = extremosAo(tiempos: tiempos)
-                    if let mejor = extremos.mejor { insignia("Mejor tiempo", tiempo: mejor, color: paleta.acento(.esmeralda)) }
-                    if let peor = extremos.peor { insignia("Peor tiempo", tiempo: peor, color: paleta.acento(.bermellon)) }
-                    Spacer()
-                }
-                .padding(.horizontal, 16)
-            }
-            ScrollView {
-                LazyVStack(spacing: 10) {
-                    ForEach(tiempos.reversed()) { tiempo in
-                        TiempoRowView(tiempo: tiempo) { seleccionado = tiempo }
+        return PantallaConCabeceraDesplazable {
+            VStack(spacing: 0) {
+                CabeceraDiario(titulo: LocalizedStringKey(promedio.titulo)) {
+                    if promedio.modoCompartir != nil {
+                        SelloDiario(titulo: "Compartir promedio", icono: "square.and.arrow.up", tinta: .cobalto, accion: compartir)
+                            .accessibilityIdentifier("compartir-promedio")
                     }
+                    SelloDiario(titulo: "Listo", icono: "xmark", tinta: .bermellon) { dismiss() }
                 }
-                .padding(16)
+                if case .ao = promedio {
+                    HStack(spacing: 8) {
+                        let extremos = extremosAo(tiempos: tiempos)
+                        if let mejor = extremos.mejor { insignia("Mejor tiempo", tiempo: mejor, color: paleta.acento(.esmeralda)) }
+                        if let peor = extremos.peor { insignia("Peor tiempo", tiempo: peor, color: paleta.acento(.bermellon)) }
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16)
+                }
             }
-            .accessibilityIdentifier("detalle-tiempos-estadisticas")
+        } contenido: {
+            LazyVStack(spacing: 10) {
+                ForEach(tiempos.reversed()) { tiempo in
+                    TiempoRowView(tiempo: tiempo) { seleccionado = tiempo }
+                }
+            }
+            .padding(16)
         }
+        .accessibilityIdentifier("detalle-tiempos-estadisticas")
         .foregroundStyle(paleta.texto)
         .background { FondoPapelDiario(paleta: paleta).ignoresSafeArea() }
     }
@@ -293,6 +296,23 @@ struct DetalleTiemposSheet: View {
     private var detalleClasico: some View {
         NavigationStack {
             List {
+                HStack(spacing: 8) {
+                    if promedio.modoCompartir != nil {
+                        BotonCabeceraClasica(titulo: "Compartir promedio", icono: "square.and.arrow.up", accion: compartir)
+                            .accessibilityIdentifier("compartir-promedio")
+                    }
+                    Spacer(minLength: 0)
+                    if case .ao = promedio {
+                        encabezadoAo
+                    } else {
+                        Text(promedio.titulo).font(.headline).accessibilityAddTraits(.isHeader)
+                    }
+                    Spacer(minLength: 0)
+                    BotonCabeceraClasica(titulo: "Listo", icono: "checkmark") { dismiss() }
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .filaCabeceraDesplazable()
                 Section {
                     ForEach(tiempos.reversed()) { tiempo in
                         TiempoRowView(tiempo: tiempo) { seleccionado = tiempo }
@@ -307,29 +327,7 @@ struct DetalleTiemposSheet: View {
             .scrollContentBackground(.hidden)
             .background(temaApp.fondo)
             .foregroundStyle(temaApp.texto)
-            .navigationTitle(promedio.titulo)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(temaApp.fondo, for: .navigationBar)
-            .toolbarColorScheme(temaApp.colorScheme, for: .navigationBar)
-            .toolbar {
-                if promedio.modoCompartir != nil {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(action: compartir) {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                        .accessibilityLabel("Compartir promedio")
-                        .accessibilityIdentifier("compartir-promedio")
-                    }
-                }
-                if case .ao = promedio {
-                    ToolbarItem(placement: .principal) {
-                        encabezadoAo
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Listo") { dismiss() }
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 
@@ -445,15 +443,13 @@ struct DetalleTiemposSheet: View {
         switch modo {
         case .imagen:
             guard let imagen = GeneradorImagenPromedio.renderizar(
-                promedio: promedio,
-                tiempos: tiempos,
+                seleccion: seleccion,
                 categoria: categoria,
-                esRecord: esRecord,
                 estilo: .clasico(temaApp),
                 fuenteTimer: fuenteTimer,
                 locale: locale
             ) else { return }
-            let valor = EstiloVisual.promedio(promedio.calcularResultado(tiempos: tiempos))
+            let valor = EstiloVisual.promedio(seleccion.resultado)
             let titulo = "\(promedio.titulo) \(valor) · \(categoria) · CuvoTimer"
             PresentadorCompartir.compartir(imagen: imagen, titulo: titulo, comoPNG: temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano)
 
@@ -462,7 +458,7 @@ struct DetalleTiemposSheet: View {
             let texto = ExportadorTextoPromedio.generar(
                 cantidad: cantidad,
                 tiempos: tiempos,
-                resultado: promedio.calcularResultado(tiempos: tiempos)
+                resultado: seleccion.resultado
             )
             PresentadorCompartir.compartir(texto: texto)
         }
