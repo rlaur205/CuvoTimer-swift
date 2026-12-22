@@ -199,16 +199,69 @@ struct FormaBoleto: Shape {
     }
 }
 
+struct FormaBoletoFranja: Shape {
+    enum Region: Equatable {
+        case izquierda(CGFloat)
+        case izquierdaFraccion(CGFloat)
+        case derecha(CGFloat)
+        case derechaFraccion(CGFloat)
+        case superior(CGFloat)
+        case segmento(indice: Int, total: Int)
+    }
+
+    let forma: FormaBoleto
+    let region: Region
+
+    func path(in rect: CGRect) -> Path {
+        guard rect.width > 0, rect.height > 0 else { return Path() }
+        let recorte: CGRect
+        switch region {
+        case .izquierda(let ancho):
+            recorte = CGRect(x: rect.minX, y: rect.minY, width: min(rect.width, max(0, ancho)), height: rect.height)
+        case .izquierdaFraccion(let fraccion):
+            recorte = CGRect(x: rect.minX, y: rect.minY, width: rect.width * min(1, max(0, fraccion)), height: rect.height)
+        case .derecha(let ancho):
+            let w = min(rect.width, max(0, ancho))
+            recorte = CGRect(x: rect.maxX - w, y: rect.minY, width: w, height: rect.height)
+        case .derechaFraccion(let fraccion):
+            let w = rect.width * min(1, max(0, fraccion))
+            recorte = CGRect(x: rect.maxX - w, y: rect.minY, width: w, height: rect.height)
+        case .superior(let alto):
+            recorte = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(rect.height, max(0, alto)))
+        case .segmento(let indice, let total):
+            let ancho = rect.width / CGFloat(max(1, total))
+            recorte = CGRect(x: rect.minX + CGFloat(indice) * ancho, y: rect.minY, width: ancho, height: rect.height)
+        }
+        return forma.path(in: rect).intersection(Path(recorte))
+    }
+}
+
+struct FormaBoletoBordeInterior: Shape {
+    let forma: FormaBoleto
+    let grosor: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        guard rect.width > 0, rect.height > 0 else { return Path() }
+        let ruta = forma.path(in: rect)
+        return ruta.intersection(ruta.strokedPath(StrokeStyle(lineWidth: grosor)))
+    }
+}
+
 extension View {
     func marcoTicket(_ paleta: PaletaTicket, corte: FormaBoleto.Corte = .sencillo, fondo: Color? = nil,
-                     borde: Color? = nil, radio: CGFloat = 12, mordida: CGFloat = 5, sombra: Bool = true) -> some View {
+                     borde: Color? = nil, radio: CGFloat = 12, mordida: CGFloat = 5, sombra: Bool = true,
+                     franjas: [(FormaBoletoFranja.Region, Color)] = []) -> some View {
         let forma = FormaBoleto(radio: radio, mordida: mordida, corte: corte)
-        return clipShape(forma)
-            .background {
-                if sombra { forma.fill(paleta.sombra).offset(x: 1, y: 2.5) }
-                forma.fill(fondo ?? paleta.superficie)
+        return background {
+            if sombra { forma.fill(paleta.sombra).offset(x: 1, y: 2.5) }
+            forma.fill(fondo ?? paleta.superficie)
+            if !franjas.isEmpty {
+                ForEach(franjas.indices, id: \.self) { indice in
+                    FormaBoletoFranja(forma: forma, region: franjas[indice].0).fill(franjas[indice].1)
+                }
             }
-            .overlay { forma.stroke(borde ?? paleta.borde, lineWidth: 1.1).allowsHitTesting(false) }
+        }
+        .overlay { forma.stroke(borde ?? paleta.borde, lineWidth: 1.1).allowsHitTesting(false) }
     }
 }
 

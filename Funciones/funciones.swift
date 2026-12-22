@@ -84,11 +84,28 @@ func convertirAHoras(_ horaTexto: String) -> Double {
 
 
 func ordenarTiempos(_ tiempos: [Tiempo], por orden: OrdenLista<OrdenTiempos>) -> [Tiempo] {
+    guard tiempos.count > 1 else { return tiempos }
     switch orden.criterio {
     case .fecha:
-        orden.ordenar(tiempos) { $0.fecha < $1.fecha }
+        var yaOrdenado = true
+        for i in 1..<tiempos.count {
+            if tiempos[i].fecha < tiempos[i - 1].fecha {
+                yaOrdenado = false
+                break
+            }
+        }
+        if yaOrdenado {
+            return orden.direccion == .ascendente ? tiempos : Array(tiempos.reversed())
+        }
+        var claves = tiempos.enumerated().map { ($0.element.fecha.timeIntervalSinceReferenceDate, $0.offset) }
+        claves.sort { $0.0 == $1.0 ? $0.1 < $1.1 : $0.0 < $1.0 }
+        let ascendentes = claves.map { tiempos[$0.1] }
+        return orden.direccion == .ascendente ? ascendentes : Array(ascendentes.reversed())
     case .tiempo:
-        orden.ordenar(tiempos) { ($0.segundosValidos ?? .infinity) < ($1.segundosValidos ?? .infinity) }
+        var claves = tiempos.enumerated().map { ($0.element.segundosValidos ?? .infinity, $0.offset) }
+        claves.sort { $0.0 == $1.0 ? $0.1 < $1.1 : $0.0 < $1.0 }
+        let ascendentes = claves.map { tiempos[$0.1] }
+        return orden.direccion == .ascendente ? ascendentes : Array(ascendentes.reversed())
     }
 }
 

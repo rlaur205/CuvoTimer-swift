@@ -3,6 +3,7 @@ import SwiftUI
 struct TicketEstadisticas: View {
     @ObservedObject var vm: RubikViewModel
     @Environment(\.temaApp) private var tema
+    @State private var alturaHeroPase: CGFloat = 93
     private var paleta: PaletaTicket { tema.paletaTicket }
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
 
@@ -25,7 +26,7 @@ struct TicketEstadisticas: View {
                     CorteSeccionTicket(titulo: "Récords personales", tinta: .oro)
                     TiemposPBView(vm: vm, categoria: vm.sesionActual.categoria)
                     CorteSeccionTicket(titulo: "Progreso", tinta: .coral)
-                    GraficoTicket(tiempos: tiempos)
+                    GraficoTicket(tiempos: tiempos, revision: vm.revisionEstadisticas, paleta: paleta).equatable()
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 5)
@@ -48,7 +49,7 @@ struct TicketEstadisticas: View {
             }
             .padding(12)
             .frame(minHeight: 93)
-            .background(paleta.hero)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { alturaHeroPase = $0 }
             PerforacionTicket(color: paleta.borde.opacity(0.5))
             HStack(spacing: 0) {
                 celda("Solves", String(tiempos.count), paleta.tinta(.oro), paleta.texto)
@@ -61,7 +62,8 @@ struct TicketEstadisticas: View {
             .padding(12)
             .frame(minHeight: 86)
         }
-        .marcoTicket(paleta, corte: .lateral(0.52), radio: 14, mordida: 7)
+        .marcoTicket(paleta, corte: .lateral(0.52), radio: 14, mordida: 7,
+                     franjas: [(.superior(alturaHeroPase), paleta.hero)])
     }
 
     private func celda(_ titulo: LocalizedStringKey, _ valor: String, _ colorTitulo: Color, _ color: Color) -> some View {
@@ -114,7 +116,6 @@ struct MetricaTicket: View {
                 Text(titulo).textCase(.uppercase).font(FuenteTicket.titulo(14))
                     .foregroundStyle(habilitado ? paleta.sobre(tinta) : paleta.terciario)
                     .frame(width: 61, height: 54)
-                    .background(habilitado ? tono : paleta.talon)
             } else {
                 RoundedRectangle(cornerRadius: 2).fill(tono.opacity(habilitado ? 1 : 0.35)).frame(width: 4, height: 24)
                 Text(titulo).textCase(.uppercase).font(FuenteTicket.titulo(15)).lineLimit(1)
@@ -138,25 +139,45 @@ struct MetricaTicket: View {
         .overlay(alignment: .bottom) {
             if !record { PerforacionTicket(color: paleta.borde.opacity(0.35)) }
         }
-        .background {
-            if record { Color.clear.marcoTicket(paleta, corte: .talon(0.35)) }
-        }
-        .clipShape(record ? FormaBoleto(corte: .talon(0.35)) : FormaBoleto(radio: 0))
+        .modifier(FondoMetricaRecordTicket(activo: record, paleta: paleta, colorTalon: habilitado ? tono : paleta.talon))
         .accessibilityElement(children: .combine)
     }
 }
 
-private struct GraficoTicket: View {
+private struct FondoMetricaRecordTicket: ViewModifier {
+    let activo: Bool
+    let paleta: PaletaTicket
+    let colorTalon: Color
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if activo {
+            let forma = FormaBoleto(corte: .talon(0.35))
+            content.background {
+                forma.fill(paleta.superficie)
+                FormaBoletoBordeInterior(forma: forma, grosor: 1.1).fill(paleta.borde)
+                FormaBoletoFranja(forma: forma, region: .izquierda(61)).fill(colorTalon)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+private struct GraficoTicket: View, Equatable {
     let tiempos: [Tiempo]
-    @Environment(\.temaApp) private var tema
+    let revision: Int
+    let paleta: PaletaTicket
+
+    nonisolated static func == (lhs: GraficoTicket, rhs: GraficoTicket) -> Bool {
+        lhs.revision == rhs.revision && lhs.tiempos.count == rhs.tiempos.count && lhs.paleta.oscura == rhs.paleta.oscura
+    }
 
     var body: some View {
-        let paleta = tema.paletaTicket
-        let puntos = grafica(tiempos: tiempos)
+        let hayValidos = tiempos.contains { $0.segundosValidos != nil }
         VStack(alignment: .leading, spacing: 10) {
-            if !puntos.isEmpty {
-                let media = tiempos.filter { $0.penalizacion != .dnf }.reduce(0) { $0 + $1.tiempo } / Double(puntos.count)
-                TrazoTicket(puntos: puntos, media: media, paleta: paleta).frame(height: 170)
+            if hayValidos {
+                TrazoTicket(tiempos: tiempos, revision: revision, paleta: paleta).frame(height: 170)
                 CodigoBarrasTicket(color: paleta.texto.opacity(0.65))
                     .frame(width: 245, height: 18)
                     .frame(maxWidth: .infinity)
@@ -174,38 +195,64 @@ private struct GraficoTicket: View {
 }
 
 private struct TrazoTicket: View {
-    let puntos: [Item]
-    let media: Double
+    let tiempos: [Tiempo]
+    let revision: Int
     let paleta: PaletaTicket
+
+    private struct ClaveDatos: Equatable {
+        let revision: Int
+        let cantidad: Int
+    }
 
     private struct Geometria {
         let inferior: Double
         let superior: Double
         let bajo: Double
+        let media: Double
         let posiciones: [CGPoint]
+        let valores: [Double]
         let linea: Path
     }
 
-    private func preparar(_ puntos: [Item], _ tamano: CGSize) -> Geometria? {
-        guard let primero = puntos.first, let ultimo = puntos.last,
-              let bajo = puntos.min(by: { $0.value < $1.value })?.value,
-              let alto = puntos.max(by: { $0.value < $1.value })?.value else { return nil }
+    private func preparar(_ clave: ClaveDatos, _ tamano: CGSize) -> Geometria? {
+        guard tamano.width > 40, tamano.height > 8 else { return nil }
+        var valores: [Double] = []
+        var indices: [Int] = []
+        valores.reserveCapacity(tiempos.count)
+        indices.reserveCapacity(tiempos.count)
+        var bajo = Double.infinity
+        var alto = -Double.infinity
+        var sumaMedia = 0.0
+        for (indice, tiempo) in tiempos.enumerated() {
+            guard let segundos = tiempo.segundosValidos else { continue }
+            valores.append(segundos)
+            indices.append(indice + 1)
+            if segundos < bajo { bajo = segundos }
+            if segundos > alto { alto = segundos }
+            sumaMedia += tiempo.tiempo
+        }
+        guard let primero = indices.first, let ultimo = indices.last else { return nil }
+        let media = sumaMedia / Double(valores.count)
         let amplitud = max(0.5, alto - bajo)
         let inferior = max(0, bajo - amplitud * 0.1)
         let superior = alto + amplitud * 0.1
         let rango = max(0.5, superior - inferior)
         let w = tamano.width - 40
         let h = tamano.height - 8
-        let posiciones = puntos.map { punto in
-            CGPoint(x: puntos.count == 1 ? 38 + w / 2 : 38 + w * CGFloat(punto.indice - primero.indice) / CGFloat(max(1, ultimo.indice - primero.indice)),
-                    y: 4 + h * min(1, max(0, 1 - (punto.value - inferior) / rango)))
+        let divisor = CGFloat(max(1, ultimo - primero))
+        var posiciones: [CGPoint] = []
+        posiciones.reserveCapacity(valores.count)
+        for i in valores.indices {
+            let x = valores.count == 1 ? 38 + w / 2 : 38 + w * CGFloat(indices[i] - primero) / divisor
+            let y = 4 + h * min(1, max(0, 1 - (valores[i] - inferior) / rango))
+            posiciones.append(CGPoint(x: x, y: y))
         }
-        return Geometria(inferior: inferior, superior: superior, bajo: bajo, posiciones: posiciones,
-                         linea: Path { $0.addLines(posiciones) })
+        return Geometria(inferior: inferior, superior: superior, bajo: bajo, media: media,
+                         posiciones: posiciones, valores: valores, linea: Path { $0.addLines(posiciones) })
     }
 
     var body: some View {
-        TrazadoGrafico(datos: puntos, preparar: preparar) { geometria in
+        TrazadoGrafico(datos: ClaveDatos(revision: revision, cantidad: tiempos.count), preparar: preparar) { geometria in
             Canvas { dibujo, tamano in
                 guard let geometria else { return }
                 let inferior = geometria.inferior
@@ -225,7 +272,7 @@ private struct TrazoTicket: View {
                             .font(TerminalFuente.media.font(10)).foregroundStyle(paleta.secundario), at: CGPoint(x: 0, y: y), anchor: .leading)
                     }
                 }
-                let yMedia = 4 + h * min(1, max(0, 1 - (media - inferior) / rango))
+                let yMedia = 4 + h * min(1, max(0, 1 - (geometria.media - inferior) / rango))
                 let lineaMedia = Path {
                     $0.move(to: CGPoint(x: 38, y: yMedia))
                     $0.addLine(to: CGPoint(x: tamano.width, y: yMedia))
@@ -239,7 +286,7 @@ private struct TrazoTicket: View {
                             style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                 if posiciones.count <= 35 {
                     for (indice, punto) in posiciones.enumerated() {
-                        let mejor = puntos[indice].value == geometria.bajo
+                        let mejor = geometria.valores[indice] == geometria.bajo
                         let ultimo = indice == posiciones.count - 1
                         let tinta: PaletaTicket.Tinta = mejor ? .teal : ultimo ? .coral : .indigo
                         let radio: CGFloat = mejor || ultimo ? 4.2 : 2.8

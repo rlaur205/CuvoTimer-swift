@@ -132,9 +132,8 @@ struct TarjetaEstadoVacio: View {
         case .ticket:
             if self.contenido == .estadisticas, !insignia {
                 contenido
-                    .overlay(alignment: .top) { acento.frame(height: 4) }
                     .marcoTicket(tema.paletaTicket, corte: .recibo(doble: true),
-                                 borde: acento.opacity(0.66), mordida: 4)
+                                 borde: acento.opacity(0.66), mordida: 4, franjas: [(.superior(4), acento)])
             } else {
                 contenido.marcoTicket(tema.paletaTicket, corte: insignia ? .esquinas : .lateral(0.73),
                                       fondo: fondo, borde: acento.opacity(insignia ? 1 : 0.66), mordida: insignia ? 5 : 9)

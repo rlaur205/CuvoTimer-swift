@@ -15,6 +15,7 @@ struct TicketCronometro: View {
     @State private var expandido = false
     @State private var verDiagrama = false
     @State private var borrar = false
+    @State private var alturaHeroRecibo: CGFloat = 65
 
     private var paleta: PaletaTicket { tema.paletaTicket }
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
@@ -34,7 +35,7 @@ struct TicketCronometro: View {
                                  tiempoEspera: AjustesInicioCronometro.esperaValida(espera)) { texto, color in
                 DigitosTicket(texto: texto, color: color, tamano: CGFloat(tamano), fuente: fuente,
                               resultado: activo ? nil : vm.resultadoCronometro,
-                              record: !activo && vm.resultadoCronometro.map { $0.id == mejorTiempo(tiempos: tiempos)?.id } == true)
+                              record: !activo && vm.resultadoCronometro.map { $0.id == (vm.resumenEstadistico.mejor ?? mejorTiempo(tiempos: tiempos))?.id } == true)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { if !activo { papel.allowsHitTesting(false).transition(movimiento.transicion(.opacity)) } }
@@ -84,7 +85,6 @@ struct TicketCronometro: View {
                     .lineLimit(1).minimumScaleFactor(0.65)
                     .foregroundStyle(paleta.sobre(.coral))
                     .frame(width: anchoTalon, height: 50)
-                    .background(paleta.acento)
                 Text(vm.sesionActual.nombre)
                     .font(FuenteTicket.titulo(22)).lineLimit(1).minimumScaleFactor(0.60)
                     .padding(.leading, 12)
@@ -94,9 +94,9 @@ struct TicketCronometro: View {
                     cupon("Eliminar último tiempo", "trash", .coral, habilitado: !tiempos.isEmpty) { borrar = true }
                     cupon("Ver diagrama", "cube.transparent", .indigo, habilitado: vm.scrambleListo) { verDiagrama = true }
                 }
-                .background(paleta.talon)
             }
-            .marcoTicket(paleta, corte: .cabecera(talon: corte, cupones: 0.66), radio: 10, mordida: 4)
+            .marcoTicket(paleta, corte: .cabecera(talon: corte, cupones: 0.66), radio: 10, mordida: 4,
+                         franjas: [(.izquierda(anchoTalon), paleta.acento), (.derecha(120), paleta.talon)])
         }
         .frame(height: 50)
     }
@@ -166,6 +166,11 @@ struct TicketCronometro: View {
 
     private var recientes: some View {
         let ultimos = Array(tiempos.suffix(5))
+        let franjas: [(FormaBoletoFranja.Region, Color)] = ultimos.enumerated().compactMap { indice, tiempo in
+            let estado = estadoTiempoReciente(tiempo, entre: ultimos)
+            let tinta: PaletaTicket.Tinta? = estado == .mejor ? .teal : tiempo.penalizacion == .dnf || estado == .peor ? .coral : tiempo.penalizacion == .masDos ? .oro : nil
+            return tinta.map { (.segmento(indice: indice, total: ultimos.count), paleta.suave($0)) }
+        }
         return HStack(spacing: 0) {
             ForEach(ultimos) { tiempo in
                 let estado = estadoTiempoReciente(tiempo, entre: ultimos)
@@ -174,13 +179,12 @@ struct TicketCronometro: View {
                     .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, minHeight: 37)
-                    .background(tinta.map(paleta.suave) ?? paleta.superficie)
                     .overlay(alignment: .trailing) {
                         if tiempo.id != ultimos.last?.id { PerforacionTicket(color: paleta.borde.opacity(0.5), vertical: true) }
                     }
             }
         }
-        .marcoTicket(paleta, corte: .rifa(ultimos.count), mordida: 3.5)
+        .marcoTicket(paleta, corte: .rifa(ultimos.count), mordida: 3.5, franjas: franjas)
         .accessibilityIdentifier("cronometro-tiempos-recientes")
     }
 
@@ -198,7 +202,7 @@ struct TicketCronometro: View {
                     ("Peor", vm.resumenEstadistico.peor?.texto(largo: true) ?? "—", .pink.opacity(0.75), .pink),
                 ], divisor: .white.opacity(0.22))
                 .padding(.vertical, 10)
-                .background(paleta.hero)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { alturaHeroRecibo = $0 }
                 if expandido {
                     PerforacionTicket(color: paleta.borde.opacity(0.55))
                     fila([
@@ -212,7 +216,8 @@ struct TicketCronometro: View {
                 }
             }
             .padding(.bottom, 5)
-            .marcoTicket(paleta, corte: .recibo(doble: false), fondo: expandido ? paleta.superficie : paleta.hero, radio: 14, mordida: 5)
+            .marcoTicket(paleta, corte: .recibo(doble: false), fondo: expandido ? paleta.superficie : paleta.hero,
+                         radio: 14, mordida: 5, franjas: expandido ? [(.superior(alturaHeroRecibo), paleta.hero)] : [])
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("ticket-resumen")

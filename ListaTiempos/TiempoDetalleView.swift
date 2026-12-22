@@ -262,6 +262,9 @@ struct TiempoDetalleView: View {
             .padding(.horizontal, 18).padding(.vertical, 16)
             .marcoTicket(paleta, corte: .lateral(0.5), fondo: paleta.hero, radio: 14, mordida: 6.5)
             if let edicion {
+                let franjaActiva: [(FormaBoletoFranja.Region, Color)] = opciones.enumerated().compactMap { indice, item in
+                    tiempo.penalizacion == item.0 ? (.segmento(indice: indice, total: opciones.count), paleta.tinta(item.2)) : nil
+                }
                 HStack(spacing: 0) {
                     ForEach(opciones.indices, id: \.self) { indice in
                         let (opcion, titulo, tinta) = opciones[indice]
@@ -273,14 +276,14 @@ struct TiempoDetalleView: View {
                             Text(titulo).textCase(.uppercase).font(FuenteTicket.titulo(15)).tracking(0.6)
                                 .foregroundStyle(activa ? paleta.sobre(tinta) : paleta.texto)
                                 .frame(maxWidth: .infinity).frame(height: 44)
-                                .background(activa ? paleta.tinta(tinta) : paleta.superficie)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(activa ? .isSelected : [])
                     }
                 }
                 .disabled(tiempo.esDNFDeInspeccion)
-                .marcoTicket(paleta, corte: .rifa(3), mordida: 3.5)
+                .marcoTicket(paleta, corte: .rifa(3), mordida: 3.5, franjas: franjaActiva)
             }
             if !tiempo.scramble.isEmpty {
                 VStack(spacing: 10) {

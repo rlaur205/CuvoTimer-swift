@@ -9,6 +9,9 @@ func tintaPenalizacionTicket(_ penalizacion: PenalizacionTiempo) -> PaletaTicket
 }
 
 struct FilaTiempoTicket: View {
+    private static let formatoCorto = Date.FormatStyle.dateTime.day(.twoDigits).month(.twoDigits)
+    private static let formatoCompleto = Date.FormatStyle.dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute()
+
     let tiempo: Tiempo
     var cuadricula = false
     var mostrarScramble = false
@@ -27,7 +30,7 @@ struct FilaTiempoTicket: View {
         if cuadricula {
             PosicionTiempoCuadricula(alturaMinima: 70, margen: 9) {
                 HStack {
-                    Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits))
+                    Text(tiempo.fecha, format: Self.formatoCorto)
                         .font(TerminalFuente.media.font(10)).foregroundStyle(paleta.secundario)
                     Spacer()
                     if tiempo.penalizacion == .masDos {
@@ -44,7 +47,7 @@ struct FilaTiempoTicket: View {
                 HStack(alignment: .firstTextBaseline) {
                     valor
                     Spacer(minLength: 8)
-                    Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute())
+                    Text(tiempo.fecha, format: Self.formatoCompleto)
                         .font(TerminalFuente.media.font(11.5))
                         .foregroundStyle(paleta.secundario)
                         .lineLimit(1).minimumScaleFactor(0.6)
@@ -56,21 +59,42 @@ struct FilaTiempoTicket: View {
             .marcoTicket(paleta, corte: .lateral(0.5), fondo: tinta.map(paleta.suave), borde: contorno,
                           radio: 9, mordida: 7)
         } else {
-            GeometryReader { espacio in
-                HStack(spacing: 0) {
-                    valor.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                        .padding(.horizontal, 14)
-                    PerforacionTicket(color: (tinta.map(paleta.tinta) ?? paleta.borde).opacity(0.7), vertical: true)
-                    Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute())
-                        .font(TerminalFuente.media.font(11.5)).foregroundStyle(paleta.secundario)
-                        .lineLimit(1).minimumScaleFactor(0.58)
-                        .padding(.trailing, 12).frame(width: espacio.size.width * 0.46, height: 55, alignment: .trailing)
-                        .background(paleta.talon)
-                }
+            FilaTalonTicketLayout(fraccionDerecha: 0.46, altura: 55) {
+                valor.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                PerforacionTicket(color: (tinta.map(paleta.tinta) ?? paleta.borde).opacity(0.7), vertical: true)
+                Text(tiempo.fecha, format: Self.formatoCompleto)
+                    .font(TerminalFuente.media.font(11.5)).foregroundStyle(paleta.secundario)
+                    .lineLimit(1).minimumScaleFactor(0.58)
+                    .padding(.trailing, 12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
             }
             .frame(height: 55)
-            .marcoTicket(paleta, corte: .talon(0.54), fondo: tinta.map(paleta.suave), borde: tinta.map(paleta.tinta))
+            .marcoTicket(paleta, corte: .talon(0.54), fondo: tinta.map(paleta.suave), borde: tinta.map(paleta.tinta),
+                          franjas: [(.derechaFraccion(0.46), paleta.talon)])
         }
+    }
+}
+
+private struct FilaTalonTicketLayout: Layout {
+    let fraccionDerecha: CGFloat
+    let altura: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: proposal.width ?? 0, height: proposal.height ?? altura)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 3 else { return }
+        let anchoDerecha = bounds.width * fraccionDerecha
+        let anchoDivisor: CGFloat = 1
+        let anchoIzquierda = max(0, bounds.width - anchoDerecha - anchoDivisor)
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.minY), anchor: .topLeading,
+                          proposal: ProposedViewSize(width: anchoIzquierda, height: bounds.height))
+        subviews[1].place(at: CGPoint(x: bounds.minX + anchoIzquierda, y: bounds.minY), anchor: .topLeading,
+                          proposal: ProposedViewSize(width: anchoDivisor, height: bounds.height))
+        subviews[2].place(at: CGPoint(x: bounds.maxX - anchoDerecha, y: bounds.minY), anchor: .topLeading,
+                          proposal: ProposedViewSize(width: anchoDerecha, height: bounds.height))
     }
 }
 
@@ -93,7 +117,6 @@ struct FilaSesionTicket: View {
                 }
                 .foregroundStyle(paleta.sobre(tinta))
                 .frame(width: espacio.size.width * 0.24, height: 74)
-                .background(paleta.tinta(tinta))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(sesion.nombre).font(FuenteTicket.titulo(21)).lineLimit(1)
                     Text("\(sesion.tiempos.count) solves").font(TerminalFuente.media.font(13)).foregroundStyle(paleta.secundario)
@@ -110,7 +133,8 @@ struct FilaSesionTicket: View {
             }
         }
         .frame(height: 74)
-        .marcoTicket(paleta, corte: .talon(0.24), borde: seleccionada ? paleta.acento : nil)
+        .marcoTicket(paleta, corte: .talon(0.24), borde: seleccionada ? paleta.acento : nil,
+                     franjas: [(.izquierdaFraccion(0.24), paleta.tinta(tinta))])
         .contentShape(Rectangle())
     }
 }

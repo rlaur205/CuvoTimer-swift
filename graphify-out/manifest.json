@@ -12,8 +12,8 @@
     "semantic_hash": ""
   },
   "Ajustes/AjustesView.swift": {
-    "mtime": 1797939867.0918097,
-    "seen": 1797940000.769114,
+    "mtime": 1797979191.2084792,
+    "seen": 1797980082.258524,
     "ast_hash": "065cab04b738d3483acd880459eb3713",
     "semantic_hash": ""
   },
@@ -114,8 +114,8 @@
     "semantic_hash": ""
   },
   "Ajustes/TemaApp.swift": {
-    "mtime": 1797607721.5185578,
-    "seen": 1797607970.996041,
+    "mtime": 1797979191.1745248,
+    "seen": 1797980082.2587771,
     "ast_hash": "cb5cf515d8c864a35759cb5e88e1a799",
     "semantic_hash": ""
   },
@@ -204,8 +204,8 @@
     "semantic_hash": ""
   },
   "Categorias/CategoriasView.swift": {
-    "mtime": 1797939969.1571825,
-    "seen": 1797940000.7706969,
+    "mtime": 1797979191.199552,
+    "seen": 1797980082.2591,
     "ast_hash": "e9603745c7241399cccde4614e31cc28",
     "semantic_hash": ""
   },
@@ -576,9 +576,9 @@
     "semantic_hash": ""
   },
   "Funciones/funciones.swift": {
-    "mtime": 1797794630.269955,
-    "seen": 1797794790.0969238,
-    "ast_hash": "27b17ff6e61db5ae47bc354a2f8d8eb9",
+    "mtime": 1797978396.2052085,
+    "seen": 1797980082.2604191,
+    "ast_hash": "5f7a43ca7f0a3a89c60566ec744a2e14",
     "semantic_hash": ""
   },
   "Funciones/funcionesEstadisticas.swift": {
@@ -648,8 +648,8 @@
     "semantic_hash": ""
   },
   "ListaTiempos/ListaTiemposView.swift": {
-    "mtime": 1797943531.791287,
-    "seen": 1797946764.0853388,
+    "mtime": 1797979191.18341,
+    "seen": 1797980082.260556,
     "ast_hash": "97223bd98972e22b4848b91df10888b0",
     "semantic_hash": ""
   },
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "ListaTiempos/TiempoDetalleView.swift": {
-    "mtime": 1797943608.7270608,
-    "seen": 1797946764.085351,
-    "ast_hash": "fffb96cfad6ec8fe18189a37562653bd",
+    "mtime": 1797963030.6479752,
+    "seen": 1797980082.260569,
+    "ast_hash": "98312d43daecbcfbb100e69e2ceb3b31",
     "semantic_hash": ""
   },
   "ListaTiempos/TiempoRowView.swift": {
@@ -1356,9 +1356,9 @@
     "semantic_hash": ""
   },
   "Ticket/EstiloTicket.swift": {
-    "mtime": 1797875900.3834887,
-    "seen": 1797876042.8908339,
-    "ast_hash": "b0098e8ad5601c5600e316e43ac362e1",
+    "mtime": 1797964935.6578205,
+    "seen": 1797980082.261015,
+    "ast_hash": "786d1ccc65ebf48220fb6c39224119cb",
     "semantic_hash": ""
   },
   "Ticket/TarjetaCompartirTicket.swift": {
@@ -1368,27 +1368,27 @@
     "semantic_hash": ""
   },
   "Ticket/TicketContenedor.swift": {
-    "mtime": 1797943531.8390398,
-    "seen": 1797946764.085741,
-    "ast_hash": "515d0f7706a71e7e1677be40b65147c5",
+    "mtime": 1797963030.6408207,
+    "seen": 1797980082.261028,
+    "ast_hash": "7742606da79376f2ea213b6a4b46c195",
     "semantic_hash": ""
   },
   "Ticket/TicketCronometro.swift": {
-    "mtime": 1797947985.918321,
-    "seen": 1797948197.692821,
-    "ast_hash": "10a737c43f350d7c6264cbc6e34dfa6f",
+    "mtime": 1797978396.1951694,
+    "seen": 1797980082.261029,
+    "ast_hash": "1ceaf7603d97758eda4ca411033edc97",
     "semantic_hash": ""
   },
   "Ticket/TicketEstadisticas.swift": {
-    "mtime": 1797947985.891543,
-    "seen": 1797948197.692823,
-    "ast_hash": "26d3d45f4824bccacdb7430db48f9ae6",
+    "mtime": 1797978476.6408248,
+    "seen": 1797980082.26103,
+    "ast_hash": "94a413d470720f7f064a7f85d6459ccd",
     "semantic_hash": ""
   },
   "Ticket/TicketListas.swift": {
-    "mtime": 1797935577.7492173,
-    "seen": 1797935885.742434,
-    "ast_hash": "4cfaa4937eb04eedb8b17ba3b0acd5dd",
+    "mtime": 1797978396.1876116,
+    "seen": 1797980082.26103,
+    "ast_hash": "ae3ac2c84ef6a9f59152b184deed4aa3",
     "semantic_hash": ""
   },
   "Ticket/Barlow-OFL.txt": {
@@ -1650,9 +1650,9 @@
     "semantic_hash": ""
   },
   "Funciones/TarjetaEstadoVacio.swift": {
-    "mtime": 1797864134.6643577,
-    "seen": 1797864238.587563,
-    "ast_hash": "662439e9e397d149e1bff2a3879b3c28",
+    "mtime": 1797963030.653681,
+    "seen": 1797980082.260418,
+    "ast_hash": "476950fbc865499300e2411bf319e43e",
     "semantic_hash": ""
   },
   "Ajustes/Componentes/AjustesDesplazables.swift": {
@@ -1692,9 +1692,9 @@
     "semantic_hash": ""
   },
   "MOTION_HANDOFF.md": {
-    "mtime": 1797948957.0937467,
-    "seen": 1797948986.344842,
-    "ast_hash": "855061e75ef7b88dc29c8ad0e8a1f580",
+    "mtime": 1797949049.557096,
+    "seen": 1797980082.26112,
+    "ast_hash": "edf54de13839ad0f3026e2ba9ad85663",
     "semantic_hash": ""
   },
   "Funciones/CabeceraDesplazable.swift": {

@@ -79,6 +79,8 @@ struct DockTicket<Destino: Hashable>: View {
                     .frame(width: ancho + ((indice == 0 || indice == cantidad - 1) ? 4 : 0))
                     .offset(x: indice == 0 ? 0 : 4 + CGFloat(indice) * ancho)
                     .animation(movimiento.animacion(.navegacion, alternativa: reducir ? nil : .terminalResorteRapido), value: indice)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .clipShape(FormaBoleto(radio: 12, mordida: 3.5, corte: .rifa(cantidad)))
                 HStack(spacing: 0) {
                     ForEach(opciones.indices, id: \.self) { i in
                         let (destino, titulo, normal, activo, tinta) = opciones[i]
