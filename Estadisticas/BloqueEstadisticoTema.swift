@@ -88,7 +88,7 @@ struct GraficoProgresoEstadistico: View {
 
     var body: some View {
         let items = grafica(tiempos: actual)
-        let base = items.map(\.value).min() ?? 0
+        let base = items.lazy.map(\.value).min() ?? 0
 
         Group {
             if items.isEmpty {
@@ -97,6 +97,11 @@ struct GraficoProgresoEstadistico: View {
                     .foregroundStyle(temaApp.texto.opacity(0.65))
                     .frame(maxWidth: .infinity, minHeight: 200)
             } else {
+                let gradiente = LinearGradient(
+                    colors: [estilo.acento.opacity(0.12), estilo.acento.opacity(0.01)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
                 Chart(items) { item in
                     if !temaApp.esTerminal {
                         AreaMark(
@@ -104,13 +109,7 @@ struct GraficoProgresoEstadistico: View {
                             yStart: .value("Base", base),
                             yEnd: .value("Segundos", item.value)
                         )
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [estilo.acento.opacity(0.12), estilo.acento.opacity(0.01)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
+                        .foregroundStyle(gradiente)
                     }
 
                     LineMark(

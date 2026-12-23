@@ -1,7 +1,7 @@
 # Graph Report - rubik-timer-swift  (2026-12-23)
 
 ## Corpus Check
-- 213 files · ~231,215 words
+- 213 files · ~231,217 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 30 file(s) not represented in the graph (top: .ttf 11, .jsonc 6, .bin 5)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d8d73884`
+- Built from commit: `3904a353`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -252,21 +252,21 @@
 5. `CronometroSalaView` - 70 edges
 6. `FuenteTimerAjuste` - 63 edges
 7. `CompetenciaSimulada` - 62 edges
-8. `PaletaDiario` - 61 edges
-9. `RubikViewModel` - 61 edges
-10. `PaletaArcade` - 61 edges
+8. `RubikViewModel` - 61 edges
+9. `PaletaArcade` - 61 edges
+10. `PaletaDiario` - 61 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Modelo de datos y persistencia` --references--> `Tiempo`  [INFERRED]
   informe.md → CuvoTimer/ModeloTiempos.swift
 - `Correcciones aplicadas` --references--> `IntercambioPestana`  [INFERRED]
   MOTION_HANDOFF.md → Funciones/Movimiento/MovimientoPestanas.swift
-- `Arquitectura y puntos de entrada` --references--> `Movimiento`  [INFERRED]
-  MOTION_HANDOFF.md → Funciones/Movimiento/Movimiento.swift
-- `Ritmos establecidos` --references--> `MovimientoDisposicion`  [INFERRED]
-  MOTION_HANDOFF.md → Funciones/Movimiento/MovimientoSuperficies.swift
 - `Arquitectura y recorrido de una resolución` --references--> `RubikViewModel`  [INFERRED]
   informe.md → CuvoTimer/RubikAppViewModel.swift
+- `Arquitectura y recorrido de una resolución` --references--> `RetroContenedor`  [INFERRED]
+  informe.md → Retro/RetroContenedor.swift
+- `Ritmos establecidos` --references--> `MovimientoDisposicion`  [INFERRED]
+  MOTION_HANDOFF.md → Funciones/Movimiento/MovimientoSuperficies.swift
 
 ## Import Cycles
 - None detected.
@@ -1118,7 +1118,7 @@ Cohesion: 0.09
 Nodes (10): Giro, Giros, empaquetar(), main(), palabras(), empaquetar(), main(), empaquetar() (+2 more)
 
 ## Knowledge Gaps
-- **1079 isolated node(s):** `.margenInferior`, `.paleta`, `bermellon`, `cobalto`, `esmeralda` (+1074 more)
+- **1079 isolated node(s):** `resumen`, `promedios`, `records`, `progreso`, `.gradiente` (+1074 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1820 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **21 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1126,15 +1126,15 @@ Nodes (10): Giro, Giros, empaquetar(), main(), palabras(), empaquetar(), main(),
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `TemaApp` connect `TemaApp` to `PracticaSplitsView`, `PaletaPlano`, `ContentView`, `TarjetaRondaCompetencia`, `PaletaTerminal`, `SalasOnlineView`, `MenuCompetirView`, `EstiloPlano.swift`, `TarjetaPromedioClasica`, `.animacion`, `PaletaSalaClasica`, `SeccionAjustes`, `.compartir`, `Identifiable`, `ContenedorSalaView`, `PracticaSplitsModelo`, `PaletaTicket`, `IconoPuzzle`, `ViewModifier`, `VariantePlumon`, `TemaSelectorView`, `.contenido`, `RetroAjustes`, `HorizonteAjustes`, `TarjetaCompartirClasica`, `InterruptorTerminal`, `Hashable`, `AnyTransition`, `PlumonCajaForma`, `AjustesTarjetaTema`, `BotonDialogoSala`, `.init`, `PaletaDiario`, `.body`, `EstiloArcade.swift`, `Identifiable`, `PaletaArcade`?**
-  _High betweenness centrality (0.114) - this node is a cross-community bridge._
+  _High betweenness centrality (0.097) - this node is a cross-community bridge._
 - **Are the 35 inferred relationships involving `Tiempo` (e.g. with `.recientes` and `.body`) actually correct?**
   _`Tiempo` has 35 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `.margenInferior`, `.paleta`, `bermellon` to the rest of the system?**
+- **What connects `resumen`, `promedios`, `records` to the rest of the system?**
   _1079 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `informe.md` be split into smaller, more focused modules?**
   _Cohesion score 0.07977207977207977 - nodes in this community are weakly interconnected._
 - **Why does `Tiempo` connect `Tiempo` to `PlumonEstadisticas`, `DetalleTiemposSheet`, `MovimientoHistorial`, `PaletaPlano`, `TarjetaPromedioRetro`, `GraficoTerminal`, `IconoBotonPlumon`, `PulsacionPlana`, `RubikViewModel`, `TarjetaRondaCompetencia`, `TrazadoProgresoDiario`, `EstiloPlano.swift`, `PlanoEstadisticas`, `TicketEstadisticas`, `HorizonteEstadisticas`, `.animacion`, `.compartir`, `ConfiguracionCompetencia`, `CuadriculaTiempos`, `PracticaSplitsModelo`, `RetroDetalleTiempo`, `PaletaTicket`, `HorizonteDetalleTiempo`, `CompetenciaSimulada`, `CronometroCompetenciaView`, `.texto`, `SimuladorCompetencia`, `DiarioCronometro`, `PlumonCronometro`, `PlanoCronometro`, `TicketCronometro`, `CronometroSala`, `ArcadeEstadisticas`, `ArcadeCronometro`, `CuvoTimer · Informe de uso y arquitectura`, `CompetenciaSimulada`, `Sesion`, `PlumonDetalleTiempo`, `Item`, `ListaTiemposView`, `.transicion`, `GraficoPlumon`, `TarjetaCompartirClasica`, `HorizonteCronometro`, `ContenedorSalaView`, `.body`, `SwiftUI`, `PenalizacionTiempo`, `RetroCronometro`, `PaletaRetro`, `EdicionResultadoSala`, `ModeloTiempos.swift`, `PlumonSubrayadoForma`, `RetroEstadisticas`, `Identifiable`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+  _High betweenness centrality (0.068) - this node is a cross-community bridge._
 - **Are the 33 inferred relationships involving `TemaApp` (e.g. with `.body` and `.body`) actually correct?**
   _`TemaApp` has 33 INFERRED edges - model-reasoned connections that need verification._
 - **Should `PlumonEstadisticas` be split into smaller, more focused modules?**
