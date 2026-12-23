@@ -11,7 +11,7 @@ struct DiarioContenedor: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            FondoPapelDiario(paleta: tema.paletaDiario).ignoresSafeArea()
+            FondoPapelDiario(paleta: tema.paletaDiario).equatable().ignoresSafeArea()
             ZStack {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -51,15 +51,16 @@ struct DiarioContenedor: View {
         }
     }
 
+    private static let opcionesBarra: [(PestanaCuvoTimer, LocalizedStringKey, String, PaletaDiario.Tinta)] = [
+        (.cronometro, "Cronómetro", "stopwatch", .bermellon),
+        (.tiempos, "Tiempos", "tray", .cobalto),
+        (.estadisticas, "Estadísticas", "chart.bar.xaxis", .esmeralda),
+        (.sesiones, "Sesiones", "archivebox", .ocre),
+        (.ajustes, "Ajustes", "gearshape", .ciruela)
+    ]
+
     private var barra: some View {
-        let opciones: [(PestanaCuvoTimer, LocalizedStringKey, String, PaletaDiario.Tinta)] = [
-            (.cronometro, "Cronómetro", "stopwatch", .bermellon),
-            (.tiempos, "Tiempos", "tray", .cobalto),
-            (.estadisticas, "Estadísticas", "chart.bar.xaxis", .esmeralda),
-            (.sesiones, "Sesiones", "archivebox", .ocre),
-            (.ajustes, "Ajustes", "gearshape", .ciruela)
-        ]
-        return BarraDiario(opciones: opciones, pestana: pestana, prefijo: "diario-tab") { nueva in
+        BarraDiario(opciones: Self.opcionesBarra, pestana: pestana, prefijo: "diario-tab") { nueva in
             movimientoPestanas.seleccionar(nueva, desde: pestana)
             pestana = nueva
         }

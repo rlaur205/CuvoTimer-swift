@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "Ajustes/AjustesView.swift": {
-    "mtime": 1797998385.9182265,
-    "seen": 1798002871.947741,
-    "ast_hash": "85463758f1bc4b97cc5520f8f5861c8d",
+    "mtime": 1798035689.6839757,
+    "seen": 1798039631.859128,
+    "ast_hash": "6603b82ad1454baa8989600b5330e39a",
     "semantic_hash": ""
   },
   "Ajustes/Componentes/AjustesComponentes.swift": {
@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "Categorias/CategoriasView.swift": {
-    "mtime": 1797998385.9139323,
-    "seen": 1798002871.948268,
-    "ast_hash": "c14aee328c73a7813732e15f23e0c605",
+    "mtime": 1798035689.6788676,
+    "seen": 1798039631.859734,
+    "ast_hash": "48fb28ce1c1ed8faba325b54566bce52",
     "semantic_hash": ""
   },
   "Categorias/CrearCategoriaView.swift": {
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "ListaTiempos/ListaTiemposView.swift": {
-    "mtime": 1797999018.1294718,
-    "seen": 1798002871.9496489,
-    "ast_hash": "507bd5a8076c8050d4b9dbf65df1f612",
+    "mtime": 1798035689.672452,
+    "seen": 1798039631.86194,
+    "ast_hash": "005d914ec96d62e80144c206e96402d3",
     "semantic_hash": ""
   },
   "ListaTiempos/TarjetaCompartirTiempo.swift": {
@@ -1284,9 +1284,9 @@
     "semantic_hash": ""
   },
   "Diario/DiarioContenedor.swift": {
-    "mtime": 1797875990.5229096,
-    "seen": 1797876042.888004,
-    "ast_hash": "edc5698554128e91a9fd6a17ac27b6e9",
+    "mtime": 1798037325.8916929,
+    "seen": 1798039631.860471,
+    "ast_hash": "9faa74b7ade096e050c3c0d7d207ab9c",
     "semantic_hash": ""
   },
   "Diario/DiarioCronometro.swift": {
@@ -1296,15 +1296,15 @@
     "semantic_hash": ""
   },
   "Diario/DiarioEstadisticas.swift": {
-    "mtime": 1797947985.8945055,
-    "seen": 1797948197.6889129,
-    "ast_hash": "9b76ac297fba465c5d3108f2e2f49dbf",
+    "mtime": 1798035724.5823162,
+    "seen": 1798039631.860497,
+    "ast_hash": "812d0e1b5066bb9af01bbc783c2be047",
     "semantic_hash": ""
   },
   "Diario/EstiloDiario.swift": {
-    "mtime": 1797795254.514373,
-    "seen": 1797795381.9443772,
-    "ast_hash": "4f7950a3096607ab545a8dfab79879b5",
+    "mtime": 1798037325.8754725,
+    "seen": 1798039631.860498,
+    "ast_hash": "13edb91896cee1b37162c67b83af7c90",
     "semantic_hash": ""
   },
   "Diario/TarjetaCompartirDiario.swift": {

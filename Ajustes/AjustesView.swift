@@ -51,7 +51,7 @@ struct AjustesView: View {
     }
 
     var body: some View {
-        ContenedorNavegacionOpcional(omitirPila: temaApp.esTerminal) {
+        ContenedorNavegacionOpcional(omitirPila: temaApp.esTerminal || temaApp.esDiario) {
             Group {
                 if temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano {
                     AjustesDesplazables(
@@ -78,7 +78,7 @@ struct AjustesView: View {
                 if temaApp.esPlano { FondoPlano(paleta: temaApp.paletaPlano).ignoresSafeArea() }
                 else if temaApp.esTicket { FondoTicket(paleta: temaApp.paletaTicket).ignoresSafeArea() }
                 else if temaApp.esArcade { FondoArcade(paleta: temaApp.paletaArcade).ignoresSafeArea() }
-                else if temaApp.esDiario { FondoPapelDiario(paleta: temaApp.paletaDiario).ignoresSafeArea() }
+                else if temaApp.esDiario { Color.clear }
                 else { temaApp.fondo.ignoresSafeArea() }
             }
             .foregroundStyle(temaApp.texto)

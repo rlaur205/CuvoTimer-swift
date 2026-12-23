@@ -2,7 +2,7 @@ import CoreText
 import SwiftUI
 import UIKit
 
-struct PaletaDiario {
+struct PaletaDiario: Equatable {
     let oscura: Bool
 
     enum Tinta: CaseIterable {
@@ -54,19 +54,38 @@ struct PaletaDiario {
 
     func mezcla(_ texto: String) -> AttributedString {
         let giros = texto.split(whereSeparator: \.isWhitespace)
-        return giros.enumerated().reduce(into: AttributedString()) { salida, entrada in
-            let (indice, giro) = entrada
-            if indice > 0 { salida.append(AttributedString(" ")) }
-            let tinta: Tinta = switch giro.uppercased().first {
-            case "R", "L": .cobalto
-            case "U", "D": .bermellon
-            case "F", "B": .esmeralda
-            default: .ocre
+        guard !giros.isEmpty else { return AttributedString() }
+        var normalizado = String()
+        normalizado.reserveCapacity(texto.utf8.count)
+        var tramos: [(Range<String.Index>, Tinta)] = []
+        tramos.reserveCapacity(giros.count)
+        for (indice, giro) in giros.enumerated() {
+            if indice > 0 { normalizado.append(" ") }
+            let inicio = normalizado.endIndex
+            normalizado.append(contentsOf: giro)
+            let fin = normalizado.endIndex
+            let tinta: Tinta = switch giro.first {
+            case "R", "r", "L", "l": .cobalto
+            case "U", "u", "D", "d": .bermellon
+            case "F", "f", "B", "b": .esmeralda
+            default:
+                switch giro.uppercased().first {
+                case "R", "L": .cobalto
+                case "U", "D": .bermellon
+                case "F", "B": .esmeralda
+                default: .ocre
+                }
             }
-            var tramo = AttributedString(String(giro))
-            tramo.foregroundColor = acento(tinta)
-            salida.append(tramo)
+            tramos.append((inicio..<fin, tinta))
         }
+        var salida = AttributedString(normalizado)
+        for (rango, tinta) in tramos {
+            if let lo = AttributedString.Index(rango.lowerBound, within: salida),
+               let hi = AttributedString.Index(rango.upperBound, within: salida) {
+                salida[lo..<hi].foregroundColor = acento(tinta)
+            }
+        }
+        return salida
     }
 }
 
@@ -100,38 +119,30 @@ private struct AzarPapelDiario {
 }
 
 @MainActor
-struct FondoPapelDiario: View {
+struct FondoPapelDiario: View, Equatable {
     let paleta: PaletaDiario
     private static let claro = grano(oscuro: false)
     private static let oscuro = grano(oscuro: true)
 
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.paleta == rhs.paleta
+    }
+
     var body: some View {
         ZStack {
             paleta.fondo
-            Rectangle()
-                .fill(ImagePaint(image: Image(uiImage: paleta.oscura ? Self.oscuro : Self.claro), scale: 1 / 2.75))
-            Canvas { contexto, medidas in
-                let guias = [medidas.width / 3, medidas.width * 2 / 3]
-                for x in guias {
-                    contexto.stroke(vertical(x, alto: medidas.height),
-                                    with: .color(paleta.borde.opacity(paleta.oscura ? 0.11 : 0.09)), lineWidth: 0.9)
-                }
-                let mitad = medidas.width / 2
-                contexto.stroke(vertical(mitad - 0.5, alto: medidas.height),
-                                with: .color(.black.opacity(paleta.oscura ? 0.22 : 0.06)), lineWidth: 1)
-                contexto.stroke(vertical(mitad + 0.5, alto: medidas.height),
-                                with: .color(.white.opacity(paleta.oscura ? 0.04 : 0.35)), lineWidth: 1)
+            Image(uiImage: paleta.oscura ? Self.oscuro : Self.claro)
+                .resizable(resizingMode: .tile)
+            GuiasPapelDiarioLayout {
+                let colorGuia = paleta.borde.opacity(paleta.oscura ? 0.11 : 0.09)
+                colorGuia
+                colorGuia
+                Color.black.opacity(paleta.oscura ? 0.22 : 0.06)
+                Color.white.opacity(paleta.oscura ? 0.04 : 0.35)
             }
         }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
-    }
-
-    private func vertical(_ x: CGFloat, alto: CGFloat) -> Path {
-        Path { linea in
-            linea.move(to: CGPoint(x: x, y: 0))
-            linea.addLine(to: CGPoint(x: x, y: alto))
-        }
     }
 
     private static func grano(oscuro: Bool) -> UIImage {
@@ -140,7 +151,7 @@ struct FondoPapelDiario: View {
         formato.opaque = false
         var azar = AzarPapelDiario(estado: oscuro ? 4219 : 1731)
         let lado = 256
-        return UIGraphicsImageRenderer(size: CGSize(width: lado, height: lado), format: formato).image { imagen in
+        let base = UIGraphicsImageRenderer(size: CGSize(width: lado, height: lado), format: formato).image { imagen in
             let dibujo = imagen.cgContext
             func color(_ rojo: CGFloat, _ verde: CGFloat, _ azul: CGFloat, _ alfa: Int) -> CGColor {
                 CGColor(red: rojo / 255, green: verde / 255, blue: azul / 255, alpha: CGFloat(alfa) / 255)
@@ -182,43 +193,118 @@ struct FondoPapelDiario: View {
                 fibra(x, y, longitud: CGFloat(azar.entero(6..<18)), altura: CGFloat(azar.entero(-175..<175)) / 100)
             }
         }
+        guard let cgImage = base.cgImage else { return base }
+        return UIImage(cgImage: cgImage, scale: 2.75, orientation: .up)
+    }
+}
+
+private struct GuiasPapelDiarioLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: proposal.width ?? 0, height: proposal.height ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 4 else { return }
+        let alto = bounds.height
+        let posX: [(CGFloat, CGFloat)] = [
+            (bounds.minX + bounds.width / 3, 0.9),
+            (bounds.minX + bounds.width * 2 / 3, 0.9),
+            (bounds.minX + bounds.width / 2 - 0.5, 1.0),
+            (bounds.minX + bounds.width / 2 + 0.5, 1.0),
+        ]
+        for (indice, (x, grosor)) in posX.enumerated() {
+            subviews[indice].place(
+                at: CGPoint(x: x, y: bounds.midY),
+                anchor: .center,
+                proposal: ProposedViewSize(width: grosor, height: alto)
+            )
+        }
     }
 }
 
 struct TramaDiario: View {
     let color: Color
     var paso: CGFloat = 3.25
+    @Environment(\.displayScale) private var escala
+    @Environment(\.colorScheme) private var esquema
 
-    private static let textura: UIImage = {
-        let lado: CGFloat = 32
+    private struct ClaveMosaico: Hashable {
+        let rojo: UInt8
+        let verde: UInt8
+        let azul: UInt8
+        let alfa: UInt8
+        let pasoCent: Int
+        let escalaCent: Int
+    }
+
+    private static var cacheMosaico: [ClaveMosaico: UIImage] = [:]
+
+    private static func mosaico(color: Color, paso: CGFloat, escala: CGFloat, esquema: ColorScheme) -> UIImage {
+        let rasgos = UITraitCollection(userInterfaceStyle: esquema == .dark ? .dark : .light)
+        let uiColor = UIColor(color).resolvedColor(with: rasgos)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        uiColor.getRed(&r, green: &g, blue: &b, alpha: &a)
+        let clave = ClaveMosaico(
+            rojo: UInt8((min(max(r, 0), 1) * 255).rounded()),
+            verde: UInt8((min(max(g, 0), 1) * 255).rounded()),
+            azul: UInt8((min(max(b, 0), 1) * 255).rounded()),
+            alfa: UInt8((min(max(a, 0), 1) * 255).rounded()),
+            pasoCent: Int((paso * 100).rounded()),
+            escalaCent: Int((escala * 100).rounded())
+        )
+        if let existente = cacheMosaico[clave] { return existente }
+
+        let escalaSegura = max(1, escala)
+        let repeticiones = repeticionesExactas(paso: paso, escala: escalaSegura)
+        let lado = paso * CGFloat(repeticiones)
         let formato = UIGraphicsImageRendererFormat()
-        formato.scale = 1
+        formato.scale = escalaSegura
         formato.opaque = false
-        return UIGraphicsImageRenderer(size: CGSize(width: lado, height: lado), format: formato).image { imagen in
+        let construida = UIGraphicsImageRenderer(size: CGSize(width: lado, height: lado), format: formato).image { imagen in
             let contexto = imagen.cgContext
-            contexto.setFillColor(UIColor.white.cgColor)
-            let radio = lado * 0.26
+            contexto.setFillColor(uiColor.cgColor)
+            let radio = paso * 0.26
             // Los círculos se extienden entre los bordes para que el mosaico no tenga cortes.
-            for desplazamientoY in -1...1 {
-                for desplazamientoX in -1...1 {
-                    for centro in [CGPoint(x: lado * 0.25, y: lado * 0.25),
-                                   CGPoint(x: lado * 0.75, y: lado * 0.75)] {
-                        let x = centro.x + CGFloat(desplazamientoX) * lado
-                        let y = centro.y + CGFloat(desplazamientoY) * lado
-                        contexto.fillEllipse(in: CGRect(x: x - radio, y: y - radio,
-                                                        width: radio * 2, height: radio * 2))
-                    }
+            for fila in -1...repeticiones {
+                for col in -1...repeticiones {
+                    let baseX = CGFloat(col) * paso
+                    let baseY = CGFloat(fila) * paso
+                    let c1x = baseX + paso * 0.25
+                    let c1y = baseY + paso * 0.25
+                    contexto.fillEllipse(in: CGRect(x: c1x - radio, y: c1y - radio, width: radio * 2, height: radio * 2))
+                    let c2x = baseX + paso * 0.75
+                    let c2y = baseY + paso * 0.75
+                    contexto.fillEllipse(in: CGRect(x: c2x - radio, y: c2y - radio, width: radio * 2, height: radio * 2))
                 }
             }
         }
-    }()
+        if cacheMosaico.count >= 64 { cacheMosaico.removeAll(keepingCapacity: true) }
+        cacheMosaico[clave] = construida
+        return construida
+    }
+
+    private static func repeticionesExactas(paso: CGFloat, escala: CGFloat) -> Int {
+        // Busca el menor múltiplo entre 6 y 12 que alinee paso*n a píxeles físicos exactos.
+        let pasoPx = paso * escala
+        var mejorN = 8
+        var mejorError = CGFloat.greatestFiniteMagnitude
+        for n in 6...12 {
+            let totalPx = pasoPx * CGFloat(n)
+            let err = abs(totalPx - totalPx.rounded())
+            if err < mejorError {
+                mejorError = err
+                mejorN = n
+                if err < 0.001 { break }
+            }
+        }
+        return mejorN
+    }
 
     var body: some View {
-        color.mask {
-            Rectangle().fill(ImagePaint(image: Image(uiImage: Self.textura), scale: paso / 32))
-        }
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
+        Image(uiImage: Self.mosaico(color: color, paso: paso, escala: escala, esquema: esquema))
+            .resizable(resizingMode: .tile)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
     }
 }
 

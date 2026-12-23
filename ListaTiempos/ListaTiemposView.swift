@@ -32,7 +32,7 @@ struct ListaTiemposView: View {
     }
 
     var body: some View {
-        ContenedorNavegacionOpcional(omitirPila: temaApp.esTerminal) {
+        ContenedorNavegacionOpcional(omitirPila: temaApp.esTerminal || temaApp.esDiario) {
             Group {
                 if vm.tiemposRecorrer.isEmpty {
                     PantallaConCabeceraDesplazable(centrarContenido: true) {
@@ -72,7 +72,7 @@ struct ListaTiemposView: View {
                 if temaApp.esPlano { FondoPlano(paleta: temaApp.paletaPlano).ignoresSafeArea() }
                 else if temaApp.esTicket { FondoTicket(paleta: temaApp.paletaTicket).ignoresSafeArea() }
                 else if temaApp.esArcade { FondoArcade(paleta: temaApp.paletaArcade).ignoresSafeArea() }
-                else if temaApp.esDiario { FondoPapelDiario(paleta: temaApp.paletaDiario).ignoresSafeArea() }
+                else if temaApp.esDiario { Color.clear }
                 else { temaApp.fondo.ignoresSafeArea() }
             }
             .foregroundStyle(temaApp.texto)
@@ -237,11 +237,16 @@ struct ListaTiemposView: View {
                     .padding(.vertical, 12)
                     .opacity(temaApp.esDiario ? opacidadCuadriculaDiario : 1)
             } else {
+                let tiempos = vm.tiemposRecorrer
+                let historialLargoDiario = temaApp.esDiario && tiempos.count > 100
+                let cifrasActivas = historialLargoDiario && disposicion.propiedades.isEmpty ? nil : cifrasHistorial
                 LazyVStack(spacing: 8) {
-                    ForEach(vm.tiemposRecorrer) { tiempo in
-                        TiempoRowView(tiempo: tiempo, mostrarScramble: true, cifras: cifrasHistorial,
+                    ForEach(tiempos) { tiempo in
+                        TiempoRowView(tiempo: tiempo, mostrarScramble: true, cifras: cifrasActivas,
                                       propiedades: disposicion.propiedades) { abrirDetalle(tiempo) }
-                            .tarjetaMovimientoHistorial(tiempo.id, en: cifrasHistorial, propiedades: disposicion.propiedades)
+                            .tarjetaMovimientoHistorial(tiempo.id, en: cifrasHistorial,
+                                                        propiedades: disposicion.propiedades,
+                                                        registrarEnReposo: !historialLargoDiario)
                             .marcoMovimientoHistorial(tiempo.id, marcos: marcosLista)
                             .transition(movimiento.transicion(RespuestaMovimiento.elemento, alternativa: reducirMovimiento ? .identity : .terminalElementoLista))
                     }
