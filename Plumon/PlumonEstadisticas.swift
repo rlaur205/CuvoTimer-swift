@@ -22,7 +22,26 @@ struct PlumonEstadisticas: View {
         let titulo: String
         let valor: String
         let ventana: SeleccionPromedio?
+        let cargaVentana: (() -> SeleccionPromedio?)?
         let esRecordDestacado: Bool
+
+        var tieneDetalle: Bool { ventana != nil || cargaVentana != nil }
+
+        init(
+            id: String,
+            titulo: String,
+            valor: String,
+            ventana: SeleccionPromedio? = nil,
+            cargaVentana: (() -> SeleccionPromedio?)? = nil,
+            esRecordDestacado: Bool
+        ) {
+            self.id = id
+            self.titulo = titulo
+            self.valor = valor
+            self.ventana = ventana
+            self.cargaVentana = cargaVentana
+            self.esRecordDestacado = esRecordDestacado
+        }
     }
 
     var body: some View {
@@ -158,12 +177,15 @@ struct PlumonEstadisticas: View {
         for cantidad in cantidades {
             let tipo: TipoPromedioEstadistico = cantidad == 3 ? .mo3 : .ao(cantidad)
             let resultado = vm.resumenEstadistico.actuales[cantidad] ?? .insuficiente
-            let ventana = resultado != .insuficiente ? Array(tiempos.suffix(cantidad)) : []
+            let disponible = resultado != .insuficiente && tiempos.count >= cantidad
             items.append(ItemPlumon(
                 id: "act-\(cantidad)",
                 titulo: tipo.titulo,
                 valor: EstiloVisual.promedio(resultado, formato: .compacto),
-                ventana: ventana.isEmpty ? nil : SeleccionPromedio(promedio: tipo, tiempos: ventana, resultado: resultado, esRecord: false),
+                cargaVentana: disponible ? { [tiempos] in
+                    let ventana = Array(tiempos.suffix(cantidad))
+                    return ventana.isEmpty ? nil : SeleccionPromedio(promedio: tipo, tiempos: ventana, resultado: resultado, esRecord: false)
+                } : nil,
                 esRecordDestacado: false
             ))
         }
@@ -250,7 +272,7 @@ struct PlumonEstadisticas: View {
                     .font(.system(size: etiquetaPequena, weight: .semibold))
                     .foregroundStyle(sinDato ? paleta.terciario.opacity(0.65) : paleta.secundario)
                 Spacer(minLength: 0)
-                if item.ventana != nil {
+                if item.tieneDetalle {
                     Image(systemName: "chevron.right")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(paleta.azul)
@@ -283,9 +305,9 @@ struct PlumonEstadisticas: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
 
-        if let ventana = item.ventana {
+        if item.tieneDetalle {
             Button {
-                seleccionado = ventana
+                seleccionado = item.ventana ?? item.cargaVentana?()
             } label: {
                 contenido
             }
@@ -298,15 +320,72 @@ struct PlumonEstadisticas: View {
 
     private var progreso: some View {
         PlumonSeccion(titulo: "Progreso", semilla: 461, tamanoTitulo: etiquetaGrande) {
-            let puntos = grafica(tiempos: tiempos)
-            if puntos.isEmpty {
-                Text("Aún no hay tiempos válidos para graficar.")
-                    .font(.system(size: etiquetaGrande, weight: .regular))
-                    .foregroundStyle(paleta.secundario)
-            } else {
-                let minimo = puntos.min { $0.value < $1.value }?.indice
+            GraficoPlumon(
+                tiempos: tiempos,
+                revision: vm.revisionEstadisticas,
+                etiquetaGrande: etiquetaGrande,
+                etiquetaGrafico: etiquetaGrafico,
+                paleta: paleta
+            )
+            .equatable()
+        }
+    }
 
-                Chart(puntos) { punto in
+    private struct GraficoPlumon: View, Equatable {
+        let tiempos: [Tiempo]
+        let revision: Int
+        let etiquetaGrande: CGFloat
+        let etiquetaGrafico: CGFloat
+        let paleta: PaletaPlumon
+
+        nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.revision == rhs.revision
+                && lhs.tiempos.count == rhs.tiempos.count
+                && lhs.etiquetaGrande == rhs.etiquetaGrande
+                && lhs.etiquetaGrafico == rhs.etiquetaGrafico
+                && lhs.paleta == rhs.paleta
+        }
+
+        private struct SeriePlumon {
+            let puntos: [Item]
+            let anclas: [Item]
+            let indiceMinimo: Int
+            let xMin: Int
+            let xMax: Int
+            let yMin: Double
+            let yMax: Double
+        }
+
+        private func construirSerie() -> SeriePlumon? {
+            let puntos = grafica(tiempos: tiempos)
+            guard let primero = puntos.first, let ultimo = puntos.last else { return nil }
+            var minItem = primero
+            var maxItem = primero
+            for item in puntos.dropFirst() {
+                if item.value < minItem.value { minItem = item }
+                if item.value > maxItem.value { maxItem = item }
+            }
+            var anclas: [Item] = []
+            anclas.reserveCapacity(4)
+            for candidato in [primero, ultimo, minItem, maxItem] {
+                if !anclas.contains(where: { $0.indice == candidato.indice }) {
+                    anclas.append(candidato)
+                }
+            }
+            return SeriePlumon(
+                puntos: puntos,
+                anclas: anclas,
+                indiceMinimo: minItem.indice,
+                xMin: primero.indice,
+                xMax: ultimo.indice,
+                yMin: minItem.value,
+                yMax: maxItem.value
+            )
+        }
+
+        var body: some View {
+            if let serie = construirSerie() {
+                Chart(serie.anclas) { punto in
                     PointMark(
                         x: .value("Resolución", punto.indice),
                         y: .value("Segundos", punto.value)
@@ -344,45 +423,163 @@ struct PlumonEstadisticas: View {
                 }
                 .chartOverlay { proxy in
                     GeometryReader { geo in
-                        if let plotAnchor = proxy.plotFrame {
-                            let plotFrame = geo[plotAnchor]
-                            let coords: [(indice: Int, punto: CGPoint)] = puntos.compactMap { item in
-                                guard let p = proxy.position(for: (x: item.indice, y: item.value)) else { return nil }
-                                return (item.indice, CGPoint(x: plotFrame.origin.x + p.x, y: plotFrame.origin.y + p.y))
-                            }
-                            let tamanoPunto: CGFloat = puntos.count > 40 ? 5.5 : 8.0
-
-                            ZStack(alignment: .topLeading) {
-                                TrazadoGrafico(datos: coords.map(\.punto), preparar: { puntos, tamano in
-                                    PlumonCurvaGraficaForma(puntos: puntos, semilla: 471, grosor: 3.1)
-                                        .path(in: CGRect(origin: .zero, size: tamano))
-                                }) { trazo in
-                                    trazo.fill(paleta.tinta)
-                                }
-                                .clipShape(Path(plotFrame.insetBy(dx: -4, dy: -4)))
-
-                                ForEach(coords, id: \.indice) { par in
-                                    let esMin = par.indice == minimo
-                                    PlumonPuntoTinta(semilla: 480 + par.indice)
-                                        .fill(esMin ? paleta.verde : paleta.azul)
-                                        .frame(width: tamanoPunto, height: tamanoPunto)
-                                        .overlay {
-                                            if esMin {
-                                                PlumonCirculoForma(semilla: 495, grosor: 1.7, vueltasExtra: 0.08)
-                                                    .fill(paleta.verde)
-                                                    .frame(width: tamanoPunto + 8, height: tamanoPunto + 8)
-                                            }
-                                        }
-                                        .position(par.punto)
-                                }
-                            }
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
+                        if let plotAnchor = proxy.plotFrame,
+                           let posMin = proxy.position(for: (x: serie.xMin, y: serie.yMin)),
+                           let posMax = proxy.position(for: (x: serie.xMax, y: serie.yMax)) {
+                            CapaGraficoPlumon(
+                                serie: serie,
+                                revision: revision,
+                                plotFrame: geo[plotAnchor],
+                                posMin: posMin,
+                                posMax: posMax,
+                                paleta: paleta
+                            )
+                            .equatable()
                         }
                     }
                 }
                 .frame(height: 196)
                 .accessibilityLabel("Gráfica de progreso")
+            } else {
+                Text("Aún no hay tiempos válidos para graficar.")
+                    .font(.system(size: etiquetaGrande, weight: .regular))
+                    .foregroundStyle(paleta.secundario)
+            }
+        }
+
+        private struct ClaveCapa: Equatable {
+            let revision: Int
+            let cantidad: Int
+            let plotFrame: CGRect
+            let posMin: CGPoint
+            let posMax: CGPoint
+        }
+
+        private struct GeometriaCapa {
+            let tamano: CGSize
+            let curva: Path
+            let puntosAntes: Path
+            let puntosDespues: Path
+            let puntoMinimo: CGPoint?
+            let tamanoPunto: CGFloat
+        }
+
+        private struct CapaGraficoPlumon: View, Equatable {
+            let serie: SeriePlumon
+            let revision: Int
+            let plotFrame: CGRect
+            let posMin: CGPoint
+            let posMax: CGPoint
+            let paleta: PaletaPlumon
+
+            nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+                lhs.revision == rhs.revision
+                    && lhs.serie.puntos.count == rhs.serie.puntos.count
+                    && lhs.plotFrame == rhs.plotFrame
+                    && lhs.posMin == rhs.posMin
+                    && lhs.posMax == rhs.posMax
+                    && lhs.paleta == rhs.paleta
+            }
+
+            private func preparar(_ clave: ClaveCapa, _ tamano: CGSize) -> GeometriaCapa {
+                let puntos = serie.puntos
+                let dxDominio = Double(serie.xMax - serie.xMin)
+                let dyDominio = serie.yMax - serie.yMin
+                let escalaX = dxDominio != 0 ? Double(posMax.x - posMin.x) / dxDominio : 0
+                let escalaY = dyDominio != 0 ? Double(posMax.y - posMin.y) / dyDominio : 0
+                let baseX = Double(plotFrame.origin.x + posMin.x)
+                let baseY = Double(plotFrame.origin.y + posMin.y)
+
+                let tamanoPunto: CGFloat = puntos.count > 40 ? 5.5 : 8.0
+                let mitad = tamanoPunto * 0.5
+
+                var coordsCurva: [CGPoint] = []
+                coordsCurva.reserveCapacity(puntos.count)
+                var puntosAntes = Path()
+                var puntosDespues = Path()
+                var puntoMinimo: CGPoint?
+
+                for item in puntos {
+                    let p = CGPoint(
+                        x: baseX + Double(item.indice - serie.xMin) * escalaX,
+                        y: baseY + (item.value - serie.yMin) * escalaY
+                    )
+                    coordsCurva.append(p)
+                    if item.indice == serie.indiceMinimo {
+                        puntoMinimo = p
+                    } else {
+                        let caja = CGRect(x: p.x - mitad, y: p.y - mitad, width: tamanoPunto, height: tamanoPunto)
+                        if puntoMinimo == nil {
+                            PlumonPuntoTinta.agregar(en: &puntosAntes, en: caja, semilla: 480 + item.indice)
+                        } else {
+                            PlumonPuntoTinta.agregar(en: &puntosDespues, en: caja, semilla: 480 + item.indice)
+                        }
+                    }
+                }
+
+                let curva = PlumonCurvaGraficaForma(puntos: coordsCurva, semilla: 471, grosor: 3.1)
+                    .path(in: CGRect(origin: .zero, size: tamano))
+
+                return GeometriaCapa(
+                    tamano: tamano,
+                    curva: curva,
+                    puntosAntes: puntosAntes,
+                    puntosDespues: puntosDespues,
+                    puntoMinimo: puntoMinimo,
+                    tamanoPunto: tamanoPunto
+                )
+            }
+
+            var body: some View {
+                let margen: CGFloat = 24
+                let clave = ClaveCapa(
+                    revision: revision,
+                    cantidad: serie.puntos.count,
+                    plotFrame: plotFrame,
+                    posMin: posMin,
+                    posMax: posMax
+                )
+                TrazadoGrafico(datos: clave, preparar: preparar) { geom in
+                    ZStack(alignment: .topLeading) {
+                        ZStack(alignment: .topLeading) {
+                            geom.curva
+                                .fill(paleta.tinta)
+                                .clipShape(Path(plotFrame.insetBy(dx: -4, dy: -4)))
+
+                            if !geom.puntosAntes.isEmpty {
+                                geom.puntosAntes
+                                    .fill(paleta.azul)
+                            }
+                        }
+                        .frame(width: geom.tamano.width, height: geom.tamano.height, alignment: .topLeading)
+                        .padding(margen)
+                        .drawingGroup()
+                        .offset(x: -margen, y: -margen)
+
+                        if let puntoMinimo = geom.puntoMinimo {
+                            PlumonPuntoTinta(semilla: 480 + serie.indiceMinimo)
+                                .fill(paleta.verde)
+                                .frame(width: geom.tamanoPunto, height: geom.tamanoPunto)
+                                .overlay {
+                                    PlumonCirculoForma(semilla: 495, grosor: 1.7, vueltasExtra: 0.08)
+                                        .fill(paleta.verde)
+                                        .frame(width: geom.tamanoPunto + 8, height: geom.tamanoPunto + 8)
+                                }
+                                .position(puntoMinimo)
+                        }
+
+                        if !geom.puntosDespues.isEmpty {
+                            geom.puntosDespues
+                                .fill(paleta.azul)
+                                .frame(width: geom.tamano.width, height: geom.tamano.height, alignment: .topLeading)
+                                .padding(margen)
+                                .drawingGroup()
+                                .offset(x: -margen, y: -margen)
+                        }
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
             }
         }
     }

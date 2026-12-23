@@ -468,8 +468,8 @@
     "semantic_hash": ""
   },
   "CuvoTimer/RubikAppViewModel.swift": {
-    "mtime": 1797947985.8553965,
-    "seen": 1797948197.688894,
+    "mtime": 1797993279.5387173,
+    "seen": 1797994714.180904,
     "ast_hash": "9c7607d0539c24e04443133a50533b3e",
     "semantic_hash": ""
   },
@@ -582,8 +582,8 @@
     "semantic_hash": ""
   },
   "Funciones/funcionesEstadisticas.swift": {
-    "mtime": 1797988330.2605715,
-    "seen": 1797988332.212769,
+    "mtime": 1797993279.5408657,
+    "seen": 1797994714.181548,
     "ast_hash": "a6a8e5273bcf4bff4b1bf0e0b183f175",
     "semantic_hash": ""
   },
@@ -702,21 +702,21 @@
     "semantic_hash": ""
   },
   "Plumon/PlumonEstadisticas.swift": {
-    "mtime": 1797988330.2613256,
-    "seen": 1797988332.213074,
-    "ast_hash": "2a1c0b0b4d32edf5c1247afc0ef32893",
+    "mtime": 1797993719.2024066,
+    "seen": 1797994714.181843,
+    "ast_hash": "7222beffcec84b7bdf5f4a9462d3a883",
     "semantic_hash": ""
   },
   "Plumon/PlumonEstilo.swift": {
-    "mtime": 1796946197.7723117,
-    "seen": 1797312868.41571,
-    "ast_hash": "3ccea7678cefa26c2437bc5dfbf980df",
+    "mtime": 1797990112.7733462,
+    "seen": 1797994714.181844,
+    "ast_hash": "4f4899d6b01040798224f585ecbe9df1",
     "semantic_hash": ""
   },
   "Plumon/PlumonSesiones.swift": {
-    "mtime": 1797875349.9529507,
-    "seen": 1797876042.89018,
-    "ast_hash": "7f953264465916d0764ba5da07da25cb",
+    "mtime": 1797991847.299703,
+    "seen": 1797994714.181845,
+    "ast_hash": "ca658aabdbe4f3a9bbe9eaa5f3c3889b",
     "semantic_hash": ""
   },
   "Plumon/PlumonTiempos.swift": {
@@ -726,9 +726,9 @@
     "semantic_hash": ""
   },
   "Plumon/PlumonTrazos.swift": {
-    "mtime": 1797875053.801787,
-    "seen": 1797876042.890184,
-    "ast_hash": "4345843b087fb3bbd3b8f00378bb6073",
+    "mtime": 1797991847.2707756,
+    "seen": 1797994714.181858,
+    "ast_hash": "448494ee3b8dfd8720518ea2e364b732",
     "semantic_hash": ""
   },
   "Plumon/TarjetaPlumon.swift": {

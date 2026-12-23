@@ -246,10 +246,40 @@ enum PlumonTrazoMotor {
         pasos: Int,
         semilla: Int
     ) -> [CGPoint] {
+        var salida: [CGPoint] = []
+        salida.reserveCapacity(pasos + 1)
+        agregarSegmentoMuestreado(
+            en: &salida,
+            de: inicio,
+            a: fin,
+            curvatura: curvatura,
+            pasos: pasos,
+            semilla: semilla,
+            omitirPrimero: false
+        )
+        return salida
+    }
+
+    private static let tablaSenoPi6: [CGFloat] = (0...6).map { sin((CGFloat($0) / 6) * .pi) }
+    private static let tablaSenoDosPi6: [CGFloat] = (0...6).map { sin((CGFloat($0) / 6) * .pi * 2) }
+
+    static func agregarSegmentoMuestreado(
+        en salida: inout [CGPoint],
+        de inicio: CGPoint,
+        a fin: CGPoint,
+        curvatura: CGFloat,
+        pasos: Int,
+        semilla: Int,
+        omitirPrimero: Bool
+    ) {
         let dx = fin.x - inicio.x
         let dy = fin.y - inicio.y
         let largo = hypot(dx, dy)
-        guard largo > 0.01 else { return [inicio, fin] }
+        guard largo > 0.01 else {
+            if !omitirPrimero { salida.append(inicio) }
+            salida.append(fin)
+            return
+        }
 
         let nx = -dy / largo
         let ny = dx / largo
@@ -257,13 +287,26 @@ enum PlumonTrazoMotor {
         let arco = rng.rango(-curvatura, curvatura)
         let micro = rng.rango(-curvatura * 0.35, curvatura * 0.35)
 
-        return (0...pasos).map { paso in
+        let pasoInicial = omitirPrimero ? 1 : 0
+        if pasos == 6 {
+            for paso in pasoInicial...6 {
+                let t = CGFloat(paso) / 6
+                let desplazamiento = tablaSenoPi6[paso] * arco + tablaSenoDosPi6[paso] * micro
+                salida.append(CGPoint(
+                    x: inicio.x + dx * t + nx * desplazamiento,
+                    y: inicio.y + dy * t + ny * desplazamiento
+                ))
+            }
+            return
+        }
+
+        for paso in pasoInicial...pasos {
             let t = CGFloat(paso) / CGFloat(pasos)
             let desplazamiento = sin(t * .pi) * arco + sin(t * .pi * 2) * micro
-            return CGPoint(
+            salida.append(CGPoint(
                 x: inicio.x + dx * t + nx * desplazamiento,
                 y: inicio.y + dy * t + ny * desplazamiento
-            )
+            ))
         }
     }
 }
@@ -776,20 +819,34 @@ struct PlumonEstrellaForma: Shape {
 struct PlumonPuntoTinta: Shape {
     let semilla: Int
 
+    private static let tablaVertices: [(cosAng: CGFloat, sinAng: CGFloat, sin3Ang: CGFloat, cos3Ang: CGFloat)] = {
+        let pasos = 16
+        return (0..<pasos).map { i in
+            let ang = CGFloat(i) / CGFloat(pasos) * .pi * 2
+            return (cos(ang), sin(ang), sin(ang * 3), cos(ang * 3))
+        }
+    }()
+
     func path(in rect: CGRect) -> Path {
-        guard rect.width > 2, rect.height > 2 else { return Path() }
+        var path = Path()
+        Self.agregar(en: &path, en: rect, semilla: semilla)
+        return path
+    }
+
+    static func agregar(en path: inout Path, en rect: CGRect, semilla: Int) {
+        guard rect.width > 2, rect.height > 2 else { return }
         var rng = SemillaPlumon(semilla)
         let cx = rect.midX
         let cy = rect.midY
         let rx = rect.width * 0.5
         let ry = rect.height * 0.5
         let fase = rng.rango(0, .pi * 2)
-        let pasos = 16
-        var path = Path()
-        for i in 0..<pasos {
-            let ang = CGFloat(i) / CGFloat(pasos) * .pi * 2
-            let factor = 1.0 + 0.07 * sin(ang * 3 + fase)
-            let p = CGPoint(x: cx + cos(ang) * rx * factor, y: cy + sin(ang) * ry * factor)
+        let cosFase = cos(fase)
+        let sinFase = sin(fase)
+        for (i, v) in tablaVertices.enumerated() {
+            let sin3 = v.sin3Ang * cosFase + v.cos3Ang * sinFase
+            let factor = 1.0 + 0.07 * sin3
+            let p = CGPoint(x: cx + v.cosAng * rx * factor, y: cy + v.sinAng * ry * factor)
             if i == 0 {
                 path.move(to: p)
             } else {
@@ -797,7 +854,6 @@ struct PlumonPuntoTinta: Shape {
             }
         }
         path.closeSubpath()
-        return path
     }
 }
 
@@ -810,21 +866,18 @@ struct PlumonCurvaGraficaForma: Shape {
     func path(in rect: CGRect) -> Path {
         guard puntos.count >= 2 else { return Path() }
         var muestreados: [CGPoint] = []
-        muestreados.reserveCapacity(puntos.count * 6)
+        muestreados.reserveCapacity((puntos.count - 1) * 6 + 1)
 
         for i in 0..<(puntos.count - 1) {
-            let seg = PlumonTrazoMotor.muestrearSegmento(
+            PlumonTrazoMotor.agregarSegmentoMuestreado(
+                en: &muestreados,
                 de: puntos[i],
                 a: puntos[i + 1],
                 curvatura: 1.35,
                 pasos: 6,
-                semilla: semilla &+ i * 19
+                semilla: semilla &+ i * 19,
+                omitirPrimero: i > 0
             )
-            if i == 0 {
-                muestreados.append(contentsOf: seg)
-            } else {
-                muestreados.append(contentsOf: seg.dropFirst())
-            }
         }
         return PlumonTrazoMotor.cinta(
             puntos: muestreados,

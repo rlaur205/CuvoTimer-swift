@@ -15,6 +15,7 @@ struct PlumonSesiones: View {
     private var disposicion = MovimientoDisposicion()
 
     var body: some View {
+        let sesiones = vm.sesionesOrdenadas
         PlumonPantalla {
             PlumonEncabezado(titulo: "Sesiones", contador: vm.tiemposPrincipal.count) {
                 HStack(spacing: 8) {
@@ -42,7 +43,7 @@ struct PlumonSesiones: View {
             }
 
             LazyVStack(spacing: 0) {
-                ForEach(Array(vm.sesionesOrdenadas.enumerated()), id: \.element.id) { idx, sesion in
+                ForEach(Array(sesiones.enumerated()), id: \.element.id) { idx, sesion in
                     if idx > 0 {
                         PlumonDivisorTrazo(
                             semilla: semillaPlumonEstable(sesion.id, salto: 19),
@@ -55,7 +56,7 @@ struct PlumonSesiones: View {
                 }
             }
         }
-        .animarMovimiento(.estructura, valor: vm.sesionesOrdenadas.map(\.id))
+        .animarMovimiento(.estructura, valor: sesiones.map(\.id))
         .animarMovimiento(.estructura, valor: vm.sesionActual.id)
         .sheet(isPresented: $mostrarFormulario) {
             PlumonNuevaSesion(vm: vm)

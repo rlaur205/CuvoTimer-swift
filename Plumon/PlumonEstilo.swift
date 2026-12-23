@@ -36,7 +36,7 @@ enum VariantePlumon: String, CaseIterable, Identifiable, Hashable, Sendable {
 
 // MARK: - Paleta de plumón / marcador de pintura
 
-struct PaletaPlumon: Sendable {
+struct PaletaPlumon: Equatable, Sendable {
     let oscura: Bool
 
     // Fondos limpios sin degradados ni texturas dominantes
