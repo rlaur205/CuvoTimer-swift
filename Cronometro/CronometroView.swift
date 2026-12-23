@@ -34,7 +34,7 @@ struct CronometroView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        ContenedorNavegacionOpcional(omitirPila: temaApp.esTerminal) {
             Group {
                 if dynamicTypeSize.isAccessibilitySize {
                     GeometryReader { espacio in

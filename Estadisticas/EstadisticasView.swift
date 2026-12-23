@@ -17,7 +17,7 @@ struct EstadisticasView: View {
     private var estiloProgreso: EstiloBloqueTema { temaApp.estilo(.progreso) }
 
     var body: some View {
-        NavigationStack {
+        ContenedorNavegacionOpcional(omitirPila: temaApp.esTerminal) {
             Group {
                 if actual.isEmpty {
                     PantallaConCabeceraDesplazable(centrarContenido: true) {
@@ -127,7 +127,8 @@ struct EstadisticasView: View {
                 }
                 .modifier(EntradaPanelEstadisticoTerminal(indice: 2))
                 panelTerminal("Progreso", acento: paleta.verde) {
-                    GraficoTerminal(tiempos: actual)
+                    GraficoTerminal(tiempos: actual, revision: vm.revisionEstadisticas, paleta: paleta)
+                        .equatable()
                 }
                 .modifier(EntradaPanelEstadisticoTerminal(indice: 3))
             }

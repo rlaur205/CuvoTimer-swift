@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Trazos del catálogo AppIcons de CuvoTimer para Android.
-enum IconoTerminal: String {
+enum IconoTerminal: String, CaseIterable {
     case stopwatch
     case navigationTray
     case chartBar
@@ -403,6 +403,14 @@ enum IconoTerminal: String {
         trazado.addRelativeArc(center: centro, radius: r, startAngle: .radians(anguloInicial),
                                delta: .radians(arco))
     }
+
+    private static let cacheTrayectorias: [IconoTerminal: Path] = Dictionary(
+        uniqueKeysWithValues: Self.allCases.map { ($0, $0.trayectoria) }
+    )
+
+    var trayectoriaCacheada: Path {
+        Self.cacheTrayectorias[self] ?? trayectoria
+    }
 }
 
 struct GlifoTerminal: View {
@@ -426,7 +434,7 @@ struct GlifoTerminal: View {
     private struct Forma: Shape {
         let icono: IconoTerminal
         func path(in rect: CGRect) -> Path {
-            icono.trayectoria.applying(CGAffineTransform(scaleX: rect.width / 24, y: rect.height / 24))
+            icono.trayectoriaCacheada.applying(CGAffineTransform(scaleX: rect.width / 24, y: rect.height / 24))
         }
     }
 }

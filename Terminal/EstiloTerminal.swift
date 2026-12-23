@@ -1,4 +1,5 @@
 import CoreText
+import os
 import SwiftUI
 import UIKit
 
@@ -8,7 +9,7 @@ func cambiarPantallaTerminal(_ cambios: () -> Void) {
     withTransaction(transaccion, cambios)
 }
 
-struct PaletaTerminal {
+struct PaletaTerminal: Equatable {
     let oscura: Bool
 
     var tema: TemaApp { oscura ? .terminalOscuro : .terminalClaro }
@@ -38,48 +39,92 @@ struct PaletaTerminal {
 
     func mezcla(_ texto: String) -> AttributedString {
         let giros = texto.split(whereSeparator: \.isWhitespace)
+        guard !giros.isEmpty else { return AttributedString() }
+        var normalizado = String()
+        normalizado.reserveCapacity(texto.utf8.count)
+        var tramos: [(Range<String.Index>, Color)] = []
+        tramos.reserveCapacity(giros.count)
         var finAnterior = texto.startIndex
-        return giros.enumerated().reduce(into: AttributedString()) { salida, entrada in
-            let (indice, giro) = entrada
+        for (indice, giro) in giros.enumerated() {
             if indice != 0 {
                 let separador = texto[finAnterior..<giro.startIndex].contains(where: \.isNewline) ? "\n" : " "
-                salida.append(AttributedString(separador))
+                normalizado.append(separador)
             }
             finAnterior = giro.endIndex
-            var tramo = AttributedString(String(giro))
+            let inicio = normalizado.endIndex
+            normalizado.append(contentsOf: giro)
+            let fin = normalizado.endIndex
+            let color: Color
             if giro.contains("2") {
-                tramo.foregroundColor = oro
+                color = oro
             } else if giro.contains("'") || giro.contains("′") {
-                tramo.foregroundColor = purpura
+                color = purpura
             } else if giro.contains(where: { "w/()".contains($0) })
                         || giro.first.map({ "xyzXYZ".contains($0) }) == true {
-                tramo.foregroundColor = cian
+                color = cian
             } else {
-                tramo.foregroundColor = codigo
+                color = codigo
             }
-            salida.append(tramo)
+            tramos.append((inicio..<fin, color))
         }
+        var salida = AttributedString(normalizado)
+        for (rango, color) in tramos {
+            if let lo = AttributedString.Index(rango.lowerBound, within: salida),
+               let hi = AttributedString.Index(rango.upperBound, within: salida) {
+                salida[lo..<hi].foregroundColor = color
+            }
+        }
+        return salida
     }
 }
 
-enum TerminalFuente: String {
+enum TerminalFuente: String, Hashable {
     case media = "Medium"
     case seminegrita = "SemiBold"
     case negrita = "Bold"
+
+    private struct ClaveCifras: Hashable {
+        let peso: TerminalFuente
+        let tamano: CGFloat
+    }
+
+    private static let cacheCifras = OSAllocatedUnfairLock<[ClaveCifras: UIFont]>(initialState: [:])
 
     func font(_ tamano: CGFloat, relativa: Font.TextStyle = .body) -> Font {
         .custom("JetBrainsMono-\(rawValue)", size: tamano, relativeTo: relativa)
     }
 
     func cifras(_ tamano: CGFloat) -> Font {
-        guard let fuente = UIFont(name: "JetBrainsMono-\(rawValue)", size: tamano) else {
+        let clave = ClaveCifras(peso: self, tamano: tamano)
+        let base: UIFont? = Self.cacheCifras.withLock { cache in
+            if let existente = cache[clave] { return existente }
+            guard let fuente = UIFont(name: "JetBrainsMono-\(rawValue)", size: tamano) else { return nil }
+            let rasgos: [[UIFontDescriptor.FeatureKey: Int]] = [
+                [.type: kTypographicExtrasType, .selector: kSlashedZeroOnSelector]
+            ]
+            let descriptor = fuente.fontDescriptor.addingAttributes([.featureSettings: rasgos])
+            let construida = UIFont(descriptor: descriptor, size: tamano)
+            cache[clave] = construida
+            return construida
+        }
+        guard let base else {
             return .system(size: tamano, weight: .bold, design: .monospaced)
         }
-        let rasgos: [[UIFontDescriptor.FeatureKey: Int]] = [
-            [.type: kTypographicExtrasType, .selector: kSlashedZeroOnSelector]
-        ]
-        let descriptor = fuente.fontDescriptor.addingAttributes([.featureSettings: rasgos])
-        return Font(UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: UIFont(descriptor: descriptor, size: tamano)))
+        return Font(UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: base))
+    }
+}
+
+struct ContenedorNavegacionOpcional<Contenido: View>: View {
+    let omitirPila: Bool
+    @ViewBuilder let contenido: () -> Contenido
+
+    var body: some View {
+        if omitirPila {
+            contenido()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            NavigationStack(root: contenido)
+        }
     }
 }
 
@@ -635,7 +680,34 @@ extension View {
             set: { if tema.esTerminal { item.wrappedValue = $0 } }
         )
         return sheet(item: hoja, onDismiss: alCerrar, content: contenido)
-            .background(PresentadorHojaTerminal(item: pantalla, alCerrar: alCerrar, contenido: contenido))
+            .background {
+                if tema.esTerminal {
+                    AnclaHojaTerminal(item: pantalla, alCerrar: alCerrar, contenido: contenido)
+                }
+            }
+    }
+}
+
+private struct AnclaHojaTerminal<Item: Identifiable, Contenido: View>: View {
+    @Binding var item: Item?
+    let alCerrar: (() -> Void)?
+    let contenido: (Item) -> Contenido
+    @State private var activo = false
+
+    var body: some View {
+        let montado = activo || item != nil
+        Color.clear
+            .onChange(of: item?.id, initial: true) { _, nuevo in
+                if nuevo != nil { activo = true }
+            }
+            .background {
+                if montado {
+                    PresentadorHojaTerminal(item: $item, alCerrar: {
+                        if item == nil { activo = false }
+                        alCerrar?()
+                    }, contenido: contenido)
+                }
+            }
     }
 }
 
@@ -691,6 +763,7 @@ private struct PresentadorHojaTerminal<Item: Identifiable, Contenido: View>: UIV
 
     func updateUIViewController(_ ancla: UIViewController, context: Context) {
         let coordinador = context.coordinator
+        guard self.item != nil || coordinador.presentada != nil else { return }
         coordinador.actualizar = { [weak ancla, weak coordinador] in
             guard let ancla, let coordinador, ancla.viewIfLoaded?.window != nil else { return }
             guard let item = self.item else {

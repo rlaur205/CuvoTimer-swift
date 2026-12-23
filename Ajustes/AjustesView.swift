@@ -51,7 +51,7 @@ struct AjustesView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        ContenedorNavegacionOpcional(omitirPila: temaApp.esTerminal) {
             Group {
                 if temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano {
                     AjustesDesplazables(

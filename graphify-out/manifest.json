@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "Ajustes/AjustesView.swift": {
-    "mtime": 1797979191.2084792,
-    "seen": 1797980082.258524,
-    "ast_hash": "065cab04b738d3483acd880459eb3713",
+    "mtime": 1797998385.9182265,
+    "seen": 1798002871.947741,
+    "ast_hash": "85463758f1bc4b97cc5520f8f5861c8d",
     "semantic_hash": ""
   },
   "Ajustes/Componentes/AjustesComponentes.swift": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "Ajustes/Componentes/SelectorDiseno.swift": {
-    "mtime": 1797943570.57182,
-    "seen": 1797946764.083586,
-    "ast_hash": "386b269abc8cfeac3263e9fa49ef9f31",
+    "mtime": 1797999572.3298006,
+    "seen": 1798002871.94777,
+    "ast_hash": "7dfdab38d861d18bceb09287a136e57f",
     "semantic_hash": ""
   },
   "Ajustes/Cuenta/CuentaView.swift": {
@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "Categorias/CategoriasView.swift": {
-    "mtime": 1797979191.199552,
-    "seen": 1797980082.2591,
-    "ast_hash": "e9603745c7241399cccde4614e31cc28",
+    "mtime": 1797998385.9139323,
+    "seen": 1798002871.948268,
+    "ast_hash": "c14aee328c73a7813732e15f23e0c605",
     "semantic_hash": ""
   },
   "Categorias/CrearCategoriaView.swift": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "Cronometro/CronometroView.swift": {
-    "mtime": 1797947985.926009,
-    "seen": 1797948197.688024,
-    "ast_hash": "9313858ff3c2a7b989d0453c0b941e1c",
+    "mtime": 1797998385.9028554,
+    "seen": 1798002871.948546,
+    "ast_hash": "c80ddff44429c07c0c4bde2e5483bd4a",
     "semantic_hash": ""
   },
   "Cronometro/EstadisticasCronometroView.swift": {
@@ -480,9 +480,9 @@
     "semantic_hash": ""
   },
   "Estadisticas/EstadisticasView.swift": {
-    "mtime": 1797988330.2576582,
-    "seen": 1797988332.212229,
-    "ast_hash": "d937ea89be45cfb8bbbff3d46cbc6d02",
+    "mtime": 1797998385.8933573,
+    "seen": 1798002871.948985,
+    "ast_hash": "b98c7100953f3bbaee7068127761b669",
     "semantic_hash": ""
   },
   "Estadisticas/EstiloVisual.swift": {
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "ListaTiempos/ListaTiemposView.swift": {
-    "mtime": 1797979191.18341,
-    "seen": 1797980082.260556,
-    "ast_hash": "97223bd98972e22b4848b91df10888b0",
+    "mtime": 1797999018.1294718,
+    "seen": 1798002871.9496489,
+    "ast_hash": "507bd5a8076c8050d4b9dbf65df1f612",
     "semantic_hash": ""
   },
   "ListaTiempos/TarjetaCompartirTiempo.swift": {
@@ -780,21 +780,21 @@
     "semantic_hash": ""
   },
   "Terminal/EstiloTerminal.swift": {
-    "mtime": 1797943570.656904,
-    "seen": 1797946764.085653,
-    "ast_hash": "d55d434024ff47f6bfec1dd1a1795a18",
+    "mtime": 1798001222.5747337,
+    "seen": 1798002871.950028,
+    "ast_hash": "401dc3d4fc6c937bab572339684555e4",
     "semantic_hash": ""
   },
   "Terminal/GraficoTerminal.swift": {
-    "mtime": 1797988330.2618623,
-    "seen": 1797988332.213293,
-    "ast_hash": "3d4bbc9531e18b79dbf000a1a95deea5",
+    "mtime": 1798000048.796279,
+    "seen": 1798002871.9500291,
+    "ast_hash": "cb640d10b61d8f73bf560dcf7ffacb62",
     "semantic_hash": ""
   },
   "Terminal/IconosTerminal.swift": {
-    "mtime": 1797308258.0879369,
-    "seen": 1797312868.41572,
-    "ast_hash": "fbccafe446a33781e8ab94dfd21d9d12",
+    "mtime": 1797998417.5103033,
+    "seen": 1798002871.9500291,
+    "ast_hash": "8a86570657326f85694927460ae5d45c",
     "semantic_hash": ""
   },
   "Terminal/TarjetaCompartirTerminal.swift": {

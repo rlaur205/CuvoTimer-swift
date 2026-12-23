@@ -32,7 +32,7 @@ struct ListaTiemposView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        ContenedorNavegacionOpcional(omitirPila: temaApp.esTerminal) {
             Group {
                 if vm.tiemposRecorrer.isEmpty {
                     PantallaConCabeceraDesplazable(centrarContenido: true) {
@@ -283,17 +283,23 @@ struct ListaTiemposView: View {
 
     private var listaTerminal: some View {
         let paleta = temaApp.paletaTerminal
+        let tiempos = vm.tiemposRecorrer
+        let historialLargo = tiempos.count > 100
+        let ultimoID = tiempos.last?.id
+        let cifrasActivas = historialLargo && disposicion.propiedades.isEmpty ? nil : cifrasHistorial
         return PantallaConCabeceraDesplazable {
             cabecera
         } contenido: {
             LazyVStack(spacing: 0) {
-                ForEach(vm.tiemposRecorrer) { tiempo in
+                ForEach(tiempos) { tiempo in
                     VStack(spacing: 0) {
-                        TiempoRowView(tiempo: tiempo, mostrarScramble: true, cifras: cifrasHistorial,
+                        TiempoRowView(tiempo: tiempo, mostrarScramble: true, cifras: cifrasActivas,
                                       propiedades: disposicion.propiedades) { abrirDetalle(tiempo) }
-                            .tarjetaMovimientoHistorial(tiempo.id, en: cifrasHistorial, propiedades: disposicion.propiedades)
+                            .tarjetaMovimientoHistorial(tiempo.id, en: cifrasHistorial,
+                                                        propiedades: disposicion.propiedades,
+                                                        registrarEnReposo: !historialLargo)
                             .marcoMovimientoHistorial(tiempo.id, marcos: marcosLista)
-                        if tiempo.id != vm.tiemposRecorrer.last?.id {
+                        if tiempo.id != ultimoID {
                             paleta.divisor.frame(height: 1)
                         }
                     }

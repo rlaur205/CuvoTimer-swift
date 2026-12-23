@@ -16,14 +16,15 @@ struct CategoriasView: View {
     @State private var sesionAEliminar: Sesion? // Sesión seleccionada para eliminar
     
     var body: some View {
-        NavigationStack {
+        let sesiones = vm.sesionesOrdenadas
+        return ContenedorNavegacionOpcional(omitirPila: temaApp.esTerminal) {
             Group {
                 if temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano {
                     PantallaConCabeceraDesplazable {
-                        cabeceraTematica
+                        cabeceraTematica(cantidad: sesiones.count)
                     } contenido: {
                         LazyVStack(spacing: temaApp.esPlano ? 0 : 10) {
-                            ForEach(Array(vm.sesionesOrdenadas.enumerated()), id: \.element.id) { indice, sesion in
+                            ForEach(Array(sesiones.enumerated()), id: \.element.id) { indice, sesion in
                                 fila(sesion, indice: indice)
                                     .transition(movimiento.transicion(RespuestaMovimiento.elemento,
                                         alternativa: reducirMovimiento ? .identity : .terminalElementoLista))
@@ -33,7 +34,7 @@ struct CategoriasView: View {
                         .padding(.vertical, temaApp.esPlano ? 8 : 12)
                         .animation(
                             movimiento.animacion(.estructura, alternativa: reducirMovimiento ? nil : .terminalResorte),
-                            value: vm.sesionesOrdenadas.map(\.id)
+                            value: sesiones.map(\.id)
                         )
                     }
                     .contentMargins(.bottom, 72, for: .scrollContent)
@@ -48,13 +49,13 @@ struct CategoriasView: View {
                             BotonCabeceraClasica(titulo: "Nueva sesión", icono: "plus") { mostrarFormulario = true }
                         }
                         .filaCabeceraDesplazable()
-                        ForEach(vm.sesionesOrdenadas) { sesion in
+                        ForEach(sesiones) { sesion in
                             fila(sesion)
                                 .listRowBackground(temaApp.superficie)
                                 .listRowSeparatorTint(temaApp.linea)
                         }
                     }
-                    .animarMovimiento(.estructura, valor: vm.sesionesOrdenadas.map(\.id))
+                    .animarMovimiento(.estructura, valor: sesiones.map(\.id))
                 }
             }
             .animarMovimiento(.seleccion, valor: vm.sesionActual.id)
@@ -139,38 +140,38 @@ struct CategoriasView: View {
         }
     }
 
-    @ViewBuilder private var cabeceraTematica: some View {
-        if temaApp.esTerminal { cabeceraTerminal }
+    @ViewBuilder private func cabeceraTematica(cantidad: Int) -> some View {
+        if temaApp.esTerminal { cabeceraTerminal(cantidad: cantidad) }
         if temaApp.esPlano {
-            CabeceraPlano(titulo: "Sesiones", subtitulo: Text("\(vm.sesionesOrdenadas.count) sesiones")) {
+            CabeceraPlano(titulo: "Sesiones", subtitulo: Text("\(cantidad) sesiones")) {
                 HerramientaPlano(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", color: temaApp.paletaPlano.amarillo) { mostrarOrden = true }
                 HerramientaPlano(titulo: "Nueva sesión", icono: "plus") { mostrarFormulario = true }
             }
         }
         if temaApp.esTicket {
-            CabeceraTicket(titulo: "Sesiones", subtitulo: Text("\(vm.sesionesOrdenadas.count) sesiones")) {
+            CabeceraTicket(titulo: "Sesiones", subtitulo: Text("\(cantidad) sesiones")) {
                 BotonIconoTicket(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", tinta: .oro) { mostrarOrden = true }
                 BotonIconoTicket(titulo: "Nueva sesión", icono: "plus", tinta: .teal) { mostrarFormulario = true }
             }
         }
         if temaApp.esArcade {
-            CabeceraArcade(titulo: "Sesiones", subtitulo: Text("\(vm.sesionesOrdenadas.count) sesiones")) {
+            CabeceraArcade(titulo: "Sesiones", subtitulo: Text("\(cantidad) sesiones")) {
                 ArcadePulsador(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", tinta: .amarillo) { mostrarOrden = true }
                 ArcadePulsador(titulo: "Nueva sesión", icono: "plus", tinta: .verde) { mostrarFormulario = true }
             }
         }
         if temaApp.esDiario {
-            CabeceraDiario(titulo: "Sesiones", subtitulo: Text("\(vm.sesionesOrdenadas.count) sesiones")) {
+            CabeceraDiario(titulo: "Sesiones", subtitulo: Text("\(cantidad) sesiones")) {
                 SelloDiario(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", tinta: .ocre) { mostrarOrden = true }
                 SelloDiario(titulo: "Nueva sesión", icono: "plus", tinta: .esmeralda) { mostrarFormulario = true }
             }
         }
     }
 
-    private var cabeceraTerminal: some View {
+    private func cabeceraTerminal(cantidad: Int) -> some View {
         let paleta = temaApp.paletaTerminal
-        let cantidad = Text(" \(vm.sesionesOrdenadas.count)").foregroundColor(paleta.oro)
-        return PestanaTerminal(titulo: Text("\(Text("Sesiones"))\(cantidad)")) {
+        let textoCantidad = Text(" \(cantidad)").foregroundColor(paleta.oro)
+        return PestanaTerminal(titulo: Text("\(Text("Sesiones"))\(textoCantidad)")) {
             BotonTerminal("Ordenar sesiones", icono: "arrow.up.arrow.down", color: paleta.oro) { mostrarOrden = true }
             BotonTerminal("Nueva sesión", icono: "plus") { mostrarFormulario = true }
         }

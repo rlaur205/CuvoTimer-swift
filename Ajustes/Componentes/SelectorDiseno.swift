@@ -14,7 +14,7 @@ struct SelectorDiseno: View {
     @ScaledMetric(relativeTo: .subheadline) private var tituloTamano: CGFloat = 15
     @ScaledMetric(relativeTo: .caption) private var nombreTamano: CGFloat = 11.5
     @ScaledMetric(relativeTo: .caption) private var anchoMinimo: CGFloat = 88
-    @State private var anchoDisponible: CGFloat?
+    @State private var columnasPorAncho = 3
 
     @AppStorage(AparienciaDiseno.claveVariantePlano) private var variantePlano: VarianteHorizonte = .sistema
     @AppStorage(AparienciaDiseno.claveVarianteTicket) private var varianteTicket: VarianteHorizonte = .sistema
@@ -46,10 +46,12 @@ struct SelectorDiseno: View {
     }
 
     private var columnas: Int {
-        if tamanoTexto.isAccessibilitySize { return 1 }
-        guard let anchoDisponible else { return 3 }
-        if anchoDisponible >= 3 * anchoMinimo + 14 { return 3 }
-        return anchoDisponible >= 2 * anchoMinimo + 7 ? 2 : 1
+        tamanoTexto.isAccessibilitySize ? 1 : columnasPorAncho
+    }
+
+    private func columnas(para ancho: CGFloat) -> Int {
+        if ancho >= 3 * anchoMinimo + 14 { return 3 }
+        return ancho >= 2 * anchoMinimo + 7 ? 2 : 1
     }
 
     var body: some View {
@@ -60,7 +62,11 @@ struct SelectorDiseno: View {
 
             cuadricula
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { anchoDisponible = $0 }
+        .onGeometryChange(for: Int.self) { espacio in
+            columnas(para: espacio.size.width)
+        } action: { nuevas in
+            if nuevas != columnasPorAncho { columnasPorAncho = nuevas }
+        }
         .foregroundStyle(texto)
     }
 
