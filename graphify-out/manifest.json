@@ -480,8 +480,8 @@
     "semantic_hash": ""
   },
   "Estadisticas/EstadisticasView.swift": {
-    "mtime": 1797947985.8980012,
-    "seen": 1797948197.68896,
+    "mtime": 1797988330.2576582,
+    "seen": 1797988332.212229,
     "ast_hash": "d937ea89be45cfb8bbbff3d46cbc6d02",
     "semantic_hash": ""
   },
@@ -582,8 +582,8 @@
     "semantic_hash": ""
   },
   "Funciones/funcionesEstadisticas.swift": {
-    "mtime": 1797948088.8533142,
-    "seen": 1797948197.691294,
+    "mtime": 1797988330.2605715,
+    "seen": 1797988332.212769,
     "ast_hash": "a6a8e5273bcf4bff4b1bf0e0b183f175",
     "semantic_hash": ""
   },
@@ -702,8 +702,8 @@
     "semantic_hash": ""
   },
   "Plumon/PlumonEstadisticas.swift": {
-    "mtime": 1797948014.5532386,
-    "seen": 1797948197.692093,
+    "mtime": 1797988330.2613256,
+    "seen": 1797988332.213074,
     "ast_hash": "2a1c0b0b4d32edf5c1247afc0ef32893",
     "semantic_hash": ""
   },
@@ -786,8 +786,8 @@
     "semantic_hash": ""
   },
   "Terminal/GraficoTerminal.swift": {
-    "mtime": 1797873001.5796282,
-    "seen": 1797873155.3902102,
+    "mtime": 1797988330.2618623,
+    "seen": 1797988332.213293,
     "ast_hash": "3d4bbc9531e18b79dbf000a1a95deea5",
     "semantic_hash": ""
   },
