@@ -11,7 +11,7 @@ enum BloqueTema: Int, CaseIterable {
     case progreso
 }
 
-struct EstiloBloqueTema {
+struct EstiloBloqueTema: Equatable {
     let superficie: Color
     let acento: Color
 
@@ -80,36 +80,44 @@ struct EncabezadoBloqueEstadistico: View {
 
 // MARK: - Gráfico de progreso
 
-struct GraficoProgresoEstadistico: View {
+struct GraficoProgresoEstadistico: View, Equatable {
     let actual: [Tiempo]
+    let revision: Int
     let estilo: EstiloBloqueTema
+    let temaApp: TemaApp
 
-    @Environment(\.temaApp) private var temaApp
+    @Environment(\.colorScheme) private var esquema
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.revision == rhs.revision
+            && lhs.actual.count == rhs.actual.count
+            && lhs.estilo == rhs.estilo
+            && lhs.temaApp == rhs.temaApp
+    }
 
     var body: some View {
-        let items = grafica(tiempos: actual)
-        let base = items.lazy.map(\.value).min() ?? 0
+        let serie = SerieProgresoGrafico(tiempos: actual)
+        let mostrarArea = !temaApp.esTerminal
+        let coloresArea = [estilo.acento.opacity(0.12), estilo.acento.opacity(0.01)]
+        let estiloLinea = StrokeStyle(lineWidth: 2.0, lineCap: .butt, lineJoin: .round)
 
         Group {
-            if items.isEmpty {
-                Text("Sin tiempos válidos para mostrar")
-                    .font(.subheadline)
-                    .foregroundStyle(temaApp.texto.opacity(0.65))
-                    .frame(maxWidth: .infinity, minHeight: 200)
-            } else {
+            if let serie {
                 let gradiente = LinearGradient(
-                    colors: [estilo.acento.opacity(0.12), estilo.acento.opacity(0.01)],
+                    colors: coloresArea,
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                Chart(items) { item in
-                    if !temaApp.esTerminal {
+                Chart(serie.anclas) { item in
+                    if mostrarArea {
                         AreaMark(
                             x: .value("Resolución", item.indice),
-                            yStart: .value("Base", base),
+                            yStart: .value("Base", serie.yMin),
                             yEnd: .value("Segundos", item.value)
                         )
                         .foregroundStyle(gradiente)
+                        .opacity(0)
+                        .accessibilityHidden(true)
                     }
 
                     LineMark(
@@ -117,6 +125,8 @@ struct GraficoProgresoEstadistico: View {
                         y: .value("Segundos", item.value)
                     )
                     .foregroundStyle(estilo.acento)
+                    .opacity(0)
+                    .accessibilityHidden(true)
 
                     PointMark(
                         x: .value("Resolución", item.indice),
@@ -124,6 +134,8 @@ struct GraficoProgresoEstadistico: View {
                     )
                     .foregroundStyle(estilo.acento)
                     .symbolSize(12)
+                    .opacity(0)
+                    .accessibilityHidden(true)
                 }
                 .chartXAxis {
                     AxisMarks(values: .automatic(desiredCount: 5)) { _ in
@@ -149,10 +161,54 @@ struct GraficoProgresoEstadistico: View {
                         .font(.caption)
                         .foregroundStyle(temaApp.texto.opacity(0.65))
                 }
+                .chartOverlay { proxy in
+                    GeometryReader { geo in
+                        if let plotAnchor = proxy.plotFrame,
+                           let posMin = proxy.position(for: (x: serie.xMin, y: serie.yMin)),
+                           let posMax = proxy.position(for: (x: serie.xMax, y: serie.yMax)) {
+                            CapaGraficoProgreso(
+                                serie: serie,
+                                clave: .init(
+                                    revision: revision,
+                                    cantidad: serie.puntos.count,
+                                    plotFrame: geo[plotAnchor],
+                                    posMin: posMin,
+                                    posMax: posMax,
+                                    desdeBasePlot: false,
+                                    mostrarArea: mostrarArea,
+                                    tamanoPunto: 12
+                                ),
+                                coloresArea: coloresArea,
+                                colorLinea: estilo.acento,
+                                estiloLinea: estiloLinea,
+                                colorPunto: estilo.acento,
+                                esquema: esquema
+                            )
+                            .equatable()
+                        }
+                    }
+                }
+                .accessibilityChartDescriptor(
+                    DescriptorGraficoProgreso(
+                        titulo: String(localized: "Progreso de los tiempos de la sesión"),
+                        puntos: serie.puntos,
+                        xMin: serie.xMin,
+                        xMax: serie.xMax,
+                        yMin: serie.yMin,
+                        yMax: serie.yMax,
+                        incluirCeroEnY: true
+                    )
+                )
+                .accessibilityElement(children: .contain)
                 .frame(height: 200)
+            } else {
+                Text("Sin tiempos válidos para mostrar")
+                    .font(.subheadline)
+                    .foregroundStyle(temaApp.texto.opacity(0.65))
+                    .frame(maxWidth: .infinity, minHeight: 200)
             }
         }
-        .animarMovimiento(.contenido, valor: items.isEmpty)
+        .animarMovimiento(.contenido, valor: serie == nil)
         .padding(.vertical, 12)
         .accessibilityLabel("Progreso de los tiempos de la sesión")
     }

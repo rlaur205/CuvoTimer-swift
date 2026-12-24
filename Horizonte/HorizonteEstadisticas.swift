@@ -20,6 +20,17 @@ struct HorizonteEstadisticas: View {
         let titulo: String
         let valor: String
         let ventana: SeleccionPromedio?
+        let cargaVentana: (() -> SeleccionPromedio?)?
+
+        var tieneDetalle: Bool { ventana != nil || cargaVentana != nil }
+
+        init(id: String, titulo: String, valor: String, ventana: SeleccionPromedio?, cargaVentana: (() -> SeleccionPromedio?)? = nil) {
+            self.id = id
+            self.titulo = titulo
+            self.valor = valor
+            self.ventana = ventana
+            self.cargaVentana = cargaVentana
+        }
     }
 
     var body: some View {
@@ -96,12 +107,16 @@ struct HorizonteEstadisticas: View {
         for cantidad in cantidades {
             let tipo: TipoPromedioEstadistico = cantidad == 3 ? .mo3 : .ao(cantidad)
             let resultado = vm.resumenEstadistico.actuales[cantidad] ?? .insuficiente
-            let ventana = resultado != .insuficiente ? Array(tiempos.suffix(cantidad)) : []
+            let disponible = resultado != .insuficiente && tiempos.count >= cantidad
             items.append(ItemEditorial(
                 id: "act-\(cantidad)",
                 titulo: tipo.titulo,
                 valor: EstiloVisual.promedio(resultado, formato: .compacto),
-                ventana: ventana.isEmpty ? nil : SeleccionPromedio(promedio: tipo, tiempos: ventana, resultado: resultado, esRecord: false)
+                ventana: nil,
+                cargaVentana: disponible ? { [tiempos] in
+                    let ventana = Array(tiempos.suffix(cantidad))
+                    return ventana.isEmpty ? nil : SeleccionPromedio(promedio: tipo, tiempos: ventana, resultado: resultado, esRecord: false)
+                } : nil
             ))
         }
 
@@ -178,7 +193,7 @@ struct HorizonteEstadisticas: View {
                     .tracking(0.3)
                     .foregroundStyle(sinDato ? paleta.terciario : paleta.secundario)
                 Spacer(minLength: 0)
-                if item.ventana != nil {
+                if item.tieneDetalle {
                     Image(systemName: "chevron.right")
                         .font(.system(size: etiquetaPequena, weight: .semibold))
                         .foregroundStyle(colorChevron)
@@ -198,9 +213,9 @@ struct HorizonteEstadisticas: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
 
-        if let ventana = item.ventana {
+        if item.tieneDetalle {
             Button {
-                seleccionado = ventana
+                seleccionado = item.ventana ?? item.cargaVentana?()
             } label: {
                 contenido
             }
@@ -213,42 +228,69 @@ struct HorizonteEstadisticas: View {
 
     private var progreso: some View {
         HorizonteSeccion(titulo: "Progreso", tono: .teal, escalaTitulo: 1.05) {
-            let puntos = grafica(tiempos: tiempos)
-            if puntos.isEmpty {
-                Text("Aún no hay tiempos válidos para graficar.")
-                    .font(.subheadline)
-                    .foregroundStyle(paleta.secundario)
-            } else {
-                Chart(puntos) { punto in
+            GraficoProgresoHorizonte(
+                tiempos: tiempos,
+                revision: vm.revisionEstadisticas,
+                paleta: paleta
+            )
+            .equatable()
+        }
+    }
+
+    private struct GraficoProgresoHorizonte: View, Equatable {
+        let tiempos: [Tiempo]
+        let revision: Int
+        let paleta: PaletaHorizonte
+
+        @Environment(\.colorScheme) private var esquema
+
+        nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.revision == rhs.revision
+                && lhs.tiempos.count == rhs.tiempos.count
+                && lhs.paleta == rhs.paleta
+        }
+
+        var body: some View {
+            if let serie = SerieProgresoGrafico(tiempos: tiempos) {
+                let coloresArea: [Color] = [
+                    paleta.acento.opacity(paleta.oscura ? 0.28 : 0.22),
+                    paleta.lavanda.opacity(paleta.oscura ? 0.12 : 0.08),
+                    .clear
+                ]
+                let gradiente = LinearGradient(
+                    colors: coloresArea,
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                let trazo = StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round)
+                let tamanoPunto: CGFloat = serie.puntos.count > 45 ? 10 : 22
+
+                Chart(serie.anclas) { punto in
                     AreaMark(
                         x: .value("Resolución", punto.indice),
                         y: .value("Segundos", punto.value)
                     )
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [
-                                paleta.acento.opacity(paleta.oscura ? 0.28 : 0.22),
-                                paleta.lavanda.opacity(paleta.oscura ? 0.12 : 0.08),
-                                .clear
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
+                    .foregroundStyle(gradiente)
+                    .opacity(0)
+                    .accessibilityHidden(true)
 
                     LineMark(
                         x: .value("Resolución", punto.indice),
                         y: .value("Segundos", punto.value)
                     )
-                    .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                    .lineStyle(trazo)
                     .foregroundStyle(paleta.acento)
+                    .opacity(0)
+                    .accessibilityHidden(true)
 
                     PointMark(
                         x: .value("Resolución", punto.indice),
                         y: .value("Segundos", punto.value)
                     )
-                    .symbolSize(puntos.count > 45 ? 10 : 22)
+                    .symbolSize(tamanoPunto)
                     .foregroundStyle(paleta.dorado)
+                    .opacity(0)
+                    .accessibilityHidden(true)
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
                 .chartXAxis {
@@ -279,8 +321,51 @@ struct HorizonteEstadisticas: View {
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(paleta.secundario)
                 }
+                .chartOverlay { proxy in
+                    GeometryReader { geo in
+                        if let plotAnchor = proxy.plotFrame,
+                           let posMin = proxy.position(for: (x: serie.xMin, y: serie.yMin)),
+                           let posMax = proxy.position(for: (x: serie.xMax, y: serie.yMax)) {
+                            CapaGraficoProgreso(
+                                serie: serie,
+                                clave: .init(
+                                    revision: revision,
+                                    cantidad: serie.puntos.count,
+                                    plotFrame: geo[plotAnchor],
+                                    posMin: posMin,
+                                    posMax: posMax,
+                                    desdeBasePlot: true,
+                                    mostrarArea: true,
+                                    tamanoPunto: tamanoPunto
+                                ),
+                                coloresArea: coloresArea,
+                                colorLinea: paleta.acento,
+                                estiloLinea: trazo,
+                                colorPunto: paleta.dorado,
+                                esquema: esquema
+                            )
+                            .equatable()
+                        }
+                    }
+                }
+                .accessibilityChartDescriptor(
+                    DescriptorGraficoProgreso(
+                        titulo: String(localized: "Gráfica de progreso"),
+                        puntos: serie.puntos,
+                        xMin: serie.xMin,
+                        xMax: serie.xMax,
+                        yMin: serie.yMin,
+                        yMax: serie.yMax,
+                        incluirCeroEnY: false
+                    )
+                )
+                .accessibilityElement(children: .contain)
                 .frame(height: 190)
                 .accessibilityLabel("Gráfica de progreso")
+            } else {
+                Text("Aún no hay tiempos válidos para graficar.")
+                    .font(.subheadline)
+                    .foregroundStyle(paleta.secundario)
             }
         }
     }

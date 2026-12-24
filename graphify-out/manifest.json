@@ -474,15 +474,15 @@
     "semantic_hash": ""
   },
   "Estadisticas/BloqueEstadisticoTema.swift": {
-    "mtime": 1798048160.5931146,
-    "seen": 1798048369.489729,
-    "ast_hash": "79c2327d16a3d224e05ba0264a8e36b0",
+    "mtime": 1798066952.9670002,
+    "seen": 1798088171.008694,
+    "ast_hash": "cfed8c427899002468c1fe0dd995ee2c",
     "semantic_hash": ""
   },
   "Estadisticas/EstadisticasView.swift": {
-    "mtime": 1797998385.8933573,
-    "seen": 1798002871.948985,
-    "ast_hash": "b98c7100953f3bbaee7068127761b669",
+    "mtime": 1798066387.8318334,
+    "seen": 1798088171.0086951,
+    "ast_hash": "dac2e1369c6a4da100b92bfc39d34951",
     "semantic_hash": ""
   },
   "Estadisticas/EstiloVisual.swift": {
@@ -606,15 +606,15 @@
     "semantic_hash": ""
   },
   "Horizonte/HorizonteEstadisticas.swift": {
-    "mtime": 1797948014.5519755,
-    "seen": 1797948197.691437,
-    "ast_hash": "6eafdb84812bf008b7a10adaaa06c176",
+    "mtime": 1798066952.975285,
+    "seen": 1798088171.009311,
+    "ast_hash": "a0b214d6e4211d08a169c1ee7e8cd373",
     "semantic_hash": ""
   },
   "Horizonte/HorizonteEstilo.swift": {
-    "mtime": 1797939626.8377028,
-    "seen": 1797939647.910236,
-    "ast_hash": "f2c62ef796c12bec4c2d180d75ada98d",
+    "mtime": 1798066387.8385375,
+    "seen": 1798088171.009312,
+    "ast_hash": "99ff79d7c5a5920c81847478ac05b165",
     "semantic_hash": ""
   },
   "Horizonte/HorizonteSesiones.swift": {
@@ -1701,6 +1701,12 @@
     "mtime": 1797941939.1489093,
     "seen": 1797941984.665218,
     "ast_hash": "4bd901d1881495af527f409e9a543ae8",
+    "semantic_hash": ""
+  },
+  "Estadisticas/GraficoProgresoCapa.swift": {
+    "mtime": 1798067609.488153,
+    "seen": 1798088171.0087092,
+    "ast_hash": "1e898597f33da788a780d9b84db999cc",
     "semantic_hash": ""
   },
   "Backend/package-lock.json": {

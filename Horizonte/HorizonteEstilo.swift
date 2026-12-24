@@ -108,7 +108,7 @@ enum TonoHorizonte: Sendable {
     }
 }
 
-struct PaletaHorizonte: Sendable {
+struct PaletaHorizonte: Sendable, Equatable {
     static let nombreTexturaPincel = "HorizonteTexturaPincel"
 
     let oscura: Bool

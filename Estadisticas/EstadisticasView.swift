@@ -87,9 +87,15 @@ struct EstadisticasView: View {
                 EncabezadoBloqueEstadistico(titulo: "Récords personales", sistema: "trophy.fill", estilo: estiloRecords)
             }
             Section {
-                GraficoProgresoEstadistico(actual: actual, estilo: estiloProgreso)
-                    .listRowBackground(FondoBloqueEstadistico(estilo: estiloProgreso))
-                    .listRowSeparator(.hidden)
+                GraficoProgresoEstadistico(
+                    actual: actual,
+                    revision: vm.revisionEstadisticas,
+                    estilo: estiloProgreso,
+                    temaApp: temaApp
+                )
+                .equatable()
+                .listRowBackground(FondoBloqueEstadistico(estilo: estiloProgreso))
+                .listRowSeparator(.hidden)
             } header: {
                 EncabezadoBloqueEstadistico(titulo: "Progreso", sistema: "chart.xyaxis.line", estilo: estiloProgreso)
             }
