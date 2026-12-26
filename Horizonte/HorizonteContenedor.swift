@@ -10,51 +10,23 @@ struct HorizonteContenedor: View {
     private var paleta: PaletaHorizonte { PaletaHorizonte(oscura: esquema == .dark) }
 
     var body: some View {
-        TabView(selection: MovimientoPestanas.seleccion($pestana, movimiento: $movimientoPestanas)) {
-            HorizonteCronometro(vm: vm, abrirCompetencia: abrirCompetencia)
-                .entradaPestana(.cronometro, movimiento: movimientoPestanas)
-                .tabItem {
-                    Image(systemName: "stopwatch.fill")
-                        .accessibilityLabel("Cronómetro")
-                }
-                .tag(PestanaCuvoTimer.cronometro)
-
-            HorizonteTiempos(vm: vm)
-                .entradaPestana(.tiempos, movimiento: movimientoPestanas)
-                .tabItem {
-                    Image(systemName: "tray")
-                        .accessibilityLabel("Tiempos")
-                }
-                .tag(PestanaCuvoTimer.tiempos)
-
-            HorizonteEstadisticas(vm: vm)
-                .entradaPestana(.estadisticas, movimiento: movimientoPestanas)
-                .tabItem {
-                    Image(systemName: "chart.bar")
-                        .accessibilityLabel("Estadísticas")
-                }
-                .tag(PestanaCuvoTimer.estadisticas)
-
-            HorizonteSesiones(vm: vm)
-                .entradaPestana(.sesiones, movimiento: movimientoPestanas)
-                .tabItem {
-                    Image(systemName: "archivebox")
-                        .accessibilityLabel("Sesiones")
-                }
-                .tag(PestanaCuvoTimer.sesiones)
-
-            HorizonteAjustes(vm: vm)
-                .entradaPestana(.ajustes, movimiento: movimientoPestanas)
-                .tabItem {
-                    Image(systemName: "gearshape")
-                        .accessibilityLabel("Ajustes")
-                        .accessibilityIdentifier("tab-ajustes")
-                }
-                .tag(PestanaCuvoTimer.ajustes)
+        DockHorizonte(seleccion: MovimientoPestanas.seleccion($pestana, movimiento: $movimientoPestanas),
+                      opciones: PestanaCuvoTimer.opcionesDock, paleta: paleta) { destino in
+            pantalla(destino)
+                .entradaPestana(destino, movimiento: movimientoPestanas)
         }
-        .tint(paleta.acento)
         .foregroundStyle(paleta.texto)
-        .toolbarColorScheme(paleta.oscura ? .dark : .light, for: .tabBar)
         .environment(\.horizonte, paleta)
+    }
+
+    @ViewBuilder
+    private func pantalla(_ destino: PestanaCuvoTimer) -> some View {
+        switch destino {
+        case .cronometro: HorizonteCronometro(vm: vm, abrirCompetencia: abrirCompetencia)
+        case .tiempos: HorizonteTiempos(vm: vm)
+        case .estadisticas: HorizonteEstadisticas(vm: vm)
+        case .sesiones: HorizonteSesiones(vm: vm)
+        case .ajustes: HorizonteAjustes(vm: vm)
+        }
     }
 }

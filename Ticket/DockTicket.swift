@@ -1,0 +1,110 @@
+import SwiftUI
+
+struct DockTicket<Destino: Hashable>: View {
+    private var movimiento = Movimiento()
+    let opciones: [(Destino, LocalizedStringKey, String, String, PaletaTicket.Tinta)]
+    let seleccion: Destino
+    let prefijo: String
+    let seleccionar: (Destino) -> Void
+    @Environment(\.temaApp) private var tema
+    @Environment(\.accessibilityReduceMotion) private var reducir
+
+    static var altura: CGFloat { 56 }
+
+    init(opciones: [OpcionDock<Destino>], seleccion: Destino, prefijo: String,
+         seleccionar: @escaping (Destino) -> Void) {
+        self.opciones = opciones.map { opcion in
+            let tinta: PaletaTicket.Tinta
+            switch opcion.funcion {
+            case .cronometro: tinta = .coral
+            case .tiempos: tinta = .indigo
+            case .estadisticas: tinta = .teal
+            case .sesiones: tinta = .oro
+            case .ajustes: tinta = .violeta
+            }
+            return (opcion.id, opcion.titulo, opcion.imagen(), opcion.imagen(activa: true), tinta)
+        }
+        self.seleccion = seleccion
+        self.prefijo = prefijo
+        self.seleccionar = seleccionar
+    }
+
+    var body: some View {
+        let paleta = tema.paletaTicket
+        let indice = opciones.firstIndex { $0.0 == seleccion } ?? 0
+        let cantidad = max(1, opciones.count)
+        let silueta = BoletoDockTicket(segmentos: cantidad)
+        GeometryReader { espacio in
+            let ancho = max(0, espacio.size.width - 8) / CGFloat(cantidad)
+            let extensionIzquierda: CGFloat = indice == 0 ? 4 : 0
+            let extensionDerecha: CGFloat = indice == cantidad - 1 ? 4 : 0
+            ZStack(alignment: .leading) {
+                paleta.tinta(opciones[indice].4)
+                    .frame(width: ancho + extensionIzquierda + extensionDerecha)
+                    .offset(x: indice == 0 ? 0 : 4 + CGFloat(indice) * ancho)
+                    .animation(movimiento.animacion(.navegacion, alternativa: reducir ? nil : .terminalResorteRapido), value: indice)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    .clipShape(silueta)
+                HStack(spacing: 0) {
+                    ForEach(opciones.indices, id: \.self) { i in
+                        let (destino, titulo, normal, activo, tinta) = opciones[i]
+                        Button { seleccionar(destino) } label: {
+                            GlifoTerminal(sistema: i == indice ? activo : normal, tamano: 19)
+                                .foregroundStyle(i == indice ? paleta.sobre(tinta) : paleta.texto.opacity(0.8))
+                                .animarMovimiento(.seleccion, valor: i == indice)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .contentShape(Rectangle())
+                                .overlay(alignment: .top) {
+                                    if i == indice {
+                                        Circle().fill(paleta.sobre(tinta).opacity(0.55)).frame(width: 3, height: 3)
+                                            .padding(.top, 5).allowsHitTesting(false)
+                                    }
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .overlay(alignment: .trailing) {
+                            if i < cantidad - 1 { PerforacionTicket(color: paleta.borde.opacity(0.45), vertical: true).padding(.vertical, 6) }
+                        }
+                        .accessibilityLabel(titulo)
+                        .accessibilityAddTraits(i == indice ? .isSelected : [])
+                        .accessibilityIdentifier("\(prefijo)-\(destino)")
+                    }
+                }.padding(.horizontal, 4)
+            }
+        }
+        .frame(height: Self.altura)
+        .background {
+            silueta
+                .fill(paleta.superficie)
+                .shadow(color: .black.opacity(paleta.oscura ? 0.66 : 0.27), radius: 6, y: 5)
+        }
+        .overlay { silueta.stroke(paleta.borde, lineWidth: 1.1).allowsHitTesting(false) }
+        .padding(.horizontal, 14)
+    }
+}
+
+private struct BoletoDockTicket: Shape {
+    let segmentos: Int
+
+    func path(in rect: CGRect) -> Path {
+        let anchoSegmento = max(0, rect.width - 8) / CGFloat(segmentos)
+        let muescas = Path { ruta in
+            for indice in 1..<segmentos {
+                let x = rect.minX + 4 + CGFloat(indice) * anchoSegmento
+                for y in [rect.minY, rect.maxY] {
+                    ruta.addEllipse(in: CGRect(x: x - 3.5, y: y - 3.5, width: 7, height: 7))
+                }
+            }
+            for (borde, entrada) in [(rect.minX, CGFloat(1)), (rect.maxX, CGFloat(-1))] {
+                for paso in -1...1 {
+                    let y = rect.midY + CGFloat(paso) * 10
+                    ruta.move(to: CGPoint(x: borde - entrada, y: y - 5))
+                    ruta.addLine(to: CGPoint(x: borde + entrada * 6, y: y))
+                    ruta.addLine(to: CGPoint(x: borde - entrada, y: y + 5))
+                    ruta.closeSubpath()
+                }
+            }
+        }
+        return RoundedRectangle(cornerRadius: 22).path(in: rect).subtracting(muescas)
+    }
+}

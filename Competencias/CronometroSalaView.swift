@@ -227,6 +227,21 @@ struct CronometroSalaView: View {
         diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano
     }
 
+    private var margenControlesSobreDock: CGFloat {
+        // Compensa el inset de la barra y el borde dibujado del botón.
+        let distanciaAlDock: CGFloat = 12
+        let espacioIncluido: CGFloat
+        switch diseno {
+        case .clasico: espacioIncluido = 8
+        case .horizonte: espacioIncluido = 0
+        case .retro: espacioIncluido = 3
+        case .arcade: espacioIncluido = 4
+        case .ticket: espacioIncluido = 5
+        case .plumon, .terminal, .diario, .plano: espacioIncluido = 6
+        }
+        return distanciaAlDock - espacioIncluido
+    }
+
     private var puedeAvanzar: Bool {
         !vistaActiva && modelo.puedeIniciarSiguienteRonda &&
             (cronometro.resultadoCronometro == nil ||
@@ -1335,7 +1350,7 @@ struct CronometroSalaView: View {
                 }
             }
         }
-        .padding(.bottom, 4)
+        .padding(.bottom, margenControlesSobreDock)
     }
 
     private var botonSiguienteRonda: some View {

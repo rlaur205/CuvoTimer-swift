@@ -240,55 +240,26 @@ struct ContentView: View {
     }
 
     private var interfazOriginal: some View {
-        TabView(selection: MovimientoPestanas.seleccion(pestana, movimiento: $movimientoPestanas)) {
-            Group {
-                CronometroView(vm: vm, abrirCompetencia: abrirCompetencia)
-                    .entradaPestana(.cronometro, movimiento: movimientoPestanas)
-                    .tabItem {
-                        Image(systemName: "stopwatch.fill").accessibilityLabel("Cronómetro")
-                    }
-                    .tag(PestanaCuvoTimer.cronometro)
-
-                ListaTiemposView(vm: vm)
-                    .entradaPestana(.tiempos, movimiento: movimientoPestanas)
-                    .tabItem {
-                        Image(systemName: "tray").accessibilityLabel("Tiempos")
-                    }
-                    .tag(PestanaCuvoTimer.tiempos)
-
-                EstadisticasView(vm: vm)
-                    .entradaPestana(.estadisticas, movimiento: movimientoPestanas)
-                    .tabItem {
-                        Image(systemName: "chart.bar").accessibilityLabel("Estadísticas")
-                    }
-                    .tag(PestanaCuvoTimer.estadisticas)
-
-                CategoriasView(vm: vm)
-                    .entradaPestana(.sesiones, movimiento: movimientoPestanas)
-                    .tabItem {
-                        Image(systemName: "archivebox").accessibilityLabel("Sesiones")
-                    }
-                    .tag(PestanaCuvoTimer.sesiones)
-
-
-                AjustesView(vm: vm)
-                    .entradaPestana(.ajustes, movimiento: movimientoPestanas)
-                    .tabItem {
-                        Image(systemName: "gearshape")
-                            .accessibilityLabel("Ajustes")
-                            .accessibilityIdentifier("tab-ajustes")
-                    }
-                    .tag(PestanaCuvoTimer.ajustes)
-            }
-            .toolbarBackground(temaEfectivo.fondo, for: .tabBar)
-            .toolbarBackground(.visible, for: .tabBar)
-            .toolbarColorScheme(temaEfectivo.colorScheme, for: .tabBar)
+        DockClasico(seleccion: MovimientoPestanas.seleccion(pestana, movimiento: $movimientoPestanas),
+                    opciones: PestanaCuvoTimer.opcionesDock, tema: temaEfectivo) { destino in
+            pantallaClasica(destino)
+                .entradaPestana(destino, movimiento: movimientoPestanas)
         }
-        .tint(temaEfectivo.acento)
         .background(temaEfectivo.fondo.ignoresSafeArea())
         .foregroundStyle(temaEfectivo.texto)
         .environment(\.temaApp, temaEfectivo)
         .environment(\.colorScheme, temaEfectivo.colorScheme)
+    }
+
+    @ViewBuilder
+    private func pantallaClasica(_ destino: PestanaCuvoTimer) -> some View {
+        switch destino {
+        case .cronometro: CronometroView(vm: vm, abrirCompetencia: abrirCompetencia)
+        case .tiempos: ListaTiemposView(vm: vm)
+        case .estadisticas: EstadisticasView(vm: vm)
+        case .sesiones: CategoriasView(vm: vm)
+        case .ajustes: AjustesView(vm: vm)
+        }
     }
 }
 

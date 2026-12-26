@@ -86,17 +86,19 @@ struct ContenedorSalaView: View {
             }
             if diseno == .clasico || estiloHorizonte {
                 navegacionNativa
-            } else if [.plano, .ticket, .arcade, .diario, .terminal, .plumon].contains(diseno) {
-                contenidoSala
-                    .safeAreaPadding(.bottom, intentoActivo ? 0 : diseno == .plano && !modelo.esTorneo ? BarraPlano<PestanaSala>.altura + 9 : 82)
-                    .overlay(alignment: .bottom) {
-                        if !intentoActivo { dockFlotante }
-                    }
             } else {
-                contenidoSala
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        if !intentoActivo { dockFlotante }
+                DockInferiorCuvo(anclaje: DockFlotanteCuvo<PestanaSala>.anclaje(para: diseno),
+                                 oculto: intentoActivo, corriendo: intentoActivo) { reserva in
+                    contenidoSala
+                        .safeAreaPadding(.bottom, intentoActivo || reserva == 0 ? 0 : reserva + 6)
+                } dock: {
+                    if !intentoActivo {
+                        DockFlotanteCuvo(diseno: diseno, opciones: opcionesDock, seleccion: pestanaSeleccionada,
+                                         prefijo: "salas-tab", seleccionar: seleccionarPestana)
+                            .transition(movimiento.transicion(RespuestaMovimiento.barraCronometro))
                     }
+                }
+                .animarMovimiento(.estructura, valor: intentoActivo, habilitado: !intentoActivo)
             }
         }
         .onChange(of: modelo.sala?.ronda?.torneo?.finished, initial: true) { _, finalizado in
@@ -172,6 +174,15 @@ struct ContenedorSalaView: View {
         confirmarSalida = true
     }
 
+    private var opcionesDock: [OpcionDock<PestanaSala>] {
+        [
+            OpcionDock(id: .cronometro, funcion: .cronometro, identificador: "salas-tab-cronometro"),
+            OpcionDock(id: .estadisticas, funcion: .estadisticas, identificador: "salas-tab-estadisticas"),
+            OpcionDock(id: .ajustes, funcion: .ajustes, identificador: "salas-tab-ajustes"),
+        ]
+    }
+
+    @ViewBuilder
     private var navegacionNativa: some View {
         let seleccionSegura = Binding<PestanaSala>(
             get: { pestanaSeleccionada },
@@ -180,28 +191,30 @@ struct ContenedorSalaView: View {
                 pestanaSeleccionada = nueva
             }
         )
-        return TabView(selection: MovimientoPestanas.seleccion(
-            seleccionSegura, movimiento: $movimientoPestanas
-        )) {
-            cronometro
-                .background { fondoPestanaNativa }
-                .toolbar(intentoActivo ? .hidden : .automatic, for: .tabBar)
-                .entradaPestana(.cronometro, movimiento: movimientoPestanas)
-                .tabItem { Image(systemName: "stopwatch.fill").accessibilityLabel("Cronómetro") }
-                .tag(PestanaSala.cronometro)
-            estadisticas
-                .background { fondoPestanaNativa }
-                .entradaPestana(.estadisticas, movimiento: movimientoPestanas)
-                .tabItem { Image(systemName: "chart.bar").accessibilityLabel("Estadísticas") }
-                .tag(PestanaSala.estadisticas)
-            ajustes
-                .background { fondoPestanaNativa }
-                .entradaPestana(.ajustes, movimiento: movimientoPestanas)
-                .tabItem { Image(systemName: "gearshape").accessibilityLabel("Ajustes") }
-                .tag(PestanaSala.ajustes)
+        let seleccion = MovimientoPestanas.seleccion(seleccionSegura, movimiento: $movimientoPestanas)
+        if estiloHorizonte {
+            DockHorizonte(seleccion: seleccion, opciones: opcionesDock, paleta: horizonteSala,
+                          pantalla: pantallaNativa)
+        } else {
+            DockClasico(seleccion: seleccion, opciones: opcionesDock, tema: temaSala, pantalla: pantallaNativa)
         }
-        .tint(estiloHorizonte ? horizonteSala.acento : temaSala.acento)
-        .toolbarColorScheme(esquemaSala, for: .tabBar)
+    }
+
+    @ViewBuilder
+    private func pantallaNativa(_ pestana: PestanaSala) -> some View {
+        Group {
+            switch pestana {
+            case .cronometro:
+                cronometro
+                    .toolbar(intentoActivo ? .hidden : .visible, for: .tabBar)
+            case .estadisticas:
+                estadisticas
+            case .ajustes:
+                ajustes
+            }
+        }
+        .background { fondoPestanaNativa }
+        .entradaPestana(pestana, movimiento: movimientoPestanas)
     }
 
     @ViewBuilder
@@ -240,76 +253,6 @@ struct ContenedorSalaView: View {
         guard nueva != pestanaSeleccionada, !intentoActivo else { return }
         movimientoPestanas.seleccionar(nueva, desde: pestanaSeleccionada)
         pestanaSeleccionada = nueva
-    }
-
-    @ViewBuilder
-    private var dockFlotante: some View {
-        switch diseno {
-        case .retro:
-            BarraRetro(opciones: [
-                (.cronometro, "Cronómetro", "stopwatch"),
-                (.estadisticas, "Estadísticas", "chart.bar.xaxis"),
-                (.ajustes, "Ajustes", "slider.horizontal.3"),
-            ], pestana: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionarPestana)
-                .padding(.bottom, 8)
-        case .plano:
-            let p = temaSala.paletaPlano
-            BarraPlano(opciones: [
-                (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", p.cian),
-                (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", p.esmeralda),
-                (.ajustes, "Ajustes", "gearshape", "gearshape.fill", p.lila),
-            ], seleccion: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionarPestana)
-        case .ticket:
-            DockTicket(opciones: [
-                (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", .coral),
-                (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", .teal),
-                (.ajustes, "Ajustes", "gearshape", "gearshape.fill", .violeta),
-            ], seleccion: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionarPestana)
-        case .arcade:
-            BarraArcade(opciones: [
-                (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", .rojo),
-                (.estadisticas, "Estadísticas", "chart.bar.xaxis", "chart.bar.fill", .amarillo),
-                (.ajustes, "Ajustes", "gearshape", "gearshape.fill", .magenta),
-            ], pestana: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionarPestana)
-        case .diario:
-            BarraDiario(opciones: [
-                (.cronometro, "Cronómetro", "stopwatch", .bermellon),
-                (.estadisticas, "Estadísticas", "chart.bar.xaxis", .esmeralda),
-                (.ajustes, "Ajustes", "gearshape", .ciruela),
-            ], pestana: pestanaSeleccionada, prefijo: "salas-tab", seleccionar: seleccionarPestana)
-        case .terminal: barraTerminal
-        case .plumon: barraPlumon
-        case .clasico, .horizonte: EmptyView()
-        }
-    }
-
-    private var barraTerminal: some View {
-        let paleta = temaSala.paletaTerminal
-        let opciones: [(PestanaSala, LocalizedStringKey, String)] = [
-            (.cronometro, "Cronómetro", "stopwatch"),
-            (.estadisticas, "Estadísticas", "chart.bar.xaxis"),
-            (.ajustes, "Ajustes", "slider.horizontal.3")
-        ]
-        return BarraTerminal(paleta: paleta, indiceActivo: opciones.firstIndex { $0.0 == pestanaSeleccionada }, cantidadOpciones: opciones.count) {
-            ForEach(opciones.indices, id: \.self) { indice in
-                let (pestana, titulo, icono) = opciones[indice]
-                BotonPestanaTerminal(titulo: titulo, icono: icono, activa: pestanaSeleccionada == pestana, paleta: paleta, usaIndicadorCompartido: true) {
-                    seleccionarPestana(pestana)
-                }
-                .accessibilityIdentifier("salas-tab-\(pestana)")
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 10)
-    }
-
-    private var barraPlumon: some View {
-        BarraPlumon(opciones: [
-            (.cronometro, "Cronómetro", "stopwatch", "salas-tab-cronometro"),
-            (.estadisticas, "Estadísticas", "chart.bar", "salas-tab-estadisticas"),
-            (.ajustes, "Ajustes", "gearshape", "salas-tab-ajustes"),
-        ], pestana: pestanaSeleccionada, seleccionar: seleccionarPestana)
-            .padding(.bottom, 8)
     }
 }
 

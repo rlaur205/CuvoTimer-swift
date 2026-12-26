@@ -10,7 +10,7 @@ struct DiarioContenedor: View {
     private var movimiento = Movimiento()
 
     var body: some View {
-        DockInferiorCuvo(altura: 58) { reserva in
+        DockInferiorCuvo(anclaje: DockFlotanteCuvo<PestanaCuvoTimer>.anclaje(para: .diario)) { reserva in
             ZStack {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -52,79 +52,10 @@ struct DiarioContenedor: View {
         }
     }
 
-    private static let opcionesBarra: [(PestanaCuvoTimer, LocalizedStringKey, String, PaletaDiario.Tinta)] = [
-        (.cronometro, "Cronómetro", "stopwatch", .bermellon),
-        (.tiempos, "Tiempos", "tray", .cobalto),
-        (.estadisticas, "Estadísticas", "chart.bar.xaxis", .esmeralda),
-        (.sesiones, "Sesiones", "archivebox", .ocre),
-        (.ajustes, "Ajustes", "gearshape", .ciruela)
-    ]
-
     private var barra: some View {
-        BarraDiario(opciones: Self.opcionesBarra, pestana: pestana, prefijo: "diario-tab") { nueva in
+        DockFlotanteCuvo(diseno: .diario, opciones: PestanaCuvoTimer.opcionesDock, seleccion: pestana) { nueva in
             movimientoPestanas.seleccionar(nueva, desde: pestana)
             pestana = nueva
         }
-    }
-}
-
-struct BarraDiario<Destino: Hashable>: View {
-    private var movimiento = Movimiento()
-    let opciones: [(Destino, LocalizedStringKey, String, PaletaDiario.Tinta)]
-    let pestana: Destino
-    let prefijo: String
-    let seleccionar: (Destino) -> Void
-    @Environment(\.temaApp) private var tema
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-
-    var body: some View {
-        let paleta = tema.paletaDiario
-        let seleccion = opciones.firstIndex { $0.0 == pestana } ?? 0
-        return GeometryReader { espacio in
-            let ancho = espacio.size.width / CGFloat(opciones.count)
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(paleta.acento(opciones[seleccion].3))
-                    .animation(movimiento.animacion(.seleccion, alternativa: reducirMovimiento ? nil : .terminalFundido(0.28)), value: opciones[seleccion].3)
-                    .frame(width: ancho)
-                    .offset(x: ancho * CGFloat(seleccion))
-                    .animation(movimiento.animacion(.navegacion, alternativa: reducirMovimiento ? nil : .terminalResorteRapido), value: seleccion)
-                    .allowsHitTesting(false)
-                HStack(spacing: 0) {
-                    ForEach(opciones.indices, id: \.self) { indice in
-                        let (opcion, titulo, icono, tinta) = opciones[indice]
-                        let activa = opcion == pestana
-                        Button {
-                            seleccionar(opcion)
-                        } label: {
-                            GlifoTerminal(sistema: icono, tamano: 22)
-                                .foregroundStyle(activa ? paleta.sobre(tinta) : paleta.texto.opacity(0.76))
-                                .animation(movimiento.animacion(.seleccion, alternativa: reducirMovimiento ? nil : .terminalFundido(0.28)), value: activa)
-                        }
-                        .buttonStyle(PestanaDiarioBoton())
-                        .accessibilityLabel(titulo)
-                        .accessibilityAddTraits(activa ? .isSelected : [])
-                        .accessibilityIdentifier("\(prefijo)-\(opcion)")
-                    }
-                }
-            }
-        }
-        .frame(height: 48)
-        .padding(5)
-        .recorteDiario(paleta, radio: 28, sombra: 3.5)
-        .padding(.leading, 16)
-        .padding(.trailing, 19.5)
-    }
-}
-
-struct PestanaDiarioBoton: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed && !reducirMovimiento ? 0.88 : 1)
-            .animarMovimiento(configuration.isPressed ? .pulsacion : .liberacion, valor: configuration.isPressed)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
     }
 }

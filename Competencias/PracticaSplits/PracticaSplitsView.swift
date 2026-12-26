@@ -95,25 +95,34 @@ struct PracticaSplitsView: View {
         }
     }
 
+    private static let opcionesDock: [OpcionDock<Pestana>] = [
+        OpcionDock(id: .cronometro, funcion: .cronometro),
+        OpcionDock(id: .tiempos, funcion: .tiempos),
+        OpcionDock(id: .estadisticas, funcion: .estadisticas),
+        OpcionDock(id: .sesiones, funcion: .sesiones),
+        OpcionDock(id: .ajustes, funcion: .ajustes),
+    ]
+
     private var pestanas: some View {
-        TabView(selection: MovimientoPestanas.seleccion($pestana, movimiento: $movimientoPestanas)) {
+        DockClasico(seleccion: MovimientoPestanas.seleccion($pestana, movimiento: $movimientoPestanas),
+                    opciones: Self.opcionesDock, tema: tema, acento: acentoLegibleSplits(tema)) { destino in
+            pantalla(destino)
+                .entradaPestana(destino, movimiento: movimientoPestanas)
+        }
+    }
+
+    @ViewBuilder
+    private func pantalla(_ destino: Pestana) -> some View {
+        switch destino {
+        case .cronometro:
             CronometroSplitsView(modelo: modelo, inspeccion: inspeccion, mantener: mantener, espera: espera,
                                 mostrarMezcla: mostrarMezcla, crearSesion: crearSesion, cabecera: cabeceraCronometro)
                 .toolbar(modelo.timerState.intentoActivo ? .hidden : .visible, for: .tabBar)
-                .entradaPestana(.cronometro, movimiento: movimientoPestanas)
-                .tabItem { Image(systemName: "stopwatch.fill").accessibilityLabel("Cronómetro") }
-                .tag(Pestana.cronometro)
-
+        case .tiempos:
             TiemposSplitsView(sesion: modelo.sesion) { cabecera(.tiempos) }
-                .entradaPestana(.tiempos, movimiento: movimientoPestanas)
-                .tabItem { Image(systemName: "tray").accessibilityLabel("Tiempos") }
-                .tag(Pestana.tiempos)
-
+        case .estadisticas:
             EstadisticasSplitsView(sesion: modelo.sesion) { cabecera(.estadisticas) }
-                .entradaPestana(.estadisticas, movimiento: movimientoPestanas)
-                .tabItem { Image(systemName: "chart.bar").accessibilityLabel("Estadísticas") }
-                .tag(Pestana.estadisticas)
-
+        case .sesiones:
             SesionesSplitsView(modelo: modelo, crear: crearSesion) { sesion in
                 editor = EditorSesionSplits(sesion: sesion)
             } seleccionar: { id in
@@ -122,18 +131,9 @@ struct PracticaSplitsView: View {
             } cabecera: {
                 cabecera(.sesiones)
             }
-            .entradaPestana(.sesiones, movimiento: movimientoPestanas)
-            .tabItem { Image(systemName: "archivebox").accessibilityLabel("Sesiones") }
-            .tag(Pestana.sesiones)
-
+        case .ajustes:
             ajustes
-                .entradaPestana(.ajustes, movimiento: movimientoPestanas)
-                .tabItem { Image(systemName: "gearshape").accessibilityLabel("Ajustes") }
-                .tag(Pestana.ajustes)
         }
-        .toolbarBackground(tema.fondo, for: .tabBar)
-        .toolbarBackground(.visible, for: .tabBar)
-        .toolbarColorScheme(tema.colorScheme, for: .tabBar)
     }
 
     private func cabecera(_ pestana: Pestana) -> some View {
