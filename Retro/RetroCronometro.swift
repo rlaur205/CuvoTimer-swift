@@ -65,7 +65,7 @@ struct RetroCronometro: View {
         }
         .padding(.horizontal, intentoActivo ? 0 : 17)
         .padding(.top, intentoActivo ? 0 : 2)
-        .padding(.bottom, intentoActivo ? 0 : 10)
+        .padding(.bottom, intentoActivo ? 0 : 7)
         .frame(maxHeight: .infinity)
         .animarMovimiento(.estructura, valor: intentoActivo, habilitado: !intentoActivo)
     }
@@ -73,17 +73,15 @@ struct RetroCronometro: View {
     private var encabezado: some View {
         HStack(spacing: 6) {
             BotonCompetencia(diseno: .retro, abrir: abrirCompetencia)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(vm.sesionActual.categoria.uppercased())
+            VStack(alignment: .leading, spacing: 1) {
+                Text(vm.sesionActual.nombre.uppercased())
                     .font(.system(.headline, design: .monospaced, weight: .heavy))
                     .foregroundStyle(paleta.texto)
+                    .sustituirContenido(alCambiar: vm.sesionActual.nombre)
+                Text(vm.sesionActual.categoria.uppercased())
+                    .font(.system(.caption, design: .monospaced, weight: .semibold))
+                    .foregroundStyle(paleta.secundario)
                     .sustituirContenido(alCambiar: vm.sesionActual.categoria)
-                if vm.sesionActual.nombre.localizedCaseInsensitiveCompare(vm.sesionActual.categoria) != .orderedSame {
-                    Text(vm.sesionActual.nombre.uppercased())
-                        .font(.system(.caption, design: .monospaced, weight: .semibold))
-                        .foregroundStyle(paleta.secundario)
-                        .sustituirContenido(alCambiar: vm.sesionActual.nombre)
-                }
             }
             .padding(.leading, 4)
             .multilineTextAlignment(.leading)

@@ -501,6 +501,9 @@
         }
       }
     },
+    "%@ s" : {
+
+    },
     "%@, %@" : {
       "shouldTranslate" : false
     },
@@ -3947,6 +3950,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料"
+          }
+        }
+      }
+    },
+    "De %lld a %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "De %1$lld a %2$lld"
           }
         }
       }
@@ -10906,6 +10919,9 @@
         }
       }
     },
+    "Resolución %lld" : {
+
+    },
     "Resoluciones" : {
 
     },
@@ -14563,6 +14579,16 @@
     },
     "Usuario" : {
 
+    },
+    "varía entre %@ y %@ s" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "varía entre %1$@ y %2$@ s"
+          }
+        }
+      }
     },
     "Ver diagrama" : {
       "localizations" : {

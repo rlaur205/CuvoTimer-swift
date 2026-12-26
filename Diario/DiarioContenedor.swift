@@ -10,15 +10,16 @@ struct DiarioContenedor: View {
     private var movimiento = Movimiento()
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            FondoPapelDiario(paleta: tema.paletaDiario).equatable().ignoresSafeArea()
+        DockInferiorCuvo(altura: 58) { reserva in
             ZStack {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, pestana == .cronometro && !vm.timerState.intentoActivo ? 62.5 + BarraDiario<PestanaCuvoTimer>.margenInferior : 0)
+                    .padding(.bottom, pestana == .cronometro && !vm.timerState.intentoActivo ? reserva + 4.5 : 0)
                     .intercambiarPestana(pestana, movimiento: movimientoPestanas)
             }
             .animarMovimiento(.navegacion, valor: pestana)
+            .background { FondoPapelDiario(paleta: tema.paletaDiario).equatable().ignoresSafeArea() }
+        } dock: {
             ZStack {
                 if !(pestana == .cronometro && vm.timerState.intentoActivo) {
                     barra
@@ -69,7 +70,6 @@ struct DiarioContenedor: View {
 
 struct BarraDiario<Destino: Hashable>: View {
     private var movimiento = Movimiento()
-    static var margenInferior: CGFloat { 9 }
     let opciones: [(Destino, LocalizedStringKey, String, PaletaDiario.Tinta)]
     let pestana: Destino
     let prefijo: String
@@ -114,7 +114,6 @@ struct BarraDiario<Destino: Hashable>: View {
         .recorteDiario(paleta, radio: 28, sombra: 3.5)
         .padding(.leading, 16)
         .padding(.trailing, 19.5)
-        .padding(.bottom, Self.margenInferior)
     }
 }
 

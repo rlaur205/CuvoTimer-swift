@@ -8,8 +8,6 @@ struct ArcadeContenedor: View {
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @State private var movimientoPestanas = MovimientoPestanas<PestanaCuvoTimer>()
     private var movimiento = Movimiento()
-    private let altoIconosDock: CGFloat = 48
-    private let rellenoVerticalDock: CGFloat = 6
 
     private static let opciones: [(PestanaCuvoTimer, LocalizedStringKey, String, String, PaletaArcade.Tinta)] = [
         (.cronometro, "Cronómetro", "stopwatch", "stopwatch.fill", .rojo),
@@ -21,19 +19,20 @@ struct ArcadeContenedor: View {
 
     var body: some View {
         let enCurso = pestana == .cronometro && vm.timerState.intentoActivo
-        let espacioDock = altoIconosDock + 2 * rellenoVerticalDock + BarraArcade<PestanaCuvoTimer>.margenInferior
-        return ZStack(alignment: .bottom) {
-            FondoArcade(paleta: tema.paletaArcade, intentoActivo: enCurso).ignoresSafeArea()
+        return DockInferiorCuvo(altura: BarraArcade<PestanaCuvoTimer>.altura) { reserva in
             ZStack {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, pestana == .cronometro && !enCurso ? espacioDock : 0)
+                    .padding(.bottom, pestana == .cronometro && !enCurso ? reserva : 0)
                     .intercambiarPestana(pestana, movimiento: movimientoPestanas)
             }
             .animarMovimiento(.navegacion, valor: pestana)
+            .background { FondoArcade(paleta: tema.paletaArcade, intentoActivo: enCurso).ignoresSafeArea() }
+        } dock: {
             ZStack {
                 if !enCurso {
                     barra
+                        .padding(.bottom, BarraArcade<PestanaCuvoTimer>.relieve.height)
                         .transition(movimiento.transicion(RespuestaMovimiento.barraCronometro))
                 }
             }
@@ -70,15 +69,16 @@ struct ArcadeContenedor: View {
 
 struct BarraArcade<Destino: Hashable>: View {
     private var movimiento = Movimiento()
-    static var margenInferior: CGFloat { 9 }
+    static var altura: CGFloat { altoIconos + 2 * rellenoVertical + relieve.height }
+    static var relieve: CGSize { CGSize(width: 2, height: 4) }
+    private static var altoIconos: CGFloat { 48 }
+    private static var rellenoVertical: CGFloat { 6 }
     let opciones: [(Destino, LocalizedStringKey, String, String, PaletaArcade.Tinta)]
     let pestana: Destino
     let prefijo: String
     let seleccionar: (Destino) -> Void
     @Environment(\.temaApp) private var tema
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    private let altoIconosDock: CGFloat = 48
-    private let rellenoVerticalDock: CGFloat = 6
 
     var body: some View {
         let paleta = tema.paletaArcade
@@ -109,13 +109,12 @@ struct BarraArcade<Destino: Hashable>: View {
                 }
             }
         }
-        .frame(height: altoIconosDock)
+        .frame(height: Self.altoIconos)
         .padding(.horizontal, 8)
-        .padding(.vertical, rellenoVerticalDock)
-        .marcoArcade(paleta, paso: 6, doble: true, sombra: CGSize(width: 2, height: 4))
+        .padding(.vertical, Self.rellenoVertical)
+        .marcoArcade(paleta, paso: 6, doble: true, sombra: Self.relieve)
         .padding(.leading, 16)
         .padding(.trailing, 18)
-        .padding(.bottom, Self.margenInferior)
     }
 }
 

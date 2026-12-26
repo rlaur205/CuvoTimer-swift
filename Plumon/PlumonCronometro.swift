@@ -123,7 +123,7 @@ struct PlumonCronometro: View {
         }
         .padding(.horizontal, 18)
         .padding(.top, compacto ? 4 : 8)
-        .padding(.bottom, compacto ? 8 : 10)
+        .padding(.bottom, compacto ? 1.3 : 3.3)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animarMovimiento(.estructura, valor: intentoActivo, habilitado: !intentoActivo)
     }
@@ -141,14 +141,12 @@ struct PlumonCronometro: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(vm.sesionActual.categoria)
+                    Text(vm.sesionActual.nombre)
                         .font(PlumonTipografia.titulo(.title3, peso: .bold))
                         .foregroundStyle(paleta.tinta)
-                    if vm.sesionActual.nombre.localizedCaseInsensitiveCompare(vm.sesionActual.categoria) != .orderedSame {
-                        Text(vm.sesionActual.nombre)
-                            .font(PlumonTipografia.etiqueta(.caption, peso: .semibold))
-                            .foregroundStyle(paleta.secundario)
-                    }
+                    Text(vm.sesionActual.categoria)
+                        .font(PlumonTipografia.etiqueta(.caption, peso: .semibold))
+                        .foregroundStyle(paleta.secundario)
                 }
             }
             .lineLimit(1)
@@ -359,7 +357,7 @@ struct PlumonCronometro: View {
             .padding(.vertical, compacto ? 9 : 11)
             .frame(maxWidth: .infinity)
             .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .marcoPlumon(color: paleta.tinta, semilla: 161, grosor: 3.6, radio: 18)
+            .marcoCronometroPlumon(color: paleta.tinta, grosor: 3.6, radio: 18)
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)

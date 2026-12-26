@@ -140,14 +140,12 @@ struct HorizonteCronometro: View {
                 .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(vm.sesionActual.categoria)
+                    Text(vm.sesionActual.nombre)
                         .font(HorizonteTipografia.titulo(.title3, peso: .bold))
                         .foregroundStyle(paleta.texto)
-                    if vm.sesionActual.nombre.localizedCaseInsensitiveCompare(vm.sesionActual.categoria) != .orderedSame {
-                        Text(vm.sesionActual.nombre)
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(paleta.secundario)
-                    }
+                    Text(vm.sesionActual.categoria)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(paleta.secundario)
                 }
             }
             .lineLimit(1)

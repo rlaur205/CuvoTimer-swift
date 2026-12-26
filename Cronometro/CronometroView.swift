@@ -49,8 +49,9 @@ struct CronometroView: View {
             }
             .background(temaApp.fondo.ignoresSafeArea())
             .foregroundStyle(temaApp.texto)
-            .panelAncladoTerminal(visible: diagramaTerminalDisponible && mostrarDiagrama, cerrar: { mostrarDiagrama = false }) {
+            .panelAncladoTerminal(visible: diagramaTerminalDisponible && mostrarDiagrama, margen: 16, cerrar: { mostrarDiagrama = false }) {
                 diagramaTerminal
+                    .padding(.top, BarraSuperiorCronometro.inicioPanel)
             }
             .onChange(of: diagramaTerminalDisponible) { disponibleAntes, disponible in
                 if disponibleAntes && !disponible { mostrarDiagrama = false }
@@ -119,31 +120,22 @@ struct CronometroView: View {
     }
 
     private var barraTerminal: some View {
-        let paleta = temaApp.paletaTerminal
-        let puzzle = Text(vm.sesionActual.categoria)
-            .font(TerminalFuente.negrita.font(14.5))
-            .foregroundColor(paleta.oro)
-        let nombre = vm.sesionActual.categoria.caseInsensitiveCompare(vm.sesionActual.nombre) == .orderedSame
-            ? "" : " / " + vm.sesionActual.nombre
-        let sesion = Text(nombre)
-            .font(TerminalFuente.media.font(12))
-            .foregroundColor(paleta.secundario)
-        return PestanaTerminal(titulo: Text("\(puzzle)\(sesion)"), maximoTitulo: 220) {
-            BotonTerminal("Competir", icono: "trophy", color: paleta.oro) {
+        BarraSuperiorCronometro(
+            estilo: .terminal, sesion: vm.sesionActual, puedeBorrar: !vm.sesionActual.tiempos.isEmpty,
+            diagramaDisponible: diagramaTerminalDisponible,
+            tituloDiagrama: mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama",
+            competir: {
                 mostrarDiagrama = false
                 abrirCompetencia()
-            }
-            if !vm.sesionActual.tiempos.isEmpty {
-                BotonTerminal("Eliminar último tiempo", icono: "trash", color: paleta.rojo) {
-                    mostrarDiagrama = false
-                    confirmarBorrado = true
-                }
-            }
-            BotonTerminal(mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama", icono: "cube.transparent", color: paleta.cian) {
-                mostrarDiagrama.toggle()
-            }
-            .disabled(!diagramaTerminalDisponible)
-        }
+            },
+            borrar: {
+                mostrarDiagrama = false
+                confirmarBorrado = true
+            },
+            diagrama: { mostrarDiagrama.toggle() }
+        )
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
     }
 
     private var diagramaTerminal: some View {
@@ -244,7 +236,7 @@ struct CronometroView: View {
                     }
                 }
                 .padding(.horizontal, temaApp.esTerminal ? 16 : 20)
-                .padding(.bottom, temaApp.esTerminal ? 6 : 16)
+                .padding(.bottom, temaApp.esTerminal ? 6 : 11)
                 .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }

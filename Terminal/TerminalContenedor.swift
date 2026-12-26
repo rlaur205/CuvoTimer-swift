@@ -11,19 +11,19 @@ struct TerminalContenedor: View {
 
     private var intentoActivo: Bool { pestana == .cronometro && vm.timerState.intentoActivo }
     var body: some View {
-        ZStack(alignment: .bottom) {
+        DockInferiorCuvo(altura: 58) { reserva in
             ZStack {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, pestana == .cronometro ? 72 : 0)
+                    .padding(.bottom, pestana == .cronometro ? reserva + 4 : 0)
                     .intercambiarPestana(pestana, movimiento: movimientoPestanas)
             }
             .animarMovimiento(.navegacion, valor: pestana)
+        } dock: {
             ZStack {
                 if !intentoActivo {
                     barra
                         .padding(.horizontal, 16)
-                        .padding(.bottom, 10)
                         .transition(movimiento.transicion(RespuestaMovimiento.barraCronometro))
                 }
             }
@@ -58,21 +58,44 @@ struct TerminalContenedor: View {
 
     private var barra: some View {
         let opciones = PestanaCuvoTimer.allCases
-        return BarraTerminal(
-            paleta: paleta,
-            indiceActivo: opciones.firstIndex(of: pestana),
-            cantidadOpciones: opciones.count
-        ) {
-            ForEach(opciones, id: \.self) { opcion in
-                let (titulo, icono) = datos(opcion)
-                BotonPestanaTerminal(titulo: titulo, icono: icono, activa: pestana == opcion, paleta: paleta,
-                                    usaIndicadorCompartido: true) {
-                    movimientoPestanas.seleccionar(opcion, desde: pestana)
-                    pestana = opcion
+        let indice = opciones.firstIndex(of: pestana) ?? 0
+        let marco = RoundedRectangle(cornerRadius: 22)
+        return GeometryReader { espacio in
+            let ancho = espacio.size.width / CGFloat(opciones.count)
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 15)
+                    .fill(paleta.fondo)
+                    .overlay(alignment: .bottom) {
+                        Capsule()
+                            .fill(paleta.azul)
+                            .frame(width: 14, height: 2)
+                            .padding(.bottom, 5)
+                    }
+                    .frame(width: max(0, ancho - 4), height: 42)
+                    .offset(x: ancho * CGFloat(indice) + 2)
+                    .animarMovimiento(.navegacion, valor: indice)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+                HStack(spacing: 0) {
+                    ForEach(opciones, id: \.self) { opcion in
+                        let (titulo, icono) = datos(opcion)
+                        BotonPestanaTerminal(titulo: titulo, icono: icono, activa: pestana == opcion, paleta: paleta,
+                                            usaIndicadorCompartido: true) {
+                            movimientoPestanas.seleccionar(opcion, desde: pestana)
+                            pestana = opcion
+                        }
+                        .accessibilityIdentifier("terminal-tab-\(opcion)")
+                    }
                 }
-                .accessibilityIdentifier("terminal-tab-\(opcion)")
             }
         }
+        .frame(height: 50)
+        .padding(4)
+        .background {
+            marco.fill(paleta.superficie)
+                .shadow(color: .black.opacity(paleta.oscura ? 0.45 : 0.1), radius: 10, y: 5)
+        }
+        .overlay { marco.strokeBorder(paleta.borde, lineWidth: 1).allowsHitTesting(false) }
     }
 
     private func datos(_ opcion: PestanaCuvoTimer) -> (LocalizedStringKey, String) {

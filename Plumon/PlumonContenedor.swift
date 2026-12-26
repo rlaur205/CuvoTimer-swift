@@ -146,13 +146,13 @@ struct BarraPlumon<Destino: Hashable>: View {
             }
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, 4)
+        .padding(.vertical, 8)
         .background {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
+            RoundedRectangle(cornerRadius: 29)
                 .fill(paleta.fondo)
                 .shadow(color: .black.opacity(paleta.oscura ? 0.40 : 0.22), radius: 8, x: 0, y: 4)
         }
-        .marcoPlumon(color: paleta.tinta, semilla: 701, grosor: 3.4, radio: 26)
+        .marcoCronometroPlumon(color: paleta.tinta, grosor: 3.7, radio: 29)
         .padding(.horizontal, 18)
         .padding(.top, 4)
     }

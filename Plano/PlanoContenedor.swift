@@ -12,14 +12,15 @@ struct PlanoContenedor: View {
     var body: some View {
         let p = tema.paletaPlano
         let activo = pestana == .cronometro && vm.timerState.intentoActivo
-        ZStack(alignment: .bottom) {
-            FondoPlano(paleta: p, activo: activo).ignoresSafeArea()
+        DockInferiorCuvo(altura: BarraPlano<PestanaCuvoTimer>.altura) { reserva in
             ZStack {
-                pantalla.padding(.top, activo ? 0 : -14).frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, pestana == .cronometro && !activo ? BarraPlano<PestanaCuvoTimer>.altura + 3 : 0)
+                pantalla.padding(.top, pestana == .cronometro ? 0 : -14).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.bottom, pestana == .cronometro && !activo ? reserva + 6 : 0)
                     .intercambiarPestana(pestana, movimiento: movimientoPestanas)
             }
             .animarMovimiento(.navegacion, valor: pestana)
+            .background { FondoPlano(paleta: p, activo: activo).ignoresSafeArea() }
+        } dock: {
             ZStack {
                 if !activo {
                     BarraPlano(opciones: [
@@ -74,10 +75,11 @@ struct BarraPlano<Destino: Hashable>: View {
         let indice = opciones.firstIndex { $0.0 == seleccion } ?? 0
         let tinta = opciones[indice].4
         let contraste = p.sobre(tinta)
+        let corteExterior: CGFloat = 13.5
         GeometryReader { geo in
             let ancho = geo.size.width / CGFloat(opciones.count)
             ZStack(alignment: .leading) {
-                ChaflanPlano(corte: 6).fill(tinta)
+                ChaflanPlano(corte: 8.5).fill(tinta)
                     .overlay(alignment: .top) {
                         Circle().fill(contraste.opacity(0.55)).frame(width: 3.2, height: 3.2).padding(.top, 3.4)
                     }
@@ -105,14 +107,14 @@ struct BarraPlano<Destino: Hashable>: View {
         }
         .padding(.horizontal, 6).padding(.vertical, 5)
         .frame(height: Self.altura)
-        .placaPlano(p)
+        .placaPlano(p, corte: corteExterior)
         .background {
-            ChaflanPlano(corte: 9).fill(p.superficie)
+            ChaflanPlano(corte: corteExterior).fill(p.superficie)
                 .shadow(color: .black.opacity(p.oscura ? 0.66 : 0.29), radius: 6, y: 5)
         }
         .overlay {
             Canvas { dibujo, s in
-                for (indice, x) in stride(from: CGFloat(19), to: s.width - 9, by: 10).enumerated() {
+                for (indice, x) in stride(from: CGFloat(20), to: s.width - 19, by: 10).enumerated() {
                     dibujo.lineaPlano(p.bordeSuave, 0.8, .init(x: x, y: s.height - (indice.isMultiple(of: 2) ? 4 : 2)), .init(x: x, y: s.height))
                 }
             }
@@ -120,7 +122,6 @@ struct BarraPlano<Destino: Hashable>: View {
         }
         .padding(.horizontal, 16)
         .padding(.top, 4)
-        .padding(.bottom, -3)
     }
 }
 

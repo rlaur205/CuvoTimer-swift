@@ -45,7 +45,7 @@ struct DiarioCronometro: View {
                     folio
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 8)
+                .padding(.bottom, 5.5)
                 .transition(transicionControles(RespuestaMovimiento.elemento))
             }
         }
@@ -55,7 +55,7 @@ struct DiarioCronometro: View {
                 diagrama.frame(maxWidth: 320)
             }
             .padding(.leading, 16)
-            .padding(.top, 54)
+            .padding(.top, BarraSuperiorCronometro.inicioPanel)
         }
         .onChange(of: activo) { _, enCurso in if enCurso { verDiagrama = false } }
         .onChange(of: vm.scrambleListo) { _, listo in if !listo { verDiagrama = false } }
@@ -89,34 +89,12 @@ struct DiarioCronometro: View {
     }
 
     private var cabecera: some View {
-        VStack(spacing: 7) {
-            HStack(spacing: 7) {
-                HStack(spacing: 10) {
-                    Text(vm.sesionActual.categoria)
-                        .font(FuenteDiario.negrita.font(14))
-                        .foregroundStyle(paleta.sobre(.bermellon))
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 5)
-                        .background(paleta.acento(.bermellon), in: RoundedRectangle(cornerRadius: 6))
-                    if vm.sesionActual.nombre.caseInsensitiveCompare(vm.sesionActual.categoria) != .orderedSame {
-                        Text(vm.sesionActual.nombre)
-                            .font(FuenteDiario.negrita.font(23, relativa: .title2))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                    }
-                }
-                Spacer(minLength: 2)
-                SelloDiario(titulo: "Competir", icono: "trophy", tinta: .ocre, accion: abrirCompetencia)
-                if !tiempos.isEmpty {
-                    SelloDiario(titulo: "Eliminar último tiempo", icono: "trash", tinta: .bermellon) { borrar = true }
-                }
-                SelloDiario(titulo: "Ver diagrama", icono: "cube.transparent", tinta: .cobalto) { verDiagrama = true }
-                    .disabled(!vm.scrambleListo)
-            }
-            .padding(.bottom, 7)
-            RegistroDiario(paleta: paleta)
-        }
-        .padding(.top, 14)
+        BarraSuperiorCronometro(
+            estilo: .diario, sesion: vm.sesionActual, puedeBorrar: !tiempos.isEmpty,
+            diagramaDisponible: vm.scrambleListo, competir: abrirCompetencia,
+            borrar: { borrar = true }, diagrama: { verDiagrama = true }
+        )
+        .padding(.top, 12)
     }
 
     private var recorteMezcla: some View {
@@ -181,7 +159,7 @@ struct DiarioCronometro: View {
     private var recientes: some View {
         let ultimos = Array(tiempos.suffix(5))
         return HStack(spacing: 6) {
-            ForEach(ultimos) { tiempo in
+            ForEach(ultimos.reversed()) { tiempo in
                 let estado = estadoTiempoReciente(tiempo, entre: ultimos)
                 let tinta: PaletaDiario.Tinta? = estado == .mejor ? .esmeralda : estado == .peor ? .bermellon : nil
                 Text(tiempo.texto(largo: false, formato: .compacto))

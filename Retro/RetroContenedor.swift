@@ -68,7 +68,7 @@ struct RetroContenedor: View {
 
     private func zonaInferiorRetro(_ segura: CGFloat) -> CGFloat {
         if vm.timerState.estaCorriendo { return 0 }
-        return vm.timerState.intentoActivo ? segura : max(8, segura - 14)
+        return vm.timerState.intentoActivo ? segura : max(10, segura - 12)
     }
 
     @ViewBuilder private var pantalla: some View {

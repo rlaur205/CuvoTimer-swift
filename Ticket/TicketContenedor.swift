@@ -11,15 +11,16 @@ struct TicketContenedor: View {
 
     var body: some View {
         let activo = pestana == .cronometro && vm.timerState.intentoActivo
-        ZStack(alignment: .bottom) {
-            FondoTicket(paleta: tema.paletaTicket, activo: activo).ignoresSafeArea()
+        DockInferiorCuvo(altura: 56) { reserva in
             ZStack {
                 pantalla
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, pestana == .cronometro && !activo ? 72 : 0)
+                    .padding(.bottom, pestana == .cronometro && !activo ? reserva + 6 : 0)
                     .intercambiarPestana(pestana, movimiento: movimientoPestanas)
             }
             .animarMovimiento(.navegacion, valor: pestana)
+            .background { FondoTicket(paleta: tema.paletaTicket, activo: activo).ignoresSafeArea() }
+        } dock: {
             ZStack {
                 if !activo {
                     DockTicket(opciones: [
@@ -72,6 +73,7 @@ struct DockTicket<Destino: Hashable>: View {
         let paleta = tema.paletaTicket
         let indice = opciones.firstIndex { $0.0 == seleccion } ?? 0
         let cantidad = max(1, opciones.count)
+        let silueta = BoletoDockTicket(segmentos: cantidad)
         GeometryReader { espacio in
             let ancho = (espacio.size.width - 8) / CGFloat(cantidad)
             ZStack(alignment: .leading) {
@@ -80,7 +82,7 @@ struct DockTicket<Destino: Hashable>: View {
                     .offset(x: indice == 0 ? 0 : 4 + CGFloat(indice) * ancho)
                     .animation(movimiento.animacion(.navegacion, alternativa: reducir ? nil : .terminalResorteRapido), value: indice)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                    .clipShape(FormaBoleto(radio: 12, mordida: 3.5, corte: .rifa(cantidad)))
+                    .clipShape(silueta)
                 HStack(spacing: 0) {
                     ForEach(opciones.indices, id: \.self) { i in
                         let (destino, titulo, normal, activo, tinta) = opciones[i]
@@ -109,13 +111,38 @@ struct DockTicket<Destino: Hashable>: View {
             }
         }
         .frame(height: 56)
-        .marcoTicket(paleta, corte: .rifa(cantidad), mordida: 3.5)
         .background {
-            FormaBoleto(radio: 12, mordida: 3.5, corte: .rifa(cantidad))
+            silueta
                 .fill(paleta.superficie)
                 .shadow(color: .black.opacity(paleta.oscura ? 0.66 : 0.27), radius: 6, y: 5)
         }
+        .overlay { silueta.stroke(paleta.borde, lineWidth: 1.1).allowsHitTesting(false) }
         .padding(.horizontal, 14)
-        .padding(.bottom, 10)
+    }
+}
+
+private struct BoletoDockTicket: Shape {
+    let segmentos: Int
+
+    func path(in rect: CGRect) -> Path {
+        let anchoSegmento = max(0, rect.width - 8) / CGFloat(segmentos)
+        let muescas = Path { ruta in
+            for indice in 1..<segmentos {
+                let x = rect.minX + 4 + CGFloat(indice) * anchoSegmento
+                for y in [rect.minY, rect.maxY] {
+                    ruta.addEllipse(in: CGRect(x: x - 3.5, y: y - 3.5, width: 7, height: 7))
+                }
+            }
+            for (borde, entrada) in [(rect.minX, CGFloat(1)), (rect.maxX, CGFloat(-1))] {
+                for paso in -1...1 {
+                    let y = rect.midY + CGFloat(paso) * 10
+                    ruta.move(to: CGPoint(x: borde - entrada, y: y - 5))
+                    ruta.addLine(to: CGPoint(x: borde + entrada * 6, y: y))
+                    ruta.addLine(to: CGPoint(x: borde - entrada, y: y + 5))
+                    ruta.closeSubpath()
+                }
+            }
+        }
+        return RoundedRectangle(cornerRadius: 22).path(in: rect).subtracting(muescas)
     }
 }

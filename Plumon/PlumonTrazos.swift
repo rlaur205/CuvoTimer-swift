@@ -523,6 +523,117 @@ struct PlumonMarcoSeccionForma: Shape {
     }
 }
 
+/// El mismo perfil y la misma presión que los marcos del cronómetro en Android.
+private struct PlumonMarcoCronometroForma: Shape {
+    let grosor: CGFloat
+    let radio: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let trazo = min(grosor, min(rect.width, rect.height) / 5)
+        guard trazo > 0 else { return Path() }
+
+        let caja = rect.insetBy(dx: trazo * 0.9, dy: trazo * 0.9)
+        let r = min(radio, caja.width * 0.46, caja.height * 0.46)
+        let horizontal = caja.width - 2 * r
+        let vertical = caja.height - 2 * r
+        let ondaX = min(trazo * 1.65, r / 3, horizontal / 3)
+        let ondaY = min(trazo * 1.2, r / 3, vertical / 3)
+        let izquierda = caja.minX
+        let derecha = caja.maxX
+        let arriba = caja.minY
+        let abajo = caja.maxY
+        let inicioX = izquierda + r
+        let finX = derecha - r
+        let inicioY = arriba + r
+        let finY = abajo - r
+        let inicio = CGPoint(x: inicioX, y: arriba + ondaX * 0.4)
+
+        let eje = Path { p in
+            p.move(to: inicio)
+            p.addCurve(to: CGPoint(x: finX, y: arriba),
+                       control1: CGPoint(x: inicioX + horizontal * 0.28, y: arriba + ondaX),
+                       control2: CGPoint(x: finX - horizontal * 0.34, y: arriba - ondaX))
+            p.addQuadCurve(to: CGPoint(x: derecha, y: inicioY), control: CGPoint(x: derecha, y: arriba))
+            p.addCurve(to: CGPoint(x: derecha, y: finY),
+                       control1: CGPoint(x: derecha - ondaY, y: inicioY + vertical * 0.36),
+                       control2: CGPoint(x: derecha + ondaY, y: finY - vertical * 0.36))
+            p.addQuadCurve(to: CGPoint(x: finX, y: abajo), control: CGPoint(x: derecha, y: abajo))
+            p.addCurve(to: CGPoint(x: inicioX, y: abajo - ondaX * 0.2),
+                       control1: CGPoint(x: finX - horizontal * 0.34, y: abajo - ondaX),
+                       control2: CGPoint(x: inicioX + horizontal * 0.38, y: abajo + ondaX))
+            p.addQuadCurve(to: CGPoint(x: izquierda, y: finY), control: CGPoint(x: izquierda, y: abajo - ondaX * 0.2))
+            p.addCurve(to: CGPoint(x: izquierda, y: inicioY),
+                       control1: CGPoint(x: izquierda + ondaY, y: finY - vertical * 0.36),
+                       control2: CGPoint(x: izquierda - ondaY, y: inicioY + vertical * 0.36))
+            p.addQuadCurve(to: inicio, control: CGPoint(x: izquierda, y: inicio.y))
+            p.closeSubpath()
+        }
+        return contorno(eje, grosor: trazo)
+    }
+
+    private func contorno(_ eje: Path, grosor: CGFloat) -> Path {
+        var puntos: [CGPoint] = []
+        var longitudes: [CGFloat] = []
+        var longitud: CGFloat = 0
+        Path(eje.cgPath.flattened(threshold: 0.025)).forEach { elemento in
+            switch elemento {
+            case .move(to: let punto):
+                puntos.append(punto)
+                longitudes.append(0)
+            case .line(to: let punto):
+                if let ultimo = puntos.last, ultimo != punto {
+                    longitud += hypot(punto.x - ultimo.x, punto.y - ultimo.y)
+                    puntos.append(punto)
+                    longitudes.append(longitud)
+                }
+            default:
+                break
+            }
+        }
+        guard longitud > 0 else { return Path() }
+
+        let muestras = min(max(Int(longitud / grosor), 48), 192)
+        var interior: [CGPoint] = []
+        var exterior: [CGPoint] = []
+        var tramo = 1
+        for i in 0..<muestras {
+            let t = CGFloat(i) / CGFloat(muestras)
+            let distancia = t * longitud
+            while distancia > longitudes[tramo] { tramo += 1 }
+            let desde = puntos[tramo - 1]
+            let hasta = puntos[tramo]
+            let largo = longitudes[tramo] - longitudes[tramo - 1]
+            let dx = (hasta.x - desde.x) / largo
+            let dy = (hasta.y - desde.y) / largo
+            let avance = distancia - longitudes[tramo - 1]
+            let x = desde.x + dx * avance
+            let y = desde.y + dy * avance
+            let presion = 1 + 0.16 * sin(t * .pi * 6 + 0.6) + 0.09 * sin(t * .pi * 10)
+            let medio = grosor * 0.5 * presion
+            interior.append(CGPoint(x: x - dy * medio, y: y + dx * medio))
+            exterior.append(CGPoint(x: x + dy * medio, y: y - dx * medio))
+        }
+
+        return Path { tinta in
+            tinta.addLines(exterior)
+            tinta.closeSubpath()
+            tinta.addLines(Array(interior.reversed()))
+            tinta.closeSubpath()
+        }
+    }
+}
+
+extension View {
+    func marcoCronometroPlumon(color: Color, grosor: CGFloat, radio: CGFloat) -> some View {
+        overlay {
+            PlumonMarcoCronometroForma(grosor: grosor, radio: radio)
+                .fill(color)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 /// Subrayado hecho en un solo trazo con leve inclinación y curvatura natural.
 struct PlumonSubrayadoForma: Shape, Animatable {
     let semilla: Int

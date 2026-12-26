@@ -44,12 +44,12 @@ struct ArcadeCronometro: View {
                     if mostrarScramble && !tiempos.isEmpty { recientes }
                     marcador
                 }
-                .padding(.bottom, 8)
+                .padding(.bottom, 15)
                 .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
         .padding(.horizontal, 16)
-        .padding(.top, activo ? 0 : 13)
+        .padding(.top, activo ? 0 : 12)
         .animarMovimiento(.estructura, valor: activo, habilitado: !activo)
         .panelAncladoTerminal(visible: verDiagrama && !activo && vm.scrambleListo, margen: 16, cerrar: { verDiagrama = false }) {
             VStack(spacing: 8) {
@@ -61,7 +61,7 @@ struct ArcadeCronometro: View {
             .frame(width: 300)
             .background(paleta.superficie)
             .overlay { Rectangle().strokeBorder(paleta.borde, lineWidth: 2).allowsHitTesting(false) }
-            .padding(.top, 56)
+            .padding(.top, BarraSuperiorCronometro.inicioPanel)
         }
         .onChange(of: activo) { _, enCurso in if enCurso { verDiagrama = false } }
         .overlay {
@@ -77,21 +77,11 @@ struct ArcadeCronometro: View {
     }
 
     private var encabezado: some View {
-        HStack(spacing: 8) {
-            EtiquetaArcade(titulo: Text(vm.sesionActual.categoria), tinta: .amarillo, tamano: 13)
-            if vm.sesionActual.nombre.caseInsensitiveCompare(vm.sesionActual.categoria) != .orderedSame {
-                Text(vm.sesionActual.nombre)
-                    .font(FuenteArcade.pixel(17)).tracking(1)
-                    .lineLimit(1).minimumScaleFactor(0.55)
-            }
-            Spacer(minLength: 0)
-            ArcadePulsador(titulo: "Competir", icono: "trophy", tinta: .amarillo, accion: abrirCompetencia)
-            if !tiempos.isEmpty {
-                ArcadePulsador(titulo: "Eliminar último tiempo", icono: "trash", tinta: .rojo) { borrar = true }
-            }
-            ArcadePulsador(titulo: "Ver diagrama", icono: "cube.transparent", tinta: .cian) { verDiagrama = true }
-                .disabled(!vm.scrambleListo)
-        }
+        BarraSuperiorCronometro(
+            estilo: .arcade, sesion: vm.sesionActual, puedeBorrar: !tiempos.isEmpty,
+            diagramaDisponible: vm.scrambleListo, competir: abrirCompetencia,
+            borrar: { borrar = true }, diagrama: { verDiagrama = true }
+        )
     }
 
     private var mezcla: some View {
@@ -122,7 +112,7 @@ struct ArcadeCronometro: View {
         let ultimos = Array(tiempos.suffix(5))
         let mejorID = mejorTiempo(tiempos: tiempos)?.id
         return HStack(spacing: 5) {
-            ForEach(ultimos) { tiempo in
+            ForEach(ultimos.reversed()) { tiempo in
                 let estado = estadoTiempoReciente(tiempo, entre: ultimos)
                 let mejor = tiempo.id == mejorID || estado == .mejor
                 let tinta: PaletaArcade.Tinta? = mejor ? .verde : tiempo.penalizacion == .dnf || estado == .peor ? .rojo :

@@ -214,12 +214,22 @@ struct BrilloArcade: View {
     let color: Color
     var labio: CGFloat = 2.5
     var brillo = true
+    var bisel = false
 
     var body: some View {
         let forma = FormaArcade(paso: 3.5)
         GeometryReader { espacio in
             forma.fill(paleta.sombra).offset(y: labio)
             forma.fill(color)
+            if bisel {
+                Canvas { dibujo, tamano in
+                    var recorte = dibujo
+                    recorte.clip(to: forma.path(in: CGRect(origin: .zero, size: tamano)))
+                    recorte.fill(Path(CGRect(x: 0, y: 0, width: tamano.width, height: 4)), with: .color(.white.opacity(0.30)))
+                    recorte.fill(Path(CGRect(x: 0, y: tamano.height - 4, width: tamano.width, height: 4)),
+                                 with: .color(.black.opacity(0.20)))
+                }
+            }
             if brillo {
                 Color.white.opacity(0.45).frame(width: 3.5, height: 3.5)
                     .offset(x: espacio.size.width * 0.25, y: espacio.size.height * 0.22)

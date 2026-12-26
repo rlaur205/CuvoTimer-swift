@@ -59,7 +59,7 @@ struct PlanoCronometro: View {
         }
         .padding(.horizontal, 16)
         .padding(.top, activo ? 0 : 12)
-        .padding(.bottom, activo ? 0 : 10)
+        .padding(.bottom, activo ? 0 : 4)
         .animarMovimiento(.estructura, valor: activo, habilitado: !activo)
         .panelAncladoTerminal(visible: diagrama && !activo && vm.scrambleListo, margen: 16, cerrar: { diagrama = false }) {
             VStack(spacing: 8) {
@@ -67,7 +67,7 @@ struct PlanoCronometro: View {
                 ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria).frame(height: 176)
             }
             .padding(12).frame(width: 300).placaPlano(p, corte: 2)
-            .padding(.top, 62)
+            .padding(.top, BarraSuperiorCronometro.inicioPanel)
         }
         .onChange(of: activo) { _, activo in if activo { diagrama = false } }
         .overlay {
@@ -83,23 +83,11 @@ struct PlanoCronometro: View {
     }
 
     private var encabezado: some View {
-        HStack(spacing: 6) {
-            Text(vm.sesionActual.categoria.uppercased())
-                .font(FuentePlano.titulo(16)).tracking(0.8).foregroundStyle(.white)
-                .lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.horizontal, 12).frame(height: 40)
-                .placaPlano(p, fondo: p.hero, borde: p.cian, corte: 7)
-            Text(vm.sesionActual.nombre)
-                .font(FuentePlano.titulo(20)).lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
-            HerramientaPlano(titulo: "Competir", icono: "trophy", color: p.amarillo, accion: abrirCompetencia)
-            HerramientaPlano(titulo: "Eliminar último tiempo", icono: "trash", color: p.coral) { borrar = true }
-                .disabled(tiempos.isEmpty)
-            HerramientaPlano(titulo: "Ver diagrama", icono: "cube.transparent") { diagrama = true }
-                .disabled(!vm.scrambleListo)
-        }
-        .padding(.horizontal, 6).frame(height: 50)
-        .placaPlano(p, corte: 10, grosor: 1.6)
+        BarraSuperiorCronometro(
+            estilo: .plano, sesion: vm.sesionActual, puedeBorrar: !tiempos.isEmpty,
+            diagramaDisponible: vm.scrambleListo, competir: abrirCompetencia,
+            borrar: { borrar = true }, diagrama: { diagrama = true }
+        )
     }
 
     private var textoMezcla: some View {
@@ -132,11 +120,15 @@ struct PlanoCronometro: View {
     }
 
     private var recientes: some View {
-        let ultimos = Array(tiempos.suffix(5))
+        let ultimos = Array(tiempos.suffix(5).reversed())
         return HStack(spacing: 0) {
             ForEach(ultimos) { tiempo in
                 let estado = estadoTiempoReciente(tiempo, entre: ultimos)
-                let tinta = p.penalizacion(tiempo.penalizacion) ?? (estado == .mejor ? p.esmeralda : p.texto)
+                let tinta = switch estado {
+                case .mejor: p.esmeralda
+                case .peor: p.coral
+                case .normal: p.penalizacion(tiempo.penalizacion) ?? p.texto
+                }
                 VStack(spacing: 3) {
                     Text(tiempo.texto(largo: false, formato: .compacto))
                         .font(TerminalFuente.negrita.font(18.5)).foregroundStyle(tinta)

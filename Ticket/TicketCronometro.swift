@@ -49,7 +49,8 @@ struct TicketCronometro: View {
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, activo ? 0 : 8)
+        .padding(.top, activo ? 0 : 12)
+        .padding(.bottom, activo ? 0 : 2)
         .animarMovimiento(.estructura, valor: activo, habilitado: !activo)
         .panelAncladoTerminal(visible: verDiagrama && !activo && vm.scrambleListo, margen: 14, cerrar: { verDiagrama = false }) {
             VStack(spacing: 8) {
@@ -60,7 +61,7 @@ struct TicketCronometro: View {
             .padding(.vertical, 8)
             .frame(width: 300)
             .marcoTicket(paleta, radio: 14)
-            .padding(.top, 58)
+            .padding(.top, BarraSuperiorCronometro.inicioPanelBoleto)
         }
         .onChange(of: activo) { _, enCurso in if enCurso { verDiagrama = false } }
         .overlay {
@@ -76,38 +77,12 @@ struct TicketCronometro: View {
     }
 
     private var encabezado: some View {
-        GeometryReader { espacio in
-            let anchoTalon = min(66, espacio.size.width * 0.25)
-            let corte = anchoTalon / max(1, espacio.size.width)
-            HStack(spacing: 0) {
-                Text(vm.sesionActual.categoria.uppercased())
-                    .font(FuenteTicket.titulo(15)).tracking(0.6)
-                    .lineLimit(1).minimumScaleFactor(0.65)
-                    .foregroundStyle(paleta.sobre(.coral))
-                    .frame(width: anchoTalon, height: 50)
-                Text(vm.sesionActual.nombre)
-                    .font(FuenteTicket.titulo(22)).lineLimit(1).minimumScaleFactor(0.60)
-                    .padding(.leading, 12)
-                Spacer(minLength: 3)
-                HStack(spacing: 0) {
-                    cupon("Competir", "trophy", .oro, accion: abrirCompetencia)
-                    cupon("Eliminar último tiempo", "trash", .coral, habilitado: !tiempos.isEmpty) { borrar = true }
-                    cupon("Ver diagrama", "cube.transparent", .indigo, habilitado: vm.scrambleListo) { verDiagrama = true }
-                }
-            }
-            .marcoTicket(paleta, corte: .cabecera(talon: corte, cupones: 0.66), radio: 10, mordida: 4,
-                         franjas: [(.izquierda(anchoTalon), paleta.acento), (.derecha(120), paleta.talon)])
-        }
-        .frame(height: 50)
-    }
-
-    private func cupon(_ titulo: LocalizedStringKey, _ icono: String, _ tinta: PaletaTicket.Tinta,
-                       habilitado: Bool = true, accion: @escaping () -> Void) -> some View {
-        BotonIconoTicket(titulo: titulo, icono: icono, tinta: tinta, cupon: true, accion: accion)
-            .disabled(!habilitado)
-            .overlay(alignment: .leading) {
-                PerforacionTicket(color: paleta.borde.opacity(0.5), vertical: true).padding(.vertical, 6)
-            }
+        BarraSuperiorCronometro(
+            estilo: .ticket, sesion: vm.sesionActual, puedeBorrar: !tiempos.isEmpty,
+            diagramaDisponible: vm.scrambleListo, competir: abrirCompetencia,
+            borrar: { borrar = true }, diagrama: { verDiagrama = true }
+        )
+        .padding(.horizontal, 2)
     }
 
     private var mezcla: some View {
@@ -165,7 +140,7 @@ struct TicketCronometro: View {
     }
 
     private var recientes: some View {
-        let ultimos = Array(tiempos.suffix(5))
+        let ultimos = Array(tiempos.suffix(5).reversed())
         let franjas: [(FormaBoletoFranja.Region, Color)] = ultimos.enumerated().compactMap { indice, tiempo in
             let estado = estadoTiempoReciente(tiempo, entre: ultimos)
             let tinta: PaletaTicket.Tinta? = estado == .mejor ? .teal : tiempo.penalizacion == .dnf || estado == .peor ? .coral : tiempo.penalizacion == .masDos ? .oro : nil
