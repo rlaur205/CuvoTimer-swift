@@ -1,8 +1,9 @@
 import SwiftUI
 
-struct TimerAreaView: View {
-    @ObservedObject var vm: RubikViewModel
+struct TimerAreaView<Fuente: FuenteCronometroTematico>: View {
+    @ObservedObject var vm: Fuente
     @Environment(\.temaApp) private var temaApp
+    private var vibracion = PreferenciasVibracionCronometro()
     private var movimiento = Movimiento()
 
     let mantenerParaIniciar: Bool
@@ -10,12 +11,36 @@ struct TimerAreaView: View {
     let tamanoTimer: Double
     var fuenteTimer: FuenteTimerAjuste = .predeterminado
     var desplazamientoDigitos: CGFloat = 0
+    var inspeccion: Bool? = nil
+    var ocultarTiempo: Bool? = nil
+    var fases: AnyView? = nil
 
     var body: some View {
+        if let inspeccion {
+            superficie
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction {
+                    if vm.timerState.estaCorriendo {
+                        vibracion.detenerCronometro(vm.detenerResolucion)
+                    } else if inspeccion && !vm.timerState.enInspeccion {
+                        vm.iniciarInspeccion()
+                    } else {
+                        vm.iniciarResolucion(desdeInspeccion: vm.timerState.enInspeccion)
+                    }
+                }
+        } else {
+            superficie
+        }
+    }
+
+    private var superficie: some View {
         SuperficieCronometro(
             vm: vm,
             mantenerParaIniciar: mantenerParaIniciar,
-            tiempoEspera: tiempoEspera
+            tiempoEspera: tiempoEspera,
+            inspeccionForzada: inspeccion,
+            ocultarTiempoForzado: ocultarTiempo
         ) { texto, color in
             Group {
                 if temaApp.esTerminal {
@@ -30,7 +55,7 @@ struct TimerAreaView: View {
                             .minimumScaleFactor(0.45)
                             .padding(.horizontal, 24)
                             .foregroundStyle(color ?? temaApp.texto)
-                            .accessibilityIdentifier("timer-digitos")
+                            .accessibilityIdentifier(inspeccion == nil ? "timer-digitos" : "splits-digitos")
                         if esRecord {
                             EtiquetaRecordCronometro(color: EstiloVisual.mejor)
                                 .transition(movimiento.transicion(RespuestaMovimiento.aparicion))
@@ -39,6 +64,7 @@ struct TimerAreaView: View {
                     .animarMovimiento(.seleccion, valor: esRecord)
                 }
             }
+            .fasesSobreDigitos(fases)
             .offset(y: desplazamientoDigitos)
         }
     }
@@ -82,6 +108,18 @@ struct TimerAreaView: View {
     }
 }
 
+extension View {
+    @ViewBuilder
+    func fasesSobreDigitos(_ fases: AnyView?) -> some View {
+        if let fases {
+            frame(maxWidth: .infinity)
+                .overlay(alignment: .top) { fases.allowsHitTesting(false) }
+        } else {
+            self
+        }
+    }
+}
+
 extension RubikViewModel {
     var esRecordDelUltimoResultado: Bool {
         guard !timerState.intentoActivo, let resultadoCronometro else { return false }
@@ -117,11 +155,36 @@ protocol FuenteSuperficieCronometro: ObservableObject {
 
 extension RubikViewModel: FuenteSuperficieCronometro {}
 
+@MainActor
+protocol FuenteCronometroTematico: FuenteSuperficieCronometro {
+    var sesionActual: Sesion { get }
+    var estadoScramble: EstadoScramble { get }
+    var scrambleActual: String { get }
+    var resumenEstadistico: ResumenEstadisticasPractica { get }
+    var esRecordDelUltimoResultado: Bool { get }
+    func reintentarScramble()
+    func borrarUltimoTiempo(id: UUID)
+}
+
+extension RubikViewModel: FuenteCronometroTematico {}
+
+struct AjustesCronometroTematico {
+    let inspeccion: Bool
+    let ocultarTiempo: Bool
+    let mantener: Bool
+    let espera: Double
+    let mostrarScramble: Bool
+    let tamanoScramble: TamanoScramble
+    let tamanoTimer: Double
+}
+
 struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>: View {
     @ObservedObject var vm: Fuente
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.temaApp) private var temaApp
     @Environment(\.visitaCronometroPrincipal) private var visitaPrincipal
+    @Environment(\.scenePhase) private var escena
+    private var vibracion = PreferenciasVibracionCronometro()
     private var movimiento = Movimiento()
     @GestureState private var contactoActivo = false
     @State private var inicioContacto: ContinuousClock.Instant?
@@ -137,6 +200,7 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
     let mantenerParaIniciar: Bool
     let tiempoEspera: TimeInterval
     var inspeccionForzada: Bool? = nil
+    var ocultarTiempoForzado: Bool? = nil
     var fondoTactil: Color? = nil
     var inicioHabilitado = true
     var alCambiarContacto: ((Bool) -> Void)? = nil
@@ -145,6 +209,13 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
     private var superficieVigente: Bool { visitaPrincipal == nil || visitaPrincipal?.wrappedValue != nil }
     private var puedeIniciar: Bool { inicioHabilitado && vm.scrambleListo && superficieVigente }
     private var inspeccionActivada: Bool { inspeccionForzada ?? preferenciaInspeccion }
+    private var inicioInspeccion: ContinuousClock.Instant? {
+        if case .inspeccion(let inicio) = vm.timerState.fase { return inicio }
+        return nil
+    }
+    private var avisosActivos: Bool {
+        vibracion.activada && vibracion.avisosInspeccion && superficieVigente && escena == .active
+    }
     private var estiloEditorial: Bool {
         temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano
     }
@@ -156,7 +227,7 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
     var body: some View {
         Group {
             if vm.timerState.estaCorriendo {
-                area.onTapGesture(perform: vm.detenerResolucion)
+                area.onTapGesture { vibracion.detenerCronometro(vm.detenerResolucion) }
             } else if puedeIniciar {
                 area.gesture(gestoInicio)
             } else {
@@ -176,6 +247,39 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
             }
         }
         .onDisappear { limpiarContacto() }
+        .task(id: escena == .active ? inicioInspeccion : nil) {
+            if escena == .active { await avisarMasDos() }
+        }
+        .onChange(of: inicioInspeccion) { anterior, actual in
+            guard actual == nil, let anterior, avisosActivos,
+                  anterior.duration(to: ContinuousClock().now) >= TimerState.finInspeccion,
+                  vm.resultadoCronometro?.esDNFDeInspeccion == true else { return }
+            let pulso = UIImpactFeedbackGenerator(style: .medium)
+            pulso.impactOccurred()
+            Task { @MainActor in
+                do {
+                    try await Task.sleep(for: .milliseconds(180))
+                } catch {
+                    return
+                }
+                if avisosActivos && !vm.timerState.intentoActivo { pulso.impactOccurred() }
+            }
+        }
+    }
+
+    private func avisarMasDos() async {
+        guard let inicio = inicioInspeccion else { return }
+        let reloj = ContinuousClock()
+        let limite = inicio.advanced(by: TimerState.inspeccionSinPenalizacion)
+        guard reloj.now < limite else { return }
+        do {
+            try await reloj.sleep(until: limite)
+        } catch {
+            return
+        }
+        guard !Task.isCancelled, inicioInspeccion == inicio, avisosActivos,
+              inicio.duration(to: reloj.now) < TimerState.finInspeccion else { return }
+        UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
     }
 
     private var area: some View {
@@ -231,7 +335,7 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
             if transcurrido >= TimerState.inspeccionSinPenalizacion { return ("15", true) }
             return (String(transcurrido.components.seconds), false)
         case .resolucion(let inicio, _):
-            return (ocultarTiempo ? "..." : textoTiempo(TimerState.segundos(desde: inicio)), false)
+            return ((ocultarTiempoForzado ?? ocultarTiempo) ? "..." : textoTiempo(TimerState.segundos(desde: inicio)), false)
         }
     }
 
@@ -263,6 +367,7 @@ struct SuperficieCronometro<Fuente: FuenteSuperficieCronometro, Contenido: View>
                     }
                     guard !Task.isCancelled, contactoVigente(inspeccion, visita: visita) else { return }
                     contactoPreparado = true
+                    if vibracion.activada { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
                 }
             }
             .onEnded { _ in

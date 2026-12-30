@@ -1,12 +1,16 @@
 import SwiftUI
 
-struct ArcadeCronometro: View {
+struct ArcadeCronometro<Fuente: FuenteCronometroTematico>: View {
     private var movimiento = Movimiento()
-    @ObservedObject var vm: RubikViewModel
-    let abrirCompetencia: () -> Void
+    @ObservedObject var vm: Fuente
+    let abrirCompetencia: (() -> Void)?
+    var ajustes: AjustesCronometroTematico? = nil
+    var salida: AnyView? = nil
+    var fases: AnyView? = nil
     @Environment(\.temaApp) private var tema
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
+    @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramblePrincipal = AjustesInicioCronometro.mostrarScramblePredeterminado
+    private var mostrarScramble: Bool { ajustes?.mostrarScramble ?? mostrarScramblePrincipal }
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamano = AjustesInicioCronometro.tamanoTimerPredeterminado
@@ -30,10 +34,13 @@ struct ArcadeCronometro: View {
                 }
                 .transition(movimiento.transicion(.offset(y: -16).combined(with: .opacity).combined(with: RespuestaMovimiento.salidaSinInteraccion)))
             }
-            SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener, tiempoEspera: AjustesInicioCronometro.esperaValida(espera)) { texto, color in
-                ArcadeDigitos(texto: texto, color: color ?? paleta.texto, tamano: CGFloat(tamano), fuente: fuente,
+            SuperficieCronometro(vm: vm, mantenerParaIniciar: ajustes?.mantener ?? mantener,
+                                 tiempoEspera: AjustesInicioCronometro.esperaValida(ajustes?.espera ?? espera),
+                                 inspeccionForzada: ajustes?.inspeccion, ocultarTiempoForzado: ajustes?.ocultarTiempo) { texto, color in
+                ArcadeDigitos(texto: texto, color: color ?? paleta.texto, tamano: CGFloat(ajustes?.tamanoTimer ?? tamano), fuente: fuente,
                               resultado: activo ? nil : vm.resultadoCronometro,
                               record: !activo && vm.resultadoCronometro.map { $0.id == mejorTiempo(tiempos: tiempos)?.id } == true)
+                    .fasesSobreDigitos(fases)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay {
@@ -49,16 +56,16 @@ struct ArcadeCronometro: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.top, activo ? 0 : 12)
+        .padding(.top, activo ? 0 : BarraSuperiorCronometro.margenSuperior)
         .animarMovimiento(.estructura, valor: activo, habilitado: !activo)
         .panelAncladoTerminal(visible: verDiagrama && !activo && vm.scrambleListo, margen: 16, cerrar: { verDiagrama = false }) {
             VStack(spacing: 8) {
                 if !mostrarScramble { textoMezcla }
                 ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria).frame(height: 176)
             }
-            .padding(.horizontal, 15)
+            .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .frame(width: 300)
+            .frame(width: 280)
             .background(paleta.superficie)
             .overlay { Rectangle().strokeBorder(paleta.borde, lineWidth: 2).allowsHitTesting(false) }
             .padding(.top, BarraSuperiorCronometro.inicioPanel)
@@ -79,8 +86,10 @@ struct ArcadeCronometro: View {
     private var encabezado: some View {
         BarraSuperiorCronometro(
             estilo: .arcade, sesion: vm.sesionActual, puedeBorrar: !tiempos.isEmpty,
-            diagramaDisponible: vm.scrambleListo, competir: abrirCompetencia,
-            borrar: { borrar = true }, diagrama: { verDiagrama = true }
+            diagramaDisponible: vm.scrambleListo,
+            tituloDiagrama: mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama",
+            competir: abrirCompetencia,
+            borrar: { borrar = true }, diagrama: { verDiagrama.toggle() }, salida: salida
         )
     }
 
@@ -102,7 +111,7 @@ struct ArcadeCronometro: View {
 
     private var textoMezcla: some View {
         Text(paleta.mezcla(vm.scrambleActual))
-            .font(TerminalFuente.negrita.font(tamanoScramble.tamanoFuenteAjustado(para: vm.sesionActual.categoria)))
+            .font(TerminalFuente.negrita.font((ajustes?.tamanoScramble ?? tamanoScramble).tamanoFuenteAjustado(para: vm.sesionActual.categoria)))
             .multilineTextAlignment(.center)
             .textSelection(.enabled)
             .accessibilityIdentifier("scramble-texto")
@@ -168,15 +177,15 @@ struct ArcadeCronometro: View {
                 let (titulo, valor, tinta) = datos[i]
                 if i > 0 { paleta.borde.opacity(0.6).frame(width: 1, height: 46) }
                 VStack(spacing: 5) {
-                    Text(FormatoVisualTiempo.compacto.aplicar(valor))
-                        .font(TerminalFuente.negrita.font(20))
-                        .foregroundStyle(paleta.tinta(tinta))
-                        .lineLimit(1).minimumScaleFactor(0.56)
                     HStack(spacing: 4) {
                         paleta.tinta(tinta).frame(width: 5, height: 5)
                         Text(titulo).textCase(.uppercase).font(TerminalFuente.seminegrita.font(10))
                             .foregroundStyle(paleta.secundario)
                     }
+                    Text(FormatoVisualTiempo.compacto.aplicar(valor))
+                        .font(TerminalFuente.negrita.font(20))
+                        .foregroundStyle(paleta.tinta(tinta))
+                        .lineLimit(1).minimumScaleFactor(0.56)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -217,7 +226,7 @@ struct ArcadeDigitos: View {
         let tinta = penalizacion == .dnf ? paleta.tinta(.rojo) : color
         VStack(spacing: 6) {
             Text(valor)
-                .font(fuente == .predeterminado ? FuenteArcade.pixel(tamano) : fuente.font(tamano: tamano, pesoPredeterminado: .bold))
+                .font(fuente == .predeterminado ? FuenteArcade.pixel(tamano * 0.96) : fuente.font(tamano: tamano, pesoPredeterminado: .bold))
                 .monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.43)
                 .foregroundStyle(tinta)

@@ -2,18 +2,35 @@ import SwiftUI
 import Charts
 
 struct HorizonteEstadisticas: View {
+    @ObservedObject var vm: RubikViewModel
+    @State private var seleccionado: SeleccionPromedio?
+
+    var body: some View {
+        HorizonteContenidoEstadisticas(tiempos: vm.sesionActual.tiempos, categoria: vm.sesionActual.categoria,
+                                        resumenTiempos: vm.resumenEstadistico, mejores: vm.recordsEstadisticos,
+                                        revision: vm.revisionEstadisticas, abrirPromedio: { seleccionado = $0 })
+            .hojaPromedio(item: $seleccionado) { HorizonteListaPromedio(vm: vm, seleccion: $0) }
+            .task(id: vm.revisionEstadisticas) { await vm.cargarRecordsEstadisticos() }
+    }
+}
+
+struct HorizonteContenidoEstadisticas: View {
     @ScaledMetric(relativeTo: .subheadline) private var sinDatoTamano: CGFloat = 21.75
     @ScaledMetric(relativeTo: .title3) private var valorTamano: CGFloat = 29
     @ScaledMetric(relativeTo: .headline) private var metricaTamano: CGFloat = 24.65
     @ScaledMetric(relativeTo: .caption) private var etiquetaTamano: CGFloat = 13.2
     @ScaledMetric(relativeTo: .caption2) private var etiquetaPequena: CGFloat = 12.1
-    @ObservedObject var vm: RubikViewModel
+    let tiempos: [Tiempo]
+    let categoria: String
+    let resumenTiempos: ResumenEstadisticasPractica
+    let mejores: [Int: ResultadoPB]
+    var revision = 0
+    var antesDeProgreso: AnyView? = nil
+    var abrirPromedio: ((SeleccionPromedio) -> Void)? = nil
     @Environment(\.horizonte) private var paleta
     @Environment(\.dynamicTypeSize) private var tipoDinamico
-    @State private var seleccionado: SeleccionPromedio?
 
     private let cantidades = [3] + ventanasAoEstadisticas
-    private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
 
     private struct ItemEditorial: Identifiable {
         let id: String
@@ -34,25 +51,18 @@ struct HorizonteEstadisticas: View {
     }
 
     var body: some View {
-        HorizontePantalla(alturaPaisaje: 126, sutil: true) {
-            HorizonteEncabezado(titulo: "Estadísticas") {
-                Text(vm.sesionActual.categoria)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(paleta.lavanda)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(paleta.superficie, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(paleta.lavanda.opacity(0.50), lineWidth: 1)
-                    }
-            }
-
+        HorizontePantalla(alturaPaisaje: 126, sutil: true, margenSuperior: 13) {
             if !tiempos.isEmpty {
-                resumen
+                VStack(alignment: .leading, spacing: 17) {
+                    encabezado
+                    resumen
+                }
                 promedios
                 records
+                antesDeProgreso
                 progreso
+            } else {
+                encabezado
             }
         }
         .overlay {
@@ -63,31 +73,40 @@ struct HorizonteEstadisticas: View {
             }
         }
         .animarMovimiento(.estructura, valor: tiempos.isEmpty)
-        .sheet(item: $seleccionado) { ventana in
-            HorizonteListaPromedio(vm: vm, seleccion: ventana)
-        }
-        .task(id: vm.revisionEstadisticas) {
-            await vm.cargarRecordsEstadisticos()
+    }
+
+    private var encabezado: some View {
+        HorizonteEncabezado(titulo: "Estadísticas") {
+            if !categoria.isEmpty { Text(categoria)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(paleta.lavanda)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(paleta.superficie, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(paleta.lavanda.opacity(0.50), lineWidth: 1)
+                } }
         }
     }
 
     private var resumen: some View {
-        let media = EstiloVisual.promedio(vm.resumenEstadistico.media, formato: .compacto)
-        let mejor = vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—"
-        let peor = vm.resumenEstadistico.peor?.texto(largo: false, formato: .compacto) ?? "—"
+        let media = EstiloVisual.promedio(resumenTiempos.media, formato: .compacto)
+        let mejor = resumenTiempos.mejor?.texto(largo: false, formato: .compacto) ?? "—"
+        let peor = resumenTiempos.peor?.texto(largo: false, formato: .compacto) ?? "—"
 
-        return HorizonteSeccion(titulo: "Resumen", tono: .coral, paddingInterno: 0, escalaTitulo: 1.05) {
+        return HorizonteSeccion(titulo: nil, tono: .coral, paddingInterno: 0, escalaTitulo: 1.05) {
             HStack(spacing: 0) {
-                metricaDestacada("Media", valor: media, color: paleta.acento)
+                metricaDestacada("Solves", valor: "\(tiempos.count)", color: paleta.lavanda)
                 HorizonteSeparador(vertical: true)
-                metricaDestacada("Mejor tiempo", valor: mejor, color: paleta.positivo)
+                metricaDestacada("Media", valor: media, color: paleta.acento)
             }
             .fixedSize(horizontal: false, vertical: true)
 
             HorizonteSeparador()
 
             HStack(spacing: 0) {
-                metricaSecundaria("Solves", valor: "\(tiempos.count)", colorValor: paleta.lavanda)
+                metricaSecundaria("Mejor tiempo", valor: mejor, colorValor: paleta.positivo)
                 HorizonteSeparador(vertical: true)
                 metricaSecundaria("Peor tiempo", valor: peor, colorValor: paleta.peligro)
             }
@@ -106,7 +125,7 @@ struct HorizonteEstadisticas: View {
         ]
         for cantidad in cantidades {
             let tipo: TipoPromedioEstadistico = cantidad == 3 ? .mo3 : .ao(cantidad)
-            let resultado = vm.resumenEstadistico.actuales[cantidad] ?? .insuficiente
+            let resultado = resumenTiempos.actuales[cantidad] ?? .insuficiente
             let disponible = resultado != .insuficiente && tiempos.count >= cantidad
             items.append(ItemEditorial(
                 id: "act-\(cantidad)",
@@ -128,7 +147,7 @@ struct HorizonteEstadisticas: View {
     private var records: some View {
         var items: [ItemEditorial] = cantidades.map { cantidad in
             let tipo: TipoPromedioEstadistico = cantidad == 3 ? .mo3 : .ao(cantidad)
-            let pb = vm.recordsEstadisticos[cantidad] ?? .insuficiente
+            let pb = mejores[cantidad] ?? .insuficiente
             return ItemEditorial(
                 id: "pb-\(cantidad)",
                 titulo: tipo.titulo,
@@ -139,7 +158,7 @@ struct HorizonteEstadisticas: View {
         items.append(ItemEditorial(
             id: "desviacion",
             titulo: "Desviación",
-            valor: vm.resumenEstadistico.desviacion,
+            valor: resumenTiempos.desviacion,
             ventana: nil
         ))
 
@@ -215,7 +234,7 @@ struct HorizonteEstadisticas: View {
 
         if item.tieneDetalle {
             Button {
-                seleccionado = item.ventana ?? item.cargaVentana?()
+                if let ventana = item.ventana ?? item.cargaVentana?() { abrirPromedio?(ventana) }
             } label: {
                 contenido
             }
@@ -230,7 +249,7 @@ struct HorizonteEstadisticas: View {
         HorizonteSeccion(titulo: "Progreso", tono: .teal, escalaTitulo: 1.05) {
             GraficoProgresoHorizonte(
                 tiempos: tiempos,
-                revision: vm.revisionEstadisticas,
+                revision: revision,
                 paleta: paleta
             )
             .equatable()
@@ -425,108 +444,55 @@ private struct HorizonteListaPromedio: View {
 
     @Environment(\.horizonte) private var paleta
     @Environment(\.locale) private var locale
-    @Environment(\.dismiss) private var cerrar
+    @Environment(\.cerrarHojaTerminal) private var cerrar
     @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuenteTimer = AjustesInicioCronometro.fuenteTimerPredeterminada
     @State private var seleccionado: Tiempo?
 
-    private var esAo: Bool {
-        if case .ao = promedio { return true }
-        return false
-    }
-
-    private var valorPromedio: String {
-        EstiloVisual.promedio(seleccion.resultado)
-    }
 
     var body: some View {
-        HorizontePanel(titulo: nil, conPaisaje: true) {
-            encabezado
-
-            HorizonteFranjaHorizonte(grosor: 2)
-                .clipShape(Capsule())
-
-            if esAo {
-                let (mejor, peor) = extremosAo(tiempos: tiempos)
-                HStack(spacing: 0) {
-                    extremoCelda("Mejor", tiempo: mejor, color: paleta.positivo)
-                        .background(paleta.positivo.opacity(paleta.oscura ? 0.10 : 0.06))
-                    HorizonteSeparador(vertical: true)
-                    extremoCelda("Peor", tiempo: peor, color: paleta.peligro)
-                        .background(paleta.peligro.opacity(paleta.oscura ? 0.10 : 0.06))
+        HojaPromedioAjustada(margenHorizontal: 18) {
+            CabeceraHojaPromedio(extremos: seleccion.extremos, diseno: .horizonte) {
+                if promedio.modoCompartir != nil {
+                    IconoBotonHorizonte(titulo: "Compartir promedio", icono: "square.and.arrow.up", destacado: true, accion: compartir)
+                        .accessibilityIdentifier("compartir-promedio")
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .superficieHorizonte(radio: 10)
+            } titulo: {
+                Text(LocalizedStringKey(esRecord ? "Récord · \(promedio.titulo)" : promedio.titulo))
+                    .font(HorizonteTipografia.titulo(.title2, peso: .bold))
+                    .foregroundStyle(paleta.texto)
+            } cerrar: {
+                IconoBotonHorizonte(titulo: "Listo", icono: "checkmark", accion: { cerrar() })
+                    .accessibilityIdentifier("cerrar-promedio")
             }
-
-            VStack(alignment: .leading, spacing: 7) {
-                HorizonteEtiquetaSeccion(titulo: "Resoluciones", tono: .lavanda)
-
-                LazyVStack(spacing: 0) {
-                    let invertidos = Array(tiempos.reversed())
-                    ForEach(Array(invertidos.enumerated()), id: \.element.id) { idx, tiempo in
-                        if idx > 0 {
-                            HorizonteSeparador()
-                        }
-                        filaSolve(tiempo)
-                    }
+        } contenido: {
+            Group {
+                if tiempos.count <= 12 {
+                    VStack(spacing: 0) { filasPromedio }
+                } else {
+                    LazyVStack(spacing: 0) { filasPromedio }
                 }
-                .superficieHorizonte(radio: 10)
             }
+            .superficieHorizonte(radio: 10)
+        } fondo: {
+            HorizonteFondoPintura(paleta: paleta, opacidadTextura: paleta.opacidadTexturaHoja)
         }
+        .foregroundStyle(paleta.texto)
+        .tint(paleta.acento)
+        .entradaPanelMovimiento()
+        .accessibilityAction(.escape) { cerrar() }
         .sheet(item: $seleccionado) { tiempo in
             HorizonteDetalleTiempo(vm: vm, original: tiempo, soloLectura: true)
         }
     }
 
-    private var encabezado: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                HorizonteEtiquetaSeccion(titulo: LocalizedStringKey(esRecord ? "Récord · \(promedio.titulo)" : promedio.titulo), tono: .coral)
-
-                Text(valorPromedio)
-                    .font(.system(size: 34, weight: .bold, design: .serif))
-                    .monospacedDigit()
-                    .foregroundStyle(valorPromedio == "DNF" ? paleta.peligro : paleta.texto)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-
-                Text("\(vm.sesionActual.categoria) · \(tiempos.count) solves")
-                    .font(.caption)
-                    .foregroundStyle(paleta.secundario)
+    private var filasPromedio: some View {
+        let invertidos = Array(tiempos.reversed())
+        return ForEach(Array(invertidos.enumerated()), id: \.element.id) { idx, tiempo in
+            if idx > 0 {
+                HorizonteSeparador()
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-
-            Spacer(minLength: 4)
-
-            HStack(spacing: 8) {
-                if promedio.modoCompartir != nil {
-                    IconoBotonHorizonte(titulo: "Compartir promedio", icono: "square.and.arrow.up", destacado: true, accion: compartir)
-                        .accessibilityIdentifier("compartir-promedio")
-                }
-                IconoBotonHorizonte(titulo: "Cerrar", icono: "xmark", accion: { cerrar() })
-                    .accessibilityIdentifier("cerrar-promedio")
-            }
+            filaSolve(tiempo)
         }
-    }
-
-    private func extremoCelda(_ titulo: LocalizedStringKey, tiempo: Tiempo?, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(titulo)
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(0.6)
-                .textCase(.uppercase)
-                .foregroundStyle(paleta.secundario)
-            Text(tiempo?.texto(largo: false, formato: .compacto) ?? "—")
-                .font(HorizonteTipografia.cifra(.headline, peso: .bold))
-                .monospacedDigit()
-                .foregroundStyle(tiempo == nil ? paleta.terciario : color)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 
     private func filaSolve(_ tiempo: Tiempo) -> some View {
@@ -552,7 +518,7 @@ private struct HorizonteListaPromedio: View {
 
                     Spacer(minLength: 4)
 
-                    Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
+                    FechaFilaTiempo(fecha: tiempo.fecha)
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(paleta.terciario)
                         .multilineTextAlignment(.trailing)

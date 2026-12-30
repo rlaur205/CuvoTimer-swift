@@ -135,49 +135,80 @@ struct PestanaTerminal<Acciones: View>: View {
     var marcoPestana = true
     var subtitulo: String?
     var insignia: String?
+    var rellenoVerticalTab: CGFloat? = nil
+    var tituloCentrado: Bool = false
+    var tamanoTituloCentrado: CGFloat = 15
     @ViewBuilder var acciones: () -> Acciones
     @Environment(\.temaApp) private var tema
 
     var body: some View {
         let paleta = tema.paletaTerminal
-        HStack(spacing: 0) {
-            if let volver {
-                BotonTerminal("Volver", icono: "chevron.left", accion: volver)
-            }
-            AnchoPestanaTerminal(maximo: marcoPestana ? maximoTitulo : nil) {
-                HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        titulo
-                            .font(TerminalFuente.negrita.font(13.5))
-                            .lineLimit(1)
-                        if let subtitulo {
-                            Text(subtitulo)
-                                .font(TerminalFuente.media.font(10))
-                                .foregroundStyle(paleta.secundario)
-                                .lineLimit(1)
+        Group {
+            if tituloCentrado {
+                ZStack {
+                    titulo
+                        .font(TerminalFuente.negrita.font(tamanoTituloCentrado))
+                        .lineLimit(1)
+                        .padding(.horizontal, 56)
+                        .accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 0) {
+                        if let volver {
+                            Button(action: volver) {
+                                GlifoTerminal(sistema: "chevron.left", tamano: 18)
+                                    .foregroundStyle(tema.acento)
+                                    .frame(width: 44, height: 46)
+                                    .overlay(alignment: .trailing) { paleta.borde.frame(width: 1) }
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(PresionBarraTerminal(superficie: paleta.elevada))
+                            .accessibilityLabel("Volver")
                         }
-                    }
-                    if let insignia {
-                        Text(insignia)
-                            .font(TerminalFuente.negrita.font(11.5))
-                            .foregroundStyle(paleta.oro)
-                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        acciones()
                     }
                 }
-                .padding(.horizontal, 14)
+                .overlay(alignment: .top) { paleta.azul.frame(height: 2) }
+            } else {
+                HStack(spacing: 0) {
+                    if let volver {
+                        BotonTerminal("Volver", icono: "chevron.left", accion: volver)
+                    }
+                    AnchoPestanaTerminal(maximo: marcoPestana ? maximoTitulo : nil, rellenoVertical: rellenoVerticalTab) {
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                titulo
+                                    .font(TerminalFuente.negrita.font(13.5))
+                                    .lineLimit(1)
+                                if let subtitulo {
+                                    Text(subtitulo)
+                                        .font(TerminalFuente.media.font(10))
+                                        .foregroundStyle(paleta.secundario)
+                                        .lineLimit(1)
+                                }
+                            }
+                            if let insignia {
+                                Text(insignia)
+                                    .font(TerminalFuente.negrita.font(11.5))
+                                    .foregroundStyle(paleta.oro)
+                                    .lineLimit(1)
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                    }
+                        .background(marcoPestana ? paleta.fondo : .clear, ignoresSafeAreaEdges: [])
+                        .overlay(alignment: .top) {
+                            if marcoPestana { paleta.azul.frame(height: 2) }
+                        }
+                        .overlay(alignment: .trailing) {
+                            if marcoPestana { paleta.borde.frame(width: 1) }
+                        }
+                        .accessibilityAddTraits(.isHeader)
+                    if marcoPestana { Spacer(minLength: 0) }
+                    acciones()
+                }
             }
-                .background(marcoPestana ? paleta.fondo : .clear, ignoresSafeAreaEdges: [])
-                .overlay(alignment: .top) {
-                    if marcoPestana { paleta.azul.frame(height: 2) }
-                }
-                .overlay(alignment: .trailing) {
-                    if marcoPestana { paleta.borde.frame(width: 1) }
-                }
-                .accessibilityAddTraits(.isHeader)
-            if marcoPestana { Spacer(minLength: 0) }
-            acciones()
         }
-        .frame(minHeight: 46)
+        .frame(minHeight: rellenoVerticalTab == nil ? 46 : nil)
         .padding(.bottom, 1)
         .background { paleta.superficie.ignoresSafeArea(edges: .top) }
         .overlay(alignment: .bottom) { paleta.borde.frame(height: 1) }
@@ -186,13 +217,15 @@ struct PestanaTerminal<Acciones: View>: View {
 
 private struct AnchoPestanaTerminal: Layout {
     let maximo: CGFloat?
+    let rellenoVertical: CGFloat?
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let subvista = subviews.first else { return .zero }
-        let ideal = subvista.sizeThatFits(.unspecified).width
-        let disponible = proposal.width ?? ideal
-        let ancho = maximo.map { min(ideal, disponible, $0) } ?? disponible
-        return CGSize(width: ancho, height: 46)
+        let ideal = subvista.sizeThatFits(.unspecified)
+        let disponible = proposal.width ?? ideal.width
+        let ancho = maximo.map { min(ideal.width, disponible, $0) } ?? disponible
+        let altura = rellenoVertical.map { ideal.height + $0 * 2 } ?? 46
+        return CGSize(width: ancho, height: altura)
     }
 
     func placeSubviews(in limites: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -205,15 +238,17 @@ struct BotonTerminal: View {
     let titulo: LocalizedStringKey
     let icono: String
     let color: Color?
+    let altura: CGFloat
     let accion: () -> Void
 
     @Environment(\.temaApp) private var tema
     @Environment(\.isEnabled) private var habilitado
 
-    init(_ titulo: LocalizedStringKey, icono: String, color: Color? = nil, accion: @escaping () -> Void) {
+    init(_ titulo: LocalizedStringKey, icono: String, color: Color? = nil, altura: CGFloat = 46, accion: @escaping () -> Void) {
         self.titulo = titulo
         self.icono = icono
         self.color = color
+        self.altura = altura
         self.accion = accion
     }
 
@@ -221,7 +256,7 @@ struct BotonTerminal: View {
         Button(action: accion) {
             GlifoTerminal(sistema: icono, tamano: 19)
                 .foregroundStyle((color ?? tema.acento).opacity(habilitado ? 1 : 0.32))
-                .frame(width: 44, height: 46)
+                .frame(width: 44, height: altura)
                 .padding(.leading, 1)
                 .overlay(alignment: .leading) { tema.paletaTerminal.borde.frame(width: 1) }
                 .contentShape(Rectangle())
@@ -321,15 +356,16 @@ struct SelectorVarianteTerminal: View {
 }
 
 struct TiradorTerminal: View {
+    var alto: CGFloat = 24
+    var fondo: Color? = nil
     @Environment(\.temaApp) private var tema
 
     var body: some View {
         Rectangle()
             .fill(tema.linea)
             .frame(width: 40, height: 4)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .background(tema.superficie)
+            .frame(maxWidth: .infinity, minHeight: alto)
+            .background(fondo ?? tema.superficie)
             .accessibilityHidden(true)
     }
 }
@@ -513,6 +549,7 @@ private struct FondoHojaTerminal: ViewModifier {
     let paleta: PaletaTerminal
     let permiteCerrar: Bool
     let fraccionInicial: CGFloat?
+    let permiteArrastre: Bool
     @Environment(\.cerrarHojaTerminal) private var cerrar
     @Environment(\.movimientoHojaTerminal) private var movimiento
     private var ritmo = Movimiento()
@@ -533,28 +570,30 @@ private struct FondoHojaTerminal: ViewModifier {
                     .frame(maxWidth: .infinity)
                     .background { paleta.fondo.ignoresSafeArea(edges: .bottom) }
                     .overlay(alignment: .top) {
-                        Color.clear
-                            .frame(height: 24)
-                            .contentShape(Rectangle())
-                            .gesture(
-                                DragGesture()
-                                    .updating($arrastre) { gesto, estado, _ in
-                                        if permiteCerrar { estado = max(0, gesto.translation.height) }
-                                    }
-                                    .onEnded { gesto in
-                                        let distancia = gesto.predictedEndTranslation.height
-                                        if distancia < -45, fraccionInicial != nil {
-                                            withAnimation(ritmo.animacion(.seleccion)) { expandida = true }
-                                        } else if permiteCerrar, distancia > 90 {
-                                            if expandida {
-                                                withAnimation(ritmo.animacion(.seleccion)) { expandida = false }
-                                            } else {
-                                                cerrar()
+                        if permiteArrastre {
+                            Color.clear
+                                .frame(height: 24)
+                                .contentShape(Rectangle())
+                                .gesture(
+                                    DragGesture()
+                                        .updating($arrastre) { gesto, estado, _ in
+                                            if permiteCerrar { estado = max(0, gesto.translation.height) }
+                                        }
+                                        .onEnded { gesto in
+                                            let distancia = gesto.predictedEndTranslation.height
+                                            if distancia < -45, fraccionInicial != nil {
+                                                withAnimation(ritmo.animacion(.seleccion)) { expandida = true }
+                                            } else if permiteCerrar, distancia > 90 {
+                                                if expandida {
+                                                    withAnimation(ritmo.animacion(.seleccion)) { expandida = false }
+                                                } else {
+                                                    cerrar()
+                                                }
                                             }
                                         }
-                                    }
-                            )
-                            .accessibilityHidden(true)
+                                )
+                                .accessibilityHidden(true)
+                        }
                     }
                     .offset(y: movimiento?.visible == false ? espacio.size.height + espacio.safeAreaInsets.bottom : arrastre)
             }
@@ -566,10 +605,11 @@ private struct FondoHojaTerminal: ViewModifier {
 extension View {
     @ViewBuilder
     func fondoHojaTerminal(_ tema: TemaApp, altura: CGFloat, permiteCerrar: Bool = true,
-                           fraccionInicial: CGFloat? = nil) -> some View {
+                           fraccionInicial: CGFloat? = nil, permiteArrastre: Bool = true) -> some View {
         if tema.esTerminal {
             modifier(FondoHojaTerminal(altura: altura, paleta: tema.paletaTerminal,
-                                       permiteCerrar: permiteCerrar, fraccionInicial: fraccionInicial))
+                                       permiteCerrar: permiteCerrar, fraccionInicial: fraccionInicial,
+                                       permiteArrastre: permiteArrastre))
         } else {
             self
         }
@@ -585,6 +625,13 @@ extension View {
             set: { presentada.wrappedValue = $0 != nil }
         )
         return hojaTerminal(item: item, tema: tema) { _ in contenido() }
+    }
+
+    func hojaPromedio<Item: Identifiable, Contenido: View>(
+        item: Binding<Item?>,
+        @ViewBuilder contenido: @escaping (Item) -> Contenido
+    ) -> some View {
+        background { AnclaHojaTerminal(item: item, alCerrar: nil, contenido: contenido) }
     }
 
     func hojaTerminal<Item: Identifiable, Contenido: View>(
@@ -639,8 +686,11 @@ private struct HojaTerminalVisible: Identifiable {
 }
 
 extension EnvironmentValues {
-    @Entry var cerrarHojaTerminal: () -> Void = {}
+    @Entry var cerrarHojaSuperpuesta: (() -> Void)?
+    var cerrarHojaTerminal: () -> Void { cerrarHojaSuperpuesta ?? {} }
     @Entry fileprivate var movimientoHojaTerminal: MovimientoHojaTerminal? = nil
+
+    var hojaSuperpuestaVisible: Bool { movimientoHojaTerminal?.visible ?? true }
 }
 
 @Observable
@@ -711,7 +761,7 @@ private struct PresentadorHojaTerminal<Item: Identifiable, Contenido: View>: UIV
             movimiento.visible = reducirMovimiento
             let vista = contenido(item)
                 .id(item.id)
-                .environment(\.cerrarHojaTerminal, { self.item = nil })
+                .environment(\.cerrarHojaSuperpuesta, { self.item = nil })
                 .environment(\.movimientoHojaTerminal, movimiento)
                 .environment(\.self, entorno)
             let hoja = UIHostingController(rootView: vista)

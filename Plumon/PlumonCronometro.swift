@@ -1,10 +1,13 @@
 import SwiftUI
 
-struct PlumonCronometro: View {
+struct PlumonCronometro<Fuente: FuenteCronometroTematico>: View {
     @ScaledMetric(relativeTo: .subheadline) private var tamanoReciente = 19.5
     @ScaledMetric(relativeTo: .callout) private var tamanoEstadistica = 20.8
-    @ObservedObject var vm: RubikViewModel
-    let abrirCompetencia: () -> Void
+    @ObservedObject var vm: Fuente
+    let abrirCompetencia: (() -> Void)?
+    var ajustes: AjustesCronometroTematico? = nil
+    var salida: AnyView? = nil
+    var fases: AnyView? = nil
 
     @Environment(\.plumon) private var paleta
     @Environment(\.dynamicTypeSize) private var tipoDinamico
@@ -13,7 +16,8 @@ struct PlumonCronometro: View {
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
-    @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
+    @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramblePrincipal = AjustesInicioCronometro.mostrarScramblePredeterminado
+    private var mostrarScramble: Bool { ajustes?.mostrarScramble ?? mostrarScramblePrincipal }
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuenteTimer = AjustesInicioCronometro.fuenteTimerPredeterminada
     @AppStorage(AjustesInicioCronometro.claveFuenteScramble) private var fuenteScramble = AjustesInicioCronometro.fuenteScramblePredeterminada
@@ -59,6 +63,20 @@ struct PlumonCronometro: View {
                 }
             }
         }
+        .panelAncladoTerminal(visible: mostrarDiagrama && !intentoActivo && vm.scrambleListo, margen: 18, cerrar: { mostrarDiagrama = false }) {
+            VStack(spacing: 8) {
+                if !mostrarScramble { textoScramble }
+                ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria)
+                    .frame(height: 148)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(width: 280)
+            .foregroundStyle(paleta.tinta)
+            .background(paleta.superficie, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .marcoPlumon(color: paleta.tinta, semilla: 103, grosor: 2.5, radio: 16)
+            .padding(.top, BarraSuperiorCronometro.margenSuperior + BarraSuperiorCronometro.inicioPanel)
+        }
         .alert("¿Eliminar último tiempo?", isPresented: Binding(
             get: { tiempoPorEliminar != nil },
             set: { if !$0 { tiempoPorEliminar = nil } }
@@ -71,8 +89,10 @@ struct PlumonCronometro: View {
         .onChange(of: intentoActivo) { _, activo in
             if activo {
                 progresoTrazoRecord = 0
+                mostrarDiagrama = false
             }
         }
+        .onChange(of: vm.scrambleListo) { _, listo in if !listo { mostrarDiagrama = false } }
         .onChange(of: vm.resultadoCronometro?.id) { _, nuevoID in
             guard let nuevoID, esRecordPersonalActual, idRecordAnimado != nuevoID else { return }
             idRecordAnimado = nuevoID
@@ -122,7 +142,7 @@ struct PlumonCronometro: View {
             .accessibilityHidden(intentoActivo)
         }
         .padding(.horizontal, 18)
-        .padding(.top, compacto ? 4 : 8)
+        .padding(.top, BarraSuperiorCronometro.margenSuperior)
         .padding(.bottom, compacto ? 1.3 : 3.3)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animarMovimiento(.estructura, valor: intentoActivo, habilitado: !intentoActivo)
@@ -132,7 +152,11 @@ struct PlumonCronometro: View {
 
     private var encabezado: some View {
         HStack(spacing: 10) {
-            BotonCompetencia(diseno: .plumon, abrir: abrirCompetencia)
+            if let abrirCompetencia {
+                BotonCompetencia(diseno: .plumon, abrir: abrirCompetencia)
+            } else if let salida {
+                salida
+            }
 
             HStack(spacing: 8) {
                 PlumonLineaForma(semilla: 17, grosor: 3.4, vertical: true)
@@ -174,23 +198,9 @@ struct PlumonCronometro: View {
                     colorAcento: paleta.tinta,
                     semilla: 29
                 ) {
-                    mostrarDiagrama = true
+                    mostrarDiagrama.toggle()
                 }
                 .disabled(!vm.scrambleListo)
-                .popover(isPresented: $mostrarDiagrama, arrowEdge: .top) {
-                    VStack(spacing: 12) {
-                        if !mostrarScramble {
-                            textoScramble
-                        }
-                        ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria)
-                            .frame(width: 250, height: 173)
-                    }
-                    .padding(16)
-                    .frame(idealWidth: mostrarScramble ? 278 : 340, maxWidth: 340)
-                    .foregroundStyle(paleta.tinta)
-                    .presentationBackground(paleta.superficie)
-                    .presentationCompactAdaptation(.popover)
-                }
             }
             .fixedSize()
         }
@@ -226,7 +236,7 @@ struct PlumonCronometro: View {
     private var textoScramble: some View {
         Text(vm.scrambleActual)
             .font(fuenteScramble.font(
-                tamano: tamanoScramble.tamanoFuenteAjustado(para: vm.sesionActual.categoria),
+                tamano: (ajustes?.tamanoScramble ?? tamanoScramble).tamanoFuenteAjustado(para: vm.sesionActual.categoria),
                 pesoPredeterminado: .semibold
             ))
             .monospacedDigit()
@@ -241,13 +251,15 @@ struct PlumonCronometro: View {
     private var instrumento: some View {
         SuperficieCronometro(
             vm: vm,
-            mantenerParaIniciar: mantener,
-            tiempoEspera: AjustesInicioCronometro.esperaValida(espera)
+            mantenerParaIniciar: ajustes?.mantener ?? mantener,
+            tiempoEspera: AjustesInicioCronometro.esperaValida(ajustes?.espera ?? espera),
+            inspeccionForzada: ajustes?.inspeccion,
+            ocultarTiempoForzado: ajustes?.ocultarTiempo
         ) { valor, color in
             VStack(spacing: 6) {
                 Text(valor)
                     .font(PlumonTipografia.digito(
-                        tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer),
+                        tamano: AjustesInicioCronometro.tamanoTimerValido(ajustes?.tamanoTimer ?? tamanoTimer),
                         fuente: fuenteTimer
                     ))
                     .foregroundStyle(color ?? paleta.tinta)
@@ -271,6 +283,7 @@ struct PlumonCronometro: View {
                         }
                     }
                     .accessibilityIdentifier("timer-digitos")
+                    .fasesSobreDigitos(fases)
 
                 if let ultimo = vm.resultadoCronometro, !intentoActivo, ultimo.penalizacion != .ninguna || esRecordPersonalActual {
                     HStack(spacing: 6) {

@@ -4,6 +4,7 @@ struct TextoSeccion: View {
     @Binding var mostrarScramble: Bool
     @Binding var tamanoScramble: TamanoScramble
     @Binding var fuenteScramble: FuenteScrambleAjuste
+    var muestraFuenteScramble = true
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
@@ -11,14 +12,16 @@ struct TextoSeccion: View {
             AjustesToggleFila(titulo: "Mostrar scramble", estaActivo: $mostrarScramble)
                 .filaAjustes(temaApp)
 
-            FuenteSelectorFila(
-                titulo: "Fuente del scramble",
-                ejemplo: "R U2 F′",
-                pesoPredeterminado: .medium,
-                identificador: "fuente-scramble",
-                seleccion: $fuenteScramble
-            )
-            .filaAjustes(temaApp)
+            if muestraFuenteScramble {
+                FuenteSelectorFila(
+                    titulo: "Fuente del scramble",
+                    ejemplo: "R U2 F′",
+                    pesoPredeterminado: .medium,
+                    identificador: "fuente-scramble",
+                    seleccion: $fuenteScramble
+                )
+                .filaAjustes(temaApp)
+            }
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("Tamaño del scramble")
@@ -33,7 +36,7 @@ struct TextoSeccion: View {
                         Text(LocalizedStringKey(tamano.nombre))
                             .font(.caption)
                             .fontWeight(tamano == tamanoScramble ? .semibold : .regular)
-                            .foregroundStyle(tamano == tamanoScramble ? temaApp.acento : temaApp.texto.opacity(0.65))
+                            .foregroundStyle(tamano == tamanoScramble ? colorEtiquetaActiva : temaApp.texto.opacity(0.65))
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
                 }
@@ -45,6 +48,11 @@ struct TextoSeccion: View {
             .padding(.vertical, 4)
             .filaAjustes(temaApp)
         }
+    }
+
+    private var colorEtiquetaActiva: Color {
+        if temaApp == .arcadeClaro { return temaApp.texto }
+        return temaApp.acento
     }
 
     /// Traduce el slider continuo a los tres tamaños disponibles.

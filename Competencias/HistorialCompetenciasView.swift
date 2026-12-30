@@ -12,7 +12,7 @@ struct HistorialCompetenciasView: View {
     @Environment(\.plumon) private var plumon
     @State private var porEliminar: UUID?
     @State private var detalleTerminal: CompetenciaSimulada?
-    @Environment(\.dismiss) private var cerrar
+    let cerrar: () -> Void
 
     private var estiloRetro: Bool { diseno == .retro }
 
@@ -23,7 +23,7 @@ struct HistorialCompetenciasView: View {
             case .horizonte: listaHorizonte
             case .plumon: listaPlumon
             case .terminal: listaTerminal
-            case .diario, .arcade, .ticket, .plano: listaDiario
+            case .diario, .arcade, .ticket, .plano: listaTematica
             case .clasico: listaClasica
             }
         }
@@ -39,27 +39,30 @@ struct HistorialCompetenciasView: View {
         }
     }
 
-    private var listaDiario: some View {
+    private var listaTematica: some View {
         let paleta = tema.paletaDiario
         return PantallaConCabeceraDesplazable {
-            if diseno == .arcade {
+            switch diseno {
+            case .arcade:
                 CabeceraArcade(titulo: "Historial", volver: { cerrar() }) {}
                     .background { FondoArcade(paleta: tema.paletaArcade).ignoresSafeArea(edges: .top) }
-            } else {
+            case .ticket:
+                CabeceraTicket(titulo: "Historial", volver: { cerrar() }) {}
+            case .plano:
+                CabeceraPlano(titulo: "Historial", volver: { cerrar() }) {}
+            default:
                 CabeceraDiario(titulo: "Historial", volver: { cerrar() }, iconoVolver: "chevron.left", tintaVolver: .cobalto) {}
                     .background { FondoPapelDiario(paleta: paleta).ignoresSafeArea(edges: .top) }
             }
         } contenido: {
             if historial.isEmpty {
                 VStack(spacing: 12) {
-                    GlifoTerminal(sistema: "trophy", tamano: 22)
-                        .foregroundStyle(paleta.acento(.cobalto))
-                        .frame(width: 48, height: 48)
-                        .recorteDiario(paleta, tinta: .cobalto, radio: 6, sombra: 0)
+                    insigniaHistorial
                         .accessibilityHidden(true)
-                    Text("Sin competencias").font(FuenteDiario.negrita.font(18))
+                    Text("Sin competencias").font(fuenteEstadoVacio)
                     Text("Inicia una competencia para verla aquí.")
-                        .font(.system(size: 13.5)).foregroundStyle(paleta.secundario)
+                        .font(.system(size: 13.5))
+                        .foregroundStyle(colorEstadoVacio)
                 }
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
@@ -81,8 +84,49 @@ struct HistorialCompetenciasView: View {
             }
         }
         .foregroundStyle(tema.texto)
-        .background(tema.fondo.ignoresSafeArea())
+        .background {
+            switch diseno {
+            case .ticket: FondoTicket(paleta: tema.paletaTicket).ignoresSafeArea()
+            case .plano: FondoPlano(paleta: tema.paletaPlano).ignoresSafeArea()
+            default: tema.fondo.ignoresSafeArea()
+            }
+        }
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var fuenteEstadoVacio: Font {
+        switch diseno {
+        case .ticket: FuenteTicket.titulo(22)
+        case .plano: FuentePlano.titulo(20)
+        default: FuenteDiario.negrita.font(18)
+        }
+    }
+
+    private var colorEstadoVacio: Color {
+        switch diseno {
+        case .ticket: tema.paletaTicket.secundario
+        case .plano: tema.paletaPlano.secundario
+        default: tema.paletaDiario.secundario
+        }
+    }
+
+    @ViewBuilder
+    private var insigniaHistorial: some View {
+        let icono = GlifoTerminal(sistema: "trophy", tamano: 22).frame(width: 48, height: 48)
+        switch diseno {
+        case .ticket:
+            let paleta = tema.paletaTicket
+            icono.foregroundStyle(paleta.tinta(.indigo))
+                .marcoTicket(paleta, corte: .esquinas, fondo: paleta.suave(.indigo))
+        case .plano:
+            let paleta = tema.paletaPlano
+            icono.foregroundStyle(paleta.cian)
+                .placaPlano(paleta, fondo: paleta.suave(paleta.cian), borde: paleta.cian, corte: 6)
+        default:
+            let paleta = tema.paletaDiario
+            icono.foregroundStyle(paleta.acento(.cobalto))
+                .recorteDiario(paleta, tinta: .cobalto, radio: 6, sombra: 0)
+        }
     }
 
     private var listaTerminal: some View {

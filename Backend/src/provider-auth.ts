@@ -7,8 +7,17 @@ export interface ProviderEnv {
   APPLE_CLIENT_IDS?: string;
 }
 type Provider = "google" | "apple";
-interface User { id: string; email: string | null; username: string | null }
+interface User { id: string; email: string | null; username: string | null; linkedProviders: Provider[] }
+interface UserRow { id: string; email: string | null; username: string | null; providers_csv: string | null }
 interface VerifiedIdentity { sub: string; email: string | null; nonce: string }
+const parseLinkedProviders = (csv: string | null | undefined): Provider[] =>
+  (csv ? csv.split(",") : []).filter((p): p is Provider => p === "apple" || p === "google").sort();
+const toUser = (row: UserRow): User => ({
+  id: row.id,
+  email: row.email,
+  username: row.username,
+  linkedProviders: parseLinkedProviders(row.providers_csv),
+});
 type VerifyIdentity = (provider: Provider, token: string, env: ProviderEnv) => Promise<VerifiedIdentity>;
 const keys: Record<Provider, JWTVerifyGetKey> = {
   google: createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs")),
@@ -59,13 +68,14 @@ async function activeSession(request: Request, env: ProviderEnv, pepper: string)
   const token = request.headers.get("Authorization")?.match(/^Bearer ([0-9a-f]{64})$/)?.[1];
   if (!token) return null;
   const tokenHash = await hash(pepper, `session:${token}`);
-  const user = await env.DB.prepare(`SELECT u.id, u.username,
+  const row = await env.DB.prepare(`SELECT u.id, u.username,
       CASE WHEN u.email LIKE '%@identity.invalid' THEN
         (SELECT p.email FROM provider_identities p WHERE p.user_id = u.id AND p.email IS NOT NULL ORDER BY p.created_at LIMIT 1)
-        ELSE u.email END AS email
+        ELSE u.email END AS email,
+      (SELECT group_concat(DISTINCT p.provider) FROM provider_identities p WHERE p.user_id = u.id) AS providers_csv
     FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`)
-    .bind(tokenHash, nowSeconds()).first<User>();
-  return user ? { user, tokenHash } : null;
+    .bind(tokenHash, nowSeconds()).first<UserRow>();
+  return row ? { user: toUser(row), tokenHash } : null;
 }
 
 export async function handleProviderAuth(request: Request, env: ProviderEnv, verify: VerifyIdentity = verifyProviderToken): Promise<Response> {
@@ -114,25 +124,38 @@ export async function handleProviderAuth(request: Request, env: ProviderEnv, ver
       .bind(now, challengeId, provider, nonceHash, now, active?.tokenHash ?? null, active?.tokenHash ?? null).first();
     if (!challenge) return fail("invalid_challenge", 401);
     if (active) {
-      const inserted = await env.DB.prepare(`INSERT INTO provider_identities (provider,subject,user_id,email,created_at)
+      const inserted = await env.DB.prepare(`INSERT OR IGNORE INTO provider_identities (provider,subject,user_id,email,created_at)
         SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM auth_sessions WHERE token_hash = ? AND user_id = ? AND expires_at > ?)
-        ON CONFLICT(provider,subject) DO NOTHING`)
-        .bind(provider, identity.sub, active.user.id, identity.email, now, active.tokenHash, active.user.id, now).run();
+        AND NOT EXISTS (SELECT 1 FROM provider_identities WHERE user_id = ? AND provider = ?)`)
+        .bind(provider, identity.sub, active.user.id, identity.email, now, active.tokenHash, active.user.id, now, active.user.id, provider).run();
       if (!inserted.meta.changes) {
+        const existingForUser = await env.DB.prepare("SELECT subject FROM provider_identities WHERE user_id = ? AND provider = ? LIMIT 1")
+          .bind(active.user.id, provider).first<{ subject: string }>();
+        if (existingForUser) {
+          if (existingForUser.subject !== identity.sub) return fail("provider_already_linked", 409);
+          const refreshed = await activeSession(request, env, pepper);
+          return reply({ user: refreshed?.user ?? active.user });
+        }
         const owner = await env.DB.prepare("SELECT user_id FROM provider_identities WHERE provider = ? AND subject = ?")
           .bind(provider, identity.sub).first<{ user_id: string }>();
-        if (!owner || owner.user_id !== active.user.id) return fail("identity_in_use", 409);
+        if (owner && owner.user_id !== active.user.id) return fail("identity_in_use", 409);
+        return fail("unauthorized", 401);
       }
-      return reply({ user: active.user });
+      const refreshed = await activeSession(request, env, pepper);
+      return reply({
+        user: refreshed?.user ?? {
+          ...active.user,
+          linkedProviders: Array.from(new Set([...active.user.linkedProviders, provider])).sort(),
+        },
+      });
     }
     const newUser = crypto.randomUUID();
     await env.DB.batch([
       env.DB.prepare(`INSERT INTO users (id,email,created_at) SELECT ?,?,? WHERE NOT EXISTS
         (SELECT 1 FROM provider_identities WHERE provider = ? AND subject = ?)`)
         .bind(newUser, `${newUser}@identity.invalid`, now, provider, identity.sub),
-      env.DB.prepare(`INSERT INTO provider_identities (provider,subject,user_id,email,created_at)
-        SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM users WHERE id = ?)
-        ON CONFLICT(provider,subject) DO NOTHING`)
+      env.DB.prepare(`INSERT OR IGNORE INTO provider_identities (provider,subject,user_id,email,created_at)
+        SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM users WHERE id = ?)`)
         .bind(provider, identity.sub, newUser, identity.email, now, newUser),
     ]);
     const owner = await env.DB.prepare("SELECT user_id FROM provider_identities WHERE provider = ? AND subject = ?")

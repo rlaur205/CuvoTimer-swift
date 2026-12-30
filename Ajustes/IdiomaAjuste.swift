@@ -10,6 +10,15 @@ enum IdiomaAjuste: String, CaseIterable, Identifiable {
     case frances = "fr"
 
     static let clave = "idiomaApp"
+    static let ordenSelector: [IdiomaAjuste] = [
+        .sistema,
+        .espanol,
+        .english,
+        .chinoSimplificado,
+        .chinoTradicional,
+        .portugues,
+        .frances,
+    ]
 
     var id: String { rawValue }
 

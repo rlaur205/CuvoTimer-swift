@@ -1,8 +1,12 @@
 import SwiftUI
 
-struct CronometroView: View {
-    @ObservedObject var vm: RubikViewModel
-    let abrirCompetencia: () -> Void
+struct CronometroView<Fuente: FuenteCronometroTematico>: View {
+    @ObservedObject var vm: Fuente
+    let abrirCompetencia: (() -> Void)?
+    var ajustes: AjustesCronometroTematico? = nil
+    var salida: AnyView? = nil
+    var fases: AnyView? = nil
+    var reintentarGuardado: (() -> Void)? = nil
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar)
     private var mantenerParaIniciar = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera)
@@ -10,7 +14,8 @@ struct CronometroView: View {
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble)
     private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
     @AppStorage(AjustesInicioCronometro.claveMostrarScramble)
-    private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
+    private var mostrarScramblePrincipal = AjustesInicioCronometro.mostrarScramblePredeterminado
+    private var mostrarScramble: Bool { ajustes?.mostrarScramble ?? mostrarScramblePrincipal }
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer)
     private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveFuenteTimer)
@@ -26,7 +31,7 @@ struct CronometroView: View {
     @State private var confirmarBorrado = false
 
     private var tamanoScrambleAjustado: CGFloat {
-        tamanoScramble.tamanoFuenteAjustado(para: vm.sesionActual.categoria)
+        (ajustes?.tamanoScramble ?? tamanoScramble).tamanoFuenteAjustado(para: vm.sesionActual.categoria)
     }
 
     private var diagramaTerminalDisponible: Bool {
@@ -34,7 +39,7 @@ struct CronometroView: View {
     }
 
     var body: some View {
-        ContenedorNavegacionOpcional(omitirPila: temaApp.esTerminal) {
+        ContenedorNavegacionOpcional(omitirPila: temaApp.esTerminal || ajustes != nil) {
             Group {
                 if dynamicTypeSize.isAccessibilitySize {
                     GeometryReader { espacio in
@@ -90,92 +95,79 @@ struct CronometroView: View {
     }
 
     private var barraClasica: some View {
-        HStack(spacing: 6) {
-            BotonCabeceraClasica(titulo: "Competir", icono: "trophy", accion: abrirCompetencia)
-                .accessibilityIdentifier("abrir-competencia")
-                .fondoControlesCabecera()
-            tituloSesion
-            Spacer(minLength: 4)
-            HStack(spacing: 0) {
-                BotonCabeceraClasica(titulo: "Eliminar último tiempo", icono: "trash", rol: .destructive) {
-                    confirmarBorrado = true
-                }
-                .disabled(vm.sesionActual.tiempos.isEmpty)
-                BotonCabeceraClasica(titulo: mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama", icono: "cube.transparent") {
-                    mostrarDiagrama = true
-                }
-                .disabled(!vm.scrambleListo)
-                .popover(isPresented: Binding(
-                    get: { !temaApp.esTerminal && mostrarDiagrama },
-                    set: { if !temaApp.esTerminal { mostrarDiagrama = $0 } }
-                ), arrowEdge: .top) {
-                    diagrama
-                }
+        CabeceraCronometroClasica(nombre: vm.sesionActual.nombre, categoria: vm.sesionActual.categoria) {
+            if let abrirCompetencia {
+                BotonCabeceraClasica(titulo: "Competir", icono: "trophy", accion: abrirCompetencia)
+                    .accessibilityIdentifier("abrir-competencia")
+            } else if let salida {
+                salida
             }
-            .fondoControlesCabecera()
+        } acciones: {
+            BotonCabeceraClasica(titulo: "Eliminar último tiempo", icono: "trash", rol: .destructive) {
+                confirmarBorrado = true
+            }
+            .disabled(vm.sesionActual.tiempos.isEmpty)
+            BotonCabeceraClasica(titulo: tituloDiagramaClasico, icono: "cube.transparent") {
+                mostrarDiagrama = true
+            }
+            .disabled(!vm.scrambleListo)
+            .popover(isPresented: Binding(
+                get: { !temaApp.esTerminal && mostrarDiagrama },
+                set: { if !temaApp.esTerminal { mostrarDiagrama = $0 } }
+            ), arrowEdge: .top) {
+                diagrama
+            }
         }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.borderless)
-        .padding(.horizontal, 16)
+    }
+
+    private var tituloDiagramaClasico: LocalizedStringKey {
+        if mostrarScramble { return "Ver diagrama" }
+        return salida == nil ? "Ver scramble y diagrama" : "Ver mezcla y diagrama"
     }
 
     private var barraTerminal: some View {
-        BarraSuperiorCronometro(
+        let competir: (() -> Void)? = abrirCompetencia.map { accion in
+            { mostrarDiagrama = false; accion() }
+        }
+        return BarraSuperiorCronometro(
             estilo: .terminal, sesion: vm.sesionActual, puedeBorrar: !vm.sesionActual.tiempos.isEmpty,
             diagramaDisponible: diagramaTerminalDisponible,
             tituloDiagrama: mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama",
-            competir: {
-                mostrarDiagrama = false
-                abrirCompetencia()
-            },
+            competir: competir,
             borrar: {
                 mostrarDiagrama = false
                 confirmarBorrado = true
             },
-            diagrama: { mostrarDiagrama.toggle() }
+            diagrama: { mostrarDiagrama.toggle() }, salida: salida
         )
         .padding(.horizontal, 16)
-        .padding(.top, 12)
+        .padding(.top, BarraSuperiorCronometro.margenSuperior)
     }
 
     private var diagramaTerminal: some View {
         VStack(spacing: 8) {
             if !mostrarScramble { mezcla }
             ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria)
-                .frame(width: 246, height: 176)
+                .frame(width: 246, height: 148)
         }
-        .padding(.horizontal, 15)
-        .padding(.vertical, 16)
-        .frame(maxWidth: 276)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxWidth: 280)
         .panelTerminal(temaApp.paletaTerminal)
         .contentShape(Rectangle())
     }
 
     private var diagrama: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 8) {
             if !mostrarScramble { mezcla }
             ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria)
-                .frame(width: 260, height: 180)
+                .frame(width: 246, height: 148)
         }
-        .frame(minWidth: 0, idealWidth: mostrarScramble ? 260 : 330, maxWidth: mostrarScramble ? 260 : 330)
-        .padding(mostrarScramble ? 24 : 16)
+        .frame(minWidth: 0, idealWidth: mostrarScramble ? 260 : 284, maxWidth: mostrarScramble ? 260 : 284)
+        .padding(mostrarScramble ? 24 : 12)
         .background(temaApp.fondo)
         .presentationBackground(temaApp.fondo)
         .presentationCompactAdaptation(.popover)
-    }
-
-    private var tituloSesion: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(vm.sesionActual.nombre)
-                .font(.title3.weight(.semibold))
-            Text(vm.sesionActual.categoria)
-                .font(.caption)
-                .foregroundStyle(temaApp.texto.opacity(0.65))
-        }
-        .lineLimit(1)
-        .frame(maxWidth: 140, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 
     private var mezcla: some View {
@@ -217,11 +209,12 @@ struct CronometroView: View {
 
             TimerAreaView(
                 vm: vm,
-                mantenerParaIniciar: mantenerParaIniciar,
-                tiempoEspera: AjustesInicioCronometro.esperaValida(tiempoEspera),
-                tamanoTimer: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer),
+                mantenerParaIniciar: ajustes?.mantener ?? mantenerParaIniciar,
+                tiempoEspera: AjustesInicioCronometro.esperaValida(ajustes?.espera ?? tiempoEspera),
+                tamanoTimer: AjustesInicioCronometro.tamanoTimerValido(ajustes?.tamanoTimer ?? tamanoTimer),
                 fuenteTimer: fuenteTimer,
-                desplazamientoDigitos: dynamicTypeSize.isAccessibilitySize && mostrarPromedios && !vm.timerState.intentoActivo ? -8 : 0
+                desplazamientoDigitos: dynamicTypeSize.isAccessibilitySize && mostrarPromedios && !vm.timerState.intentoActivo ? -8 : 0,
+                inspeccion: ajustes?.inspeccion, ocultarTiempo: ajustes?.ocultarTiempo, fases: fases
             )
             .frame(minHeight: dynamicTypeSize.isAccessibilitySize ? 240 : 140)
             .layoutPriority(1)
@@ -232,7 +225,11 @@ struct CronometroView: View {
                     if temaApp.esTerminal {
                         MetricasCronometroTerminal(tiempos: vm.sesionActual.tiempos, resumen: vm.resumenEstadistico, mostrarPromedios: $mostrarPromedios)
                     } else {
-                        EstadisticasCronometroView(vm: vm, mostrarPromedios: $mostrarPromedios)
+                        EstadisticasCronometroView(tiempos: vm.sesionActual.tiempos, resumenEstadistico: vm.resumenEstadistico,
+                                                   mostrarPromedios: $mostrarPromedios)
+                    }
+                    if let reintentarGuardado {
+                        Button("Reintentar guardado", action: reintentarGuardado).buttonStyle(.bordered)
                     }
                 }
                 .padding(.horizontal, temaApp.esTerminal ? 16 : 20)
@@ -322,6 +319,36 @@ struct CronometroView: View {
 }
 
 #Preview { ContentView() }
+
+struct CabeceraCronometroClasica<Competir: View, Acciones: View>: View {
+    let nombre: String
+    let categoria: String
+    @ViewBuilder let competir: () -> Competir
+    @ViewBuilder let acciones: () -> Acciones
+    @Environment(\.temaApp) private var tema
+
+    var body: some View {
+        HStack(spacing: 6) {
+            competir().fondoControlesCabecera()
+            VStack(alignment: .leading, spacing: 1) {
+                Text(nombre).font(.title3.weight(.semibold))
+                Text(categoria)
+                    .font(.caption)
+                    .foregroundStyle(tema.texto.opacity(0.65))
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 4)
+            HStack(spacing: 0, content: acciones).fondoControlesCabecera()
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 16)
+        .padding(.top, BarraSuperiorCronometro.margenSuperior)
+    }
+}
 
 struct MezclaCronometroDesplazable<Contenido: View>: View {
     let scramble: String

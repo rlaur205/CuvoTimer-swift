@@ -31,10 +31,8 @@ struct ContentView: View {
     @State private var pestanaActual: PestanaCuvoTimer = .cronometro
     @State private var visitaCronometro = UUID()
     @State private var movimientoPestanas = MovimientoPestanas<PestanaCuvoTimer>()
-    @State private var mostrarCompetencia = false
-    @State private var mostrarMenuCompetir = false
-    @State private var simuladorTerminalAbierto = false
-    @State private var abrirSimuladorAlCerrar = false
+    @State private var mostrarCompetir = false
+    @State private var simuladorAbierto = false
     @Environment(\.colorScheme) private var colorScheme
 
     init(vm: RubikViewModel = RubikViewModel(), simulador: SimuladorCompetencia = SimuladorCompetencia()) {
@@ -103,34 +101,40 @@ struct ContentView: View {
     }
 
     var body: some View {
-        Group {
-            switch vm.cargaHistorial {
-            case .pendiente, .cargando:
-                ProgressView("Abriendo historial…")
-            case .error:
-                ContentUnavailableView {
-                    Label("No se pudo abrir el historial de práctica.", systemImage: "tray")
-                } actions: {
-                    Button("Reintentar") { Task { await vm.cargarHistorial() } }
+        NavigationStack {
+            Group {
+                switch vm.cargaHistorial {
+                case .pendiente, .cargando:
+                    ProgressView("Abriendo historial…")
+                case .error:
+                    ContentUnavailableView {
+                        Label("No se pudo abrir el historial de práctica.", systemImage: "tray")
+                    } actions: {
+                        Button("Reintentar") { Task { await vm.cargarHistorial() } }
+                    }
+                case .listo:
+                    interfazDiseno
+                        .environment(\.visitaCronometroPrincipal, Binding(
+                            get: { pestanaActual == .cronometro ? visitaCronometro : nil },
+                            set: { _ in }
+                        ))
+                        .transaction(value: vm.timerState.intentoActivo) {
+                            if !inspeccionActivada && vm.timerState.intentoActivo {
+                                $0.animation = nil
+                                $0.disablesAnimations = true
+                            }
+                        }
+                        .transaction {
+                            if vm.timerState.enInspeccion {
+                                $0.animation = nil
+                                $0.disablesAnimations = true
+                            }
+                        }
                 }
-            case .listo:
-                interfazDiseno
-                    .environment(\.visitaCronometroPrincipal, Binding(
-                        get: { pestanaActual == .cronometro ? visitaCronometro : nil },
-                        set: { _ in }
-                    ))
-                    .transaction(value: vm.timerState.intentoActivo) {
-                        if !inspeccionActivada && vm.timerState.intentoActivo {
-                            $0.animation = nil
-                            $0.disablesAnimations = true
-                        }
-                    }
-                    .transaction {
-                        if vm.timerState.enInspeccion {
-                            $0.animation = nil
-                            $0.disablesAnimations = true
-                        }
-                    }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $mostrarCompetir) {
+                pantallaCompetir
             }
         }
         .animarMovimiento(.contenido, valor: vm.cargaHistorial)
@@ -155,57 +159,32 @@ struct ContentView: View {
             case .guardado: Text("No se pudieron guardar los cambios del historial de práctica.")
             }
         }
-        .pantallaOHoja(presentada: $mostrarMenuCompetir, pantallaCompleta: disenoApp == .terminal || disenoApp == .diario || disenoApp == .arcade || disenoApp == .ticket || disenoApp == .plano, alCerrar: {
-            simuladorTerminalAbierto = false
-            if abrirSimuladorAlCerrar {
-                abrirSimuladorAlCerrar = false
-                mostrarCompetencia = true
-            }
-        }) {
-            let esquema = esquemaActivo
-            Group {
-                if (disenoApp == .terminal || disenoApp == .diario || disenoApp == .arcade || disenoApp == .ticket || disenoApp == .plano) && simuladorTerminalAbierto {
-                    CompetenciasView(simulador: simulador, diseno: disenoApp)
-                } else {
-                    MenuCompetirView(simulador: simulador, diseno: disenoApp) {
-                        if disenoApp == .terminal || disenoApp == .diario || disenoApp == .arcade || disenoApp == .ticket || disenoApp == .plano {
-                            simuladorTerminalAbierto = true
-                        } else {
-                            abrirSimuladorAlCerrar = true
-                            mostrarMenuCompetir = false
-                        }
-                    }
-                }
-            }
-            .environmentObject(cuenta)
-            .environment(\.locale, idiomaElegido.locale)
-            .environment(\.temaApp, temaEfectivo)
-            .environment(\.colorScheme, esquema)
-            .environment(\.retro, PaletaRetro(oscura: esquema == .dark))
-            .environment(\.horizonte, PaletaHorizonte(oscura: esquema == .dark))
-            .environment(\.plumon, PaletaPlumon(oscura: esquema == .dark))
-            .aparienciaTerminal(temaEfectivo)
-        }
-        .fullScreenCover(isPresented: $mostrarCompetencia) {
-            let esquema = esquemaActivo
-            CompetenciasView(simulador: simulador, diseno: disenoApp)
-                .environment(\.locale, idiomaElegido.locale)
-                .environment(\.temaApp, temaEfectivo)
-                .environment(\.colorScheme, esquema)
-                .environment(\.retro, PaletaRetro(oscura: esquema == .dark))
-                .environment(\.horizonte, PaletaHorizonte(oscura: esquema == .dark))
-                .environment(\.plumon, PaletaPlumon(oscura: esquema == .dark))
-            .aparienciaTerminal(temaEfectivo)
-        }
         .habilitarMovimiento(true)
     }
 
-    private func abrirCompetencia() {
-        if disenoApp == .terminal {
-            cambiarPantallaTerminal { mostrarMenuCompetir = true }
-        } else {
-            mostrarMenuCompetir = true
+    private var pantallaCompetir: some View {
+        let esquema = esquemaActivo
+        return Group {
+            if simuladorAbierto {
+                CompetenciasView(simulador: simulador, diseno: disenoApp)
+            } else {
+                MenuCompetirView(simulador: simulador, diseno: disenoApp) {
+                    simuladorAbierto = true
+                }
+            }
         }
+        .toolbar(.hidden, for: .navigationBar)
+        .environment(\.temaApp, temaEfectivo)
+        .environment(\.colorScheme, esquema)
+        .environment(\.retro, PaletaRetro(oscura: esquema == .dark))
+        .environment(\.horizonte, PaletaHorizonte(oscura: esquema == .dark))
+        .environment(\.plumon, PaletaPlumon(oscura: esquema == .dark))
+        .aparienciaTerminal(temaEfectivo)
+    }
+
+    private func abrirCompetencia() {
+        simuladorAbierto = false
+        mostrarCompetir = true
     }
 
     @ViewBuilder private var interfazDiseno: some View {

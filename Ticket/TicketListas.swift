@@ -10,7 +10,6 @@ func tintaPenalizacionTicket(_ penalizacion: PenalizacionTiempo) -> PaletaTicket
 
 struct FilaTiempoTicket: View {
     private static let formatoCorto = Date.FormatStyle.dateTime.day(.twoDigits).month(.twoDigits)
-    private static let formatoCompleto = Date.FormatStyle.dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute()
 
     let tiempo: Tiempo
     var cuadricula = false
@@ -18,12 +17,13 @@ struct FilaTiempoTicket: View {
     var cifras: Namespace.ID? = nil
     var propiedades: MatchedGeometryProperties = .position
     @Environment(\.temaApp) private var tema
+    @Environment(\.parcialesSplits) private var parciales
 
     var body: some View {
         let paleta = tema.paletaTicket
         let tinta = tintaPenalizacionTicket(tiempo.penalizacion)
         let valor = Text(tiempo.texto(largo: false, formato: cuadricula ? .compacto : .completo))
-            .font(TerminalFuente.negrita.font(cuadricula ? 17 : 23))
+            .font(TerminalFuente.negrita.font(cuadricula ? 22 : 23))
             .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
             .lineLimit(1).minimumScaleFactor(0.52)
             .geometriaMovimiento(tiempo.id, en: cifras, propiedades: propiedades)
@@ -41,18 +41,19 @@ struct FilaTiempoTicket: View {
                 valor
             }
             .marcoTicket(paleta, corte: .esquinas, fondo: tinta.map(paleta.suave), borde: tinta.map(paleta.tinta))
-        } else if mostrarScramble, !tiempo.scramble.isEmpty {
+        } else if mostrarScramble, !tiempo.scramble.isEmpty || parciales[tiempo.id]?.isEmpty == false {
             let contorno = tinta.map(paleta.tinta) ?? paleta.tinta(.indigo).opacity(0.66)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline) {
                     valor
                     Spacer(minLength: 8)
-                    Text(tiempo.fecha, format: Self.formatoCompleto)
+                    FechaFilaTiempo(fecha: tiempo.fecha)
                         .font(TerminalFuente.media.font(11.5))
                         .foregroundStyle(paleta.secundario)
                         .lineLimit(1).minimumScaleFactor(0.6)
                 }
                 PerforacionTicket(color: contorno.opacity(0.75))
+                ParcialesTiempoSplits(tiempo: tiempo, formato: .lista)
                 ScrambleFilaTiempo(scramble: tiempo.scramble, color: paleta.secundario)
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
@@ -63,7 +64,7 @@ struct FilaTiempoTicket: View {
                 valor.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     .padding(.horizontal, 14)
                 PerforacionTicket(color: (tinta.map(paleta.tinta) ?? paleta.borde).opacity(0.7), vertical: true)
-                Text(tiempo.fecha, format: Self.formatoCompleto)
+                FechaFilaTiempo(fecha: tiempo.fecha)
                     .font(TerminalFuente.media.font(11.5)).foregroundStyle(paleta.secundario)
                     .lineLimit(1).minimumScaleFactor(0.58)
                     .padding(.trailing, 12)
@@ -110,26 +111,27 @@ struct FilaSesionTicket: View {
         let tinta: PaletaTicket.Tinta = seleccionada ? .coral : PaletaTicket.Tinta.allCases[indice % PaletaTicket.Tinta.allCases.count]
         GeometryReader { espacio in
             HStack(spacing: 13) {
-                VStack(spacing: 6) {
-                    IconoPuzzle(categoria: sesion.categoria, size: 22)
-                    Text(sesion.categoria.uppercased()).font(FuenteTicket.titulo(13))
-                        .lineLimit(1).minimumScaleFactor(0.62)
-                }
-                .foregroundStyle(paleta.sobre(tinta))
-                .frame(width: espacio.size.width * 0.24, height: 74)
+                IconoPuzzle(categoria: sesion.categoria, size: 38.5, multiplicadorTrazo: 1.55)
+                    .foregroundStyle(paleta.sobre(tinta))
+                    .frame(width: espacio.size.width * 0.24, height: 74)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(sesion.nombre).font(FuenteTicket.titulo(21)).lineLimit(1)
-                    Text("\(sesion.tiempos.count) solves").font(TerminalFuente.media.font(13)).foregroundStyle(paleta.secundario)
+                    Text("\(sesion.categoria) · \(sesion.tiempos.count) resoluciones")
+                        .font(TerminalFuente.media.font(13))
+                        .foregroundStyle(paleta.secundario)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 3)
-                if seleccionada {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 12, weight: .bold)).foregroundStyle(paleta.sobre(.teal))
-                        .frame(width: 27, height: 27).background(paleta.tinta(.teal), in: Circle())
-                        .accessibilityLabel("Sesión actual")
-                        .indicadorSesionMovimiento(en: indicadorSesion)
-                        .padding(.trailing, 13)
+                EspacioIndicadorSesion {
+                    if seleccionada {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 14, weight: .bold)).foregroundStyle(paleta.sobre(.teal))
+                            .frame(width: 28, height: 28).background(paleta.tinta(.teal), in: Circle())
+                            .indicadorSesionMovimiento(en: indicadorSesion)
+                    }
                 }
+                .padding(.trailing, 13)
             }
         }
         .frame(height: 74)

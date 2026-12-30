@@ -1,13 +1,22 @@
 import SwiftUI
 
-struct PanelOrden: View {
-    enum Lista {
-        case tiempos
-        case sesiones
-    }
+@MainActor
+protocol FuenteOrdenListas: ObservableObject {
+    var ordenTiempos: OrdenLista<OrdenTiempos> { get }
+    var ordenSesiones: OrdenLista<OrdenSesiones> { get }
+    func cambiarOrdenTiempos(_ criterio: OrdenTiempos)
+    func cambiarOrdenSesiones(_ criterio: OrdenSesiones)
+}
 
-    @ObservedObject var vm: RubikViewModel
-    let lista: Lista
+extension RubikViewModel: FuenteOrdenListas {}
+
+enum ListaPanelOrden {
+    case tiempos, sesiones
+}
+
+struct PanelOrden<Fuente: FuenteOrdenListas>: View {
+    @ObservedObject var vm: Fuente
+    let lista: ListaPanelOrden
     var diseno: DisenoApp = .clasico
     var cambiarTiempos: ((OrdenTiempos) -> Void)? = nil
     @Environment(\.temaApp) private var tema
@@ -180,9 +189,9 @@ struct PanelOrden: View {
 }
 
 extension View {
-    func menuOrdenHistorial(
+    func menuOrdenHistorial<Fuente: FuenteOrdenListas>(
         visible: Bool,
-        vm: RubikViewModel,
+        vm: Fuente,
         diseno: DisenoApp = .clasico,
         cambiarTiempos: ((OrdenTiempos) -> Void)? = nil,
         cerrar: @escaping () -> Void

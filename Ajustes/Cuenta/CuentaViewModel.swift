@@ -6,6 +6,22 @@ struct UsuarioCuvo: Codable, Equatable {
     let id: String
     let email: String?
     let username: String?
+    let linkedProviders: [String]?
+
+    init(id: String, email: String?, username: String?, linkedProviders: [String]? = nil) {
+        self.id = id
+        self.email = email
+        self.username = username
+        self.linkedProviders = linkedProviders
+    }
+
+    var proveedoresVinculados: Set<ProveedorCuenta>? {
+        linkedProviders.map { Set($0.compactMap(ProveedorCuenta.init(rawValue:))) }
+    }
+
+    func tieneVinculado(_ proveedor: ProveedorCuenta) -> Bool {
+        proveedoresVinculados?.contains(proveedor) == true
+    }
 }
 
 enum ProveedorCuenta: String {
@@ -49,6 +65,7 @@ enum ErrorCuenta: LocalizedError {
             case "invalid_recovery_code": return String(localized: "El código de recuperación es incorrecto o ya fue utilizado.")
             case "rate_limited": return String(localized: "Demasiados intentos. Inténtalo más tarde.")
             case "identity_in_use": return String(localized: "Esta cuenta ya está vinculada a otro usuario.")
+            case "provider_already_linked": return String(localized: "Ya tienes una cuenta vinculada con este proveedor.")
             case "invalid_username": return String(localized: "Introduce un nombre de usuario válido.")
             case "email_unchanged": return String(localized: "Introduce un correo diferente al actual.")
             case "email_in_use": return String(localized: "Este correo ya está asociado a otra cuenta.")
@@ -67,6 +84,7 @@ final class CuentaViewModel: ObservableObject {
     private let llavero = LlaveroCuenta()
     private var revision = 0
     private var revisionPerfil = 0
+    private var operacionEnCurso = false
 
     init() {
         if let datos = try? llavero.leer(), let guardada = try? JSONDecoder().decode(SesionCuenta.self, from: datos) {
@@ -76,6 +94,9 @@ final class CuentaViewModel: ObservableObject {
     }
 
     func iniciarSesion(con proveedor: ProveedorCuenta) async throws {
+        guard !operacionEnCurso else { throw ErrorCuenta.cancelado }
+        operacionEnCurso = true
+        defer { operacionEnCurso = false }
         let version = revision
         let desafio = try await servicio.desafio(proveedor: proveedor, vincular: false, sesion: nil)
         let token = try await InicioProveedorCuenta.shared.autenticar(proveedor, nonce: desafio.nonce)
@@ -86,13 +107,33 @@ final class CuentaViewModel: ObservableObject {
 
     func vincular(_ proveedor: ProveedorCuenta) async throws {
         guard let actual = sesion else { throw ErrorCuenta.servidor("unauthorized") }
+        guard !operacionEnCurso else { throw ErrorCuenta.cancelado }
+        if actual.user.tieneVinculado(proveedor) {
+            throw ErrorCuenta.servidor("provider_already_linked")
+        }
+        operacionEnCurso = true
+        defer { operacionEnCurso = false }
         let version = revision
-        let desafio = try await servicio.desafio(proveedor: proveedor, vincular: true, sesion: actual)
-        let token = try await InicioProveedorCuenta.shared.autenticar(proveedor, nonce: desafio.nonce)
-        let actualizado = try await servicio.vincular(proveedor: proveedor, desafio: desafio, token: token, sesion: actual)
-        guard version == revision, let vigente = sesion, vigente.token == actual.token else { return }
-        guard actualizado.id == vigente.user.id else { throw ErrorCuenta.respuesta }
-        try guardar(SesionCuenta(token: vigente.token, user: actualizado, baseURL: vigente.baseURL))
+        do {
+            let desafio = try await servicio.desafio(proveedor: proveedor, vincular: true, sesion: actual)
+            let token = try await InicioProveedorCuenta.shared.autenticar(proveedor, nonce: desafio.nonce)
+            let actualizado = try await servicio.vincular(proveedor: proveedor, desafio: desafio, token: token, sesion: actual)
+            guard version == revision, let vigente = sesion, vigente.token == actual.token else { return }
+            guard actualizado.id == vigente.user.id else { throw ErrorCuenta.respuesta }
+            let fusionado = UsuarioCuvo(
+                id: actualizado.id,
+                email: actualizado.email ?? vigente.user.email,
+                username: actualizado.username ?? vigente.user.username,
+                linkedProviders: actualizado.linkedProviders ?? vigente.user.linkedProviders
+            )
+            try guardar(SesionCuenta(token: vigente.token, user: fusionado, baseURL: vigente.baseURL))
+        } catch ErrorCuenta.servidor("provider_already_linked") {
+            Task { await self.restaurarSesion() }
+            throw ErrorCuenta.servidor("provider_already_linked")
+        } catch {
+            try invalidarSiCorresponde(error, token: actual.token, version: version)
+            throw error
+        }
     }
 
     func guardarUsuario(_ nombre: String) async throws {
@@ -105,7 +146,12 @@ final class CuentaViewModel: ObservableObject {
             guard version == revision, versionPerfil == revisionPerfil,
                   let vigente = sesion, vigente.token == actual.token else { return }
             guard actualizado.id == vigente.user.id else { throw ErrorCuenta.respuesta }
-            let usuario = UsuarioCuvo(id: vigente.user.id, email: vigente.user.email, username: actualizado.username)
+            let usuario = UsuarioCuvo(
+                id: vigente.user.id,
+                email: vigente.user.email,
+                username: actualizado.username,
+                linkedProviders: actualizado.linkedProviders ?? vigente.user.linkedProviders
+            )
             try guardar(SesionCuenta(token: vigente.token, user: usuario, baseURL: vigente.baseURL))
         } catch {
             try invalidarSiCorresponde(error, token: actual.token, version: version)

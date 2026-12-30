@@ -1,7 +1,8 @@
 import SwiftUI
 
-struct TicketEstadisticas: View {
-    @ObservedObject var vm: RubikViewModel
+struct TicketEstadisticas<Fuente: FuenteEstadisticasTematicas>: View {
+    @ObservedObject var vm: Fuente
+    var antesDeProgreso: AnyView? = nil
     @Environment(\.temaApp) private var tema
     @State private var alturaHeroPase: CGFloat = 93
     private var paleta: PaletaTicket { tema.paletaTicket }
@@ -9,7 +10,7 @@ struct TicketEstadisticas: View {
 
     var body: some View {
         PantallaConCabeceraDesplazable(centrarContenido: tiempos.isEmpty) {
-            CabeceraTicket(titulo: "Estadísticas", subtitulo: Text(vm.sesionActual.nombre)) {
+            CabeceraTicket(titulo: "Estadísticas", subtitulo: Text(vm.sesionActual.nombre), margenSuperior: 13) {
                 SelloGomaTicket(texto: vm.sesionActual.categoria, tinta: .coral)
             }
         } contenido: {
@@ -20,16 +21,18 @@ struct TicketEstadisticas: View {
                 LazyVStack(spacing: 16) {
                     pase
                     CorteSeccionTicket(titulo: "Promedios actuales")
-                    TiemposActualesView(vm: vm, categoria: vm.sesionActual.categoria)
-                        .padding(.horizontal, 7).padding(.vertical, 9)
-                        .marcoTicket(paleta, corte: .recibo(doble: true))
+                    TiemposActualesView(actual: tiempos, resumen: vm.resumenEstadistico, categoria: vm.sesionActual.categoria)
+                        .padding(.horizontal, 6).padding(.top, 12).padding(.bottom, 10)
+                        .marcoTicket(paleta, corte: .recibo(doble: true), mordida: 4.5,
+                                     franjas: [(.superior(8), paleta.tinta(.indigo))])
                     CorteSeccionTicket(titulo: "Récords personales", tinta: .oro)
-                    TiemposPBView(vm: vm, categoria: vm.sesionActual.categoria)
+                    TiemposPBView(records: vm.recordsEstadisticos, desviacion: vm.resumenEstadistico.desviacion, categoria: vm.sesionActual.categoria)
+                    antesDeProgreso
                     CorteSeccionTicket(titulo: "Progreso", tinta: .coral)
                     GraficoTicket(tiempos: tiempos, revision: vm.revisionEstadisticas, paleta: paleta).equatable()
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 5)
+                .padding(.top, 9)
                 .padding(.bottom, 78)
             }
         }
@@ -43,16 +46,16 @@ struct TicketEstadisticas: View {
     private var pase: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                celda("Mejor", vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—", Color(red: 0.58, green: 0.77, blue: 0.99), .green)
+                celda("Solves", String(tiempos.count), Color(red: 0.58, green: 0.77, blue: 0.99), .white)
                 Color.white.opacity(0.22).frame(width: 1, height: 58)
-                celda("Media", EstiloVisual.promedio(vm.resumenEstadistico.media, formato: .compacto), .yellow, .white)
+                celda("Media", EstiloVisual.promedio(vm.resumenEstadistico.media), .yellow, .white)
             }
             .padding(12)
             .frame(minHeight: 93)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { alturaHeroPase = $0 }
             PerforacionTicket(color: paleta.borde.opacity(0.5))
             HStack(spacing: 0) {
-                celda("Solves", String(tiempos.count), paleta.tinta(.oro), paleta.texto)
+                celda("Mejor", vm.resumenEstadistico.mejor?.texto(largo: true) ?? "—", paleta.tinta(.teal), paleta.tinta(.teal))
                 paleta.borde.opacity(0.34).frame(width: 1, height: 56)
                 celda("Peor", vm.resumenEstadistico.peor?.texto(largo: true) ?? "—", paleta.acento, paleta.acento)
                 PerforacionTicket(color: paleta.borde.opacity(0.5), vertical: true).frame(height: 54)
@@ -104,62 +107,88 @@ struct MetricaTicket: View {
     var tinta: PaletaTicket.Tinta = .teal
     var record = false
     var enlace = false
+    var indiceRecibo = 0
     @Environment(\.temaApp) private var tema
 
     var body: some View {
         let paleta = tema.paletaTicket
-        let habilitado = valor != "—"
-        let tono = habilitado ? paleta.tinta(tinta) : paleta.terciario
-        let colorValor = habilitado ? paleta.texto : paleta.terciario
-        HStack(spacing: 6) {
+        let disponible = valor != "—"
+        let tono = disponible ? paleta.tinta(tinta) : paleta.terciario
+        let colorTalon = disponible ? paleta.tinta(tinta) : paleta.talon
+        let colorCodigo = disponible ? paleta.sobre(tinta) : paleta.terciario
+
+        Group {
             if record {
-                Text(titulo).textCase(.uppercase).font(FuenteTicket.titulo(14))
-                    .foregroundStyle(habilitado ? paleta.sobre(tinta) : paleta.terciario)
-                    .frame(width: 61, height: 54)
+                HStack(spacing: 0) {
+                    CodigoBarrasTicket(color: colorCodigo.opacity(0.8), barras: 24)
+                        .frame(width: 12, height: 30)
+                        .frame(width: 28)
+                    contenido(paleta, tono: tono, disponible: disponible)
+                        .padding(.horizontal, 9)
+                }
+                .padding(.vertical, 7)
+                .background {
+                    GeometryReader { geo in
+                        let forma = FormaBoleto(radio: 11, mordida: 4.5, corte: .talon(28 / max(geo.size.width, 1)))
+                        forma.fill(paleta.sombra).offset(x: 1, y: 2.5)
+                        forma.fill(paleta.superficie)
+                        FormaBoletoFranja(forma: forma, region: .izquierda(28)).fill(colorTalon)
+                        forma.stroke(paleta.borde.opacity(disponible ? 1 : 0.55), lineWidth: 1.1)
+                        PerforacionTicket(color: paleta.borde.opacity(0.7), vertical: true)
+                            .padding(.vertical, 6.5).offset(x: 27.5)
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
             } else {
-                RoundedRectangle(cornerRadius: 2).fill(tono.opacity(habilitado ? 1 : 0.35)).frame(width: 4, height: 24)
-                Text(titulo).textCase(.uppercase).font(FuenteTicket.titulo(15)).lineLimit(1)
-                    .foregroundStyle(habilitado ? paleta.texto : paleta.terciario)
-                PerforacionTicket(color: tono.opacity(0.42))
-            }
-            Text(valor).font(TerminalFuente.negrita.font(25)).foregroundStyle(colorValor)
-                .lineLimit(1).minimumScaleFactor(0.53)
-                .frame(maxWidth: record ? .infinity : nil, alignment: .trailing)
-            if enlace {
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(tono).frame(width: 18, height: 18)
-                    .background(paleta.suave(tinta), in: Circle()).accessibilityHidden(true)
+                HStack(spacing: 7) {
+                    RoundedRectangle(cornerRadius: 2).fill(tono.opacity(disponible ? 1 : 0.35))
+                        .frame(width: 4, height: 37)
+                        .accessibilityHidden(true)
+                    contenido(paleta, tono: tono, disponible: disponible)
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 7)
+                .background(indiceRecibo / 2 % 2 == 1 ? paleta.talon.opacity(0.72) : .clear)
+                .overlay(alignment: .top) {
+                    if indiceRecibo >= 2 { PerforacionTicket(color: paleta.borde.opacity(0.30)) }
+                }
+                .overlay(alignment: .trailing) {
+                    if indiceRecibo.isMultiple(of: 2) {
+                        paleta.borde.opacity(0.28).frame(width: 1).padding(.vertical, 6)
+                            .allowsHitTesting(false)
+                    }
+                }
             }
         }
-        .padding(.leading, record ? 0 : 7)
-        .padding(.trailing, 6)
-        .frame(maxWidth: .infinity, minHeight: record ? 54 : 57, alignment: .leading)
-        .background(record ? .clear : paleta.talon.opacity(habilitado ? 0 : 0.7))
-        .overlay(alignment: .bottom) {
-            if !record { PerforacionTicket(color: paleta.borde.opacity(0.35)) }
-        }
-        .modifier(FondoMetricaRecordTicket(activo: record, paleta: paleta, colorTalon: habilitado ? tono : paleta.talon))
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
-}
 
-private struct FondoMetricaRecordTicket: ViewModifier {
-    let activo: Bool
-    let paleta: PaletaTicket
-    let colorTalon: Color
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if activo {
-            let forma = FormaBoleto(corte: .talon(0.35))
-            content.background {
-                forma.fill(paleta.superficie)
-                FormaBoletoBordeInterior(forma: forma, grosor: 1.1).fill(paleta.borde)
-                FormaBoletoFranja(forma: forma, region: .izquierda(61)).fill(colorTalon)
+    private func contenido(_ paleta: PaletaTicket, tono: Color, disponible: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                Text(titulo).textCase(.uppercase).font(FuenteTicket.titulo(15))
+                    .tracking(0.4)
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                    .foregroundStyle(disponible ? paleta.texto : paleta.terciario)
+                PerforacionTicket(color: tono.opacity(0.42))
+                if enlace {
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(tono).frame(width: 19, height: 19)
+                        .background(tono.opacity(0.16), in: Circle())
+                        .accessibilityHidden(true)
+                }
             }
-        } else {
-            content
+            .frame(minHeight: 20)
+
+            Text(valor)
+                .font(TerminalFuente.negrita.font(disponible ? 29 : 23))
+                .lineLimit(1).minimumScaleFactor(0.4)
+                .foregroundStyle(disponible ? paleta.texto : paleta.terciario)
+                .sustituirContenido(alCambiar: valor)
+                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
         }
     }
 }

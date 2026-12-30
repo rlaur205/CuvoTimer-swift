@@ -1198,13 +1198,15 @@ func semillaPlumonEstable(_ texto: String, salto: Int = 0) -> Int {
 
 struct PlumonPantalla<Contenido: View>: View {
     @Environment(\.plumon) private var paleta
+    var margenSuperior: CGFloat = 8
+    var separacion: CGFloat = 18
     @ViewBuilder var contenido: () -> Contenido
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18, content: contenido)
+            LazyVStack(alignment: .leading, spacing: separacion, content: contenido)
                 .padding(.horizontal, 18)
-                .padding(.top, 8)
+                .padding(.top, margenSuperior)
                 .padding(.bottom, 24)
         }
         .background(paleta.fondo.ignoresSafeArea())
@@ -1220,6 +1222,9 @@ struct PlumonPanel<Accesorios: View, Contenido: View>: View {
 
     let titulo: LocalizedStringKey?
     var alturaContenido: Binding<CGFloat>? = nil
+    var margenSuperior: CGFloat = 18
+    var margenInferior: CGFloat = 24
+    var muestraCerrar = true
     @ViewBuilder var accesorios: () -> Accesorios
     @ViewBuilder var contenido: () -> Contenido
 
@@ -1234,16 +1239,16 @@ struct PlumonPanel<Accesorios: View, Contenido: View>: View {
                             .accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 4)
                         accesorios()
-                        IconoBotonPlumon(titulo: "Cerrar", icono: "xmark", semilla: 99) {
-                            cerrar()
+                        if muestraCerrar {
+                            IconoBotonPlumon(titulo: "Cerrar", icono: "xmark", semilla: 99) { cerrar() }
                         }
                     }
                 }
                 contenido()
             }
             .padding(.horizontal, 18)
-            .padding(.top, 18)
-            .padding(.bottom, 24)
+            .padding(.top, margenSuperior)
+            .padding(.bottom, margenInferior)
             .background {
                 if let alturaContenido {
                     Color.clear.onGeometryChange(for: CGFloat.self) { geo in
@@ -1266,11 +1271,15 @@ extension PlumonPanel where Accesorios == EmptyView {
     init(
         titulo: LocalizedStringKey?,
         alturaContenido: Binding<CGFloat>? = nil,
+        margenSuperior: CGFloat = 18,
+        margenInferior: CGFloat = 24,
         @ViewBuilder contenido: @escaping () -> Contenido
     ) {
         self.init(
             titulo: titulo,
             alturaContenido: alturaContenido,
+            margenSuperior: margenSuperior,
+            margenInferior: margenInferior,
             accesorios: { EmptyView() },
             contenido: contenido
         )
@@ -1317,7 +1326,7 @@ struct PlumonEncabezado<Acciones: View>: View {
 
 struct PlumonSeccion<Contenido: View>: View {
     @Environment(\.plumon) private var paleta
-    let titulo: LocalizedStringKey
+    let titulo: LocalizedStringKey?
     var semilla: Int = 101
     var paddingInterno: CGFloat = 14
     var conEstrella: Bool = false
@@ -1327,19 +1336,21 @@ struct PlumonSeccion<Contenido: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                if conEstrella {
-                    PlumonEstrellaForma(semilla: semilla &+ 5, grosor: 1.5)
-                        .fill(paleta.amarillo)
-                        .frame(width: 12, height: 12)
-                        .accessibilityHidden(true)
+            if let titulo {
+                HStack(spacing: 6) {
+                    if conEstrella {
+                        PlumonEstrellaForma(semilla: semilla &+ 5, grosor: 1.5)
+                            .fill(paleta.amarillo)
+                            .frame(width: 12, height: 12)
+                            .accessibilityHidden(true)
+                    }
+                    Text(titulo)
+                        .font(tamanoTitulo.map { .system(size: $0, weight: .bold) } ?? PlumonTipografia.etiqueta(.subheadline, peso: .bold))
+                        .foregroundStyle(paleta.tinta)
+                        .accessibilityAddTraits(.isHeader)
                 }
-                Text(titulo)
-                    .font(tamanoTitulo.map { .system(size: $0, weight: .bold) } ?? PlumonTipografia.etiqueta(.subheadline, peso: .bold))
-                    .foregroundStyle(paleta.tinta)
-                    .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 2)
             }
-            .padding(.horizontal, 2)
 
             VStack(alignment: .leading, spacing: paddingInterno == 0 ? 0 : 12, content: contenido)
                 .padding(paddingInterno)

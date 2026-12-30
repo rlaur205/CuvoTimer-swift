@@ -1,12 +1,16 @@
 import SwiftUI
 
-struct DiarioCronometro: View {
+struct DiarioCronometro<Fuente: FuenteCronometroTematico>: View {
     private var movimiento = Movimiento()
-    @ObservedObject var vm: RubikViewModel
-    let abrirCompetencia: () -> Void
+    @ObservedObject var vm: Fuente
+    let abrirCompetencia: (() -> Void)?
+    var ajustes: AjustesCronometroTematico? = nil
+    var salida: AnyView? = nil
+    var fases: AnyView? = nil
     @Environment(\.temaApp) private var tema
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    @AppStorage("mostrarScramble") private var mostrarScramble = true
+    @AppStorage("mostrarScramble") private var mostrarScramblePrincipal = true
+    private var mostrarScramble: Bool { ajustes?.mostrarScramble ?? mostrarScramblePrincipal }
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
@@ -31,9 +35,10 @@ struct DiarioCronometro: View {
                 .padding(.horizontal, 16)
                 .transition(transicionControles(.offset(y: -16).combined(with: .opacity).combined(with: RespuestaMovimiento.salidaSinInteraccion)))
             }
-            SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener,
-                                 tiempoEspera: AjustesInicioCronometro.esperaValida(espera)) { texto, color in
-                digitos(texto, color: color)
+            SuperficieCronometro(vm: vm, mantenerParaIniciar: ajustes?.mantener ?? mantener,
+                                 tiempoEspera: AjustesInicioCronometro.esperaValida(ajustes?.espera ?? espera),
+                                 inspeccionForzada: ajustes?.inspeccion, ocultarTiempoForzado: ajustes?.ocultarTiempo) { texto, color in
+                digitos(texto, color: color).fasesSobreDigitos(fases)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .top) { if !activo { ornamento.padding(.top, 12).transition(transicionControles(.opacity)) } }
@@ -50,12 +55,9 @@ struct DiarioCronometro: View {
             }
         }
         .panelAncladoTerminal(visible: verDiagrama && !activo && vm.scrambleListo, margen: 16, cerrar: { verDiagrama = false }) {
-            ViewThatFits(in: .horizontal) {
-                diagrama.frame(width: 320)
-                diagrama.frame(maxWidth: 320)
-            }
-            .padding(.leading, 16)
-            .padding(.top, BarraSuperiorCronometro.inicioPanel)
+            diagrama
+                .frame(width: 280)
+                .padding(.top, BarraSuperiorCronometro.margenSuperior + BarraSuperiorCronometro.inicioPanel)
         }
         .onChange(of: activo) { _, enCurso in if enCurso { verDiagrama = false } }
         .onChange(of: vm.scrambleListo) { _, listo in if !listo { verDiagrama = false } }
@@ -80,21 +82,23 @@ struct DiarioCronometro: View {
         VStack(spacing: 8) {
             if !mostrarScramble { textoMezcla }
             ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria)
-                .frame(height: 176)
+                .frame(height: 148)
                 .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 15)
-        .padding(.vertical, 16)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
         .recorteDiario(paleta, radio: 8, sombra: 0)
     }
 
     private var cabecera: some View {
         BarraSuperiorCronometro(
             estilo: .diario, sesion: vm.sesionActual, puedeBorrar: !tiempos.isEmpty,
-            diagramaDisponible: vm.scrambleListo, competir: abrirCompetencia,
-            borrar: { borrar = true }, diagrama: { verDiagrama = true }
+            diagramaDisponible: vm.scrambleListo,
+            tituloDiagrama: mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama",
+            competir: abrirCompetencia,
+            borrar: { borrar = true }, diagrama: { verDiagrama.toggle() }, salida: salida
         )
-        .padding(.top, 12)
+        .padding(.top, BarraSuperiorCronometro.margenSuperior)
     }
 
     private var recorteMezcla: some View {
@@ -124,7 +128,7 @@ struct DiarioCronometro: View {
 
     private var textoMezcla: some View {
         Text(paleta.mezcla(vm.scrambleActual))
-            .font(TerminalFuente.negrita.font(tamanoScramble.tamanoFuenteAjustado(para: vm.sesionActual.categoria)))
+            .font(TerminalFuente.negrita.font((ajustes?.tamanoScramble ?? tamanoScramble).tamanoFuenteAjustado(para: vm.sesionActual.categoria)))
             .multilineTextAlignment(.center)
             .textSelection(.enabled)
             .accessibilityIdentifier("scramble-texto")
@@ -134,7 +138,7 @@ struct DiarioCronometro: View {
         let resultado = activo ? nil : vm.resultadoCronometro
         return DigitosDiario(texto: texto, color: color, resultado: resultado,
                              record: resultado.map { mejorTiempo(tiempos: tiempos)?.id == $0.id } ?? false,
-                             tamano: CGFloat(tamanoTimer), fuenteTimer: fuenteTimer,
+                             tamano: CGFloat(ajustes?.tamanoTimer ?? tamanoTimer), fuenteTimer: fuenteTimer,
                              paleta: paleta)
     }
 

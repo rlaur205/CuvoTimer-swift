@@ -236,6 +236,7 @@ struct ReglaPlano: View {
 struct CotaPlano: View {
     let titulo: LocalizedStringKey
     var color: Color? = nil
+    var fondoSolido = false
     @Environment(\.temaApp) private var tema
 
     var body: some View {
@@ -244,10 +245,10 @@ struct CotaPlano: View {
         HStack(spacing: 7) {
             ReglaPlano(borde: p.borde, acento: tinta)
             Text(titulo).textCase(.uppercase).font(FuentePlano.titulo(12)).tracking(1)
-                .foregroundStyle(tinta).lineLimit(1).minimumScaleFactor(0.75)
+                .foregroundStyle(fondoSolido ? p.texto : tinta).lineLimit(1).minimumScaleFactor(0.75)
                 .padding(.horizontal, 13).frame(height: 34)
                 .fixedSize(horizontal: true, vertical: false)
-                .placaPlano(p, fondo: p.suave(tinta), borde: tinta, corte: 7)
+                .placaPlano(p, fondo: fondoSolido ? p.superficie : p.suave(tinta), borde: tinta, corte: 7)
             ReglaPlano(borde: p.borde, acento: tinta)
         }
         .accessibilityAddTraits(.isHeader)
@@ -277,30 +278,52 @@ struct CabeceraPlano<Acciones: View>: View {
     var subtitulo: Text? = nil
     var volver: (() -> Void)? = nil
     var herramientasSolidas = false
+    var mostrarDivisor = true
+    var margenSuperior: CGFloat = 12
+    var margenInferior: CGFloat = 6
+    var tituloCentrado: Bool = false
     @ViewBuilder var acciones: () -> Acciones
     @Environment(\.temaApp) private var tema
 
     var body: some View {
         let p = tema.paletaPlano
         VStack(spacing: 8) {
-            HStack(spacing: 6) {
-                if let volver {
-                    HerramientaPlano(titulo: "Volver", icono: "chevron.left", fondoSolido: herramientasSolidas, accion: volver)
+            if tituloCentrado {
+                ZStack {
+                    Text(titulo)
+                        .font(FuentePlano.titulo(26))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 52)
+                        .accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 6) {
+                        if let volver {
+                            HerramientaPlano(titulo: "Volver", icono: "chevron.left", fondoSolido: herramientasSolidas, accion: volver)
+                        }
+                        Spacer(minLength: 0)
+                        acciones()
+                    }
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(titulo).font(FuentePlano.titulo(32)).accessibilityAddTraits(.isHeader)
-                    subtitulo?.font(TerminalFuente.seminegrita.font(14)).foregroundStyle(p.secundario)
+            } else {
+                HStack(spacing: 6) {
+                    if let volver {
+                        HerramientaPlano(titulo: "Volver", icono: "chevron.left", fondoSolido: herramientasSolidas, accion: volver)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(titulo).font(FuentePlano.titulo(32)).accessibilityAddTraits(.isHeader)
+                        subtitulo?.font(TerminalFuente.seminegrita.font(14)).foregroundStyle(p.secundario)
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.67)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    acciones()
                 }
-                .lineLimit(1).minimumScaleFactor(0.67)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                acciones()
             }
-            ReglaPlano(borde: p.borde, acento: p.cian)
+            if mostrarDivisor { ReglaPlano(borde: p.borde, acento: p.cian) }
         }
         .foregroundStyle(p.texto)
         .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .padding(.bottom, 6)
+        .padding(.top, margenSuperior)
+        .padding(.bottom, margenInferior)
     }
 }
 
@@ -344,6 +367,7 @@ struct BotonPlano: ButtonStyle {
     var relleno = true
     var mayusculas = true
     var anchoCompleto = false
+    var atenuaDeshabilitado = true
     @Environment(\.temaApp) private var tema
     @Environment(\.isEnabled) private var habilitado
     @Environment(\.accessibilityReduceMotion) private var reducir
@@ -357,7 +381,7 @@ struct BotonPlano: ButtonStyle {
             .frame(maxWidth: anchoCompleto ? .infinity : nil, minHeight: 48)
             .padding(.horizontal, 12)
             .placaPlano(p, fondo: relleno ? tinta : p.suave(tinta), borde: relleno ? p.borde : tinta, corte: 8)
-            .opacity(habilitado ? 1 : 0.42)
+            .opacity(habilitado || !atenuaDeshabilitado ? 1 : 0.42)
             .contentShape(Rectangle())
             .scaleEffect(configuration.isPressed && !reducir ? 0.97 : 1)
             .animation(reducir ? nil : .terminalResorteRapido, value: configuration.isPressed)

@@ -2,20 +2,51 @@ import SwiftUI
 
 struct HorizonteTiempos: View {
     @ObservedObject var vm: RubikViewModel
-    @Environment(\.horizonte) private var paleta
     @AppStorage(VistaHistorialTiempo.claveCuadricula) private var mostrarCuadricula = false
     @State private var seleccionado: Tiempo?
     @State private var mostrarOrden = false
     @State private var confirmarBorrado = false
-    @Namespace private var cifras
-    private var disposicion = MovimientoDisposicion()
-    private var movimiento = Movimiento()
     private var historial = MovimientoHistorial()
     private var borrado = BorradoMovimientoHistorial()
 
     var body: some View {
-        HorizontePantalla(alturaPaisaje: 148) {
-            HorizonteEncabezado(titulo: "Tiempos", contador: vm.tiemposRecorrer.count) {
+        HorizonteContenidoTiempos(tiempos: vm.tiemposRecorrer, mostrarCuadricula: $mostrarCuadricula,
+                                  historial: historial, abrir: { seleccionado = $0 },
+                                  ordenar: { mostrarOrden = true }, borrar: { confirmarBorrado = true })
+        .animarMovimiento(.estructura, valor: vm.revisionTiempos)
+        .menuOrdenHistorial(visible: mostrarOrden, vm: vm, diseno: .horizonte,
+                            cambiarTiempos: { historial.ordenar($0, en: vm, cuadricula: mostrarCuadricula) },
+                            cerrar: { mostrarOrden = false })
+        .onDisappear { mostrarOrden = false }
+        .sheet(item: $seleccionado, onDismiss: { borrado.aplicar(en: vm) }) { tiempo in
+            HorizonteDetalleTiempo(vm: vm, original: tiempo, alEliminar: {
+                borrado.preparar(tiempo) { seleccionado = nil }
+            })
+        }
+        .confirmacionBorradoTodos(
+            presentada: $confirmarBorrado,
+            sesion: vm.sesionActual.nombre,
+            estilo: .horizonte,
+            eliminar: vm.eliminarTodosTiempos
+        )
+    }
+}
+
+struct HorizonteContenidoTiempos: View {
+    let tiempos: [Tiempo]
+    @Binding var mostrarCuadricula: Bool
+    var historial = MovimientoHistorial()
+    let abrir: (Tiempo) -> Void
+    let ordenar: () -> Void
+    let borrar: () -> Void
+    @Environment(\.horizonte) private var paleta
+    @Namespace private var cifras
+    private var disposicion = MovimientoDisposicion()
+    private var movimiento = Movimiento()
+
+    var body: some View {
+        HorizontePantalla(alturaPaisaje: 148, margenSuperior: 13) {
+            HorizonteEncabezado(titulo: "Tiempos", contador: tiempos.count) {
                 HStack(spacing: 8) {
                     IconoBotonHorizonte(
                         titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
@@ -26,7 +57,7 @@ struct HorizonteTiempos: View {
                     }
 
                     IconoBotonHorizonte(titulo: "Ordenar tiempos", icono: "arrow.up.arrow.down", colorAcento: paleta.dorado) {
-                        mostrarOrden = true
+                        ordenar()
                     }
 
                     IconoBotonHorizonte(
@@ -34,57 +65,42 @@ struct HorizonteTiempos: View {
                         icono: "trash",
                         destructivo: true
                     ) {
-                        confirmarBorrado = true
+                        borrar()
                     }
-                    .disabled(vm.tiemposRecorrer.isEmpty)
-                    .opacity(vm.tiemposRecorrer.isEmpty ? 0.45 : 1)
+                    .disabled(tiempos.isEmpty)
+                    .opacity(tiempos.isEmpty ? 0.45 : 1)
                 }
             }
+            .padding(.top, -3)
 
-            if mostrarCuadricula, !vm.tiemposRecorrer.isEmpty {
-                CuadriculaTiempos(tiempos: vm.tiemposRecorrer, diseno: .horizonte,
+            if mostrarCuadricula, !tiempos.isEmpty {
+                CuadriculaTiempos(tiempos: tiempos, diseno: .horizonte,
                                  geometriaTiempos: cifras, propiedadesGeometria: disposicion.propiedades,
-                                 ordenMovimiento: historial.ordenCuadricula, marcosMovimiento: historial.marcosActivos) { seleccionado = $0 }
+                                 ordenMovimiento: historial.ordenCuadricula, marcosMovimiento: historial.marcosActivos, abrirDetalle: abrir)
+                .padding(.top, -6)
             } else {
                 LazyVStack(spacing: 10) {
-                    ForEach(vm.tiemposRecorrer) { tiempo in
-                        HorizonteFilaTiempo(tiempo: tiempo, cifras: cifras, propiedades: disposicion.propiedades) { seleccionado = tiempo }
+                    ForEach(tiempos) { tiempo in
+                        HorizonteFilaTiempo(tiempo: tiempo, cifras: cifras, propiedades: disposicion.propiedades) { abrir(tiempo) }
                             .tarjetaMovimientoHistorial(tiempo.id, en: cifras, propiedades: disposicion.propiedades)
-                            .marcoMovimientoHistorial(tiempo.id, marcos: historial.marcosDeLista(vm.tiemposRecorrer.count))
+                            .marcoMovimientoHistorial(tiempo.id, marcos: historial.marcosDeLista(tiempos.count))
                             .transition(movimiento.transicion(RespuestaMovimiento.elemento))
                     }
                 }
-                .entradaVentanaHistorial(historial.ordenLista, habilitada: historial.marcosDeLista(vm.tiemposRecorrer.count) != nil)
+                .padding(.top, -6)
+                .entradaVentanaHistorial(historial.ordenLista, habilitada: historial.marcosDeLista(tiempos.count) != nil)
             }
         }
         .ventanaMovimientoHistorial(historial)
-        .animarMovimiento(.estructura, valor: vm.revisionTiempos)
         .overlay {
-            if vm.tiemposRecorrer.isEmpty {
+            if tiempos.isEmpty {
                 TarjetaEstadoVacio(diseno: .horizonte)
                     .padding(.top, 72)
                     .padding(.bottom, 52)
                     .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
-        .animarMovimiento(.estructura, valor: vm.tiemposRecorrer.isEmpty)
-        .menuOrdenHistorial(visible: mostrarOrden, vm: vm, diseno: .horizonte,
-                            cambiarTiempos: { historial.ordenar($0, en: vm, cuadricula: mostrarCuadricula) },
-                            cerrar: { mostrarOrden = false })
-        .onDisappear { mostrarOrden = false }
-        .sheet(item: $seleccionado, onDismiss: { borrado.aplicar(en: vm) }) { tiempo in
-            HorizonteDetalleTiempo(vm: vm, original: tiempo, alEliminar: {
-                borrado.preparar(tiempo) { seleccionado = nil }
-            })
-        }
-        .sheet(isPresented: $confirmarBorrado) {
-            ConfirmacionHorizonte(
-                titulo: "Eliminar tiempos",
-                mensaje: "Se eliminarán todos los tiempos de \(vm.sesionActual.nombre).",
-                accionTitulo: "Eliminar",
-                accion: vm.eliminarTodosTiempos
-            )
-        }
+        .animarMovimiento(.estructura, valor: tiempos.isEmpty)
     }
 }
 
@@ -105,7 +121,7 @@ struct HorizonteFilaTiempo: View {
     }
 
     var body: some View {
-        Button(action: abrirDetalle) {
+        Group {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(tiempo.texto(largo: true))
@@ -132,20 +148,23 @@ struct HorizonteFilaTiempo: View {
                         .accessibilityHidden(true)
                 }
 
+                ParcialesTiempoSplits(tiempo: tiempo, formato: .lista)
                 ScrambleFilaTiempo(scramble: tiempo.scramble, color: paleta.secundario)
             }
             .padding(14)
             .superficieHorizonte(radio: 15)
             .contentShape(Rectangle())
         }
+        .modifier(AccionFilaTiempo(tiempo: tiempo, abrir: abrirDetalle))
         .buttonStyle(.plain)
         .accessibilityHint("Abre los detalles del tiempo")
         .accessibilityIdentifier("horizonte-fila-tiempo")
     }
 }
 
-struct HorizonteDetalleTiempo: View {
-    @ObservedObject var vm: RubikViewModel
+struct HorizonteDetalleTiempo<Fuente: FuenteDetalleTiempoTematico>: View {
+    @Environment(\.parcialesSplits) private var parciales
+    @ObservedObject var vm: Fuente
     @Environment(\.horizonte) private var paleta
     @Environment(\.dismiss) private var cerrar
     @Environment(\.locale) private var locale
@@ -158,6 +177,7 @@ struct HorizonteDetalleTiempo: View {
 
     let original: Tiempo
     var soloLectura = false
+    var mostrarAccionesSinEdicion = false
     var alEliminar: (() -> Void)? = nil
 
     private var tiempo: Tiempo {
@@ -169,11 +189,11 @@ struct HorizonteDetalleTiempo: View {
     }
 
     var body: some View {
-        HorizontePanel(titulo: nil, conPaisaje: true, alturaContenido: $alturaContenido) {
+        HorizontePanel(titulo: nil, conPaisaje: true, alturaContenido: $alturaContenido, margenSuperior: TiempoDetalleView.margenCabecera - 1, margenInferior: -1) {
             encabezado
 
             if !tiempo.scramble.isEmpty {
-                HorizonteSeccion(titulo: "Scramble", tono: .lavanda, paddingInterno: 0) {
+                HorizonteSeccion(titulo: nil, tono: .lavanda, paddingInterno: 0) {
                     Text(tiempo.scramble)
                         .font(.system(size: tamanoScramble, design: .monospaced))
                         .foregroundStyle(paleta.texto)
@@ -191,55 +211,58 @@ struct HorizonteDetalleTiempo: View {
                 }
             }
 
-            if !soloLectura {
+            ParcialesTiempoSplits(tiempo: tiempo, formato: .ficha)
+            if !soloLectura || mostrarAccionesSinEdicion {
                 VStack(alignment: .leading, spacing: 7) {
-                    HorizonteEtiquetaSeccion(titulo: "Penalización", tono: .dorado)
-
-                    HStack(spacing: 0) {
-                        ForEach(Array(PenalizacionTiempo.allCases.enumerated()), id: \.element.id) { idx, opcion in
-                            if idx > 0 {
-                                HorizonteSeparador(vertical: true)
-                            }
-                            botonPenalizacion(opcion)
-                        }
-                    }
-                    .frame(height: 52)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .superficieHorizonte(radio: 10)
-                    .disabled(tiempo.esDNFDeInspeccion)
-
                     if tiempo.esDNFDeInspeccion {
                         Text("DNF automático por exceder el tiempo de inspección.")
                             .font(.caption)
                             .foregroundStyle(paleta.secundario)
                     }
+
+                    HStack(spacing: 10) {
+                        HStack(spacing: 0) {
+                            ForEach(Array(PenalizacionTiempo.allCases.enumerated()), id: \.element.id) { idx, opcion in
+                                if idx > 0 {
+                                    HorizonteSeparador(vertical: true)
+                                }
+                                botonPenalizacion(opcion)
+                            }
+                        }
+                        .frame(height: 48)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .superficieHorizonte(radio: 10)
+                        .disabled(tiempo.esDNFDeInspeccion)
+
+                        Button(role: .destructive) {
+                            if !soloLectura { confirmarEliminar = true }
+                        } label: {
+                            Label("Eliminar tiempo", systemImage: "trash")
+                                .labelStyle(.iconOnly)
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundStyle(paleta.oscura ? paleta.textoSobreAcento : .white)
+                                .frame(width: 48, height: 48)
+                                .background(paleta.peligro, in: RoundedRectangle(cornerRadius: 10))
+                        }
+                        .buttonStyle(PulsacionPlana())
+                        .accessibilityIdentifier("eliminar-tiempo")
+                    }
                 }
 
-                Button(role: .destructive) {
-                    confirmarEliminar = true
-                } label: {
-                    Label("Eliminar tiempo", systemImage: "trash")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(BotonHorizonte(estilo: .destructivo))
-                .accessibilityIdentifier("eliminar-tiempo")
             }
         }
-        .presentationDetents([alturaContenido > 0 ? .height(min(alturaContenido + 20, 740)) : .medium, .large])
+        .presentationDetents([alturaContenido > 0 ? .height(min(alturaContenido, 740)) : .medium, .large])
         .presentationDragIndicator(.visible)
-        .accessibilityAction(.escape) { cerrar() }
-        .alert("¿Eliminar tiempo?", isPresented: $confirmarEliminar) {
-            Button("Eliminar", role: .destructive) {
-                if let alEliminar {
-                    alEliminar()
-                } else {
-                    vm.eliminarTiempoSeleccionado(tiempo: original)
-                    cerrar()
-                }
+        .confirmacionBorradoTiempo(presentada: $confirmarEliminar, valor: tiempo.texto(largo: true), estilo: .horizonte) {
+            if let alEliminar {
+                alEliminar()
+            } else {
+                vm.eliminarTiempoSeleccionado(tiempo: original)
+                cerrar()
             }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("Se eliminará el tiempo \(tiempo.texto(largo: true)) de esta sesión.")
+        }
+        .accessibilityAction(.escape) {
+            if confirmarEliminar { confirmarEliminar = false } else { cerrar() }
         }
     }
 
@@ -249,7 +272,7 @@ struct HorizonteDetalleTiempo: View {
                 HStack(alignment: .center, spacing: 8) {
                     Text(tiempo.texto(largo: true))
                         .sustituirContenido(alCambiar: tiempo.penalizacion)
-                        .font(HorizonteTipografia.digito(tamano: 40, fuente: fuenteTimer))
+                        .font(HorizonteTipografia.digito(tamano: 40 * escalaCifraDetalle, fuente: fuenteTimer))
                         .monospacedDigit()
                         .foregroundStyle(tiempo.penalizacion == .dnf ? paleta.peligro : paleta.texto)
                         .lineLimit(1)
@@ -258,7 +281,7 @@ struct HorizonteDetalleTiempo: View {
                     InsigniaPenalizacionHorizonte(penalizacion: tiempo.penalizacion)
                 }
 
-                Text("\(categoriaActual) · \(tiempo.fecha.formatted(date: .abbreviated, time: .shortened))")
+                Text(fechaCortaDetalle(tiempo.fecha, locale: locale))
                     .font(.caption)
                     .foregroundStyle(paleta.secundario)
             }
@@ -288,7 +311,7 @@ struct HorizonteDetalleTiempo: View {
                 .accessibilityLabel("Compartir tiempo")
                 .accessibilityIdentifier("compartir-tiempo")
 
-                IconoBotonHorizonte(titulo: "Cerrar", icono: "xmark", accion: { cerrar() })
+                IconoBotonHorizonte(titulo: "Cerrar", icono: "checkmark", accion: { cerrar() })
                     .accessibilityIdentifier("cerrar-detalle-tiempo")
             }
         }
@@ -296,16 +319,6 @@ struct HorizonteDetalleTiempo: View {
 
     private func botonPenalizacion(_ opcion: PenalizacionTiempo) -> some View {
         let activa = tiempo.penalizacion == opcion
-        let icono = switch opcion {
-        case .ninguna: "checkmark.circle"
-        case .masDos: "plus.circle"
-        case .dnf: "xmark.octagon"
-        }
-        let etiqueta = switch opcion {
-        case .ninguna: "Normal"
-        case .masDos: "+2"
-        case .dnf: "DNF"
-        }
         let colorActivo: Color = switch opcion {
         case .ninguna: paleta.positivo
         case .masDos: paleta.advertencia
@@ -314,13 +327,16 @@ struct HorizonteDetalleTiempo: View {
         let textoActivo: Color = paleta.oscura ? paleta.textoSobreAcento : .white
 
         return Button {
-            vm.establecerPenalizacion(opcion, tiempoID: original.id)
+            if !soloLectura { vm.establecerPenalizacion(opcion, tiempoID: original.id) }
         } label: {
-            HStack(spacing: 5) {
-                Image(systemName: icono)
-                    .font(.caption.weight(.semibold))
-                Text(LocalizedStringKey(etiqueta))
-                    .font(.caption.weight(.semibold))
+            Group {
+                if opcion == .ninguna {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 18, weight: .semibold))
+                } else {
+                    Text(LocalizedStringKey(opcion.titulo))
+                        .font(.system(size: 13, weight: .semibold))
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .foregroundStyle(activa ? textoActivo : paleta.texto)
@@ -345,10 +361,11 @@ struct HorizonteDetalleTiempo: View {
                 diagrama: diagrama,
                 estilo: .horizonte(paleta),
                 fuenteTimer: fuenteTimer,
-                locale: locale
+                locale: locale,
+                parciales: parciales[tiempo.id] ?? []
             ) else { return }
             let titulo = "\(tiempo.texto(largo: false)) · \(categoriaActual) · CuvoTimer"
-            PresentadorCompartir.compartir(imagen: imagen, titulo: titulo)
+            PresentadorCompartir.compartir(imagen: imagen, titulo: titulo, comoPNG: parciales[tiempo.id]?.isEmpty == false)
         }
     }
 }

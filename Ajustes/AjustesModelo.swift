@@ -345,15 +345,43 @@ enum AjustesInicioCronometro {
     static let tamanoTimerPredeterminado = 70.0
     static let fuenteTimerPredeterminada: FuenteTimerAjuste = .predeterminado
     static let fuenteScramblePredeterminada: FuenteScrambleAjuste = .predeterminado
-    static let rangoEspera = 0.3...1.5
+    static let rangoEspera = 0.2...1.0
     static let rangoTamanoTimer = 40.0...100.0
 
     static func esperaValida(_ espera: Double) -> Double {
-        min(max(espera, rangoEspera.lowerBound), rangoEspera.upperBound)
+        min(max((espera * 10).rounded() / 10, rangoEspera.lowerBound), rangoEspera.upperBound)
     }
 
     static func tamanoTimerValido(_ tamano: Double) -> Double {
         min(max(tamano.rounded(), rangoTamanoTimer.lowerBound), rangoTamanoTimer.upperBound)
+    }
+}
+
+// MARK: - Vibración del cronómetro
+
+struct PreferenciasVibracionCronometro: DynamicProperty {
+    @AppStorage("vibracion") private(set) var activada = true
+    @AppStorage("avisosInspeccion") var avisosInspeccion = false
+
+    @MainActor var interruptorVibracion: Binding<Bool> {
+        Binding(
+            get: { activada },
+            set: { nueva in
+                let seActivo = nueva && !activada
+                activada = nueva
+                if seActivo { UISelectionFeedbackGenerator().selectionChanged() }
+            }
+        )
+    }
+
+    @MainActor func detenerCronometro(_ detener: () -> Void) {
+        detener()
+        if activada { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+    }
+
+    func restablecer() {
+        activada = true
+        avisosInspeccion = false
     }
 }
 

@@ -4,6 +4,10 @@ struct TemaSelectorView: View {
     @ScaledMetric(relativeTo: .footnote) private var textoPlumon: CGFloat = 14.95
     var diseno: DisenoApp = .clasico
     var seleccionSala: Binding<TemaApp?>? = nil
+    var seleccionPersonalizada: Binding<TemaApp?>? = nil
+    var temaHeredado: TemaApp? = nil
+    var seleccionHorizonte: Binding<VarianteHorizonte>? = nil
+    var seleccionPlumon: Binding<VariantePlumon>? = nil
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
     @AppStorage("temaDelSistema") private var temaDelSistema = true
     @AppStorage(AparienciaRetro.claveOscura) private var retroOscuro = false
@@ -19,14 +23,14 @@ struct TemaSelectorView: View {
     @Environment(\.dynamicTypeSize) private var tamanoTexto
 
     private var temaSeleccionado: TemaApp? {
-        if let seleccionSala { return seleccionSala.wrappedValue }
+        if let seleccion = seleccionPersonalizada ?? seleccionSala { return seleccion.wrappedValue }
         switch diseno {
         case .clasico, .diario, .arcade, .ticket, .plano:
             return temaDelSistema ? nil : temaElegido
         case .retro:
             return retroDelSistema ? nil : (retroOscuro ? .oscuro : .claro)
         case .horizonte:
-            switch varianteHorizonte {
+            switch seleccionHorizonte?.wrappedValue ?? varianteHorizonte {
             case .sistema: return nil
             case .claro: return .claro
             case .oscuro: return .oscuro
@@ -34,7 +38,7 @@ struct TemaSelectorView: View {
         case .terminal:
             return varianteTerminal.colorScheme.map { $0 == .dark ? .terminalOscuro : .terminalClaro }
         case .plumon:
-            switch variantePlumon {
+            switch seleccionPlumon?.wrappedValue ?? variantePlumon {
             case .sistema: return nil
             case .claro: return .claro
             case .oscuro: return .oscuro
@@ -43,7 +47,7 @@ struct TemaSelectorView: View {
     }
 
     private var temaVisible: TemaApp {
-        if let temaSeleccionado { return temaSeleccionado }
+        if let tema = temaSeleccionado ?? temaHeredado { return tema }
         switch diseno {
         case .clasico, .diario, .arcade, .ticket, .plano: return temaApp
         case .retro: return paleta.oscura ? .oscuro : .claro
@@ -81,6 +85,7 @@ struct TemaSelectorView: View {
                         .accessibilityIdentifier("cerrar-selector-tema")
                 }
                 .foregroundStyle(temaVisible.texto)
+                .padding(.top, 18)
             } contenido: {
                 if diseno == .terminal {
                     SelectorVarianteTerminal(variante: $varianteTerminal)
@@ -102,7 +107,8 @@ struct TemaSelectorView: View {
                     .padding()
                 } else {
                     LazyVGrid(columns: columnas, spacing: 10) {
-                        AjustesTarjetaTema(tema: nil, seleccionado: temaSeleccionado == nil) {
+                        AjustesTarjetaTema(tema: temaHeredado, seleccionado: temaSeleccionado == nil,
+                                          etiqueta: temaHeredado == nil ? nil : "Tema principal") {
                             elegirTema(nil)
                         }
                         ForEach(diseno == .retro ? [.claro, .oscuro] : TemaApp.temasClasicos) { tema in
@@ -132,8 +138,8 @@ struct TemaSelectorView: View {
     }
 
     private func elegirTema(_ opcion: TemaApp?) {
-        if let seleccionSala {
-            seleccionSala.wrappedValue = opcion
+        if let seleccion = seleccionPersonalizada ?? seleccionSala {
+            seleccion.wrappedValue = opcion
         } else if diseno == .retro {
             if let opcion { retroOscuro = opcion == .oscuro }
             retroDelSistema = opcion == nil
@@ -144,12 +150,13 @@ struct TemaSelectorView: View {
     }
 
     private func tarjetaHorizonte(_ variante: VarianteHorizonte) -> some View {
-        let activa = varianteHorizonte == variante
+        let activa = (seleccionHorizonte?.wrappedValue ?? varianteHorizonte) == variante
         let paletaActiva = PaletaHorizonte(oscura: temaVisible == .oscuro)
         let forma = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
         return Button {
-            varianteHorizonte = variante
+            if let seleccionHorizonte { seleccionHorizonte.wrappedValue = variante }
+            else { varianteHorizonte = variante }
         } label: {
             VStack(spacing: 8) {
                 Group {
@@ -193,12 +200,13 @@ struct TemaSelectorView: View {
     }
 
     private func tarjetaPlumon(_ variante: VariantePlumon) -> some View {
-        let activa = variantePlumon == variante
+        let activa = (seleccionPlumon?.wrappedValue ?? variantePlumon) == variante
         let paletaActiva = PaletaPlumon(oscura: temaVisible == .oscuro)
         let forma = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
         return Button {
-            variantePlumon = variante
+            if let seleccionPlumon { seleccionPlumon.wrappedValue = variante }
+            else { variantePlumon = variante }
         } label: {
             VStack(spacing: 8) {
                 Group {

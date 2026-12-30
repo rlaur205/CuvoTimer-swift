@@ -1,12 +1,16 @@
 import SwiftUI
 
-struct TicketCronometro: View {
+struct TicketCronometro<Fuente: FuenteCronometroTematico>: View {
     private var movimiento = Movimiento()
-    @ObservedObject var vm: RubikViewModel
-    let abrirCompetencia: () -> Void
+    @ObservedObject var vm: Fuente
+    let abrirCompetencia: (() -> Void)?
+    var ajustes: AjustesCronometroTematico? = nil
+    var salida: AnyView? = nil
+    var fases: AnyView? = nil
     @Environment(\.temaApp) private var tema
     @Environment(\.accessibilityReduceMotion) private var reducir
-    @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
+    @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramblePrincipal = AjustesInicioCronometro.mostrarScramblePredeterminado
+    private var mostrarScramble: Bool { ajustes?.mostrarScramble ?? mostrarScramblePrincipal }
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamano = AjustesInicioCronometro.tamanoTimerPredeterminado
@@ -31,11 +35,13 @@ struct TicketCronometro: View {
                 }
                 .transition(movimiento.transicion(.offset(y: -16).combined(with: .opacity).combined(with: RespuestaMovimiento.salidaSinInteraccion)))
             }
-            SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener,
-                                 tiempoEspera: AjustesInicioCronometro.esperaValida(espera)) { texto, color in
-                DigitosTicket(texto: texto, color: color, tamano: CGFloat(tamano), fuente: fuente,
+            SuperficieCronometro(vm: vm, mantenerParaIniciar: ajustes?.mantener ?? mantener,
+                                 tiempoEspera: AjustesInicioCronometro.esperaValida(ajustes?.espera ?? espera),
+                                 inspeccionForzada: ajustes?.inspeccion, ocultarTiempoForzado: ajustes?.ocultarTiempo) { texto, color in
+                DigitosTicket(texto: texto, color: color, tamano: CGFloat(ajustes?.tamanoTimer ?? tamano), fuente: fuente,
                               resultado: activo ? nil : vm.resultadoCronometro,
                               record: !activo && vm.resultadoCronometro.map { $0.id == (vm.resumenEstadistico.mejor ?? mejorTiempo(tiempos: tiempos))?.id } == true)
+                    .fasesSobreDigitos(fases)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { if !activo { papel.allowsHitTesting(false).transition(movimiento.transicion(.opacity)) } }
@@ -49,7 +55,7 @@ struct TicketCronometro: View {
             }
         }
         .padding(.horizontal, 14)
-        .padding(.top, activo ? 0 : 12)
+        .padding(.top, activo ? 0 : BarraSuperiorCronometro.margenSuperior)
         .padding(.bottom, activo ? 0 : 2)
         .animarMovimiento(.estructura, valor: activo, habilitado: !activo)
         .panelAncladoTerminal(visible: verDiagrama && !activo && vm.scrambleListo, margen: 14, cerrar: { verDiagrama = false }) {
@@ -57,9 +63,9 @@ struct TicketCronometro: View {
                 if !mostrarScramble { textoMezcla }
                 ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria).frame(height: 176)
             }
-            .padding(.horizontal, 15)
+            .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .frame(width: 300)
+            .frame(width: 280)
             .marcoTicket(paleta, radio: 14)
             .padding(.top, BarraSuperiorCronometro.inicioPanelBoleto)
         }
@@ -79,8 +85,10 @@ struct TicketCronometro: View {
     private var encabezado: some View {
         BarraSuperiorCronometro(
             estilo: .ticket, sesion: vm.sesionActual, puedeBorrar: !tiempos.isEmpty,
-            diagramaDisponible: vm.scrambleListo, competir: abrirCompetencia,
-            borrar: { borrar = true }, diagrama: { verDiagrama = true }
+            diagramaDisponible: vm.scrambleListo,
+            tituloDiagrama: mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama",
+            competir: abrirCompetencia,
+            borrar: { borrar = true }, diagrama: { verDiagrama.toggle() }, salida: salida
         )
         .padding(.horizontal, 2)
     }
@@ -104,7 +112,7 @@ struct TicketCronometro: View {
 
     private var textoMezcla: some View {
         Text(paleta.mezcla(vm.scrambleActual))
-            .font(TerminalFuente.negrita.font(tamanoScramble.tamanoFuenteAjustado(para: vm.sesionActual.categoria)))
+            .font(TerminalFuente.negrita.font((ajustes?.tamanoScramble ?? tamanoScramble).tamanoFuenteAjustado(para: vm.sesionActual.categoria)))
             .multilineTextAlignment(.center)
             .textSelection(.enabled)
             .accessibilityIdentifier("scramble-texto")
@@ -174,7 +182,7 @@ struct TicketCronometro: View {
                     ("Solves", String(tiempos.count), .yellow, .white),
                     ("Media", EstiloVisual.promedio(vm.resumenEstadistico.media), Color(red: 0.58, green: 0.77, blue: 0.99), .white),
                     ("Mejor", vm.resumenEstadistico.mejor?.texto(largo: true) ?? "—", .mint, .green),
-                    ("Peor", vm.resumenEstadistico.peor?.texto(largo: true) ?? "—", .pink.opacity(0.75), .pink),
+                    ("Peor", vm.resumenEstadistico.peor?.texto(largo: true) ?? "—", Color(red: 1.0, green: 0.804, blue: 0.847), Color(red: 1.0, green: 0.616, blue: 0.690)),
                 ], divisor: .white.opacity(0.22))
                 .padding(.vertical, 10)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { alturaHeroRecibo = $0 }

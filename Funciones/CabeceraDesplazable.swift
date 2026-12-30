@@ -56,15 +56,48 @@ struct CabeceraClasicaDesplazable<Acciones: View>: View {
     }
 }
 
+struct CabeceraPrincipalClasica<Acciones: View>: View {
+    let titulo: LocalizedStringKey
+    var margenHorizontal: CGFloat = 16
+    var margenSuperior: CGFloat = 2
+    var margenInferior: CGFloat = 8
+    var alturaMinima: CGFloat = 44
+    @ViewBuilder let acciones: () -> Acciones
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(titulo)
+                .font(.largeTitle.bold())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            if Acciones.self != EmptyView.self {
+                HStack(spacing: 0, content: acciones)
+                    .labelStyle(.iconOnly)
+                    .font(.title3.weight(.medium))
+                    .buttonStyle(.borderless)
+                    .fondoControlesCabecera()
+            }
+        }
+        .frame(minHeight: alturaMinima)
+        .padding(.horizontal, margenHorizontal)
+        .padding(.top, margenSuperior)
+        .padding(.bottom, margenInferior)
+    }
+}
+
 struct CabeceraNativaDesplazable<Acciones: View>: View {
     let titulo: Text
     var alineacion: Alignment = .trailing
     var margenAcciones: CGFloat = 54
+    var fuenteTitulo: Font = .headline
     @ViewBuilder let acciones: () -> Acciones
 
     var body: some View {
         titulo
-            .font(.headline)
+            .font(fuenteTitulo)
             .lineLimit(2)
             .multilineTextAlignment(.center)
             .accessibilityAddTraits(.isHeader)

@@ -1,7 +1,8 @@
 import SwiftUI
 
-struct PlumonTiempos: View {
-    @ObservedObject var vm: RubikViewModel
+struct PlumonTiempos<Fuente: FuenteHistorialTematico>: View {
+    @ObservedObject var vm: Fuente
+    var soloLectura = false
     @Environment(\.plumon) private var paleta
     @AppStorage(VistaHistorialTiempo.claveCuadricula) private var mostrarCuadricula = false
     @State private var seleccionado: Tiempo?
@@ -13,8 +14,14 @@ struct PlumonTiempos: View {
     private var historial = MovimientoHistorial()
     private var borrado = BorradoMovimientoHistorial()
 
+    init(vm: Fuente, soloLectura: Bool = false) {
+        self.vm = vm
+        self.soloLectura = soloLectura
+        if soloLectura { _mostrarCuadricula = AppStorage(wrappedValue: false, "splits.mostrarTiemposEnCuadricula") }
+    }
+
     var body: some View {
-        PlumonPantalla {
+        PlumonPantalla(margenSuperior: 13) {
             PlumonEncabezado(titulo: "Tiempos", contador: vm.tiemposRecorrer.count) {
                 HStack(spacing: 8) {
                     IconoBotonPlumon(
@@ -46,6 +53,7 @@ struct PlumonTiempos: View {
                     .disabled(vm.tiemposRecorrer.isEmpty)
                 }
             }
+            .padding(.top, 4)
 
             if mostrarCuadricula, !vm.tiemposRecorrer.isEmpty {
                 CuadriculaTiempos(
@@ -55,6 +63,7 @@ struct PlumonTiempos: View {
                 ) {
                     seleccionado = $0
                 }
+                .padding(.top, -2)
             } else {
                 LazyVStack(spacing: 0) {
                     ForEach(vm.tiemposRecorrer) { tiempo in
@@ -69,6 +78,7 @@ struct PlumonTiempos: View {
                         .transition(movimiento.transicion(RespuestaMovimiento.elemento))
                     }
                 }
+                .padding(.top, 3)
                 .entradaVentanaHistorial(historial.ordenLista, habilitada: historial.marcosDeLista(vm.tiemposRecorrer.count) != nil)
             }
         }
@@ -88,16 +98,16 @@ struct PlumonTiempos: View {
                             cerrar: { mostrarOrden = false })
         .onDisappear { mostrarOrden = false }
         .sheet(item: $seleccionado, onDismiss: { borrado.aplicar(en: vm) }) { tiempo in
-            PlumonDetalleTiempo(vm: vm, original: tiempo, alEliminar: {
+            PlumonDetalleTiempo(vm: vm, original: tiempo, soloLectura: soloLectura, alEliminar: {
                 borrado.preparar(tiempo) { seleccionado = nil }
             })
         }
-        .alert("Eliminar tiempos", isPresented: $confirmarBorrado) {
-            Button("Eliminar", role: .destructive) { vm.eliminarTodosTiempos() }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("Se eliminarán todos los tiempos de \(vm.sesionActual.nombre).")
-        }
+        .confirmacionBorradoTodos(
+            presentada: $confirmarBorrado,
+            sesion: vm.sesionActual.nombre,
+            estilo: .plumon,
+            eliminar: vm.eliminarTodosTiempos
+        )
     }
 }
 
@@ -120,7 +130,7 @@ struct PlumonFilaTiempo: View {
     }
 
     var body: some View {
-        Button(action: abrirDetalle) {
+        Group {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .center, spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -163,7 +173,7 @@ struct PlumonFilaTiempo: View {
 
                     Spacer(minLength: 4)
 
-                    Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
+                    FechaFilaTiempo(fecha: tiempo.fecha)
                         .font(PlumonTipografia.etiqueta(.caption, peso: .medium))
                         .monospacedDigit()
                         .foregroundStyle(paleta.secundario)
@@ -175,12 +185,14 @@ struct PlumonFilaTiempo: View {
                         .accessibilityHidden(true)
                 }
 
+                ParcialesTiempoSplits(tiempo: tiempo, formato: .lista)
                 ScrambleFilaTiempo(scramble: tiempo.scramble, color: paleta.secundario)
             }
             .padding(.horizontal, 4)
             .padding(.vertical, 12)
             .contentShape(Rectangle())
         }
+        .modifier(AccionFilaTiempo(tiempo: tiempo, abrir: abrirDetalle))
         .buttonStyle(.plain)
         .accessibilityHint("Abre los detalles del tiempo")
         .accessibilityValue(esMejor ? "Mejor" : (esUltimo ? "Último" : ""))
@@ -188,8 +200,9 @@ struct PlumonFilaTiempo: View {
     }
 }
 
-struct PlumonDetalleTiempo: View {
-    @ObservedObject var vm: RubikViewModel
+struct PlumonDetalleTiempo<Fuente: FuenteDetalleTiempoTematico>: View {
+    @Environment(\.parcialesSplits) private var parciales
+    @ObservedObject var vm: Fuente
     @Environment(\.plumon) private var paleta
     @Environment(\.dismiss) private var cerrar
     @Environment(\.locale) private var locale
@@ -233,11 +246,11 @@ struct PlumonDetalleTiempo: View {
     }
 
     var body: some View {
-        PlumonPanel(titulo: nil, alturaContenido: $alturaContenido) {
+        PlumonPanel(titulo: nil, alturaContenido: $alturaContenido, margenSuperior: TiempoDetalleView.margenCabeceraConContorno, margenInferior: 3) {
             encabezado
 
             if !tiempo.scramble.isEmpty {
-                PlumonSeccion(titulo: "Scramble", semilla: 311, paddingInterno: 0) {
+                PlumonSeccion(titulo: nil, semilla: 311, paddingInterno: 0) {
                     Text(tiempo.scramble)
                         .font(.system(size: tamanoScramble, design: .monospaced))
                         .foregroundStyle(paleta.tinta)
@@ -256,63 +269,62 @@ struct PlumonDetalleTiempo: View {
                 }
             }
 
+            ParcialesTiempoSplits(tiempo: tiempo, formato: .ficha)
             if !soloLectura {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Penalización")
-                        .font(PlumonTipografia.etiqueta(.subheadline, peso: .bold))
-                        .foregroundStyle(paleta.tinta)
-                        .padding(.horizontal, 2)
-                        .accessibilityAddTraits(.isHeader)
-
-                    HStack(spacing: 0) {
-                        ForEach(Array(PenalizacionTiempo.allCases.enumerated()), id: \.element.id) { idx, opcion in
-                            if idx > 0 {
-                                PlumonLineaForma(semilla: 325 + idx, grosor: 1.9, vertical: true, curvatura: 2.1)
-                                    .fill(paleta.trazoMedio)
-                                    .frame(width: 9)
-                                    .padding(.vertical, 8)
-                                    .accessibilityHidden(true)
-                            }
-                            botonPenalizacion(opcion)
-                        }
-                    }
-                    .frame(height: 54)
-                    .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .marcoPlumon(color: paleta.tinta, semilla: 323, grosor: 3.1, radio: 14)
-                    .disabled(tiempo.esDNFDeInspeccion)
-
                     if tiempo.esDNFDeInspeccion {
                         Text("DNF automático por exceder el tiempo de inspección.")
                             .font(PlumonTipografia.etiqueta(.caption, peso: .regular))
                             .foregroundStyle(paleta.secundario)
                     }
-                }
 
-                Button(role: .destructive) {
-                    confirmarEliminar = true
-                } label: {
-                    Label("Eliminar tiempo", systemImage: "trash")
-                        .frame(maxWidth: .infinity)
+                    HStack(spacing: 10) {
+                        HStack(spacing: 0) {
+                            ForEach(Array(PenalizacionTiempo.allCases.enumerated()), id: \.element.id) { idx, opcion in
+                                if idx > 0 {
+                                    PlumonLineaForma(semilla: 325 + idx, grosor: 1.9, vertical: true, curvatura: 2.1)
+                                        .fill(paleta.trazoMedio)
+                                        .frame(width: 9)
+                                        .padding(.vertical, 8)
+                                        .accessibilityHidden(true)
+                                }
+                                botonPenalizacion(opcion)
+                            }
+                        }
+                        .frame(height: 48)
+                        .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .marcoPlumon(color: paleta.tinta, semilla: 323, grosor: 3.1, radio: 14)
+                        .disabled(tiempo.esDNFDeInspeccion)
+
+                        Button(role: .destructive) {
+                            confirmarEliminar = true
+                        } label: {
+                            Label("Eliminar tiempo", systemImage: "trash")
+                                .labelStyle(.iconOnly)
+                                .font(.system(size: 19, weight: .bold))
+                                .foregroundStyle(paleta.rojo)
+                                .frame(width: 48, height: 48)
+                                .contentShape(Rectangle())
+                                .marcoPlumon(color: paleta.rojo, semilla: 331, grosor: 2.8, radio: 12)
+                        }
+                        .buttonStyle(PulsacionPlana())
+                        .accessibilityIdentifier("eliminar-tiempo")
+                    }
                 }
-                .buttonStyle(BotonPlumon(color: paleta.rojo, semilla: 331))
-                .accessibilityIdentifier("eliminar-tiempo")
             }
         }
-        .presentationDetents([alturaContenido > 0 ? .height(min(alturaContenido + 20, 740)) : .medium, .large])
+        .presentationDetents([alturaContenido > 0 ? .height(min(alturaContenido, 740)) : .medium, .large])
         .presentationDragIndicator(.visible)
-        .accessibilityAction(.escape) { cerrar() }
-        .alert("¿Eliminar tiempo?", isPresented: $confirmarEliminar) {
-            Button("Eliminar", role: .destructive) {
-                if let alEliminar {
-                    alEliminar()
-                } else {
-                    vm.eliminarTiempoSeleccionado(tiempo: original)
-                    cerrar()
-                }
+        .confirmacionBorradoTiempo(presentada: $confirmarEliminar, valor: tiempo.texto(largo: true), estilo: .plumon) {
+            if let alEliminar {
+                alEliminar()
+            } else {
+                vm.eliminarTiempoSeleccionado(tiempo: original)
+                cerrar()
             }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("Se eliminará el tiempo \(tiempo.texto(largo: true)) de esta sesión.")
+        }
+        .accessibilityAction(.escape) {
+            if confirmarEliminar { confirmarEliminar = false } else { cerrar() }
         }
     }
 
@@ -322,7 +334,7 @@ struct PlumonDetalleTiempo: View {
                 HStack(alignment: .center, spacing: 8) {
                     Text(tiempo.texto(largo: true))
                         .sustituirContenido(alCambiar: tiempo.penalizacion)
-                        .font(PlumonTipografia.digito(tamano: 44, fuente: fuenteTimer))
+                        .font(PlumonTipografia.digito(tamano: 44 * escalaCifraDetalle, fuente: fuenteTimer))
                         .monospacedDigit()
                         .foregroundStyle(colorHero)
                         .lineLimit(1)
@@ -336,7 +348,7 @@ struct PlumonDetalleTiempo: View {
                     .frame(width: 96, height: 5)
                     .accessibilityHidden(true)
 
-                Text("\(categoriaActual) · \(tiempo.fecha.formatted(date: .abbreviated, time: .shortened))")
+                Text(fechaCortaDetalle(tiempo.fecha, locale: locale))
                     .font(PlumonTipografia.etiqueta(.caption, peso: .medium))
                     .foregroundStyle(paleta.secundario)
                     .padding(.top, 2)
@@ -373,7 +385,7 @@ struct PlumonDetalleTiempo: View {
                 .accessibilityLabel("Compartir tiempo")
                 .accessibilityIdentifier("compartir-tiempo")
 
-                IconoBotonPlumon(titulo: "Cerrar", icono: "xmark", semilla: 309) {
+                IconoBotonPlumon(titulo: "Cerrar", icono: "checkmark", semilla: 309) {
                     cerrar()
                 }
                 .accessibilityIdentifier("cerrar-detalle-tiempo")
@@ -383,16 +395,6 @@ struct PlumonDetalleTiempo: View {
 
     private func botonPenalizacion(_ opcion: PenalizacionTiempo) -> some View {
         let activa = tiempo.penalizacion == opcion
-        let icono = switch opcion {
-        case .ninguna: "checkmark.circle"
-        case .masDos: "plus.circle"
-        case .dnf: "xmark.octagon"
-        }
-        let etiqueta = switch opcion {
-        case .ninguna: "Normal"
-        case .masDos: "+2"
-        case .dnf: "DNF"
-        }
         let colorActivo: Color = switch opcion {
         case .ninguna: paleta.verde
         case .masDos: paleta.amarilloTexto
@@ -408,20 +410,23 @@ struct PlumonDetalleTiempo: View {
             vm.establecerPenalizacion(opcion, tiempoID: original.id)
         } label: {
             VStack(spacing: 3) {
-                HStack(spacing: 5) {
-                    Image(systemName: icono)
-                        .font(.caption.weight(.bold))
-                    Text(LocalizedStringKey(etiqueta))
-                        .font(PlumonTipografia.etiqueta(.caption, peso: activa ? .heavy : .semibold))
+                Group {
+                    if opcion == .ninguna {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 18, weight: .bold))
+                    } else {
+                        Text(LocalizedStringKey(opcion.titulo))
+                            .font(PlumonTipografia.etiqueta(.caption, peso: activa ? .heavy : .semibold))
+                    }
                 }
                 .foregroundStyle(activa ? colorActivo : paleta.secundario)
+                .frame(height: 18)
 
-                if activa {
-                    PlumonSubrayadoForma(semilla: 340 + opcion.hashValue, grosor: 2.3)
-                        .fill(colorSubrayado)
-                        .frame(width: 34, height: 3)
-                        .accessibilityHidden(true)
-                }
+                PlumonSubrayadoForma(semilla: 340 + opcion.hashValue, grosor: 2.3)
+                    .fill(colorSubrayado)
+                    .frame(width: 30, height: 3)
+                    .opacity(activa ? 1 : 0)
+                    .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animarMovimiento(.seleccion, valor: tiempo.penalizacion)
@@ -444,10 +449,11 @@ struct PlumonDetalleTiempo: View {
                 diagrama: diagrama,
                 estilo: .plumon(paleta),
                 fuenteTimer: fuenteTimer,
-                locale: locale
+                locale: locale,
+                parciales: parciales[tiempo.id] ?? []
             ) else { return }
             let titulo = "\(tiempo.texto(largo: false)) · \(categoriaActual) · CuvoTimer"
-            PresentadorCompartir.compartir(imagen: imagen, titulo: titulo)
+            PresentadorCompartir.compartir(imagen: imagen, titulo: titulo, comoPNG: parciales[tiempo.id]?.isEmpty == false)
         }
     }
 }

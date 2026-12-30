@@ -78,7 +78,7 @@ struct MovimientoHistorial: DynamicProperty {
         marcosLista.ventana = marco
     }
 
-    func ordenar(_ criterio: OrdenTiempos, en vm: RubikViewModel, cuadricula: Bool) {
+    func ordenar(_ criterio: OrdenTiempos, en vm: some FuenteHistorialTematico, cuadricula: Bool) {
         let antes = vm.tiemposRecorrer
         vm.cambiarOrdenTiempos(criterio)
         if cuadricula {
@@ -98,7 +98,7 @@ struct BorradoMovimientoHistorial: DynamicProperty {
         cerrar()
     }
 
-    func aplicar(en vm: RubikViewModel) {
+    func aplicar(en vm: some FuenteDetalleTiempoTematico) {
         guard let tiempo = pendiente else { return }
         pendiente = nil
         vm.eliminarTiempoSeleccionado(tiempo: tiempo)

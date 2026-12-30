@@ -7,12 +7,13 @@ struct FilaTiempoPlano: View {
     var cifras: Namespace.ID? = nil
     var propiedades: MatchedGeometryProperties = .position
     @Environment(\.temaApp) private var tema
+    @Environment(\.filasEstadisticasSplits) private var desdeEstadisticasSplits
 
     var body: some View {
         let p = tema.paletaPlano
         let tinta = p.penalizacion(tiempo.penalizacion)
         let valor = Text(tiempo.texto(largo: false, formato: cuadricula ? .compacto : .completo))
-            .font(TerminalFuente.negrita.font(cuadricula ? 20 : 24))
+            .font(TerminalFuente.negrita.font(cuadricula ? 22 : (desdeEstadisticasSplits ? 30 : 24)))
             .foregroundStyle(tinta ?? p.texto).lineLimit(1).minimumScaleFactor(0.55)
             .geometriaMovimiento(tiempo.id, en: cifras, propiedades: propiedades)
         Group {
@@ -36,12 +37,13 @@ struct FilaTiempoPlano: View {
                         Rectangle().fill(tinta ?? p.cian).frame(width: 4, height: 28)
                         valor
                         Spacer(minLength: 8)
-                        Text(tiempo.fecha, format: .dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).hour().minute())
+                        FechaFilaTiempo(fecha: tiempo.fecha)
                             .font(TerminalFuente.seminegrita.font(12)).foregroundStyle(p.secundario)
                             .lineLimit(1).minimumScaleFactor(0.63)
                     }
                     .frame(minHeight: mostrarScramble && !tiempo.scramble.isEmpty ? 28 : 56)
                     if mostrarScramble {
+                        ParcialesTiempoSplits(tiempo: tiempo, formato: .lista)
                         ScrambleFilaTiempo(scramble: tiempo.scramble, color: p.secundario)
                     }
                 }
@@ -65,18 +67,26 @@ struct FilaSesionPlano: View {
         let p = tema.paletaPlano
         let color = seleccionada ? p.cian : p.capas[indice % p.capas.count]
         HStack(spacing: 12) {
-            EtiquetaPlano(titulo: sesion.categoria, color: color, relleno: seleccionada)
+            IconoPuzzle(categoria: sesion.categoria, size: 26.4)
+                .foregroundStyle(seleccionada ? Color.white : color)
+                .frame(width: 45.6, height: 45.6)
+                .placaPlano(p, fondo: seleccionada ? p.hero : p.suave(color), borde: color, corte: 8.4, grosor: 1.68)
                 .frame(width: 65)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(sesion.nombre).font(FuentePlano.titulo(19)).lineLimit(1)
-                Text("\(sesion.tiempos.count) solves").font(TerminalFuente.seminegrita.font(12)).foregroundStyle(p.secundario)
+                Text("\(sesion.categoria) · \(sesion.tiempos.count) resoluciones")
+                    .font(TerminalFuente.seminegrita.font(12))
+                    .foregroundStyle(p.secundario)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer()
-            if seleccionada {
-                Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 29, height: 29).background(color, in: ChaflanPlano(corte: 6))
-                    .accessibilityLabel("Sesión actual")
-                    .indicadorSesionMovimiento(en: indicadorSesion)
+            EspacioIndicadorSesion {
+                if seleccionada {
+                    Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(p.sobre(color))
+                        .frame(width: 28, height: 28).background(color, in: ChaflanPlano(corte: 5))
+                        .indicadorSesionMovimiento(en: indicadorSesion)
+                }
             }
         }
         .padding(.horizontal, 12).frame(height: 74)

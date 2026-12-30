@@ -1,7 +1,8 @@
 import SwiftUI
 
-struct DiarioEstadisticas: View {
-    @ObservedObject var vm: RubikViewModel
+struct DiarioEstadisticas<Fuente: FuenteEstadisticasTematicas>: View {
+    @ObservedObject var vm: Fuente
+    var antesDeProgreso: AnyView? = nil
     @Environment(\.temaApp) private var tema
 
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
@@ -9,7 +10,8 @@ struct DiarioEstadisticas: View {
 
     var body: some View {
         PantallaConCabeceraDesplazable(centrarContenido: tiempos.isEmpty) {
-            CabeceraDiario(titulo: "Estadísticas", subtitulo: Text(vm.sesionActual.nombre), gruesa: true) {
+            CabeceraDiario(titulo: "Estadísticas", subtitulo: Text(vm.sesionActual.nombre), gruesa: true,
+                           mostrarLineaRegistro: false, margenSuperior: 13) {
                 Text(vm.sesionActual.categoria.uppercased())
                     .font(TerminalFuente.negrita.font(12))
                     .tracking(0.8)
@@ -31,21 +33,22 @@ struct DiarioEstadisticas: View {
                 LazyVStack(spacing: 20) {
                     resumen
                     VStack(spacing: 12) {
-                        EncabezadoSeccionDiario(titulo: "Promedios actuales", tinta: .cobalto)
-                        TiemposActualesView(vm: vm, categoria: vm.sesionActual.categoria)
+                        EncabezadoSeccionDiario(titulo: "Promedios actuales", tinta: .cobalto, mostrarReglaInferior: false)
+                        TiemposActualesView(actual: tiempos, resumen: vm.resumenEstadistico, categoria: vm.sesionActual.categoria)
                     }
                     VStack(spacing: 12) {
-                        EncabezadoSeccionDiario(titulo: "Récords personales", tinta: .ocre)
-                        TiemposPBView(vm: vm, categoria: vm.sesionActual.categoria)
+                        EncabezadoSeccionDiario(titulo: "Récords personales", tinta: .ocre, mostrarReglaInferior: false)
+                        TiemposPBView(records: vm.recordsEstadisticos, desviacion: vm.resumenEstadistico.desviacion, categoria: vm.sesionActual.categoria)
                     }
+                    antesDeProgreso
                     VStack(spacing: 12) {
-                        EncabezadoSeccionDiario(titulo: "Progreso", tinta: .bermellon)
+                        EncabezadoSeccionDiario(titulo: "Progreso", tinta: .bermellon, mostrarReglaInferior: false)
                         GraficoProgresoDiario(tiempos: tiempos, revision: vm.revisionEstadisticas, paleta: paleta)
                             .equatable()
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 12)
+                .padding(.top, 11)
                 .padding(.bottom, 78)
             }
         }

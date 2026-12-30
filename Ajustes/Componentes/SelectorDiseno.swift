@@ -30,8 +30,8 @@ struct SelectorDiseno: View {
 
     private enum Miniatura: String, CaseIterable, Identifiable {
         case clasico, retro, horizonte
-        case plumon, diario, ticket
-        case arcade, plano, terminal
+        case plumon, terminal, diario
+        case arcade, ticket, plano
 
         var id: String { rawValue }
         var diseno: DisenoApp? { DisenoApp(rawValue: rawValue) }
@@ -80,11 +80,11 @@ struct SelectorDiseno: View {
 
     private func esquema(de opcion: Miniatura) -> ColorScheme {
         switch opcion {
-        case .clasico: diseno == .diario ? .light : esquemaClasico
+        case .clasico: esquemaClasico
         case .retro: esquemaRetro
         case .horizonte: esquemaHorizonte
         case .plumon: esquemaPlumon
-        case .terminal: diseno == .diario ? .light : varianteTerminal.colorScheme ?? colorScheme
+        case .terminal: varianteTerminal.colorScheme ?? colorScheme
         case .diario: varianteDiario.colorScheme ?? colorScheme
         case .arcade: varianteArcade.colorScheme ?? colorScheme
         case .ticket: varianteTicket.colorScheme ?? colorScheme
@@ -166,7 +166,7 @@ struct SelectorDiseno: View {
                 } else {
                     Image(systemName: "checkmark")
                         .font(.system(size: compacta ? 10 : 12, weight: .semibold))
-                        .foregroundStyle(esquema(de: Miniatura(rawValue: diseno.rawValue) ?? .clasico) == .dark ? .black : .white)
+                        .foregroundStyle(seleccion.textoContraste)
                 }
             } else {
                 RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : tamano / 2).strokeBorder(texto.opacity(0.28), lineWidth: compacta ? 1.3 : 1.6)

@@ -15,7 +15,10 @@ struct SesionSplits: Codable, Identifiable, Sendable {
     var fases: [String]
     var intentos: [IntentoSplits] = []
 
-    static let cantidadFases = 2...12
+    static let cantidadFases = 2...10
+    fileprivate static let cantidadFasesHistorial = 2...12
+    var tiempos: [Tiempo] { intentos.map(\.tiempo) }
+    var nombreVisible: String { nombre == "\(categoria) · Splits" ? categoria : nombre }
 
     var intentosComparables: [IntentoSplits] {
         intentos.filter {
@@ -30,7 +33,7 @@ private struct HistorialSplits: Codable, Sendable {
 }
 
 @MainActor
-final class PracticaSplitsModelo: FuenteSuperficieCronometro {
+final class PracticaSplitsModelo: FuenteCronometroTematico, FuenteEstadisticasTematicas, FuenteHistorialTematico, FuenteSesionesTematicas {
     @Published private var historial = HistorialSplits()
     @Published private(set) var carga = EstadoCargaHistorial.pendiente
     @Published private(set) var estadoScramble = EstadoScramble.preparando
@@ -41,6 +44,11 @@ final class PracticaSplitsModelo: FuenteSuperficieCronometro {
     @Published private(set) var cambiosSinGuardar = false
     @Published var avisoRecuperacion = false
     @Published var avisoGuardado = false
+    @Published private(set) var ordenTiempos = OrdenLista(criterio: OrdenTiempos.fecha, direccion: .descendente)
+    @Published private(set) var ordenSesiones = OrdenLista(criterio: OrdenSesiones.fecha, direccion: .ascendente)
+    @Published private(set) var recordsEstadisticos: [Int: ResultadoPB] = [:]
+    private(set) var revisionTiempos = 0
+    private(set) var revisionEstadisticas = 0
 
     private let archivo: ArchivoHistorial<HistorialSplits>
     private var tareaScramble: Task<Void, Never>?
@@ -53,7 +61,7 @@ final class PracticaSplitsModelo: FuenteSuperficieCronometro {
             decodificar: { datos in
                 let historial = try JSONDecoder().decode(HistorialSplits.self, from: datos)
                 guard historial.sesiones.allSatisfy({ sesion in
-                    SesionSplits.cantidadFases.contains(sesion.fases.count) &&
+                    SesionSplits.cantidadFasesHistorial.contains(sesion.fases.count) &&
                         sesion.intentos.allSatisfy { intento in
                             intento.tiempo.esDNFDeInspeccion
                                 ? intento.parciales.isEmpty
@@ -83,6 +91,65 @@ final class PracticaSplitsModelo: FuenteSuperficieCronometro {
 
     var scrambleListo: Bool { scramble != nil && !guardando && !cambiosSinGuardar }
 
+    var sesionActual: Sesion {
+        guard let sesion else { return Sesion(tiempos: [], nombre: "", categoria: "") }
+        return sesion.comoSesion
+    }
+    var scrambleActual: String { scramble ?? "" }
+    var resumenEstadistico: ResumenEstadisticasPractica { .init(tiempos: sesion?.tiempos ?? []) }
+    var tiemposRecorrer: [Tiempo] { ordenarTiempos(sesionActual.tiempos, por: ordenTiempos) }
+    var sesionesOrdenadas: [Sesion] { ordenarSesiones(sesiones.map(\.comoSesion), por: ordenSesiones) }
+    var esRecordDelUltimoResultado: Bool {
+        guard let resultadoCronometro else { return false }
+        return resumenEstadistico.mejor?.id == resultadoCronometro.id
+    }
+
+    func reintentarScramble() { prepararScramble() }
+    func borrarUltimoTiempo(id: UUID) { borrarIntento(id) }
+    func eliminarTiempoSeleccionado(tiempo: Tiempo) { borrarIntento(tiempo.id) }
+    func establecerPenalizacion(_ penalizacion: PenalizacionTiempo, tiempoID: UUID) {}
+    func seleccionarSesion(_ sesion: Sesion) { seleccionar(sesion.id) }
+    func cambiarOrdenSesiones(_ criterio: OrdenSesiones) { ordenSesiones.seleccionar(criterio) }
+
+    func cambiarOrdenTiempos(_ criterio: OrdenTiempos) {
+        revisionTiempos += 1
+        ordenTiempos.seleccionar(criterio)
+    }
+
+    func cargarRecordsEstadisticos() async {
+        let tiempos = sesionActual.tiempos
+        let revision = revisionEstadisticas
+        let tarea = Task.detached {
+            var resultados = [3: PBmo3(tiempos: tiempos)]
+            for cantidad in ventanasAoEstadisticas where !Task.isCancelled {
+                resultados[cantidad] = PBavg(tiempos: tiempos, cantidad: cantidad)
+            }
+            return resultados
+        }
+        let resultado = await withTaskCancellationHandler { await tarea.value } onCancel: { tarea.cancel() }
+        guard !Task.isCancelled, revision == revisionEstadisticas else { return }
+        recordsEstadisticos = resultado
+    }
+
+    func eliminarTodosTiempos() {
+        guard puedeEditar, let sesion, let indice = sesiones.firstIndex(where: { $0.id == sesion.id }) else { return }
+        historial.sesiones[indice].intentos.removeAll()
+        reiniciarCronometro()
+        guardar()
+    }
+
+    func borrarCategoria(sesionAEliminar: Sesion) {
+        guard puedeEditar, sesiones.count > 1 else { return }
+        let eliminarActiva = sesion?.id == sesionAEliminar.id
+        historial.sesiones.removeAll { $0.id == sesionAEliminar.id }
+        if eliminarActiva {
+            historial.seleccion = sesiones.first?.id
+            reiniciarCronometro()
+            prepararScramble()
+        }
+        guardar()
+    }
+
     func cargar() async {
         guard carga == .pendiente || carga == .error else { return }
         carga = .cargando
@@ -105,19 +172,13 @@ final class PracticaSplitsModelo: FuenteSuperficieCronometro {
         guardar()
     }
 
-    func guardarSesion(_ sesionEditada: SesionSplits) {
-        guard puedeEditar else { return }
-        if let indice = sesiones.firstIndex(where: { $0.id == sesionEditada.id }) {
-            historial.sesiones[indice].nombre = sesionEditada.nombre
-            historial.sesiones[indice].fases = sesionEditada.fases
-        } else {
-            historial.sesiones.append(sesionEditada)
-        }
-        if sesionEditada.id != historial.seleccion {
-            historial.seleccion = sesionEditada.id
-            reiniciarCronometro()
-            prepararScramble()
-        }
+    func crearSesion(_ nueva: SesionSplits) {
+        guard puedeEditar, SesionSplits.cantidadFases.contains(nueva.fases.count),
+              !sesiones.contains(where: { $0.id == nueva.id }) else { return }
+        historial.sesiones.append(nueva)
+        historial.seleccion = nueva.id
+        reiniciarCronometro()
+        prepararScramble()
         guardar()
     }
 
@@ -131,6 +192,9 @@ final class PracticaSplitsModelo: FuenteSuperficieCronometro {
 
     func guardar() {
         guard !guardando else { return }
+        revisionTiempos += 1
+        revisionEstadisticas += 1
+        recordsEstadisticos = [:]
         guardando = true
         cambiosSinGuardar = true
         let contenido = historial
@@ -241,4 +305,8 @@ final class PracticaSplitsModelo: FuenteSuperficieCronometro {
         prepararScramble()
         guardar()
     }
+}
+
+extension SesionSplits {
+    var comoSesion: Sesion { Sesion(id: id, tiempos: tiempos, nombre: nombreVisible, categoria: categoria) }
 }

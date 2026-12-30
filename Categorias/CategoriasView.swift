@@ -1,8 +1,19 @@
 import SwiftUI
 
-struct CategoriasView: View {
+@MainActor
+protocol FuenteSesionesTematicas: FuenteOrdenListas {
+    var sesionActual: Sesion { get }
+    var sesionesOrdenadas: [Sesion] { get }
+    func seleccionarSesion(_ sesion: Sesion)
+    func borrarCategoria(sesionAEliminar: Sesion)
+}
+
+extension RubikViewModel: FuenteSesionesTematicas {}
+
+struct CategoriasView<Fuente: FuenteSesionesTematicas>: View {
     
-    @ObservedObject var vm: RubikViewModel
+    @ObservedObject var vm: Fuente
+    var nuevaSesion: (() -> Void)? = nil
     @Environment(\.temaApp) private var temaApp
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     private var movimiento = Movimiento()
@@ -31,7 +42,8 @@ struct CategoriasView: View {
                             }
                         }
                         .padding(.horizontal, 16)
-                        .padding(.vertical, temaApp.esPlano ? 8 : 12)
+                        .padding(.top, margenSuperiorLista)
+                        .padding(.bottom, temaApp.esPlano ? 8 : 12)
                         .animation(
                             movimiento.animacion(.estructura, alternativa: reducirMovimiento ? nil : .terminalResorte),
                             value: sesiones.map(\.id)
@@ -41,20 +53,24 @@ struct CategoriasView: View {
                     .scrollIndicators(.hidden)
                 } else {
                     List {
-                        CabeceraClasicaDesplazable(titulo: "Sesiones") {
+                        CabeceraPrincipalClasica(titulo: "Sesiones", margenHorizontal: 0, margenSuperior: 13) {
                             BotonCabeceraClasica(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down") { mostrarOrden = true }
                                 .popover(isPresented: $mostrarOrden, arrowEdge: .top) {
                                     PanelOrden(vm: vm, lista: .sesiones)
                                 }
-                            BotonCabeceraClasica(titulo: "Nueva sesión", icono: "plus") { mostrarFormulario = true }
+                            BotonCabeceraClasica(titulo: "Nueva sesión", icono: "plus", accion: abrirFormulario)
                         }
                         .filaCabeceraDesplazable()
-                        ForEach(sesiones) { sesion in
-                            fila(sesion)
-                                .listRowBackground(temaApp.superficie)
-                                .listRowSeparatorTint(temaApp.linea)
+                        Section {
+                            ForEach(sesiones) { sesion in
+                                fila(sesion)
+                                    .listRowBackground(temaApp.superficie)
+                                    .listRowSeparatorTint(temaApp.linea)
+                            }
                         }
                     }
+                    .listSectionSpacing(6)
+                    .contentMargins(.top, 0, for: .scrollContent)
                     .animarMovimiento(.estructura, valor: sesiones.map(\.id))
                 }
             }
@@ -75,16 +91,16 @@ struct CategoriasView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .hojaTerminal(presentada: $mostrarFormulario, tema: temaApp) {
-                CrearCategoriaView(
-                    vm: vm,
-                    mostrarFormulario:$mostrarFormulario,
-                    mostrarAlertaNombreInvalido: $mostrarAlertaNombreInvalido)
+                if let principal = vm as? RubikViewModel {
+                    CrearCategoriaView(vm: principal, mostrarFormulario: $mostrarFormulario,
+                                       mostrarAlertaNombreInvalido: $mostrarAlertaNombreInvalido)
+                }
             }
             .alert(isPresented: Binding(
                 get: { !temaApp.esTerminal && mostrarAlertaEliminar },
                 set: { if !temaApp.esTerminal { mostrarAlertaEliminar = $0 } }
             )) {
-                if vm.tiemposPrincipal.count == 1 {
+                if sesiones.count == 1 {
                     // Alerta para cuando solo queda una sesión
                     return Alert(
                         title: Text("No se puede eliminar"),
@@ -114,7 +130,7 @@ struct CategoriasView: View {
             set: { if temaApp.esTerminal { mostrarAlertaEliminar = $0 } }
         ), tema: temaApp) {
             if let sesion = sesionAEliminar {
-                let protegida = vm.tiemposPrincipal.count <= 1
+                let protegida = sesiones.count <= 1
                 DialogoTerminal(
                     titulo: protegida ? "No se puede eliminar" : "Eliminar sesión",
                     mensaje: protegida ? "Debe quedar al menos una sesión en la lista."
@@ -140,30 +156,42 @@ struct CategoriasView: View {
         }
     }
 
+    private var margenSuperiorLista: CGFloat {
+        if temaApp.esTerminal { return 15 }
+        if temaApp.esArcade { return 0 }
+        if temaApp.esTicket || temaApp.esDiario { return 4 }
+        if temaApp.esPlano { return 6 }
+        return 8
+    }
+
     @ViewBuilder private func cabeceraTematica(cantidad: Int) -> some View {
-        if temaApp.esTerminal { cabeceraTerminal(cantidad: cantidad) }
+        if temaApp.esTerminal {
+            cabeceraTerminal(cantidad: cantidad)
+        }
         if temaApp.esPlano {
-            CabeceraPlano(titulo: "Sesiones", subtitulo: Text("\(cantidad) sesiones")) {
+            CabeceraPlano(titulo: "Sesiones", subtitulo: Text("\(cantidad) sesiones"), mostrarDivisor: false, margenSuperior: 13) {
                 HerramientaPlano(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", color: temaApp.paletaPlano.amarillo) { mostrarOrden = true }
-                HerramientaPlano(titulo: "Nueva sesión", icono: "plus") { mostrarFormulario = true }
+                HerramientaPlano(titulo: "Nueva sesión", icono: "plus") { abrirFormulario() }
             }
         }
         if temaApp.esTicket {
-            CabeceraTicket(titulo: "Sesiones", subtitulo: Text("\(cantidad) sesiones")) {
+            CabeceraTicket(titulo: "Sesiones", subtitulo: Text("\(cantidad) sesiones"),
+                           separacionPerforacion: 2, margenSuperior: 13, margenInferior: 6, mostrarDivisor: false) {
                 BotonIconoTicket(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", tinta: .oro) { mostrarOrden = true }
-                BotonIconoTicket(titulo: "Nueva sesión", icono: "plus", tinta: .teal) { mostrarFormulario = true }
+                BotonIconoTicket(titulo: "Nueva sesión", icono: "plus", tinta: .teal) { abrirFormulario() }
             }
         }
         if temaApp.esArcade {
-            CabeceraArcade(titulo: "Sesiones", subtitulo: Text("\(cantidad) sesiones")) {
+            CabeceraArcade(titulo: "Sesiones", subtitulo: Text("\(cantidad) sesiones"), margenSuperior: 13) {
                 ArcadePulsador(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", tinta: .amarillo) { mostrarOrden = true }
-                ArcadePulsador(titulo: "Nueva sesión", icono: "plus", tinta: .verde) { mostrarFormulario = true }
+                ArcadePulsador(titulo: "Nueva sesión", icono: "plus", tinta: .verde) { abrirFormulario() }
             }
         }
         if temaApp.esDiario {
-            CabeceraDiario(titulo: "Sesiones", subtitulo: Text("\(cantidad) sesiones")) {
+            CabeceraDiario(titulo: "Sesiones", subtitulo: Text("\(cantidad) sesiones"),
+                           mostrarLineaRegistro: false, margenSuperior: 13) {
                 SelloDiario(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", tinta: .ocre) { mostrarOrden = true }
-                SelloDiario(titulo: "Nueva sesión", icono: "plus", tinta: .esmeralda) { mostrarFormulario = true }
+                SelloDiario(titulo: "Nueva sesión", icono: "plus", tinta: .esmeralda) { abrirFormulario() }
             }
         }
     }
@@ -171,12 +199,16 @@ struct CategoriasView: View {
     private func cabeceraTerminal(cantidad: Int) -> some View {
         let paleta = temaApp.paletaTerminal
         let textoCantidad = Text(" \(cantidad)").foregroundColor(paleta.oro)
-        return PestanaTerminal(titulo: Text("\(Text("Sesiones"))\(textoCantidad)")) {
-            BotonTerminal("Ordenar sesiones", icono: "arrow.up.arrow.down", color: paleta.oro) { mostrarOrden = true }
-            BotonTerminal("Nueva sesión", icono: "plus") { mostrarFormulario = true }
+        return PestanaTerminal(titulo: Text("\(Text("Sesiones"))\(textoCantidad)"), rellenoVerticalTab: 13) {
+            BotonTerminal("Ordenar sesiones", icono: "arrow.up.arrow.down", color: paleta.oro, altura: 44) { mostrarOrden = true }
+            BotonTerminal("Nueva sesión", icono: "plus", altura: 44) { abrirFormulario() }
         }
     }
 
+    private func abrirFormulario() {
+        if let nuevaSesion { nuevaSesion() }
+        else { mostrarFormulario = true }
+    }
 }
 
 

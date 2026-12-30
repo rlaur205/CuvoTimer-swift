@@ -2,14 +2,17 @@ import SwiftUI
 
 struct AcercaDeSeccion: View {
     let version: String
-    var abrirRestablecerTerminal: (() -> Void)? = nil
     let restablecer: () -> Void
 
     @Environment(\.temaApp) private var temaApp
     @State private var confirmarRestablecer = false
 
     var body: some View {
-        SeccionAjustes(titulo: "ACERCA DE", acento: temaApp.paletaTerminal.oro, tintaDiario: .ocre) {
+        SeccionAjustes(
+            titulo: "ACERCA DE",
+            acento: temaApp.esPlano ? temaApp.paletaPlano.amarillo : temaApp.paletaTerminal.oro,
+            tintaDiario: .ocre
+        ) {
             AjustesFilaValor(
                 titulo: "Versión",
                 valor: LocalizedStringKey(version)
@@ -17,15 +20,11 @@ struct AcercaDeSeccion: View {
             .filaAjustes(temaApp)
 
             Button {
-                if (temaApp.esTerminal || temaApp.esPlano), let abrirRestablecerTerminal {
-                    abrirRestablecerTerminal()
-                } else {
-                    confirmarRestablecer = true
-                }
+                confirmarRestablecer = true
             } label: {
                 HStack(spacing: 12) {
                     Text("Restablecer ajustes")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(EstiloVisual.peligro)
                 }
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
@@ -34,18 +33,14 @@ struct AcercaDeSeccion: View {
             .accessibilityHint("Pide confirmación antes de restablecer los ajustes de esta pantalla")
             .filaAjustes(temaApp)
         }
-        .confirmationDialog(
-            "¿Restablecer los ajustes?",
-            isPresented: $confirmarRestablecer,
-            titleVisibility: .visible
-        ) {
-            Button("Restablecer ajustes", role: .destructive) {
-                restablecer()
-            }
-            Button("Cancelar", role: .cancel) { }
-        } message: {
-            Text("Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.")
-        }
+        .confirmacionAccion(
+            presentada: $confirmarRestablecer,
+            estilo: EstiloBorradoTiempo(tema: temaApp),
+            titulo: "¿Restablecer los ajustes?",
+            mensaje: "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.",
+            accionTitulo: "Restablecer",
+            confirmar: restablecer
+        )
     }
 }
 

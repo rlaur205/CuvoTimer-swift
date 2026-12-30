@@ -1,12 +1,16 @@
 import SwiftUI
 
-struct PlanoCronometro: View {
+struct PlanoCronometro<Fuente: FuenteCronometroTematico>: View {
     private var movimiento = Movimiento()
-    @ObservedObject var vm: RubikViewModel
-    let abrirCompetencia: () -> Void
+    @ObservedObject var vm: Fuente
+    let abrirCompetencia: (() -> Void)?
+    var ajustes: AjustesCronometroTematico? = nil
+    var salida: AnyView? = nil
+    var fases: AnyView? = nil
     @Environment(\.temaApp) private var tema
     @Environment(\.accessibilityReduceMotion) private var reducir
-    @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramble = AjustesInicioCronometro.mostrarScramblePredeterminado
+    @AppStorage(AjustesInicioCronometro.claveMostrarScramble) private var mostrarScramblePrincipal = AjustesInicioCronometro.mostrarScramblePredeterminado
+    private var mostrarScramble: Bool { ajustes?.mostrarScramble ?? mostrarScramblePrincipal }
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamano = AjustesInicioCronometro.tamanoTimerPredeterminado
@@ -33,11 +37,13 @@ struct PlanoCronometro: View {
                 }
                 .transition(movimiento.transicion(.offset(y: -16).combined(with: .opacity).combined(with: RespuestaMovimiento.salidaSinInteraccion)))
             }
-            SuperficieCronometro(vm: vm, mantenerParaIniciar: mantener,
-                                 tiempoEspera: AjustesInicioCronometro.esperaValida(espera)) { texto, color in
-                DigitosPlano(texto: texto, color: color, tamano: CGFloat(tamano), fuente: fuente,
+            SuperficieCronometro(vm: vm, mantenerParaIniciar: ajustes?.mantener ?? mantener,
+                                 tiempoEspera: AjustesInicioCronometro.esperaValida(ajustes?.espera ?? espera),
+                                 inspeccionForzada: ajustes?.inspeccion, ocultarTiempoForzado: ajustes?.ocultarTiempo) { texto, color in
+                DigitosPlano(texto: texto, color: color, tamano: CGFloat(ajustes?.tamanoTimer ?? tamano), fuente: fuente,
                              resultado: activo ? nil : vm.resultadoCronometro,
                              record: vm.esRecordDelUltimoResultado)
+                    .fasesSobreDigitos(fases)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
@@ -58,7 +64,7 @@ struct PlanoCronometro: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.top, activo ? 0 : 12)
+        .padding(.top, activo ? 0 : BarraSuperiorCronometro.margenSuperior)
         .padding(.bottom, activo ? 0 : 4)
         .animarMovimiento(.estructura, valor: activo, habilitado: !activo)
         .panelAncladoTerminal(visible: diagrama && !activo && vm.scrambleListo, margen: 16, cerrar: { diagrama = false }) {
@@ -66,7 +72,7 @@ struct PlanoCronometro: View {
                 if !mostrarScramble { textoMezcla }
                 ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria).frame(height: 176)
             }
-            .padding(12).frame(width: 300).placaPlano(p, corte: 2)
+            .padding(12).frame(width: 280).placaPlano(p, corte: 2)
             .padding(.top, BarraSuperiorCronometro.inicioPanel)
         }
         .onChange(of: activo) { _, activo in if activo { diagrama = false } }
@@ -85,13 +91,15 @@ struct PlanoCronometro: View {
     private var encabezado: some View {
         BarraSuperiorCronometro(
             estilo: .plano, sesion: vm.sesionActual, puedeBorrar: !tiempos.isEmpty,
-            diagramaDisponible: vm.scrambleListo, competir: abrirCompetencia,
-            borrar: { borrar = true }, diagrama: { diagrama = true }
+            diagramaDisponible: vm.scrambleListo,
+            tituloDiagrama: mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama",
+            competir: abrirCompetencia,
+            borrar: { borrar = true }, diagrama: { diagrama.toggle() }, salida: salida
         )
     }
 
     private var textoMezcla: some View {
-        let tamano = tamanoScramble.tamanoFuenteAjustado(para: vm.sesionActual.categoria)
+        let tamano = (ajustes?.tamanoScramble ?? tamanoScramble).tamanoFuenteAjustado(para: vm.sesionActual.categoria)
         return Text(p.mezcla(vm.scrambleActual))
             .font(fuenteScramble.esPredeterminado ? TerminalFuente.negrita.font(tamano) : fuenteScramble.font(tamano: tamano).bold())
             .lineSpacing(tamano * 0.20)

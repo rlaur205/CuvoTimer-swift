@@ -44,6 +44,7 @@ struct MenuCompetirView: View {
     let diseno: DisenoApp
     let abrirSimulador: () -> Void
     private var estiloRetro: Bool { diseno == .retro }
+    @ScaledMetric(relativeTo: .headline) private var tamanoTitulo = 25.5
     @Environment(\.dismiss) private var cerrar
     @Environment(\.temaApp) private var temaHeredado
     @Environment(\.colorScheme) private var esquema
@@ -67,126 +68,132 @@ struct MenuCompetirView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            PantallaConCabeceraDesplazable {
-                cabecera
-            } contenido: {
-                VStack(spacing: 14) {
-                    opcion("Jugar con amigos", detalle: "Crear o unirse a una sala", icono: "person.2.fill", color: paleta.naranja, semilla: 1011, destacadoPlumon: false) {
-                        if diseno == .terminal {
-                            cambiarPantallaTerminal { mostrarSalas = true }
-                        } else {
-                            mostrarSalas = true
-                        }
-                    }
-                    .accessibilityIdentifier("competir-salas")
-                    opcion("Simular torneo online", detalle: "Torneo con 3 jugadores o más", icono: "trophy.circle.fill",
-                           color: paleta.menta, semilla: 1016, destacadoPlumon: false) {
-                        mostrarTorneoOnline = true
-                    }
-                    .accessibilityIdentifier("competir-torneo-online")
-                    opcion("Simular torneo", detalle: (diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano) && simulador.activa != nil ? "Torneo en curso" : "Competencia individual", icono: "trophy.fill", color: paleta.lavanda, semilla: 1021, destacadoPlumon: true) {
-                        if simulador.cargaHistorial == .listo && ((diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano) || simulador.activa != nil) {
-                            confirmarSimulador = true
-                        } else {
-                            abrirSimulador()
-                        }
-                    }
-                    .accessibilityIdentifier("competir-simulador")
-                    .disabled(simulador.guardando)
-                    if diseno == .clasico {
-                        opcion("Práctica por splits", detalle: "Cronometra cada fase de una resolución",
-                               icono: "flag.checkered", color: tema.acento, semilla: 1026, destacadoPlumon: false) {
-                            mostrarPracticaSplits = true
-                        }
-                        .accessibilityIdentifier("competir-splits")
+        PantallaConCabeceraDesplazable {
+            cabecera
+        } contenido: {
+            VStack(spacing: 14) {
+                opcion("Jugar con amigos", detalle: "Crear o unirse a una sala", icono: "person.2.fill", color: paleta.naranja, semilla: 1011, destacadoPlumon: false) {
+                    if diseno == .terminal {
+                        cambiarPantallaTerminal { mostrarSalas = true }
+                    } else {
+                        mostrarSalas = true
                     }
                 }
-                .padding(diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? 16 : 20)
-                .frame(maxWidth: 580)
-                .frame(maxWidth: .infinity)
-            }
-            .entradaPanelMovimiento(habilitada: diseno != .clasico)
-            .background {
-                if diseno == .plano {
-                    FondoPlano(paleta: tema.paletaPlano).ignoresSafeArea()
-                } else if diseno == .ticket {
-                    FondoTicket(paleta: tema.paletaTicket).ignoresSafeArea()
-                } else if diseno == .arcade {
-                    FondoArcade(paleta: tema.paletaArcade).ignoresSafeArea()
-                } else if diseno == .diario {
-                    FondoPapelDiario(paleta: tema.paletaDiario).ignoresSafeArea()
-                } else if estiloHorizonte {
-                    HorizontePaisajeView(modo: .sutil(altura: 120))
-                } else if estiloPlumon {
-                    plumon.fondo.ignoresSafeArea()
-                } else {
-                    (estiloRetro ? paleta.fondo : tema.fondo).ignoresSafeArea()
+                .accessibilityIdentifier("competir-salas")
+                opcion("Simular torneo online", detalle: "Torneo con 3 jugadores o más", icono: "trophy.circle.fill",
+                       color: paleta.menta, semilla: 1016, destacadoPlumon: false) {
+                    mostrarTorneoOnline = true
                 }
-            }
-            .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)))
-            .tint(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(isPresented: $mostrarSalas) {
-                SalasOnlineView(diseno: diseno)
-            }
-            .navigationDestination(isPresented: $mostrarTorneoOnline) {
-                SalasOnlineView(diseno: diseno, esTorneo: true)
-            }
-            .fullScreenCover(isPresented: $mostrarPracticaSplits) {
-                PracticaSplitsView()
-                    .environment(\.temaApp, tema)
-                    .environment(\.colorScheme, tema.colorScheme)
-            }
-            .alert(pregunta, isPresented: Binding(
-                get: { diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano && confirmarSimulador },
-                set: { if diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano { confirmarSimulador = $0 } }
-            )) {
-                Button(accion) { abrirSimulador() }
-                if let activa = simulador.activa {
-                    Button("Empezar de cero", role: .destructive) {
-                        Task {
-                            await simulador.descartarActiva(activa.id)
-                            abrirSimulador()
-                        }
+                .accessibilityIdentifier("competir-torneo-online")
+                opcion("Simular torneo", detalle: (diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano) && simulador.activa != nil ? "Torneo en curso" : "Competencia individual", icono: "trophy.fill", color: paleta.lavanda, semilla: 1021, destacadoPlumon: true) {
+                    if simulador.cargaHistorial == .listo && ((diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano) || simulador.activa != nil) {
+                        confirmarSimulador = true
+                    } else {
+                        abrirSimulador()
                     }
                 }
-                Button("Cancelar", role: .cancel) {}
-            }
-            .overlay {
-                if (diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano) && confirmarSimulador {
-                    confirmacionDiario
-                } else if diseno == .terminal && confirmarSimulador {
-                    confirmacionTerminal
+                .accessibilityIdentifier("competir-simulador")
+                .disabled(simulador.guardando)
+                opcion("Práctica por splits", detalle: "Cronometra cada fase de una resolución",
+                       icono: "flag.checkered", color: tema.acento, semilla: 1026, destacadoPlumon: false) {
+                    mostrarPracticaSplits = true
                 }
+                .accessibilityIdentifier("competir-splits")
+            }
+            .padding(diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? 16 : 20)
+            .frame(maxWidth: 580)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .entradaPanelMovimiento(habilitada: diseno != .clasico)
+        .background {
+            if diseno == .plano {
+                FondoPlano(paleta: tema.paletaPlano).ignoresSafeArea()
+            } else if diseno == .ticket {
+                FondoTicket(paleta: tema.paletaTicket).ignoresSafeArea()
+            } else if diseno == .arcade {
+                FondoArcade(paleta: tema.paletaArcade).ignoresSafeArea()
+            } else if diseno == .diario {
+                FondoPapelDiario(paleta: tema.paletaDiario).ignoresSafeArea()
+            } else if estiloHorizonte {
+                HorizontePaisajeView(modo: .sutil(altura: 120))
+            } else if estiloPlumon {
+                plumon.fondo.ignoresSafeArea()
+            } else {
+                (estiloRetro ? paleta.fondo : tema.fondo).ignoresSafeArea()
+            }
+        }
+        .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)))
+        .tint(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(isPresented: $mostrarSalas) {
+            SalasOnlineView(diseno: diseno)
+        }
+        .navigationDestination(isPresented: $mostrarTorneoOnline) {
+            SalasOnlineView(diseno: diseno, esTorneo: true)
+        }
+        .fullScreenCover(isPresented: $mostrarPracticaSplits) {
+            PracticaSplitsView(diseno: diseno)
+                .environment(\.temaApp, tema)
+                .environment(\.colorScheme, tema.colorScheme)
+        }
+        .alert(pregunta, isPresented: Binding(
+            get: { diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano && confirmarSimulador },
+            set: { if diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano { confirmarSimulador = $0 } }
+        )) {
+            Button(accion) { abrirSimulador() }
+            if let activa = simulador.activa {
+                Button("Empezar de cero", role: .destructive) {
+                    Task {
+                        await simulador.descartarActiva(activa.id)
+                        abrirSimulador()
+                    }
+                }
+            }
+            Button("Cancelar", role: .cancel) {}
+        }
+        .overlay {
+            if (diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano) && confirmarSimulador {
+                confirmacionDiario
+            } else if diseno == .terminal && confirmarSimulador {
+                confirmacionTerminal
             }
         }
         .environment(\.temaApp, tema)
-        .presentationBackground(estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.fondo : (estiloPlumon ? plumon.fondo : tema.fondo)))
     }
 
     @ViewBuilder private var cabecera: some View {
+        let volver = { cerrar() }
         if diseno == .plano {
-            CabeceraPlano(titulo: "Competir") { HerramientaPlano(titulo: "Cerrar", icono: "xmark", color: tema.paletaPlano.coral) { cerrar() } }
+            CabeceraPlano(titulo: "Competir", volver: volver, herramientasSolidas: true, tituloCentrado: true) {}
         } else if diseno == .ticket {
-            CabeceraTicket(titulo: "Competir") { BotonIconoTicket(titulo: "Cerrar", icono: "xmark") { cerrar() } }
+            CabeceraTicket(titulo: "Competir", volver: volver, tituloCentrado: true) {}
         } else if diseno == .arcade {
-            CabeceraArcade(titulo: "Competir") {
-                ArcadePulsador(titulo: "Cerrar", icono: "xmark", tinta: .rojo) { cerrar() }
-            }
+            CabeceraArcade(titulo: "Competir", volver: volver, tituloCentrado: true) {}
         } else if diseno == .diario {
-            CabeceraDiario(titulo: "Competir") {
-                SelloDiario(titulo: "Cerrar", icono: "xmark", tinta: .bermellon) { cerrar() }
-            }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
+            CabeceraDiario(titulo: "Competir", volver: volver, iconoVolver: "chevron.left", tituloCentrado: true) {}
         } else if diseno == .terminal {
-            PestanaTerminal(titulo: Text("Competir")) {
-                BotonTerminal("Cerrar", icono: "xmark") { cambiarPantallaTerminal { cerrar() } }
-            }
+            PestanaTerminal(titulo: Text("Competir"), volver: volver, tituloCentrado: true, tamanoTituloCentrado: 22.5) {}
         } else {
-            CabeceraNativaDesplazable(titulo: Text("Competir")) {
-                BotonCabeceraClasica(titulo: "Cerrar", icono: "xmark") { cerrar() }
+            CabeceraNativaDesplazable(
+                titulo: Text("Competir"),
+                alineacion: .leading,
+                fuenteTitulo: .system(
+                    size: tamanoTitulo,
+                    weight: estiloHorizonte ? .bold : .semibold,
+                    design: estiloHorizonte ? .serif : .default
+                )
+            ) {
+                switch diseno {
+                case .retro:
+                    IconoBotonRetro(titulo: "Volver", icono: "chevron.left", relleno: paleta.naranja, accion: volver)
+                case .horizonte:
+                    IconoBotonHorizonte(titulo: "Volver", icono: "chevron.left", accion: volver)
+                case .plumon:
+                    IconoBotonPlumon(titulo: "Volver", icono: "chevron.left", semilla: 19, accion: volver)
+                default:
+                    BotonCabeceraClasica(titulo: "Volver", icono: "chevron.left", accion: volver)
+                }
             }
         }
     }

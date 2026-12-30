@@ -1,11 +1,10 @@
 import SwiftUI
 
-struct PlumonSesiones: View {
+struct PlumonSesiones<Fuente: FuenteSesionesTematicas>: View {
     @ScaledMetric(relativeTo: .title3) private var nombreTamano: CGFloat = 24
     @ScaledMetric(relativeTo: .caption) private var categoriaTamano: CGFloat = 14.4
-    @ScaledMetric(relativeTo: .headline) private var conteoTamano: CGFloat = 20.4
-    @ScaledMetric(relativeTo: .caption2) private var solvesTamano: CGFloat = 13.2
-    @ObservedObject var vm: RubikViewModel
+    @ObservedObject var vm: Fuente
+    var nuevaSesion: (() -> Void)? = nil
     @Environment(\.plumon) private var paleta
     @State private var mostrarFormulario = false
     @State private var mostrarOrden = false
@@ -16,8 +15,8 @@ struct PlumonSesiones: View {
 
     var body: some View {
         let sesiones = vm.sesionesOrdenadas
-        PlumonPantalla {
-            PlumonEncabezado(titulo: "Sesiones", contador: vm.tiemposPrincipal.count) {
+        PlumonPantalla(margenSuperior: 13) {
+            PlumonEncabezado(titulo: "Sesiones", contador: sesiones.count) {
                 HStack(spacing: 8) {
                     IconoBotonPlumon(
                         titulo: "Ordenar sesiones",
@@ -37,10 +36,12 @@ struct PlumonSesiones: View {
                         colorAcento: paleta.azul,
                         semilla: 243
                     ) {
-                        mostrarFormulario = true
+                        if let nuevaSesion { nuevaSesion() }
+                        else { mostrarFormulario = true }
                     }
                 }
             }
+            .padding(.top, 4)
 
             LazyVStack(spacing: 0) {
                 ForEach(Array(sesiones.enumerated()), id: \.element.id) { idx, sesion in
@@ -55,14 +56,17 @@ struct PlumonSesiones: View {
                         .transition(movimiento.transicion(RespuestaMovimiento.elemento))
                 }
             }
+            .padding(.top, -14)
         }
         .animarMovimiento(.estructura, valor: sesiones.map(\.id))
         .animarMovimiento(.estructura, valor: vm.sesionActual.id)
         .sheet(isPresented: $mostrarFormulario) {
-            PlumonNuevaSesion(vm: vm)
+            if let principal = vm as? RubikViewModel {
+                PlumonNuevaSesion(crear: { principal.crearSesion(nombre: $0, categoria: $1) })
+            }
         }
         .sheet(item: $porEliminar) { sesion in
-            if vm.tiemposPrincipal.count > 1 {
+            if sesiones.count > 1 {
                 PlumonConfirmacion(
                     titulo: "Eliminar sesión",
                     mensaje: "Se eliminará «\(sesion.nombre)» junto con todos sus tiempos.",
@@ -103,42 +107,28 @@ struct PlumonSesiones: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(sesion.nombre)
-                            .font(.system(size: nombreTamano, weight: .bold, design: .rounded))
-                            .foregroundStyle(paleta.tinta)
-                            .lineLimit(1)
-
-                        if activa {
-                            PlumonCheckForma(
-                                semilla: semillaPlumonEstable(sesion.id, salto: 11),
-                                grosor: 3.1
-                            )
-                            .fill(paleta.verde)
-                            .frame(width: 19, height: 19)
-                            .geometriaMovimiento("activa", en: indicador, propiedades: disposicion.propiedades)
-                            .transition(movimiento.transicion(.opacity))
-                            .accessibilityLabel("Activa")
-                        }
-                    }
-
-                    Text(sesion.categoria)
+                    Text(sesion.nombre)
+                        .font(.system(size: nombreTamano, weight: .bold, design: .rounded))
+                        .foregroundStyle(paleta.tinta)
+                        .lineLimit(1)
+                    Text("\(sesion.categoria) · \(sesion.tiempos.count) resoluciones")
                         .font(.system(size: categoriaTamano, weight: .semibold))
                         .foregroundStyle(activa ? paleta.azul : paleta.secundario)
                 }
 
                 Spacer(minLength: 4)
-
-                VStack(alignment: .trailing, spacing: 1) {
-                    Text("\(sesion.tiempos.count)")
-                        .font(.system(size: conteoTamano, weight: .heavy, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(paleta.tinta)
-                    Text("solves")
-                        .font(.system(size: solvesTamano, weight: .medium))
-                        .foregroundStyle(paleta.secundario)
+                EspacioIndicadorSesion {
+                    if activa {
+                        PlumonCheckForma(
+                            semilla: semillaPlumonEstable(sesion.id, salto: 11),
+                            grosor: 3.1
+                        )
+                        .fill(paleta.verde)
+                        .frame(width: 22, height: 22)
+                        .geometriaMovimiento("activa", en: indicador, propiedades: disposicion.propiedades)
+                        .transition(movimiento.transicion(.opacity))
+                    }
                 }
-                .accessibilityLabel("\(sesion.categoria), \(sesion.tiempos.count) tiempos")
             }
             .padding(.horizontal, 4)
             .padding(.vertical, 12)
@@ -152,18 +142,29 @@ struct PlumonSesiones: View {
     }
 }
 
-private struct PlumonNuevaSesion: View {
-    @ObservedObject var vm: RubikViewModel
+struct PlumonNuevaSesion: View {
+    @ScaledMetric(relativeTo: .caption) private var tamanoEtiquetaPuzzle: CGFloat = 14.4
+    let crear: (String, String) -> Bool
+    var fases: AnyView? = nil
+    var permiteCrear = true
     @Environment(\.plumon) private var paleta
     @Environment(\.dismiss) private var cerrar
     @State private var nombre = ""
     @State private var puzzle = "3x3"
     @State private var evento = "3x3"
+    @State private var alturaFormulario = AlturaFormularioSesion()
     @FocusState private var editandoNombre: Bool
+    private var puzzleActual: PuzzleOption? { puzzleList.first { $0.id == puzzle } }
+    private var compacto: Bool { fases != nil }
 
     var body: some View {
-        PlumonPanel(titulo: "Nueva sesión") {
-            PlumonSeccion(titulo: "Nombre", semilla: 251) {
+        PlumonPanel(
+            titulo: "Nueva sesión", alturaContenido: $alturaFormulario.contenido,
+            margenSuperior: compacto ? 14 : margenSuperiorCrearSesion, margenInferior: 0, muestraCerrar: false
+        ) {
+            BotonCerrarNuevaSesion(diseno: .plumon) { cerrar() }
+        } contenido: {
+            PlumonSeccion(titulo: "Nombre", semilla: 251, paddingInterno: compacto ? 9 : 14) {
                 TextField(
                     "",
                     text: $nombre,
@@ -179,94 +180,78 @@ private struct PlumonNuevaSesion: View {
                 .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay {
                     PlumonCajaForma(semilla: 253, grosor: 2.6, radio: 13, irregularidad: 2.1)
-                        .fill(editandoNombre ? paleta.azul : paleta.tinta)
+                        .fill(nombre.count >= limiteNombreSesion ? Color.red : (editandoNombre ? paleta.azul : paleta.tinta))
                         .allowsHitTesting(false)
                 }
                 .accessibilityIdentifier("plumon-nombre-sesion")
-                .onChange(of: nombre) { _, nuevo in
-                    if nuevo.count > 10 { nombre = String(nuevo.prefix(10)) }
+                .onChange(of: nombre) { anterior, nuevo in
+                    nombre = limitarEdicionNombreSesion(anterior: anterior, nuevo: nuevo)
                 }
-
-                Text("\(nombre.count)/10")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(paleta.secundario)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
 
-            PlumonSeccion(titulo: "Puzzle", semilla: 261) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 66), spacing: 8)], spacing: 8) {
+            PlumonSeccion(titulo: "Puzzle", semilla: 261, paddingInterno: compacto ? 9 : 14) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columnasPuzzleSesion),
+                          spacing: compacto ? 5 : 8) {
                     ForEach(Array(puzzleList.enumerated()), id: \.element.id) { idx, opcion in
                         botonPuzzle(opcion, semilla: 265 &+ idx * 37)
                     }
                 }
+                .animarMovimiento(.estructura, valor: puzzle)
 
-                if let opcion = puzzleList.first(where: { $0.id == puzzle }), opcion.eventos.count > 1 {
-                    PlumonDivisorTrazo(semilla: 271, grosor: 2.0, corto: false)
-                        .padding(.vertical, 2)
+                if let opcion = puzzleActual, opcion.eventos.count > 1 {
+                    VStack(alignment: .leading, spacing: 12) {
+                        PlumonDivisorTrazo(semilla: 271, grosor: 2.0, corto: false)
+                            .padding(.vertical, 2)
 
-                    VStack(spacing: 8) {
-                        ForEach(Array(opcion.eventos.enumerated()), id: \.element.id) { idx, opcionEvento in
-                            let elegido = evento == opcionEvento.id
-                            Button {
-                                evento = opcionEvento.id
-                            } label: {
-                                HStack {
+                        HStack(spacing: 8) {
+                            ForEach(Array(opcion.eventos.enumerated()), id: \.element.id) { idx, opcionEvento in
+                                let elegido = evento == opcionEvento.id
+                                Button {
+                                    evento = opcionEvento.id
+                                } label: {
                                     Text(LocalizedStringKey(opcionEvento.nombre))
-                                        .font(PlumonTipografia.etiqueta(.subheadline, peso: elegido ? .bold : .semibold))
+                                        .font(PlumonTipografia.etiqueta(.footnote, peso: elegido ? .bold : .semibold))
                                         .foregroundStyle(elegido ? paleta.azul : paleta.tinta)
-                                    Spacer()
-                                    if !opcionEvento.badge.isEmpty {
-                                        Text(opcionEvento.badge)
-                                            .font(.caption)
-                                            .foregroundStyle(paleta.secundario)
-                                    }
-                                    if elegido {
-                                        PlumonCheckForma(semilla: 275 &+ idx * 17, grosor: 2.7)
-                                            .fill(paleta.verde)
-                                            .frame(width: 16, height: 16)
-                                    }
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.75)
+                                        .padding(.horizontal, 6)
+                                        .frame(maxWidth: .infinity, minHeight: 44)
+                                        .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                        .overlay {
+                                            PlumonCajaForma(
+                                                semilla: 277 &+ idx * 43,
+                                                grosor: elegido ? 2.9 : 2.1,
+                                                radio: 12,
+                                                irregularidad: 2.1
+                                            )
+                                            .fill(elegido ? paleta.azul : paleta.trazoMedio)
+                                            .allowsHitTesting(false)
+                                        }
                                 }
-                                .padding(.horizontal, 12)
-                                .frame(minHeight: 44)
-                                .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                .overlay {
-                                    PlumonCajaForma(
-                                        semilla: 277 &+ idx * 43,
-                                        grosor: elegido ? 2.9 : 2.1,
-                                        radio: 12,
-                                        irregularidad: 2.1
-                                    )
-                                    .fill(elegido ? paleta.azul : paleta.trazoMedio)
-                                    .allowsHitTesting(false)
-                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(elegido ? .isSelected : [])
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(elegido ? .isSelected : [])
                         }
                     }
+                    .transition(.selectorEventosSesion)
                 }
             }
-        }
-        .animarMovimiento(.estructura, valor: puzzle)
-        .animarMovimiento(.seleccion, valor: evento)
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 0) {
-                PlumonDivisorTrazo(semilla: 280, grosor: 2.0, corto: false)
-                    .padding(.horizontal, 18)
-
+            VStack(spacing: 8) {
+                fases
                 Button {
-                    if vm.crearSesion(nombre: nombre, categoria: evento) { cerrar() }
+                    if crear(nombre, evento) { cerrar() }
                 } label: {
                     Text("Crear sesión")
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 48)
                 }
                 .buttonStyle(BotonPlumon(color: paleta.azul, semilla: 281))
-                .disabled(nombre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
+                .disabled(!permiteCrear || nombre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .margenBotonCrearSesion(espaciado: compacto ? 8 : 16, salidaSuperior: 5, salidaInferior: 5)
             }
-            .background(paleta.fondo)
         }
+        .animarMovimiento(.seleccion, valor: evento)
+        .animarCambioFormularioSesion(alCambiar: (puzzleActual?.eventos.count ?? 0) > 1)
+        .ajustarAlturaHojaSesion(alturaFormulario, inicial: 580)
     }
 
     private func botonPuzzle(_ opcion: PuzzleOption, semilla: Int) -> some View {
@@ -277,22 +262,25 @@ private struct PlumonNuevaSesion: View {
                 evento = opcion.eventos[0].id
             }
         } label: {
-            VStack(spacing: 4) {
-                IconoPuzzle(categoria: opcion.id, size: 24, multiplicadorTrazo: 1.3)
+            ContenidoPuzzleSesion(nombre: opcion.display) {
+                IconoPuzzle(categoria: opcion.id, size: tamanoIconoPuzzleSesion, multiplicadorTrazo: 1.3)
                     .foregroundStyle(seleccionada ? paleta.azul : paleta.tinta)
-                Text(opcion.display)
-                    .font(.caption2.weight(seleccionada ? .bold : .semibold))
+            } etiqueta: { nombreVisible in
+                Text(verbatim: nombreVisible)
+                    .font(.system(size: tamanoEtiquetaPuzzle, weight: seleccionada ? .bold : .semibold))
                     .foregroundStyle(seleccionada ? paleta.azul : paleta.tinta)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                if seleccionada {
-                    PlumonSubrayadoForma(semilla: semilla &+ 3, grosor: 2.0)
-                        .fill(paleta.azul)
-                        .frame(width: 24, height: 3)
-                        .accessibilityHidden(true)
-                }
+                    .overlay(alignment: .bottom) {
+                        if seleccionada {
+                            PlumonSubrayadoForma(semilla: semilla &+ 3, grosor: 2.0)
+                                .fill(paleta.azul)
+                                .frame(width: 24, height: 3)
+                                .offset(y: 4)
+                                .accessibilityHidden(true)
+                        }
+                    }
             }
-            .frame(maxWidth: .infinity, minHeight: 62)
             .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay {
                 PlumonCajaForma(

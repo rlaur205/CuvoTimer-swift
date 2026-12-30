@@ -1,10 +1,13 @@
 import SwiftUI
 
-struct HorizonteCronometro: View {
+struct HorizonteCronometro<Fuente: FuenteCronometroTematico>: View {
     @ScaledMetric(relativeTo: .subheadline) private var recientesTamano: CGFloat = 18.75
     @ScaledMetric(relativeTo: .callout) private var metricaTamano: CGFloat = 20
-    @ObservedObject var vm: RubikViewModel
-    let abrirCompetencia: () -> Void
+    @ObservedObject var vm: Fuente
+    let abrirCompetencia: (() -> Void)?
+    var ajustes: AjustesCronometroTematico? = nil
+    var salida: AnyView? = nil
+    var fases: AnyView? = nil
 
     @Environment(\.horizonte) private var paleta
     @Environment(\.dynamicTypeSize) private var tipoDinamico
@@ -50,6 +53,24 @@ struct HorizonteCronometro: View {
                 }
             }
         }
+        .panelAncladoTerminal(visible: mostrarDiagrama && !intentoActivo && vm.scrambleListo, margen: 18, cerrar: { mostrarDiagrama = false }) {
+            VStack(spacing: 8) {
+                if !(ajustes?.mostrarScramble ?? mostrarScramble) { textoScramble }
+                ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria)
+                    .frame(height: 148)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(width: 280)
+            .foregroundStyle(paleta.texto)
+            .background(paleta.superficieSolida, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(paleta.borde, lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+            .padding(.top, BarraSuperiorCronometro.margenSuperior + BarraSuperiorCronometro.inicioPanel)
+        }
         .toolbar(intentoActivo ? .hidden : .visible, for: .tabBar)
         .sheet(item: $tiempoPorEliminar) { tiempo in
             ConfirmacionHorizonte(
@@ -63,8 +84,10 @@ struct HorizonteCronometro: View {
         .onChange(of: intentoActivo) { _, activo in
             if activo {
                 destacarNuevoResultado = false
+                mostrarDiagrama = false
             }
         }
+        .onChange(of: vm.scrambleListo) { _, listo in if !listo { mostrarDiagrama = false } }
         .onChange(of: vm.resultadoCronometro?.id) { _, nuevoID in
             guard let nuevoID else { return }
             if reducirMovimiento {
@@ -90,7 +113,7 @@ struct HorizonteCronometro: View {
         return VStack(spacing: 0) {
             VStack(spacing: compacto ? 8 : 10) {
                 encabezado
-                if mostrarScramble {
+                if ajustes?.mostrarScramble ?? mostrarScramble {
                     bloqueScramble(compacto: compacto)
                 } else {
                     if !tiempos.isEmpty {
@@ -109,7 +132,7 @@ struct HorizonteCronometro: View {
             Spacer(minLength: 0)
 
             VStack(spacing: compacto ? 7 : 8) {
-                if mostrarScramble && !tiempos.isEmpty {
+                if (ajustes?.mostrarScramble ?? mostrarScramble) && !tiempos.isEmpty {
                     recientes
                 }
                 resumen
@@ -119,7 +142,7 @@ struct HorizonteCronometro: View {
             .accessibilityHidden(intentoActivo)
         }
         .padding(.horizontal, 18)
-        .padding(.top, compacto ? 4 : 8)
+        .padding(.top, BarraSuperiorCronometro.margenSuperior)
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animarMovimiento(.estructura, valor: intentoActivo, habilitado: !intentoActivo)
@@ -127,7 +150,11 @@ struct HorizonteCronometro: View {
 
     private var encabezado: some View {
         HStack(spacing: 10) {
-            BotonCompetencia(diseno: .horizonte, abrir: abrirCompetencia)
+            if let abrirCompetencia {
+                BotonCompetencia(diseno: .horizonte, abrir: abrirCompetencia)
+            } else if let salida {
+                salida
+            }
 
             HStack(spacing: 8) {
                 LinearGradient(
@@ -166,27 +193,13 @@ struct HorizonteCronometro: View {
                     }
                 }
                 IconoBotonHorizonte(
-                    titulo: mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama",
+                    titulo: (ajustes?.mostrarScramble ?? mostrarScramble) ? "Ver diagrama" : "Ver scramble y diagrama",
                     icono: "cube.transparent",
                     colorAcento: paleta.lavanda
                 ) {
-                    mostrarDiagrama = true
+                    mostrarDiagrama.toggle()
                 }
                 .disabled(!vm.scrambleListo)
-                .popover(isPresented: $mostrarDiagrama, arrowEdge: .top) {
-                    VStack(spacing: 12) {
-                        if !mostrarScramble {
-                            textoScramble
-                        }
-                        ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria)
-                            .frame(width: 250, height: 173)
-                    }
-                    .padding(14)
-                    .frame(idealWidth: mostrarScramble ? 278 : 340, maxWidth: 340)
-                    .foregroundStyle(paleta.texto)
-                    .presentationBackground(paleta.superficie)
-                    .presentationCompactAdaptation(.popover)
-                }
             }
             .fixedSize()
         }
@@ -221,7 +234,7 @@ struct HorizonteCronometro: View {
     private var textoScramble: some View {
         Text(vm.scrambleActual)
             .font(fuenteScramble.font(
-                tamano: tamanoScramble.tamanoFuenteAjustado(para: vm.sesionActual.categoria),
+                tamano: (ajustes?.tamanoScramble ?? tamanoScramble).tamanoFuenteAjustado(para: vm.sesionActual.categoria),
                 pesoPredeterminado: .medium
             ))
             .monospacedDigit()
@@ -234,14 +247,15 @@ struct HorizonteCronometro: View {
     private var instrumento: some View {
         SuperficieCronometro(
             vm: vm,
-            mantenerParaIniciar: mantener,
-            tiempoEspera: AjustesInicioCronometro.esperaValida(espera)
+            mantenerParaIniciar: ajustes?.mantener ?? mantener,
+            tiempoEspera: AjustesInicioCronometro.esperaValida(ajustes?.espera ?? espera),
+            inspeccionForzada: ajustes?.inspeccion, ocultarTiempoForzado: ajustes?.ocultarTiempo
         ) { valor, color in
             let record = vm.esRecordDelUltimoResultado
             VStack(spacing: 6) {
                 Text(valor)
                     .font(HorizonteTipografia.digito(
-                        tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer),
+                        tamano: AjustesInicioCronometro.tamanoTimerValido(ajustes?.tamanoTimer ?? tamanoTimer),
                         fuente: fuenteTimer
                     ))
                     .foregroundStyle(color ?? paleta.texto)
@@ -259,6 +273,7 @@ struct HorizonteCronometro: View {
                         }
                     }
                     .accessibilityIdentifier("timer-digitos")
+                    .fasesSobreDigitos(fases)
 
                 if let ultimo = vm.resultadoCronometro, !intentoActivo, ultimo.penalizacion != .ninguna || record {
                     HStack(spacing: 6) {

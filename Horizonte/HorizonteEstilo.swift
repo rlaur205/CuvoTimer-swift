@@ -390,6 +390,7 @@ struct BotonHorizonte: ButtonStyle {
     var rellenoSala: Color? = nil
     var tintaSala: Color? = nil
     var fondoSolido = false
+    var margenHorizontal: CGFloat = 14
     @Environment(\.horizonte) private var paleta
     @Environment(\.isEnabled) private var habilitado
 
@@ -421,7 +422,7 @@ struct BotonHorizonte: ButtonStyle {
         configuration.label
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(texto)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, margenHorizontal)
             .frame(minHeight: 44)
             .contentShape(forma)
             .background(fondo, in: forma)
@@ -443,6 +444,7 @@ struct IconoBotonHorizonte: View {
     var destacado = false
     var destructivo = false
     var colorAcento: Color? = nil
+    var colorBorde: Color? = nil
     let accion: () -> Void
 
     var body: some View {
@@ -463,7 +465,9 @@ struct IconoBotonHorizonte: View {
             paleta.oscura ? Color(hex: 0x14193D).opacity(0.92) : Color(hex: 0xFFFBF7).opacity(0.94)
         }
 
-        let borde: Color = if destacado {
+        let borde: Color = if let colorBorde {
+            colorBorde
+        } else if destacado {
             paleta.acento
         } else if destructivo {
             paleta.peligro.opacity(0.55)
@@ -571,6 +575,7 @@ struct HorizontePantalla<Contenido: View>: View {
     @Environment(\.horizonte) private var paleta
     var alturaPaisaje: CGFloat = 136
     var sutil = false
+    var margenSuperior: CGFloat = 12
     var alturaContenido: Binding<CGFloat>? = nil
     @ViewBuilder var contenido: () -> Contenido
 
@@ -578,7 +583,7 @@ struct HorizontePantalla<Contenido: View>: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18, content: contenido)
                 .padding(.horizontal, 18)
-                .padding(.top, 12)
+                .padding(.top, margenSuperior)
                 .padding(.bottom, 28)
                 .background {
                     if let alturaContenido {
@@ -603,12 +608,17 @@ struct HorizontePanel<Accesorios: View, Contenido: View>: View {
     let titulo: LocalizedStringKey?
     var conPaisaje = false
     var alturaContenido: Binding<CGFloat>? = nil
+    var margenSuperior: CGFloat = 18
+    var margenInferior: CGFloat = 24
+    var muestraCerrar = true
+    var muestraFondo = true
+    var separacion: CGFloat = 16
     @ViewBuilder var accesorios: () -> Accesorios
     @ViewBuilder var contenido: () -> Contenido
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: separacion) {
                 if let titulo {
                     HStack(alignment: .center, spacing: 10) {
                         Text(titulo)
@@ -617,14 +627,16 @@ struct HorizontePanel<Accesorios: View, Contenido: View>: View {
                             .accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 4)
                         accesorios()
-                        IconoBotonHorizonte(titulo: "Cerrar", icono: "xmark", accion: { cerrar() })
+                        if muestraCerrar {
+                            IconoBotonHorizonte(titulo: "Cerrar", icono: "xmark", accion: { cerrar() })
+                        }
                     }
                 }
                 contenido()
             }
             .padding(.horizontal, 18)
-            .padding(.top, 18)
-            .padding(.bottom, 24)
+            .padding(.top, margenSuperior)
+            .padding(.bottom, margenInferior)
             .background {
                 if let alturaContenido {
                     Color.clear.onGeometryChange(for: CGFloat.self) { geo in
@@ -637,10 +649,12 @@ struct HorizontePanel<Accesorios: View, Contenido: View>: View {
         }
         .entradaPanelMovimiento()
         .background {
-            HorizonteFondoPintura(
-                paleta: paleta,
-                opacidadTextura: conPaisaje ? paleta.opacidadTexturaHoja : paleta.opacidadTexturaHoja * 0.72
-            )
+            if muestraFondo {
+                HorizonteFondoPintura(
+                    paleta: paleta,
+                    opacidadTextura: conPaisaje ? paleta.opacidadTexturaHoja : paleta.opacidadTexturaHoja * 0.72
+                )
+            }
         }
         .foregroundStyle(paleta.texto)
         .tint(paleta.acento)
@@ -653,12 +667,16 @@ extension HorizontePanel where Accesorios == EmptyView {
         titulo: LocalizedStringKey?,
         conPaisaje: Bool = false,
         alturaContenido: Binding<CGFloat>? = nil,
+        margenSuperior: CGFloat = 18,
+        margenInferior: CGFloat = 24,
         @ViewBuilder contenido: @escaping () -> Contenido
     ) {
         self.init(
             titulo: titulo,
             conPaisaje: conPaisaje,
             alturaContenido: alturaContenido,
+            margenSuperior: margenSuperior,
+            margenInferior: margenInferior,
             accesorios: { EmptyView() },
             contenido: contenido
         )
@@ -708,20 +726,25 @@ struct HorizonteEtiquetaSeccion: View {
 
 struct HorizonteSeccion<Contenido: View>: View {
     @Environment(\.horizonte) private var paleta
-    let titulo: LocalizedStringKey
+    let titulo: LocalizedStringKey?
     var tono: TonoHorizonte? = nil
     var paddingInterno: CGFloat = 14
     var escalaTitulo: CGFloat = 1
+    var rellenoVertical: CGFloat? = nil
+    var borde: Color? = nil
     @ViewBuilder var contenido: () -> Contenido
 
     var body: some View {
         let colorTono = tono?.color(en: paleta)
 
         VStack(alignment: .leading, spacing: 7) {
-            HorizonteEtiquetaSeccion(escalaTexto: escalaTitulo, titulo: titulo, tono: tono)
+            if let titulo {
+                HorizonteEtiquetaSeccion(escalaTexto: escalaTitulo, titulo: titulo, tono: tono)
+            }
 
             VStack(alignment: .leading, spacing: paddingInterno == 0 ? 0 : 12, content: contenido)
-                .padding(paddingInterno)
+                .padding(.horizontal, paddingInterno)
+                .padding(.vertical, rellenoVertical ?? paddingInterno)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .top) {
                     if let colorTono {
@@ -733,6 +756,13 @@ struct HorizonteSeccion<Contenido: View>: View {
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .superficieHorizonte(radio: 10)
+                .overlay {
+                    if let borde {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(borde, lineWidth: 1)
+                            .allowsHitTesting(false)
+                    }
+                }
         }
     }
 }

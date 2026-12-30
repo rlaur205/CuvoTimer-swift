@@ -86,6 +86,7 @@ struct FechaTarjetaCompartida: View {
 struct FirmaTarjetaCompartida: View {
     private static let margenVertical: CGFloat = 16
     @Environment(\.colorScheme) private var esquema
+    @Environment(\.parcialesTarjetaCompartida) private var parciales
 
     let edicion: String
     let tinta: Color
@@ -102,6 +103,17 @@ struct FirmaTarjetaCompartida: View {
     var grosorBorde: CGFloat = 1
 
     var body: some View {
+        if parciales.isEmpty {
+            firma
+        } else {
+            VStack(spacing: 0) {
+                TablaParcialesSplits(parciales: parciales, formato: .ficha)
+                firma
+            }
+        }
+    }
+
+    private var firma: some View {
         HStack(spacing: 10) {
             Image(esquema == .dark ? "LogoCuvoTarjetaClaro" : "LogoCuvoTarjeta")
                 .resizable()
@@ -757,7 +769,8 @@ enum GeneradorImagenTiempo {
         diagrama: UIImage?,
         estilo: EstiloTarjetaCompartir,
         fuenteTimer: FuenteTimerAjuste = .predeterminado,
-        locale: Locale
+        locale: Locale,
+        parciales: [ParcialIntentoSplits] = []
     ) -> UIImage? {
         let esquema: ColorScheme
         let tema: TemaApp
@@ -792,6 +805,21 @@ enum GeneradorImagenTiempo {
         .environment(\.locale, locale)
         .environment(\.colorScheme, esquema)
         .environment(\.temaApp, tema)
+        .environment(\.parcialesTarjetaCompartida, parciales)
+        .environment(\.disenoParcialesSplits, {
+            switch estilo {
+            case .retro: return .retro
+            case .horizonte: return .horizonte
+            case .plumon: return .plumon
+            case .clasico:
+                if tema.esArcade { return .arcade }
+                if tema.esDiario { return .diario }
+                if tema.esTicket { return .ticket }
+                if tema.esPlano { return .plano }
+                if tema.esTerminal { return .terminal }
+                return .clasico
+            }
+        }())
         .environment(\.retro, paleta)
         .environment(\.horizonte, {
             if case .horizonte(let h) = estilo { return h }

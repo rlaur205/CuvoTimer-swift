@@ -1,7 +1,7 @@
 import SwiftUI
 import Charts
 
-struct PlumonEstadisticas: View {
+struct PlumonEstadisticas<Fuente: FuenteEstadisticasTematicas>: View {
     @ScaledMetric(relativeTo: .caption2) private var etiquetaPequena: CGFloat = 12.65
     @ScaledMetric(relativeTo: .caption) private var etiquetaMediana: CGFloat = 13.8
     @ScaledMetric(relativeTo: .subheadline) private var etiquetaGrande: CGFloat = 16.5
@@ -9,7 +9,8 @@ struct PlumonEstadisticas: View {
     @ScaledMetric(relativeTo: .subheadline) private var tamanoSinDato = 22.5
     @ScaledMetric(relativeTo: .title3) private var tamanoValor = 30.0
     @ScaledMetric(relativeTo: .headline) private var tamanoMetrica = 25.5
-    @ObservedObject var vm: RubikViewModel
+    @ObservedObject var vm: Fuente
+    var antesDeProgreso: AnyView? = nil
     @Environment(\.plumon) private var paleta
     @Environment(\.dynamicTypeSize) private var tipoDinamico
     @State private var seleccionado: SeleccionPromedio?
@@ -45,25 +46,18 @@ struct PlumonEstadisticas: View {
     }
 
     var body: some View {
-        PlumonPantalla {
-            PlumonEncabezado(titulo: "Estadísticas") {
-                VStack(spacing: 2) {
-                    Text(vm.sesionActual.categoria)
-                        .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
-                        .foregroundStyle(paleta.tinta)
-                    PlumonSubrayadoForma(semilla: 400, grosor: 2.4)
-                        .fill(paleta.azul)
-                        .frame(width: 34, height: 3)
-                        .accessibilityHidden(true)
-                }
-                .padding(.horizontal, 6)
-            }
-
+        PlumonPantalla(margenSuperior: 13) {
             if !tiempos.isEmpty {
-                resumen
+                VStack(alignment: .leading, spacing: 17) {
+                    encabezado
+                    resumen
+                }
                 promedios
                 records
+                antesDeProgreso
                 progreso
+            } else {
+                encabezado
             }
         }
         .overlay {
@@ -74,11 +68,26 @@ struct PlumonEstadisticas: View {
             }
         }
         .animarMovimiento(.estructura, valor: tiempos.isEmpty)
-        .sheet(item: $seleccionado) { ventana in
+        .hojaPromedio(item: $seleccionado) { ventana in
             PlumonListaPromedio(vm: vm, seleccion: ventana)
         }
         .task(id: vm.revisionEstadisticas) {
             await vm.cargarRecordsEstadisticos()
+        }
+    }
+
+    private var encabezado: some View {
+        PlumonEncabezado(titulo: "Estadísticas") {
+            VStack(spacing: 2) {
+                Text(vm.sesionActual.categoria)
+                    .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
+                    .foregroundStyle(paleta.tinta)
+                PlumonSubrayadoForma(semilla: 400, grosor: 2.4)
+                    .fill(paleta.azul)
+                    .frame(width: 34, height: 3)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 6)
         }
     }
 
@@ -87,10 +96,10 @@ struct PlumonEstadisticas: View {
         let mejor = vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—"
         let peor = vm.resumenEstadistico.peor?.texto(largo: false, formato: .compacto) ?? "—"
 
-        return PlumonSeccion(titulo: "Resumen", semilla: 401, paddingInterno: 0, tamanoTitulo: etiquetaGrande) {
+        return PlumonSeccion(titulo: nil, semilla: 401, paddingInterno: 0, tamanoTitulo: etiquetaGrande) {
             HStack(spacing: 0) {
+                metricaSecundaria("Solves", valor: "\(tiempos.count)", colorValor: paleta.tinta, subrayado: false)
                 metricaMedia(media)
-                metricaMejor(mejor)
             }
             .fixedSize(horizontal: false, vertical: true)
 
@@ -98,7 +107,7 @@ struct PlumonEstadisticas: View {
                 .padding(.horizontal, 8)
 
             HStack(spacing: 0) {
-                metricaSecundaria("Solves", valor: "\(tiempos.count)", colorValor: paleta.tinta, subrayado: false)
+                metricaMejor(mejor)
                 metricaSecundaria("Peor tiempo", valor: peor, colorValor: paleta.rojo, subrayado: peor != "—")
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -611,11 +620,9 @@ struct PlumonEstadisticas: View {
     }
 }
 
-private struct PlumonListaPromedio: View {
-    @ScaledMetric(relativeTo: .caption2) private var etiquetaPequena: CGFloat = 12.65
-    @ScaledMetric(relativeTo: .caption) private var etiquetaMediana: CGFloat = 13.8
-    @ScaledMetric(relativeTo: .subheadline) private var etiquetaGrande: CGFloat = 16.5
-    let vm: RubikViewModel
+private struct PlumonListaPromedio<Fuente: FuenteDetalleTiempoTematico>: View {
+    @ScaledMetric(relativeTo: .title2) private var tamanoTitulo: CGFloat = 24
+    let vm: Fuente
     let seleccion: SeleccionPromedio
 
     private var promedio: TipoPromedioEstadistico { seleccion.promedio }
@@ -624,110 +631,14 @@ private struct PlumonListaPromedio: View {
 
     @Environment(\.plumon) private var paleta
     @Environment(\.locale) private var locale
-    @Environment(\.dismiss) private var cerrar
+    @Environment(\.cerrarHojaTerminal) private var cerrar
     @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuenteTimer = AjustesInicioCronometro.fuenteTimerPredeterminada
     @State private var seleccionado: Tiempo?
 
-    private var esAo: Bool {
-        if case .ao = promedio { return true }
-        return false
-    }
-
-    private var valorPromedio: String {
-        EstiloVisual.promedio(seleccion.resultado)
-    }
 
     var body: some View {
-        let mejorVentanaID = mejorTiempo(tiempos: tiempos)?.id
-        let ultimoVentanaID = tiempos.last?.id
-
-        PlumonPanel(titulo: nil) {
-            encabezado
-
-            if esAo {
-                let (mejor, peor) = extremosAo(tiempos: tiempos)
-                HStack(spacing: 0) {
-                    extremoCelda("Mejor", tiempo: mejor, color: paleta.verde, esMejor: true)
-                    PlumonLineaForma(semilla: 523, grosor: 1.9, vertical: true, curvatura: 2.2)
-                        .fill(paleta.trazoMedio)
-                        .frame(width: 9)
-                        .padding(.vertical, 8)
-                        .accessibilityHidden(true)
-                    extremoCelda("Peor", tiempo: peor, color: paleta.rojo, esMejor: false)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .background(paleta.fondo, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .marcoPlumon(color: paleta.tinta, semilla: 521, grosor: 3.2, radio: 16)
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Resoluciones")
-                    .font(.system(size: etiquetaGrande, weight: .bold))
-                    .foregroundStyle(paleta.tinta)
-                    .padding(.horizontal, 2)
-                    .accessibilityAddTraits(.isHeader)
-
-                LazyVStack(spacing: 0) {
-                    let invertidos = Array(tiempos.reversed())
-                    ForEach(Array(invertidos.enumerated()), id: \.element.id) { idx, tiempo in
-                        if idx > 0 {
-                            PlumonDivisorCorto(semilla: semillaPlumonEstable(tiempo.id, salto: 29))
-                        }
-                        PlumonFilaTiempo(
-                            tiempo: tiempo,
-                            esMejor: tiempo.id == mejorVentanaID,
-                            esUltimo: tiempo.id == ultimoVentanaID
-                        ) {
-                            seleccionado = tiempo
-                        }
-                    }
-                }
-            }
-        }
-        .sheet(item: $seleccionado) { tiempo in
-            PlumonDetalleTiempo(vm: vm, original: tiempo, soloLectura: true)
-        }
-    }
-
-    private var encabezado: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 5) {
-                    if esRecord {
-                        PlumonEstrellaForma(semilla: 505, grosor: 1.8)
-                            .fill(paleta.amarillo)
-                            .frame(width: 15, height: 15)
-                            .accessibilityHidden(true)
-                    }
-                    Text(LocalizedStringKey(esRecord ? "Récord · \(promedio.titulo)" : promedio.titulo))
-                        .font(.system(size: etiquetaMediana, weight: .bold))
-                        .foregroundStyle(paleta.secundario)
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(valorPromedio)
-                        .font(PlumonTipografia.digito(tamano: 40, fuente: fuenteTimer))
-                        .monospacedDigit()
-                        .foregroundStyle(valorPromedio == "DNF" ? paleta.rojo : paleta.tinta)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-
-                    PlumonSubrayadoForma(semilla: 511, grosor: 3.0)
-                        .fill(esRecord ? paleta.verde : paleta.azul)
-                        .frame(width: 72, height: 4)
-                        .accessibilityHidden(true)
-                }
-
-                Text("\(vm.sesionActual.categoria) · \(tiempos.count) solves")
-                    .font(.system(size: etiquetaMediana, weight: .medium))
-                    .foregroundStyle(paleta.secundario)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-
-            Spacer(minLength: 4)
-
-            HStack(spacing: 8) {
+        HojaPromedioAjustada(margenHorizontal: 18) {
+            CabeceraHojaPromedio(extremos: seleccion.extremos, diseno: .plumon) {
                 if promedio.modoCompartir != nil {
                     IconoBotonPlumon(
                         titulo: "Compartir promedio",
@@ -738,46 +649,49 @@ private struct PlumonListaPromedio: View {
                     )
                     .accessibilityIdentifier("compartir-promedio")
                 }
-                IconoBotonPlumon(titulo: "Cerrar", icono: "xmark", semilla: 515) {
-                    cerrar()
+            } titulo: {
+                HStack(spacing: 5) {
+                    if esRecord {
+                        PlumonEstrellaForma(semilla: 505, grosor: 1.8)
+                            .fill(paleta.amarillo)
+                            .frame(width: 15, height: 15)
+                            .accessibilityHidden(true)
+                    }
+                    Text(LocalizedStringKey(esRecord ? "Récord · \(promedio.titulo)" : promedio.titulo))
+                        .font(.system(size: tamanoTitulo, weight: .bold, design: .rounded))
                 }
-                .accessibilityIdentifier("cerrar-promedio")
+            } cerrar: {
+                IconoBotonPlumon(titulo: "Listo", icono: "checkmark", colorAcento: paleta.verde, semilla: 515) { cerrar() }
+                    .accessibilityIdentifier("cerrar-promedio")
             }
+        } contenido: {
+            if tiempos.count <= 12 {
+                VStack(spacing: 0) { filasPromedio }
+            } else {
+                LazyVStack(spacing: 0) { filasPromedio }
+            }
+        } fondo: {
+            paleta.fondo
+        }
+        .foregroundStyle(paleta.tinta)
+        .tint(paleta.azul)
+        .entradaPanelMovimiento()
+        .accessibilityAction(.escape) { cerrar() }
+        .sheet(item: $seleccionado) { tiempo in
+            PlumonDetalleTiempo(vm: vm, original: tiempo, soloLectura: true)
         }
     }
 
-    private func extremoCelda(_ titulo: LocalizedStringKey, tiempo: Tiempo?, color: Color, esMejor: Bool) -> some View {
-        let sinDato = tiempo == nil
-
-        return VStack(alignment: .leading, spacing: 3) {
-            Text(titulo)
-                .font(.system(size: etiquetaPequena, weight: .bold))
-                .foregroundStyle(paleta.secundario)
-            Text(tiempo?.texto(largo: false, formato: .compacto) ?? "—")
-                .font(PlumonTipografia.cifra(.headline, peso: .bold))
-                .monospacedDigit()
-                .foregroundStyle(sinDato ? paleta.terciario.opacity(0.65) : color)
-                .padding(.horizontal, !sinDato && esMejor ? 9 : 0)
-                .padding(.vertical, !sinDato && esMejor ? 3 : 0)
-                .overlay {
-                    if !sinDato && esMejor {
-                        PlumonCirculoForma(semilla: 527, grosor: 2.2, vueltasExtra: 0.08)
-                            .fill(paleta.verde)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
-                }
-            if !sinDato && !esMejor {
-                PlumonSubrayadoForma(semilla: 529, grosor: 2.4)
-                    .fill(paleta.rojo)
-                    .frame(width: 44, height: 3)
-                    .accessibilityHidden(true)
+    private var filasPromedio: some View {
+        let invertidos = Array(tiempos.reversed())
+        return ForEach(Array(invertidos.enumerated()), id: \.element.id) { idx, tiempo in
+            if idx > 0 {
+                PlumonDivisorCorto(semilla: semillaPlumonEstable(tiempo.id, salto: 29))
+            }
+            PlumonFilaTiempo(tiempo: tiempo) {
+                seleccionado = tiempo
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 
     private func compartir() {

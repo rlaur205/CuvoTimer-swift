@@ -1,7 +1,8 @@
 import SwiftUI
 
-struct PlanoEstadisticas: View {
-    @ObservedObject var vm: RubikViewModel
+struct PlanoEstadisticas<Fuente: FuenteEstadisticasTematicas>: View {
+    @ObservedObject var vm: Fuente
+    var antesDeProgreso: AnyView? = nil
     @Environment(\.temaApp) private var tema
     private var p: PaletaPlano { tema.paletaPlano }
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
@@ -18,7 +19,7 @@ struct PlanoEstadisticas: View {
                 Spacer()
                 EtiquetaPlano(titulo: categoria, color: p.cian)
             }
-            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 8)
+            .padding(.horizontal, 16).padding(.top, 13).padding(.bottom, 8)
         } contenido: {
             if tiempos.isEmpty {
                 TarjetaEstadoVacio(diseno: .plano, contenido: .estadisticas)
@@ -27,21 +28,22 @@ struct PlanoEstadisticas: View {
                 LazyVStack(spacing: 18) {
                     resumen
                     VStack(spacing: 10) {
-                        CotaPlano(titulo: "Promedios actuales")
-                        TiemposActualesView(vm: vm, categoria: categoria)
+                        CotaPlano(titulo: "Promedios actuales", fondoSolido: true)
+                        TiemposActualesView(actual: tiempos, resumen: vm.resumenEstadistico, categoria: categoria)
                             .placaPlano(p, corte: 11, grosor: 1.6).clipShape(ChaflanPlano(corte: 11))
                             .overlay { ChaflanPlano(corte: 8).strokeBorder(p.bordeSuave).padding(3).allowsHitTesting(false) }
                     }
                     VStack(spacing: 10) {
-                        CotaPlano(titulo: "Récords personales", color: p.amarillo)
-                        TiemposPBView(vm: vm, categoria: categoria)
+                        CotaPlano(titulo: "Récords personales", color: p.amarillo, fondoSolido: true)
+                        TiemposPBView(records: vm.recordsEstadisticos, desviacion: vm.resumenEstadistico.desviacion, categoria: categoria)
                     }
+                    antesDeProgreso
                     VStack(spacing: 10) {
-                        CotaPlano(titulo: "Progreso", color: p.esmeralda)
+                        CotaPlano(titulo: "Progreso", color: p.esmeralda, fondoSolido: true)
                         GraficoPlano(tiempos: tiempos)
                     }
                 }
-                .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 94)
+                .padding(.horizontal, 16).padding(.top, 9).padding(.bottom, 94)
             }
         }
         .scrollIndicators(.hidden)
@@ -54,6 +56,10 @@ struct PlanoEstadisticas: View {
     private var resumen: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
+                MetricaPlano(titulo: "Solves", valor: String(tiempos.count), color: p.amarillo, grande: true)
+                MetricaPlano(titulo: "Media", valor: EstiloVisual.promedio(vm.resumenEstadistico.media, formato: .compacto), color: p.cian, grande: true)
+            }
+            HStack(spacing: 0) {
                 MetricaPlano(titulo: "Mejor", valor: vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—",
                              color: p.esmeralda, grande: true)
                     .background {
@@ -64,10 +70,6 @@ struct PlanoEstadisticas: View {
                         }
                         .background(p.suave(p.esmeralda)).clipped()
                     }
-                MetricaPlano(titulo: "Media", valor: EstiloVisual.promedio(vm.resumenEstadistico.media, formato: .compacto), color: p.cian, grande: true)
-            }
-            HStack(spacing: 0) {
-                MetricaPlano(titulo: "Solves", valor: String(tiempos.count), color: p.amarillo, grande: true)
                 MetricaPlano(titulo: "Peor", valor: vm.resumenEstadistico.peor?.texto(largo: true) ?? "—", color: p.coral, grande: true)
             }
         }

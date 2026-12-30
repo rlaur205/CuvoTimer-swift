@@ -48,7 +48,7 @@ enum IconoTerminal: String, CaseIterable {
         case "checkmark": self = .check
         case "xmark": self = .close
         case "list.bullet": self = .listBullets
-        case "square.grid.3x3": self = .grid
+        case "square.grid.2x2": self = .grid
         case "folder": self = .folder
         case "square.and.arrow.up": self = .share
         case "person.crop.circle", "person.2.fill": self = .user
@@ -260,10 +260,10 @@ enum IconoTerminal: String, CaseIterable {
             p.move(to: CGPoint(x: 9.5, y: 17))
             p.addLine(to: CGPoint(x: 19.5, y: 17))
         case .grid:
-            let posiciones: [CGFloat] = [4.5, 10.25, 16]
+            let posiciones: [CGFloat] = [4.5, 13.5]
             for y in posiciones {
                 for x in posiciones {
-                    p.addRect(CGRect(x: x, y: y, width: 3.5, height: 3.5))
+                    p.addRect(CGRect(x: x, y: y, width: 6, height: 6))
                 }
             }
         case .folder:

@@ -1,8 +1,9 @@
 import SwiftUI
 
 struct BarraSuperiorCronometro: View {
-    private static let alturaBoton: CGFloat = 44
-    private static let alturaBoleto: CGFloat = 50
+    static let margenSuperior: CGFloat = 6
+    fileprivate static let alturaBoton: CGFloat = 44
+    fileprivate static let alturaBoleto: CGFloat = 50
     static let inicioPanel = alturaBoton + 16
     static let inicioPanelBoleto = alturaBoleto + 16
 
@@ -11,16 +12,21 @@ struct BarraSuperiorCronometro: View {
     let puedeBorrar: Bool
     let diagramaDisponible: Bool
     var tituloDiagrama: LocalizedStringKey = "Ver diagrama"
-    let competir: () -> Void
+    let competir: (() -> Void)?
     let borrar: () -> Void
     let diagrama: () -> Void
+    var salida: AnyView? = nil
 
     @Environment(\.temaApp) private var tema
 
     var body: some View {
         let paleta = estilo.paleta(oscura: tema.colorScheme == .dark)
         HStack(spacing: 8) {
-            boton("Competir", icono: "trophy", colores: paleta.competir, accion: competir)
+            if let competir {
+                boton("Competir", icono: "trophy", colores: paleta.competir, accion: competir)
+            } else if let salida {
+                salida
+            }
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(sesion.nombre)
@@ -54,6 +60,19 @@ struct BarraSuperiorCronometro: View {
 
     private func boton(_ titulo: LocalizedStringKey, icono: String, colores: ColorAccionCronometro,
                        accion: @escaping () -> Void) -> some View {
+        AccionBarraCronometro(titulo: titulo, icono: icono, estilo: estilo, colores: colores, accion: accion)
+    }
+}
+
+struct AccionBarraCronometro: View {
+    let titulo: LocalizedStringKey
+    let icono: String
+    let estilo: EstiloBarraCronometro
+    let colores: ColorAccionCronometro
+    let accion: () -> Void
+    @Environment(\.temaApp) private var tema
+
+    var body: some View {
         Button(action: accion) {
             GlifoTerminal(sistema: icono, tamano: 19)
                 .foregroundStyle(colores.tinta)
@@ -65,7 +84,7 @@ struct BarraSuperiorCronometro: View {
                         FondoAccionCronometro(estilo: estilo, colores: colores)
                     }
                 }
-                .frame(width: 44, height: estilo == .ticket ? Self.alturaBoleto : Self.alturaBoton)
+                .frame(width: 44, height: estilo == .ticket ? BarraSuperiorCronometro.alturaBoleto : BarraSuperiorCronometro.alturaBoton)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PulsacionBarraCronometro())

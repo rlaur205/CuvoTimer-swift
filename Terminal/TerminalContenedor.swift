@@ -5,60 +5,22 @@ struct TerminalContenedor: View {
     let abrirCompetencia: () -> Void
     @Binding var pestana: PestanaCuvoTimer
     let paleta: PaletaTerminal
-    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
-    private var movimiento = Movimiento()
-    @State private var movimientoPestanas = MovimientoPestanas<PestanaCuvoTimer>()
-
-    private var intentoActivo: Bool { pestana == .cronometro && vm.timerState.intentoActivo }
     var body: some View {
-        DockInferiorCuvo(anclaje: DockFlotanteCuvo<PestanaCuvoTimer>.anclaje(para: .terminal)) { reserva in
-            ZStack {
-                pantalla
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, pestana == .cronometro ? reserva + 4 : 0)
-                    .intercambiarPestana(pestana, movimiento: movimientoPestanas)
-            }
-            .animarMovimiento(.navegacion, valor: pestana)
-        } dock: {
-            ZStack {
-                if !intentoActivo {
-                    barra
-                        .transition(movimiento.transicion(RespuestaMovimiento.barraCronometro))
-                }
-            }
-            .animarMovimiento(.estructura, valor: intentoActivo, habilitado: !intentoActivo)
-        }
-            .overlay {
-                if intentoActivo && vm.timerState.estaCorriendo {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture(perform: vm.detenerResolucion)
-                        .ignoresSafeArea(.container)
-                        .accessibilityHidden(true)
-                }
-            }
-            .background(paleta.fondo.ignoresSafeArea())
-            .aparienciaTerminal(paleta.tema)
+        DockFlotanteCronometro(diseno: .terminal, seleccion: $pestana, opciones: PestanaCuvoTimer.opcionesDock,
+                               intentoActivo: vm.timerState.intentoActivo, corriendo: vm.timerState.estaCorriendo,
+                               tocarCronometro: vm.detenerResolucion, pantalla: pantalla)
             .environment(\.temaApp, paleta.tema)
             .environment(\.colorScheme, paleta.oscura ? .dark : .light)
-            .animation(reducirMovimiento ? nil : .terminalFundido(0.28), value: paleta.oscura)
     }
 
     @ViewBuilder
-    private var pantalla: some View {
-        switch pestana {
+    private func pantalla(_ destino: PestanaCuvoTimer) -> some View {
+        switch destino {
         case .cronometro: CronometroView(vm: vm, abrirCompetencia: abrirCompetencia)
         case .tiempos: ListaTiemposView(vm: vm)
         case .estadisticas: EstadisticasView(vm: vm)
         case .sesiones: CategoriasView(vm: vm)
         case .ajustes: AjustesView(vm: vm)
-        }
-    }
-
-    private var barra: some View {
-        DockFlotanteCuvo(diseno: .terminal, opciones: PestanaCuvoTimer.opcionesDock, seleccion: pestana) { nueva in
-            movimientoPestanas.seleccionar(nueva, desde: pestana)
-            pestana = nueva
         }
     }
 }

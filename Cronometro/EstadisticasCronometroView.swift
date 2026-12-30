@@ -1,13 +1,13 @@
 import SwiftUI
 
 struct EstadisticasCronometroView: View {
-    @ObservedObject var vm: RubikViewModel
+    let tiempos: [Tiempo]
+    var resumenEstadistico: ResumenEstadisticasPractica? = nil
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.temaApp) private var temaApp
     @Binding var mostrarPromedios: Bool
     private var movimiento = Movimiento()
-    private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
 
     var body: some View {
         let valores = metricas
@@ -32,11 +32,12 @@ struct EstadisticasCronometroView: View {
     }
 
     private var metricas: [(String, String)] {
-        [
+        let estadisticas = resumenEstadistico ?? ResumenEstadisticasPractica(tiempos: tiempos)
+        return [
             ("Solves", "\(tiempos.count)"),
-            ("Media", EstiloVisual.promedio(vm.resumenEstadistico.media)),
-            ("Mejor", vm.resumenEstadistico.mejor?.texto(largo: false) ?? "—"),
-            ("Peor", vm.resumenEstadistico.peor?.texto(largo: false) ?? "—"),
+            ("Media", EstiloVisual.promedio(estadisticas.media)),
+            ("Mejor", estadisticas.mejor?.texto(largo: false) ?? "—"),
+            ("Peor", estadisticas.peor?.texto(largo: false) ?? "—"),
             ("Mo3", EstiloVisual.promedio(mo3(tiempos: tiempos))),
             ("Ao5", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 5))),
             ("Ao12", EstiloVisual.promedio(avg(tiempos: tiempos, cantidad: 12))),

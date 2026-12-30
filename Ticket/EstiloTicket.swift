@@ -351,26 +351,47 @@ struct CabeceraTicket<Acciones: View>: View {
     let titulo: LocalizedStringKey
     var subtitulo: Text? = nil
     var volver: (() -> Void)? = nil
+    var separacionPerforacion: CGFloat = 10
+    var margenSuperior: CGFloat = 8
+    var margenInferior: CGFloat = 8
+    var mostrarDivisor = true
+    var tituloCentrado: Bool = false
     @ViewBuilder var acciones: () -> Acciones
     @Environment(\.temaApp) private var tema
 
     var body: some View {
         let paleta = tema.paletaTicket
-        VStack(spacing: 10) {
-            HStack(alignment: .center, spacing: 7) {
-                if let volver { BotonIconoTicket(titulo: "Volver", icono: "chevron.left", tinta: .indigo, accion: volver) }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(titulo).font(FuenteTicket.titulo(30)).accessibilityAddTraits(.isHeader)
-                    if let subtitulo { subtitulo.font(TerminalFuente.media.font(13)).foregroundStyle(paleta.secundario) }
+        VStack(spacing: separacionPerforacion) {
+            if tituloCentrado {
+                ZStack {
+                    Text(titulo)
+                        .font(FuenteTicket.titulo(26))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 52)
+                        .accessibilityAddTraits(.isHeader)
+                    HStack(alignment: .center, spacing: 7) {
+                        if let volver { BotonIconoTicket(titulo: "Volver", icono: "chevron.left", tinta: .indigo, accion: volver) }
+                        Spacer(minLength: 0)
+                        acciones()
+                    }
                 }
-                Spacer(minLength: 0)
-                acciones()
+            } else {
+                HStack(alignment: .center, spacing: 7) {
+                    if let volver { BotonIconoTicket(titulo: "Volver", icono: "chevron.left", tinta: .indigo, accion: volver) }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(titulo).font(FuenteTicket.titulo(30)).accessibilityAddTraits(.isHeader)
+                        if let subtitulo { subtitulo.font(TerminalFuente.media.font(13)).foregroundStyle(paleta.secundario) }
+                    }
+                    Spacer(minLength: 0)
+                    acciones()
+                }
             }
-            PerforacionTicket(color: paleta.borde.opacity(0.45))
+            if mostrarDivisor { PerforacionTicket(color: paleta.borde.opacity(0.45)) }
         }
         .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 8)
+        .padding(.top, margenSuperior)
+        .padding(.bottom, margenInferior)
     }
 }
 
@@ -407,6 +428,7 @@ struct BotonTicket: ButtonStyle {
     var tinta: PaletaTicket.Tinta = .coral
     var relleno = true
     var estiloSalaEspera = false
+    var atenuaDeshabilitado = true
     @Environment(\.temaApp) private var tema
     @Environment(\.isEnabled) private var habilitado
     func makeBody(configuration: Configuration) -> some View {
@@ -420,7 +442,7 @@ struct BotonTicket: ButtonStyle {
             .padding(.horizontal, 13)
             .frame(minHeight: estiloSalaEspera ? 48 : 44)
             .marcoTicket(paleta, corte: .esquinas, fondo: fondo, borde: estiloSalaEspera ? paleta.borde : paleta.tinta(tinta))
-            .opacity(habilitado ? 1 : 0.46)
+            .opacity(habilitado || !atenuaDeshabilitado ? 1 : 0.46)
             .contentShape(Rectangle())
     }
 }

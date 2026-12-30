@@ -405,7 +405,7 @@ class RubikViewModel: ObservableObject {
 
     func crearSesion(nombre: String, categoria: String) -> Bool {
         let nombreLimpio = nombre.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard puedeEditarHistorial, !nombreLimpio.isEmpty, nombreLimpio.count <= 10 else { return false }
+        guard puedeEditarHistorial, !nombreLimpio.isEmpty, nombreLimpio.count <= limiteNombreSesion else { return false }
         tiemposPrincipal.append(Sesion(tiempos: [], nombre: nombreLimpio, categoria: categoria))
         guardarSesiones()
         return true

@@ -335,6 +335,7 @@ extension View {
 
 struct RegistroDiario: View {
     let paleta: PaletaDiario
+    var mostrarLinea = true
 
     var body: some View {
         VStack(spacing: 3) {
@@ -347,7 +348,7 @@ struct RegistroDiario: View {
             }
             .font(.system(size: 10, weight: .bold))
             .foregroundStyle(paleta.borde.opacity(0.6))
-            paleta.borde.opacity(0.45).frame(height: 0.9)
+            if mostrarLinea { paleta.borde.opacity(0.45).frame(height: 0.9) }
         }
         .accessibilityHidden(true)
     }
@@ -361,36 +362,62 @@ struct CabeceraDiario<Acciones: View>: View {
     var tituloVolver: LocalizedStringKey = "Volver"
     var iconoVolver: String? = nil
     var tintaVolver: PaletaDiario.Tinta? = nil
+    var mostrarLineaRegistro = true
+    var margenSuperior: CGFloat = 14
+    var tituloCentrado: Bool = false
     @ViewBuilder var acciones: () -> Acciones
     @Environment(\.temaApp) private var tema
 
     var body: some View {
         VStack(spacing: 7) {
-            HStack(spacing: 10) {
-                if let volver {
-                    if let iconoVolver {
-                        SelloDiario(titulo: tituloVolver, icono: iconoVolver, tinta: tintaVolver ?? .cobalto, rellenoPapel: tintaVolver == nil, neutral: tintaVolver == nil, accion: volver)
-                    } else {
-                        Button(tituloVolver, action: volver).buttonStyle(BotonDiario())
-                    }
-                }
-                VStack(alignment: .leading, spacing: 2) {
+            if tituloCentrado {
+                ZStack {
                     Text(titulo)
-                        .font(FuenteDiario.negrita.font(gruesa ? 34 : 28, relativa: .title))
+                        .font(FuenteDiario.negrita.font(gruesa ? 32 : 26, relativa: .title))
                         .tracking(-0.6)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 52)
                         .accessibilityAddTraits(.isHeader)
-                    if let subtitulo {
-                        subtitulo.font(FuenteDiario.cursiva.font(13)).foregroundStyle(tema.paletaDiario.secundario)
+                    HStack(spacing: 10) {
+                        if let volver {
+                            if let iconoVolver {
+                                SelloDiario(titulo: tituloVolver, icono: iconoVolver, tinta: tintaVolver ?? .cobalto, rellenoPapel: tintaVolver == nil, neutral: tintaVolver == nil, accion: volver)
+                            } else {
+                                Button(tituloVolver, action: volver).buttonStyle(BotonDiario())
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        acciones()
                     }
                 }
-                .lineLimit(1)
-                Spacer(minLength: 4)
-                acciones()
+            } else {
+                HStack(spacing: 10) {
+                    if let volver {
+                        if let iconoVolver {
+                            SelloDiario(titulo: tituloVolver, icono: iconoVolver, tinta: tintaVolver ?? .cobalto, rellenoPapel: tintaVolver == nil, neutral: tintaVolver == nil, accion: volver)
+                        } else {
+                            Button(tituloVolver, action: volver).buttonStyle(BotonDiario())
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(titulo)
+                            .font(FuenteDiario.negrita.font(gruesa ? 34 : 28, relativa: .title))
+                            .tracking(-0.6)
+                            .accessibilityAddTraits(.isHeader)
+                        if let subtitulo {
+                            subtitulo.font(FuenteDiario.cursiva.font(13)).foregroundStyle(tema.paletaDiario.secundario)
+                        }
+                    }
+                    .lineLimit(1)
+                    Spacer(minLength: 4)
+                    acciones()
+                }
             }
-            RegistroDiario(paleta: tema.paletaDiario)
+            RegistroDiario(paleta: tema.paletaDiario, mostrarLinea: mostrarLineaRegistro)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 14)
+        .padding(.top, margenSuperior)
         .padding(.bottom, 6)
     }
 }
@@ -440,12 +467,14 @@ private struct PulsacionSelloDiario: ButtonStyle {
 struct EncabezadoSeccionDiario: View {
     let titulo: LocalizedStringKey
     let tinta: PaletaDiario.Tinta
+    var mostrarReglas = true
+    var mostrarReglaInferior = true
     @Environment(\.temaApp) private var tema
 
     var body: some View {
         let paleta = tema.paletaDiario
         VStack(spacing: 6) {
-            paleta.borde.opacity(0.75).frame(height: 2)
+            if mostrarReglas { paleta.borde.opacity(0.75).frame(height: 2) }
             HStack(spacing: 10) {
                 Text(titulo)
                     .textCase(.uppercase)
@@ -460,7 +489,7 @@ struct EncabezadoSeccionDiario: View {
                     .accessibilityAddTraits(.isHeader)
                 TramaDiario(color: paleta.acento(tinta).opacity(0.55), paso: 2.9).frame(minWidth: 0, maxWidth: .infinity).frame(height: 10)
             }
-            paleta.regla.frame(height: 0.9)
+            if mostrarReglas && mostrarReglaInferior { paleta.regla.frame(height: 0.9) }
         }
     }
 }

@@ -10,7 +10,7 @@ struct RetroSesiones: View {
     private var movimiento = Movimiento()
 
     var body: some View {
-        PantallaRetro {
+        PantallaRetro(margenSuperior: 13) {
             EncabezadoRetro(titulo: "Sesiones", contador: vm.tiemposPrincipal.count) {
                 HStack(spacing: 6) {
                     IconoBotonRetro(titulo: "Ordenar sesiones", icono: "arrow.up.arrow.down", relleno: paleta.lavanda) {
@@ -24,15 +24,18 @@ struct RetroSesiones: View {
                     }
                 }
             }
-            ForEach(vm.sesionesOrdenadas) { sesion in
-                fila(sesion)
+            .padding(.top, -1)
+            ForEach(Array(vm.sesionesOrdenadas.enumerated()), id: \.element.id) { indice, sesion in
+                RetroFilaSesion(sesion: sesion, activa: sesion.id == vm.sesionActual.id, selloActivo: selloActivo,
+                                seleccionar: { vm.seleccionarSesion(sesion) }, eliminar: { porEliminar = sesion })
+                    .padding(.top, indice == 0 ? -1 : 0)
                     .transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
         .animarMovimiento(.estructura, valor: vm.sesionActual.id)
         .animarMovimiento(.estructura, valor: vm.sesionesOrdenadas.map(\.id))
         .sheet(isPresented: $mostrarFormulario) {
-            RetroNuevaSesion(vm: vm)
+            RetroNuevaSesion(crear: vm.crearSesion)
         }
         .sheet(item: $porEliminar) { sesion in
             if vm.tiemposPrincipal.count > 1 {
@@ -50,11 +53,19 @@ struct RetroSesiones: View {
         }
     }
 
-    private func fila(_ sesion: Sesion) -> some View {
-        let activa = vm.sesionActual.id == sesion.id
-        return Button {
-            vm.seleccionarSesion(sesion)
-        } label: {
+}
+
+struct RetroFilaSesion: View {
+    let sesion: Sesion
+    let activa: Bool
+    let selloActivo: Namespace.ID
+    let seleccionar: () -> Void
+    let eliminar: () -> Void
+    @Environment(\.retro) private var paleta
+    private var movimiento = Movimiento()
+
+    var body: some View {
+        Button(action: seleccionar) {
             HStack(spacing: 10) {
                 IconoPuzzle(categoria: sesion.categoria, size: 30, multiplicadorTrazo: 1.55)
                     .foregroundStyle(paleta.tinta)
@@ -69,10 +80,16 @@ struct RetroSesiones: View {
                         .accessibilityLabel("\(sesion.categoria), \(sesion.tiempos.count) tiempos")
                 }
                 Spacer(minLength: 3)
-                if activa {
-                    SelloRetro(texto: Text("ACTIVA"), color: paleta.coral)
-                        .geometriaMovimiento("activa", en: selloActivo, propiedades: .position)
-                        .transition(movimiento.transicion(.identity))
+                EspacioIndicadorSesion {
+                    if activa {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 14, weight: .heavy))
+                            .foregroundStyle(paleta.tinta)
+                            .frame(width: 28, height: 28)
+                            .cajaRetro(paleta.coral, relieve: false, radio: 7)
+                            .geometriaMovimiento("activa", en: selloActivo, propiedades: .position)
+                            .transition(movimiento.transicion(.identity))
+                    }
                 }
             }
             .padding(11)
@@ -82,25 +99,35 @@ struct RetroSesiones: View {
         .buttonStyle(PulsacionPlana())
         .accessibilityAddTraits(activa ? .isSelected : [])
         .contextMenu {
-            Button("Eliminar sesión", systemImage: "trash", role: .destructive) { porEliminar = sesion }
+            Button("Eliminar sesión", systemImage: "trash", role: .destructive, action: eliminar)
         }
     }
 }
 
-private struct RetroNuevaSesion: View {
-    @ObservedObject var vm: RubikViewModel
+struct RetroNuevaSesion: View {
+    @ScaledMetric(relativeTo: .caption2) private var tamanoEtiquetaPuzzle: CGFloat = 13.2
+    let crear: (String, String) -> Bool
+    var fases: AnyView? = nil
+    var permiteCrear = true
     @Environment(\.retro) private var paleta
     @Environment(\.dismiss) private var cerrar
     @State private var nombre = ""
     @State private var puzzle = "3x3"
     @State private var evento = "3x3"
+    @State private var alturaFormulario = AlturaFormularioSesion()
     @FocusState private var editandoNombre: Bool
-    @Namespace private var seleccionEvento
-    private var movimiento = Movimiento()
+    private var puzzleActual: PuzzleOption? { puzzleList.first { $0.id == puzzle } }
 
     var body: some View {
-        PanelRetro(titulo: "Nueva sesión") {
-            SeccionRetro(titulo: "NOMBRE", color: paleta.amarillo) {
+        let rellenoVertical: CGFloat = fases == nil ? 13 : 9
+        PanelRetro(
+            titulo: "Nueva sesión", alturaContenido: $alturaFormulario.contenido, margenInferior: 0, muestraCerrar: false,
+            margenSuperior: margenSuperiorCrearSesion - margenExteriorPanelRetro,
+            separacion: fases == nil ? 17 : 8
+        ) {
+            BotonCerrarNuevaSesion(diseno: .retro) { cerrar() }
+        } contenido: {
+            SeccionRetro(titulo: "NOMBRE", color: paleta.amarillo, rellenoVertical: rellenoVertical) {
                 TextField("Nombre de la sesión", text: $nombre)
                     .font(.system(.body, design: .monospaced, weight: .semibold))
                     .focused($editandoNombre)
@@ -108,60 +135,69 @@ private struct RetroNuevaSesion: View {
                     .onSubmit { editandoNombre = false }
                     .padding(10)
                     .cajaRetro(relieve: false)
-                    .accessibilityIdentifier("retro-nombre-sesion")
-                    .onChange(of: nombre) { _, nuevo in
-                        if nuevo.count > 10 { nombre = String(nuevo.prefix(10)) }
+                    .overlay {
+                        if nombre.count >= limiteNombreSesion {
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(Color.red, lineWidth: 1.6)
+                                .allowsHitTesting(false)
+                        }
                     }
-                Text("\(nombre.count)/10")
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(paleta.secundario)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .accessibilityIdentifier("retro-nombre-sesion")
+                    .onChange(of: nombre) { anterior, nuevo in
+                        nombre = limitarEdicionNombreSesion(anterior: anterior, nuevo: nuevo)
+                    }
             }
-            SeccionRetro(titulo: "PUZZLE", color: paleta.lavanda) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 65), spacing: 7)], spacing: 7) {
+            SeccionRetro(titulo: "PUZZLE", color: paleta.lavanda, rellenoVertical: rellenoVertical) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: columnasPuzzleSesion), spacing: 7) {
                     ForEach(puzzleList) { opcion in
                         botonPuzzle(opcion)
                     }
                 }
-                if let opcion = puzzleList.first(where: { $0.id == puzzle }), opcion.eventos.count > 1 {
-                    VStack(spacing: 7) {
+                .animarMovimiento(.estructura, valor: puzzle)
+
+                if let opcion = puzzleActual, opcion.eventos.count > 1 {
+                    HStack(spacing: 8) {
                         ForEach(opcion.eventos) { opcionEvento in
                             Button {
                                 evento = opcionEvento.id
                             } label: {
-                                HStack {
-                                    Text(LocalizedStringKey(opcionEvento.nombre))
-                                    Spacer()
-                                    if !opcionEvento.badge.isEmpty { Text(opcionEvento.badge) }
-                                    if evento == opcionEvento.id {
-                                        Image(systemName: "checkmark")
-                                            .geometriaMovimiento("evento", en: seleccionEvento, propiedades: .position)
-                                    }
-                                }
+                                Text(LocalizedStringKey(opcionEvento.nombre))
+                                    .font(.system(size: 13, weight: .heavy, design: .monospaced))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
+                                    .frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(BotonRetro(relleno: evento == opcionEvento.id ? paleta.menta : nil))
+                            .buttonStyle(BotonRetro(relleno: evento == opcionEvento.id ? paleta.menta : nil, margenHorizontal: 6))
                             .accessibilityAddTraits(evento == opcionEvento.id ? .isSelected : [])
                         }
                     }
-                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
+                    .transition(.selectorEventosSesion)
                 }
             }
-            .animarMovimiento(.estructura, valor: puzzle)
+            // Reserva el espacio que ocupa el relieve de la tarjeta.
+            .padding(.bottom, 4)
             .animarMovimiento(.seleccion, valor: evento)
 
-        }
-        .safeAreaInset(edge: .bottom) {
+            fases
+
             Button {
-                if vm.crearSesion(nombre: nombre, categoria: evento) { cerrar() }
+                if crear(nombre, evento) { cerrar() }
             } label: {
-                Text("Crear sesión").frame(maxWidth: .infinity)
+                Text("Crear sesión").frame(maxWidth: .infinity, minHeight: 48)
             }
-            .buttonStyle(BotonRetro(relleno: paleta.lima))
-            .disabled(nombre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            .padding(.horizontal, 17)
-            .padding(.vertical, 10)
-            .background(paleta.fondo)
+            .buttonStyle(BotonRetro(relleno: paleta.lima, atenuaDeshabilitado: false))
+            .disabled(!puedeCrear)
+            .compositingGroup()
+            .opacity(puedeCrear ? 1 : 0.45)
+            .padding(.bottom, fases == nil ? 0 : 16)
+            .modifier(MargenAccionRetroSesion(esFormularioSplits: fases != nil))
         }
+        .animarCambioFormularioSesion(alCambiar: (puzzleActual?.eventos.count ?? 0) > 1)
+        .ajustarAlturaHojaSesion(alturaFormulario, inicial: 580, extra: margenExteriorPanelRetro)
+    }
+
+    private var puedeCrear: Bool {
+        permiteCrear && !nombre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func botonPuzzle(_ opcion: PuzzleOption) -> some View {
@@ -172,19 +208,29 @@ private struct RetroNuevaSesion: View {
                 evento = opcion.eventos[0].id
             }
         } label: {
-            VStack(spacing: 5) {
-                IconoPuzzle(categoria: opcion.id, size: 25, multiplicadorTrazo: 1.3)
-                Text(opcion.display)
-                    .font(.system(.caption2, design: .monospaced, weight: .bold))
+            ContenidoPuzzleSesion(nombre: opcion.display) {
+                IconoPuzzle(categoria: opcion.id, size: tamanoIconoPuzzleSesion, multiplicadorTrazo: 1.3)
+            } etiqueta: { nombreVisible in
+                Text(verbatim: nombreVisible)
+                    .font(.system(size: tamanoEtiquetaPuzzle, weight: .bold, design: .monospaced))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
             .foregroundStyle(seleccionada ? paleta.tinta : paleta.texto)
-            .frame(maxWidth: .infinity, minHeight: 62)
             .contentShape(Rectangle())
             .cajaRetro(seleccionada ? paleta.lima : nil, relieve: false, radio: 11)
         }
         .buttonStyle(PulsacionPlana())
         .accessibilityAddTraits(seleccionada ? .isSelected : [])
+    }
+}
+
+private struct MargenAccionRetroSesion: ViewModifier {
+    let esFormularioSplits: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if esFormularioSplits { content } else {
+            content.margenBotonCrearSesion(espaciado: 17, salidaSuperior: 1, salidaInferior: 4)
+        }
     }
 }

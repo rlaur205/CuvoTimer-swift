@@ -1,14 +1,15 @@
 import SwiftUI
 
-struct ArcadeEstadisticas: View {
-    @ObservedObject var vm: RubikViewModel
+struct ArcadeEstadisticas<Fuente: FuenteEstadisticasTematicas>: View {
+    @ObservedObject var vm: Fuente
+    var antesDeProgreso: AnyView? = nil
     @Environment(\.temaApp) private var tema
     private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
 
     var body: some View {
         let paleta = tema.paletaArcade
         PantallaConCabeceraDesplazable(centrarContenido: tiempos.isEmpty) {
-            CabeceraArcade(titulo: "Estadísticas", subtitulo: Text(vm.sesionActual.nombre)) {
+            CabeceraArcade(titulo: "Estadísticas", subtitulo: Text(vm.sesionActual.nombre), margenSuperior: 13) {
                 EtiquetaArcade(titulo: Text(vm.sesionActual.categoria), tinta: .amarillo)
             }
         } contenido: {
@@ -20,24 +21,25 @@ struct ArcadeEstadisticas: View {
                     resumen
                     VStack(spacing: 12) {
                         SelloArcade(titulo: "Promedios actuales", tinta: .cian)
-                        TiemposActualesView(vm: vm, categoria: vm.sesionActual.categoria)
-                            .padding(8)
-                            .marcoArcade(paleta, fondo: paleta.profunda, paso: 6, doble: true, sombra: CGSize(width: 2, height: 4))
+                        tablaPromedios {
+                            TiemposActualesView(actual: tiempos, resumen: vm.resumenEstadistico, categoria: vm.sesionActual.categoria)
+                        }
                     }
                     VStack(spacing: 12) {
                         SelloArcade(titulo: "Récords personales", tinta: .amarillo)
-                        TiemposPBView(vm: vm, categoria: vm.sesionActual.categoria)
-                            .padding(8)
-                            .marcoArcade(paleta, fondo: paleta.profunda, borde: paleta.tinta(.amarillo),
-                                         paso: 6, doble: true, sombra: CGSize(width: 2, height: 4))
+                        tablaPromedios(borde: paleta.tinta(.amarillo)) {
+                            TiemposPBView(records: vm.recordsEstadisticos, desviacion: vm.resumenEstadistico.desviacion,
+                                          categoria: vm.sesionActual.categoria)
+                        }
                     }
+                    antesDeProgreso
                     VStack(spacing: 12) {
                         SelloArcade(titulo: "Progreso", tinta: .rojo)
                         GraficoArcade(tiempos: tiempos)
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 7)
+                .padding(.top, 5)
                 .padding(.bottom, 78)
             }
         }
@@ -48,15 +50,27 @@ struct ArcadeEstadisticas: View {
         }
     }
 
+    private func tablaPromedios<Contenido: View>(borde: Color? = nil, @ViewBuilder contenido: () -> Contenido) -> some View {
+        let paleta = tema.paletaArcade
+        return contenido()
+            .overlay {
+                paleta.borde.opacity(0.28).frame(width: 1).padding(.vertical, 4)
+                    .allowsHitTesting(false)
+            }
+            .padding(8)
+            .marcoArcade(paleta, fondo: paleta.profunda, borde: borde, paso: 6, doble: true,
+                         sombra: CGSize(width: 2, height: 4))
+    }
+
     private var resumen: some View {
         let paleta = tema.paletaArcade
         return Grid(horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow {
                 celda("Solves", valor: String(tiempos.count), tinta: .amarillo)
-                celda("Media", valor: EstiloVisual.promedio(vm.resumenEstadistico.media, formato: .compacto), tinta: .cian)
+                celda("Media", valor: EstiloVisual.promedio(vm.resumenEstadistico.media), tinta: .cian)
             }
             GridRow {
-                celda("Mejor", valor: vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—", tinta: .verde)
+                celda("Mejor", valor: vm.resumenEstadistico.mejor?.texto(largo: true) ?? "—", tinta: .verde)
                 celda("Peor", valor: vm.resumenEstadistico.peor?.texto(largo: true) ?? "—", tinta: .rojo)
             }
         }
@@ -100,34 +114,50 @@ struct ArcadeMetrica: View {
         let paleta = tema.paletaArcade
         let disponible = valor != "—"
         let color = disponible ? paleta.tinta(tinta) : paleta.secundario.opacity(0.76)
-        HStack(spacing: 5) {
-            if record && disponible { Text("★").font(.system(size: 12)).foregroundStyle(paleta.tinta(.amarillo)) }
-            Text(titulo).textCase(.uppercase)
-                .font(TerminalFuente.negrita.font(11))
-                .lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.horizontal, 6).padding(.vertical, 5)
-                .foregroundStyle(color)
-                .marcoArcade(paleta, fondo: disponible ? paleta.suave(tinta) : .clear,
-                             borde: disponible ? color : paleta.borde.opacity(0.35),
-                             paso: 2.8, escalones: false, grosor: disponible ? 1.4 : 1)
-            Canvas { dibujo, espacio in
-                for x in stride(from: CGFloat(1), to: espacio.width - 2, by: 5.5) {
-                    dibujo.fill(Path(CGRect(x: x, y: 0, width: 2, height: 2)), with: .color(color.opacity(disponible ? 0.45 : 0.32)))
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                if record && enlace {
+                    Text(verbatim: "★").font(.system(size: 12)).foregroundStyle(paleta.tinta(.amarillo))
+                        .accessibilityHidden(true)
                 }
-            }.frame(height: 2)
-            Text(valor).font(TerminalFuente.negrita.font(disponible ? 23 : 18)).lineLimit(1).minimumScaleFactor(0.6)
-                .foregroundStyle(disponible ? paleta.texto : color)
-                .fixedSize(horizontal: true, vertical: false)
-            if enlace {
-                GlifoTerminal(sistema: "arrow.up.right", tamano: 9)
-                    .foregroundStyle(paleta.sobre(tinta)).frame(width: 17, height: 17)
-                    .background(FormaArcade(paso: 2, dobleEscalon: false).fill(color))
-                    .accessibilityHidden(true)
+                Text(titulo).textCase(.uppercase)
+                    .font(TerminalFuente.negrita.font(12))
+                    .tracking(0.3)
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .foregroundStyle(disponible ? paleta.texto : color)
+                    .marcoArcade(paleta, fondo: disponible ? paleta.suave(tinta) : .clear,
+                                 borde: disponible ? color : paleta.borde.opacity(0.35),
+                                 paso: 2.8, escalones: false, grosor: disponible ? 1.4 : 1)
+                Canvas { dibujo, espacio in
+                    for x in stride(from: CGFloat(1), to: espacio.width - 2, by: 5.5) {
+                        dibujo.fill(Path(CGRect(x: x, y: 0, width: 2, height: 2)),
+                                    with: .color(color.opacity(disponible ? 0.45 : 0.32)))
+                    }
+                }
+                .frame(height: 2)
+                .accessibilityHidden(true)
+                if enlace {
+                    GlifoTerminal(sistema: "arrow.up.right", tamano: 10)
+                        .foregroundStyle(paleta.sobre(tinta))
+                        .frame(width: 20, height: 20)
+                        .marcoArcade(paleta, fondo: color, borde: paleta.sombra,
+                                     paso: 2.8, escalones: false, sombra: CGSize(width: 1, height: 1.5), grosor: 1.5)
+                        .accessibilityHidden(true)
+                }
             }
+            .frame(minHeight: 22)
+
+            Text(valor)
+                .font(TerminalFuente.negrita.font(disponible ? 29 : 23))
+                .tracking(-0.5)
+                .lineLimit(1).minimumScaleFactor(0.4)
+                .foregroundStyle(disponible ? paleta.texto : color)
+                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
         }
-        .padding(.horizontal, 8)
-        .frame(minHeight: 53)
-        .overlay(alignment: .bottom) { paleta.borde.opacity(0.25).frame(height: 1) }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 7)
+        .overlay(alignment: .bottom) { paleta.borde.opacity(0.25).frame(height: 1).allowsHitTesting(false) }
         .accessibilityElement(children: .combine)
     }
 }

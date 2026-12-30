@@ -6,7 +6,8 @@ struct HorizonteAjustes: View {
     @ScaledMetric(relativeTo: .footnote) private var textoFootnote: CGFloat = 14.3
     @EnvironmentObject private var cuenta: CuentaViewModel
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
-    let vm: RubikViewModel
+    let vm: RubikViewModel?
+    let varianteSplits: Binding<VarianteHorizonte>?
 
     @Environment(\.horizonte) private var paleta
     @Environment(\.colorScheme) private var colorScheme
@@ -20,6 +21,7 @@ struct HorizonteAjustes: View {
 
     @AppStorage(AjustesInicioCronometro.claveInspeccion) private var inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo) private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
+    private var vibracion = PreferenciasVibracionCronometro()
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
@@ -28,33 +30,54 @@ struct HorizonteAjustes: View {
     @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuenteTimer = AjustesInicioCronometro.fuenteTimerPredeterminada
     @AppStorage(AjustesInicioCronometro.claveFuenteScramble) private var fuenteScramble = AjustesInicioCronometro.fuenteScramblePredeterminada
 
+    init(vm: RubikViewModel? = nil, varianteSplits: Binding<VarianteHorizonte>? = nil) {
+        self.vm = vm
+        self.varianteSplits = varianteSplits
+        if varianteSplits != nil {
+            _inspeccionActivada = AppStorage(wrappedValue: AjustesInicioCronometro.inspeccionPredeterminada, "splits.inspeccion")
+            _ocultarTiempo = AppStorage(wrappedValue: AjustesInicioCronometro.ocultarTiempoPredeterminado,
+                                        AjustesInicioCronometro.claveOcultarTiempo, store: preferenciasSuperficieSplits)
+            _mantener = AppStorage(wrappedValue: AjustesInicioCronometro.mantenerPredeterminado, "splits.mantener")
+            _espera = AppStorage(wrappedValue: AjustesInicioCronometro.esperaPredeterminada, "splits.espera")
+            _tamanoScramble = AppStorage(wrappedValue: AjustesInicioCronometro.tamanoScramblePredeterminado, "splits.tamanoScramble")
+            _mostrarScramble = AppStorage(wrappedValue: AjustesInicioCronometro.mostrarScramblePredeterminado, "splits.mostrarMezcla")
+            _tamanoTimer = AppStorage(wrappedValue: AjustesInicioCronometro.tamanoTimerPredeterminado, "splits.tamanoTimer")
+        }
+    }
+
     @State private var panel: Panel?
+    @State private var mostrarCuenta = false
     @State private var restablecer = false
 
     var body: some View {
-        HorizontePantalla(alturaPaisaje: 142) {
+        HorizontePantalla(alturaPaisaje: 142, margenSuperior: 13) {
             HorizonteEncabezado(titulo: "Ajustes") { EmptyView() }
-            cuentaSeccion
+            if vm != nil { cuentaSeccion }
             apariencia
             texto
             temporizador
-            datos
-            acerca
+            if vm != nil {
+                datos
+                acerca
+            }
         }
         .sheet(item: $panel, content: contenidoPanel)
-        .sheet(isPresented: $restablecer) {
-            ConfirmacionHorizonte(
-                titulo: "Restablecer ajustes",
-                mensaje: "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.",
-                accionTitulo: "Restablecer",
-                accion: restaurarValores
-            )
+        .fullScreenCover(isPresented: $mostrarCuenta) {
+            CuentaView(diseno: .horizonte)
         }
+        .confirmacionAccion(
+            presentada: $restablecer,
+            estilo: .horizonte,
+            titulo: "¿Restablecer los ajustes?",
+            mensaje: "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.",
+            accionTitulo: "Restablecer",
+            confirmar: restaurarValores
+        )
     }
 
     private var cuentaSeccion: some View {
         HorizonteSeccion(titulo: "Cuenta", tono: .coral, escalaTitulo: 1.1) {
-            Button { panel = .cuenta } label: {
+            Button { mostrarCuenta = true } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "person.crop.circle")
                         .font(.title3)
@@ -80,7 +103,9 @@ struct HorizonteAjustes: View {
 
     private var apariencia: some View {
         HorizonteSeccion(titulo: "Apariencia", tono: .lavanda, escalaTitulo: 1.1) {
+            if varianteSplits == nil {
             botonFila("Idioma", detalle: idiomaElegido.nombre) { panel = .idioma }
+                .accessibilityIdentifier("abrir-idioma")
 
             HorizonteSeparador()
 
@@ -98,19 +123,21 @@ struct HorizonteAjustes: View {
 
             HorizonteSeparador()
 
+            }
             VStack(alignment: .leading, spacing: 8) {
                 Text("Tema de la app")
                     .font(.system(size: textoSubheadline, weight: .semibold))
                 HStack(spacing: 8) {
                     ForEach(VarianteHorizonte.allCases) { variante in
-                        let activa = varianteHorizonte == variante
+                        let activa = (varianteSplits?.wrappedValue ?? varianteHorizonte) == variante
                         let colorIconoInactivo: Color = switch variante {
                         case .claro: paleta.dorado
                         case .oscuro: paleta.lavanda
                         case .sistema: paleta.acento
                         }
                         Button {
-                            varianteHorizonte = variante
+                            if let varianteSplits { varianteSplits.wrappedValue = variante }
+                            else { varianteHorizonte = variante }
                         } label: {
                             HStack(spacing: 5) {
                                 Image(systemName: variante.icono)
@@ -138,11 +165,6 @@ struct HorizonteAjustes: View {
                     }
                 }
             }
-
-            botonFila("Vista previa de tema", detalle: varianteHorizonte.nombre) {
-                panel = .tema
-            }
-            .accessibilityIdentifier("abrir-selector-tema")
         }
     }
 
@@ -153,20 +175,55 @@ struct HorizonteAjustes: View {
 
             HorizonteSeparador()
 
-            botonFila("Fuente del scramble", detalle: LocalizedStringKey(fuenteScramble.nombre)) {
-                panel = .fuenteScramble
+            if varianteSplits == nil {
+                botonFila("Fuente del scramble", detalle: LocalizedStringKey(fuenteScramble.nombre)) {
+                    panel = .fuenteScramble
+                }
+                .accessibilityIdentifier("selector-fuente-scramble")
+                HorizonteSeparador()
             }
 
-            HorizonteSeparador()
-
-            opciones("Tamaño del scramble", valores: TamanoScramble.allCases, seleccion: $tamanoScramble) { $0.nombre }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Tamaño del scramble")
+                    .font(.system(size: textoSubheadline, weight: .semibold))
+                AjustesDeslizador(
+                    value: Binding(
+                        get: { Double(TamanoScramble.allCases.firstIndex(of: tamanoScramble) ?? 1) },
+                        set: { idx in
+                            let limitado = min(max(Int(idx.rounded()), 0), TamanoScramble.allCases.count - 1)
+                            tamanoScramble = TamanoScramble.allCases[limitado]
+                        }
+                    ),
+                    range: 0...2,
+                    step: 1,
+                    colorActivo: paleta.acento,
+                    colorInactivo: paleta.borde
+                )
+                .accessibilityLabel("Tamaño del scramble")
+                .accessibilityValue(LocalizedStringKey(tamanoScramble.nombre))
+                HStack {
+                    ForEach(TamanoScramble.allCases) { tamano in
+                        let activo = tamano == tamanoScramble
+                        Text(LocalizedStringKey(tamano.nombre))
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(activo ? paleta.acento : paleta.secundario)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    }
+                }
+                .accessibilityHidden(true)
+            }
 
             Text("R U2 F’ D L2 B R’ U")
                 .font(fuenteScramble.font(tamano: tamanoScramble.tamanoFuente, pesoPredeterminado: .medium))
                 .foregroundStyle(paleta.texto)
                 .frame(maxWidth: .infinity)
-                .padding(11)
-                .background(paleta.superficieSecundaria.opacity(0.55), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .padding(12)
+                .background(paleta.superficieSecundaria.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(paleta.borde, lineWidth: 1)
+                }
                 .accessibilityLabel("Vista previa del scramble")
         }
     }
@@ -177,12 +234,6 @@ struct HorizonteAjustes: View {
                 get: { AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) },
                 set: { tamanoTimer = $0 }
             ), rango: AjustesInicioCronometro.rangoTamanoTimer, paso: 1, texto: "\(Int(tamanoTimer)) pt")
-
-            HorizonteSeparador()
-
-            botonFila("Fuente del timer", detalle: LocalizedStringKey(fuenteTimer.nombre)) {
-                panel = .fuenteTimer
-            }
 
             Text(AjustesInicioCronometro.ejemploTemporizador)
                 .font(HorizonteTipografia.digito(
@@ -195,9 +246,21 @@ struct HorizonteAjustes: View {
                 .frame(maxWidth: .infinity)
                 .padding(10)
                 .background(paleta.superficieSecundaria.opacity(0.55), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(paleta.borde, lineWidth: 1)
+                }
                 .accessibilityLabel("Vista previa del temporizador")
 
             HorizonteSeparador()
+
+            if varianteSplits == nil {
+                botonFila("Fuente del timer", detalle: LocalizedStringKey(fuenteTimer.nombre)) {
+                    panel = .fuenteTimer
+                }
+                .accessibilityIdentifier("selector-fuente-timer")
+                HorizonteSeparador()
+            }
 
             Group {
                 Toggle("Inspección de 15 s", isOn: $inspeccionActivada)
@@ -208,10 +271,19 @@ struct HorizonteAjustes: View {
 
             controlNumerico("Tiempo de espera", valor: Binding(
                 get: { AjustesInicioCronometro.esperaValida(espera) },
-                set: { espera = $0 }
-            ), rango: AjustesInicioCronometro.rangoEspera, paso: 0.1, texto: espera.formatted(.number.precision(.fractionLength(1))) + " s")
+                set: { espera = AjustesInicioCronometro.esperaValida($0) }
+            ), rango: AjustesInicioCronometro.rangoEspera, paso: 0.1, texto: AjustesInicioCronometro.esperaValida(espera).formatted(.number.precision(.fractionLength(1))) + " s")
             .disabled(!mantener)
             .opacity(mantener ? 1 : 0.45)
+
+            if varianteSplits == nil {
+                HorizonteSeparador()
+                Group {
+                    Toggle("Vibración", isOn: vibracion.interruptorVibracion)
+                    Toggle("Avisos de inspección", isOn: vibracion.$avisosInspeccion)
+                }
+                .toggleStyle(InterruptorHorizonte(tamanoTexto: textoSubheadline))
+            }
         }
     }
 
@@ -236,8 +308,16 @@ struct HorizonteAjustes: View {
             .frame(minHeight: 36)
 
             HorizonteSeparador()
-            HorizonteSeparador()
-            botonFila("Restablecer ajustes", destructivo: true) { restablecer = true }
+            Button {
+                restablecer = true
+            } label: {
+                Text("Restablecer ajustes")
+                    .font(.system(size: textoSubheadline, weight: .semibold))
+                    .foregroundStyle(paleta.peligro)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -246,71 +326,30 @@ struct HorizonteAjustes: View {
         switch panel {
         case .cuenta:
             CuentaView(diseno: .horizonte)
-        case .tema:
-            TemaSelectorView(diseno: .horizonte)
         case .idioma:
-            HorizontePanel(titulo: "Idioma", conPaisaje: true) {
-                ForEach(IdiomaAjuste.allCases) { idioma in
-                    Button {
-                        idiomaElegido = idioma
-                        self.panel = nil
-                    } label: {
-                        HStack {
-                            Text(idioma.nombre)
-                            Spacer()
-                            if idiomaElegido == idioma {
-                                Image(systemName: "checkmark")
-                                    .foregroundStyle(paleta.acento)
-                            }
-                        }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, 14)
-                    .superficieHorizonte(radio: 13, bordeAcento: idiomaElegido == idioma)
-                    .accessibilityAddTraits(idiomaElegido == idioma ? .isSelected : [])
-                }
-                Text("Sigue los idiomas preferidos del iPhone al elegir Sistema.")
-                    .font(.system(size: textoFootnote))
-                    .foregroundStyle(paleta.secundario)
-            }
+            IdiomaSelectorView(diseno: .horizonte)
         case .fuenteTimer:
-            selectorFuente("Fuente del timer", ejemplo: AjustesInicioCronometro.ejemploTemporizador, seleccion: $fuenteTimer)
+            FuenteSelectorSheet(
+                diseno: .horizonte,
+                titulo: "Fuente del timer",
+                ejemplo: AjustesInicioCronometro.ejemploTemporizador,
+                pesoPredeterminado: .bold,
+                identificador: "fuente-timer",
+                seleccion: $fuenteTimer
+            )
         case .fuenteScramble:
-            selectorFuente("Fuente del scramble", ejemplo: "R U2 F’", seleccion: $fuenteScramble)
+            FuenteSelectorSheet(
+                diseno: .horizonte,
+                titulo: "Fuente del scramble",
+                ejemplo: "R U2 F′",
+                pesoPredeterminado: .medium,
+                identificador: "fuente-scramble",
+                seleccion: $fuenteScramble
+            )
         case .importar:
-            ImportarTiemposView(vm: vm, diseno: .horizonte)
+            if let vm { ImportarTiemposView(vm: vm, diseno: .horizonte) }
         case .exportar:
-            ExportarTiemposView(vm: vm, diseno: .horizonte)
-        }
-    }
-
-    private func selectorFuente<Fuente: FuenteAjuste>(_ titulo: LocalizedStringKey, ejemplo: String, seleccion: Binding<Fuente>) -> some View {
-        HorizontePanel(titulo: titulo, conPaisaje: true) {
-            ForEach(Fuente.allCases) { opcion in
-                let activa = seleccion.wrappedValue == opcion
-                Button {
-                    seleccion.wrappedValue = opcion
-                    panel = nil
-                } label: {
-                    HStack(spacing: 8) {
-                        Text(LocalizedStringKey(opcion.nombre))
-                            .font(opcion.fontLista(tamano: 16))
-                        Spacer(minLength: 4)
-                        Text(ejemplo)
-                            .font(opcion.fontLista(tamano: 15))
-                            .foregroundStyle(activa ? paleta.acento : paleta.secundario)
-                            .lineLimit(1)
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 46)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .superficieHorizonte(radio: 13, bordeAcento: activa)
-                .accessibilityAddTraits(activa ? .isSelected : [])
-            }
+            if let vm { ExportarTiemposView(vm: vm, diseno: .horizonte) }
         }
     }
 
@@ -386,9 +425,9 @@ struct HorizonteAjustes: View {
     }
 
     private func restaurarValores() {
-        idiomaElegido = .sistema
         inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
         ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
+        vibracion.restablecer()
         mantener = AjustesInicioCronometro.mantenerPredeterminado
         espera = AjustesInicioCronometro.esperaPredeterminada
         tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
@@ -399,7 +438,7 @@ struct HorizonteAjustes: View {
     }
 
     private enum Panel: String, Identifiable {
-        case cuenta, idioma, tema, fuenteTimer, fuenteScramble, exportar, importar
+        case cuenta, idioma, fuenteTimer, fuenteScramble, exportar, importar
         var id: Self { self }
     }
 }

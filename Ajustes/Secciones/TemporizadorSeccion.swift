@@ -7,6 +7,9 @@ struct TemporizadorSeccion: View {
     @Binding var fuenteTimer: FuenteTimerAjuste
     @Binding var mantenerParaIniciar: Bool
     @Binding var tiempoEspera: Double
+    var muestraFuenteTimer = true
+    var muestraVibracion = true
+    private var vibracion = PreferenciasVibracionCronometro()
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
@@ -14,8 +17,10 @@ struct TemporizadorSeccion: View {
             filaTamano
                 .filaAjustes(temaApp)
 
-            filaFuenteTimer
-                .filaAjustes(temaApp)
+            if muestraFuenteTimer {
+                filaFuenteTimer
+                    .filaAjustes(temaApp)
+            }
 
             AjustesToggleFila(
                 titulo: "Inspección de 15 s",
@@ -35,6 +40,13 @@ struct TemporizadorSeccion: View {
 
             filaEspera
                 .filaAjustes(temaApp)
+
+            if muestraVibracion {
+                AjustesToggleFila(titulo: "Vibración", estaActivo: vibracion.interruptorVibracion)
+                    .filaAjustes(temaApp)
+                AjustesToggleFila(titulo: "Avisos de inspección", estaActivo: vibracion.$avisosInspeccion)
+                    .filaAjustes(temaApp)
+            }
         }
     }
 

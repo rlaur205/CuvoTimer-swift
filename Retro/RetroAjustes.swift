@@ -3,7 +3,8 @@ import SwiftUI
 struct RetroAjustes: View {
     @EnvironmentObject private var cuenta: CuentaViewModel
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
-    let vm: RubikViewModel
+    let vm: RubikViewModel?
+    let varianteSplits: Binding<VarianteHorizonte>?
     @Environment(\.retro) private var paleta
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("temaApp") private var temaElegido: TemaApp = .claro
@@ -15,6 +16,7 @@ struct RetroAjustes: View {
     @AppStorage(AparienciaDiseno.claveVariantePlumon) private var variantePlumon: VariantePlumon = .sistema
     @AppStorage(AjustesInicioCronometro.claveInspeccion) private var inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo) private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
+    private var vibracion = PreferenciasVibracionCronometro()
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera) private var espera = AjustesInicioCronometro.esperaPredeterminada
     @AppStorage(AjustesInicioCronometro.claveTamanoScramble) private var tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
@@ -22,33 +24,54 @@ struct RetroAjustes: View {
     @AppStorage(AjustesInicioCronometro.claveTamanoTimer) private var tamanoTimer = AjustesInicioCronometro.tamanoTimerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveFuenteTimer) private var fuenteTimer = AjustesInicioCronometro.fuenteTimerPredeterminada
     @AppStorage(AjustesInicioCronometro.claveFuenteScramble) private var fuenteScramble = AjustesInicioCronometro.fuenteScramblePredeterminada
+
+    init(vm: RubikViewModel? = nil, varianteSplits: Binding<VarianteHorizonte>? = nil) {
+        self.vm = vm
+        self.varianteSplits = varianteSplits
+        if varianteSplits != nil {
+            _inspeccionActivada = AppStorage(wrappedValue: AjustesInicioCronometro.inspeccionPredeterminada, "splits.inspeccion")
+            _ocultarTiempo = AppStorage(wrappedValue: AjustesInicioCronometro.ocultarTiempoPredeterminado,
+                                        AjustesInicioCronometro.claveOcultarTiempo, store: preferenciasSuperficieSplits)
+            _mantener = AppStorage(wrappedValue: AjustesInicioCronometro.mantenerPredeterminado, "splits.mantener")
+            _espera = AppStorage(wrappedValue: AjustesInicioCronometro.esperaPredeterminada, "splits.espera")
+            _tamanoScramble = AppStorage(wrappedValue: AjustesInicioCronometro.tamanoScramblePredeterminado, "splits.tamanoScramble")
+            _mostrarScramble = AppStorage(wrappedValue: AjustesInicioCronometro.mostrarScramblePredeterminado, "splits.mostrarMezcla")
+            _tamanoTimer = AppStorage(wrappedValue: AjustesInicioCronometro.tamanoTimerPredeterminado, "splits.tamanoTimer")
+        }
+    }
     @State private var panel: Panel?
+    @State private var mostrarCuenta = false
     @State private var restablecer = false
 
     var body: some View {
-        PantallaRetro {
+        PantallaRetro(margenSuperior: 13) {
             EncabezadoRetro(titulo: "Ajustes") { EmptyView() }
-            cuentaSeccion
+            if vm != nil { cuentaSeccion.padding(.top, 1) }
             apariencia
             texto
             temporizador
-            datos
-            acerca
+            if vm != nil {
+                datos
+                acerca
+            }
         }
         .sheet(item: $panel, content: contenidoPanel)
-        .sheet(isPresented: $restablecer) {
-            ConfirmacionRetro(
-                titulo: "Restablecer ajustes",
-                mensaje: "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.",
-                accionTitulo: "Restablecer",
-                accion: restaurarValores
-            )
+        .fullScreenCover(isPresented: $mostrarCuenta) {
+            CuentaView(diseno: .retro)
         }
+        .confirmacionAccion(
+            presentada: $restablecer,
+            estilo: .retro,
+            titulo: "¿Restablecer los ajustes?",
+            mensaje: "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.",
+            accionTitulo: "Restablecer",
+            confirmar: restaurarValores
+        )
     }
 
     private var cuentaSeccion: some View {
         SeccionRetro(titulo: "CUENTA", color: paleta.lavanda) {
-            Button { panel = .cuenta } label: {
+            Button { mostrarCuenta = true } label: {
                 HStack {
                     if let usuario = cuenta.usuario {
                         if let nombre = usuario.username {
@@ -70,7 +93,9 @@ struct RetroAjustes: View {
 
     private var apariencia: some View {
         SeccionRetro(titulo: "APARIENCIA", color: paleta.lima) {
+            if varianteSplits == nil {
             botonFila("Idioma", detalle: idiomaElegido.nombre) { panel = .idioma }
+                .accessibilityIdentifier("abrir-idioma")
             SelectorDiseno(
                 diseno: $disenoApp,
                 esquemaClasico: temaDelSistema ? colorScheme : temaElegido.colorScheme,
@@ -81,14 +106,20 @@ struct RetroAjustes: View {
                 linea: paleta.linea,
                 seleccion: paleta.oscura ? paleta.lima : paleta.tinta
             )
+            }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Tema de la app").font(.subheadline.weight(.semibold))
                 HStack(spacing: 6) {
                     ForEach(VarianteHorizonte.allCases) { opcion in
-                        let seleccionado = retroDelSistema ? opcion == .sistema : (retroOscuro ? opcion == .oscuro : opcion == .claro)
+                        let actual = varianteSplits?.wrappedValue ?? (retroDelSistema ? .sistema : (retroOscuro ? .oscuro : .claro))
+                        let seleccionado = actual == opcion
                         Button {
-                            retroDelSistema = opcion == .sistema
-                            if opcion != .sistema { retroOscuro = opcion == .oscuro }
+                            if let varianteSplits {
+                                varianteSplits.wrappedValue = opcion
+                            } else {
+                                retroDelSistema = opcion == .sistema
+                                if opcion != .sistema { retroOscuro = opcion == .oscuro }
+                            }
                         } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: opcion == .claro ? "sun.max.fill" : (opcion == .oscuro ? "moon.fill" : "circle.lefthalf.filled"))
@@ -105,6 +136,7 @@ struct RetroAjustes: View {
                 }
                 .animarMovimiento(.estructura, valor: retroDelSistema)
                 .animarMovimiento(.estructura, valor: retroOscuro)
+                .animarMovimiento(.estructura, valor: varianteSplits?.wrappedValue)
             }
         }
         .toggleStyle(InterruptorRetro())
@@ -114,8 +146,38 @@ struct RetroAjustes: View {
         SeccionRetro(titulo: "TEXTO", color: paleta.lavanda) {
             Toggle("Mostrar scramble", isOn: $mostrarScramble)
                 .toggleStyle(InterruptorRetro())
-            botonFila("Fuente del scramble", detalle: LocalizedStringKey(fuenteScramble.nombre)) { panel = .fuenteScramble }
-            opciones("Tamaño del scramble", valores: TamanoScramble.allCases, seleccion: $tamanoScramble) { $0.nombre }
+            if varianteSplits == nil {
+                botonFila("Fuente del scramble", detalle: LocalizedStringKey(fuenteScramble.nombre)) { panel = .fuenteScramble }
+                    .accessibilityIdentifier("selector-fuente-scramble")
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Tamaño del scramble").font(.subheadline.weight(.semibold))
+                AjustesDeslizador(
+                    value: Binding(
+                        get: { Double(TamanoScramble.allCases.firstIndex(of: tamanoScramble) ?? 1) },
+                        set: { idx in
+                            let limitado = min(max(Int(idx.rounded()), 0), TamanoScramble.allCases.count - 1)
+                            tamanoScramble = TamanoScramble.allCases[limitado]
+                        }
+                    ),
+                    range: 0...2,
+                    step: 1,
+                    colorActivo: paleta.lima,
+                    colorInactivo: paleta.linea.opacity(0.25)
+                )
+                .accessibilityLabel("Tamaño del scramble")
+                .accessibilityValue(LocalizedStringKey(tamanoScramble.nombre))
+                HStack {
+                    ForEach(TamanoScramble.allCases) { tamano in
+                        let activo = tamano == tamanoScramble
+                        Text(LocalizedStringKey(tamano.nombre))
+                            .font(.system(.caption, design: .monospaced, weight: activo ? .bold : .semibold))
+                            .foregroundStyle(activo ? (paleta.oscura ? paleta.lima : paleta.tinta) : paleta.secundario)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    }
+                }
+                .accessibilityHidden(true)
+            }
             Text("R U2 F’ D L2 B R’ U")
                 .font(fuenteScramble.font(tamano: tamanoScramble.tamanoFuente, pesoPredeterminado: .bold))
                 .frame(maxWidth: .infinity)
@@ -133,7 +195,6 @@ struct RetroAjustes: View {
                 get: { AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) },
                 set: { tamanoTimer = $0 }
             ), rango: AjustesInicioCronometro.rangoTamanoTimer, paso: 1, texto: "\(Int(tamanoTimer)) pt")
-            botonFila("Fuente del timer", detalle: LocalizedStringKey(fuenteTimer.nombre)) { panel = .fuenteTimer }
             Text(AjustesInicioCronometro.ejemploTemporizador)
                 .font(fuenteTimer == .predeterminado
                       ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
@@ -146,16 +207,24 @@ struct RetroAjustes: View {
                 .accessibilityLabel("Vista previa del temporizador")
                 .animarMovimiento(.seleccion, valor: tamanoTimer)
                 .animarMovimiento(.contenido, valor: fuenteTimer)
+            if varianteSplits == nil {
+                botonFila("Fuente del timer", detalle: LocalizedStringKey(fuenteTimer.nombre)) { panel = .fuenteTimer }
+                    .accessibilityIdentifier("selector-fuente-timer")
+            }
             Toggle("Inspección de 15 s", isOn: $inspeccionActivada)
             Toggle("Ocultar tiempo en curso", isOn: $ocultarTiempo)
             Toggle("Mantener para iniciar", isOn: $mantener)
             controlNumerico("Tiempo de espera", valor: Binding(
                 get: { AjustesInicioCronometro.esperaValida(espera) },
-                set: { espera = $0 }
-            ), rango: AjustesInicioCronometro.rangoEspera, paso: 0.1, texto: espera.formatted(.number.precision(.fractionLength(1))) + " s")
+                set: { espera = AjustesInicioCronometro.esperaValida($0) }
+            ), rango: AjustesInicioCronometro.rangoEspera, paso: 0.1, texto: AjustesInicioCronometro.esperaValida(espera).formatted(.number.precision(.fractionLength(1))) + " s")
                 .disabled(!mantener)
                 .opacity(mantener ? 1 : 0.5)
-                .animarMovimiento(.seleccion, valor: mantener)
+                 .animarMovimiento(.seleccion, valor: mantener)
+            if varianteSplits == nil {
+                Toggle("Vibración", isOn: vibracion.interruptorVibracion)
+                Toggle("Avisos de inspección", isOn: vibracion.$avisosInspeccion)
+            }
         }
         .toggleStyle(InterruptorRetro())
     }
@@ -168,14 +237,24 @@ struct RetroAjustes: View {
     }
 
     private var acerca: some View {
-        SeccionRetro(titulo: "ACERCA DE", color: paleta.coral) {
-            HStack {
-                Text("Versión")
-                Spacer()
-                Text(AjustesInformacionApp.version).monospacedDigit()
+        VStack(spacing: 12) {
+            SeccionRetro(titulo: "ACERCA DE", color: paleta.coral) {
+                HStack {
+                    Text("Versión")
+                    Spacer()
+                    Text(AjustesInformacionApp.version).monospacedDigit()
+                }
+                .font(.subheadline.weight(.semibold))
             }
-            .font(.subheadline.weight(.semibold))
-            botonFila("Restablecer ajustes") { restablecer = true }
+            Button {
+                restablecer = true
+            } label: {
+                Text("Restablecer ajustes")
+                    .font(.system(size: 15, weight: .black))
+                    .foregroundStyle(paleta.tinta)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(BotonRetro(relleno: paleta.coral))
         }
     }
 
@@ -185,44 +264,29 @@ struct RetroAjustes: View {
         case .cuenta:
             CuentaView(diseno: .retro)
         case .idioma:
-            PanelRetro(titulo: "Idioma") {
-                ForEach(IdiomaAjuste.allCases) { idioma in
-                    botonFila(idioma.nombre, detalle: idiomaElegido == idioma ? "✓" : nil) {
-                        idiomaElegido = idioma
-                        self.panel = nil
-                    }
-                    .accessibilityAddTraits(idiomaElegido == idioma ? .isSelected : [])
-                }
-                Text("Sigue los idiomas preferidos del iPhone al elegir Sistema.")
-                    .font(.footnote)
-            }
+            IdiomaSelectorView(diseno: .retro)
         case .fuenteTimer:
-            selectorFuente("Fuente del timer", ejemplo: AjustesInicioCronometro.ejemploTemporizador, seleccion: $fuenteTimer)
+            FuenteSelectorSheet(
+                diseno: .retro,
+                titulo: "Fuente del timer",
+                ejemplo: AjustesInicioCronometro.ejemploTemporizador,
+                pesoPredeterminado: .bold,
+                identificador: "fuente-timer",
+                seleccion: $fuenteTimer
+            )
         case .fuenteScramble:
-            selectorFuente("Fuente del scramble", ejemplo: "R U2 F’", seleccion: $fuenteScramble)
+            FuenteSelectorSheet(
+                diseno: .retro,
+                titulo: "Fuente del scramble",
+                ejemplo: "R U2 F′",
+                pesoPredeterminado: .medium,
+                identificador: "fuente-scramble",
+                seleccion: $fuenteScramble
+            )
         case .importar:
-            ImportarTiemposView(vm: vm, diseno: .retro)
+            if let vm { ImportarTiemposView(vm: vm, diseno: .retro) }
         case .exportar:
-            ExportarTiemposView(vm: vm, diseno: .retro)
-        }
-    }
-
-    private func selectorFuente<Fuente: FuenteAjuste>(_ titulo: LocalizedStringKey, ejemplo: String, seleccion: Binding<Fuente>) -> some View {
-        PanelRetro(titulo: titulo) {
-            ForEach(Fuente.allCases) { opcion in
-                Button {
-                    seleccion.wrappedValue = opcion
-                    panel = nil
-                } label: {
-                    HStack(spacing: 8) {
-                        Text(LocalizedStringKey(opcion.nombre)).font(opcion.fontLista(tamano: 16))
-                        Spacer(minLength: 4)
-                        Text(ejemplo).font(opcion.fontLista(tamano: 15)).lineLimit(1)
-                    }
-                }
-                .buttonStyle(BotonRetro(relleno: seleccion.wrappedValue == opcion ? paleta.lima : nil))
-                .accessibilityAddTraits(seleccion.wrappedValue == opcion ? .isSelected : [])
-            }
+            if let vm { ExportarTiemposView(vm: vm, diseno: .retro) }
         }
     }
 
@@ -262,23 +326,29 @@ struct RetroAjustes: View {
 
     private func botonFila(_ titulo: LocalizedStringKey, detalle: LocalizedStringKey? = nil, accion: @escaping () -> Void) -> some View {
         Button(action: accion) {
-            HStack {
+            HStack(spacing: 6) {
                 Text(titulo)
-                Spacer(minLength: 8)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Spacer(minLength: 6)
                 if let detalle {
-                    Text(detalle).foregroundStyle(paleta.secundario)
+                    Text(detalle)
+                        .foregroundStyle(paleta.secundario)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .sustituirContenido(alCambiar: detalle)
                 }
                 Image(systemName: "arrow.up.right").font(.caption.weight(.heavy))
             }
+            .font(.system(size: 13.5, weight: .bold, design: .monospaced))
         }
-        .buttonStyle(BotonRetro())
+        .buttonStyle(BotonRetro(margenHorizontal: 10))
     }
 
     private func restaurarValores() {
-        idiomaElegido = .sistema
         inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
         ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
+        vibracion.restablecer()
         mantener = AjustesInicioCronometro.mantenerPredeterminado
         espera = AjustesInicioCronometro.esperaPredeterminada
         tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado

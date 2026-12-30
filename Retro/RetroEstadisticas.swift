@@ -3,22 +3,39 @@ import Charts
 
 struct RetroEstadisticas: View {
     @ObservedObject var vm: RubikViewModel
-    @Environment(\.retro) private var paleta
     @State private var seleccionado: SeleccionPromedio?
+
+    var body: some View {
+        RetroContenidoEstadisticas(tiempos: vm.sesionActual.tiempos, categoria: vm.sesionActual.categoria,
+                                    resumenTiempos: vm.resumenEstadistico, mejores: vm.recordsEstadisticos,
+                                    abrirPromedio: { seleccionado = $0 })
+            .hojaPromedio(item: $seleccionado) { RetroListaPromedio(vm: vm, seleccion: $0) }
+            .task(id: vm.revisionEstadisticas) { await vm.cargarRecordsEstadisticos() }
+    }
+}
+
+struct RetroContenidoEstadisticas: View {
+    let tiempos: [Tiempo]
+    let categoria: String
+    let resumenTiempos: ResumenEstadisticasPractica
+    let mejores: [Int: ResultadoPB]
+    var antesDeProgreso: AnyView? = nil
+    var abrirPromedio: ((SeleccionPromedio) -> Void)? = nil
+    @Environment(\.retro) private var paleta
     private var movimiento = Movimiento()
 
     private let cantidades = [3] + ventanasAoEstadisticas
-    private var tiempos: [Tiempo] { vm.sesionActual.tiempos }
 
     var body: some View {
-        PantallaRetro {
+        PantallaRetro(margenSuperior: 13) {
             EncabezadoRetro(titulo: "Estadísticas") {
-                SelloRetro(texto: Text(vm.sesionActual.categoria), color: paleta.lavanda)
+                if !categoria.isEmpty { SelloRetro(texto: Text(categoria), color: paleta.lavanda) }
             }
             if !tiempos.isEmpty {
                 resumen.transition(movimiento.transicion(RespuestaMovimiento.elemento))
                 promedios.transition(movimiento.transicion(RespuestaMovimiento.elemento))
                 records.transition(movimiento.transicion(RespuestaMovimiento.elemento))
+                antesDeProgreso
                 progreso.transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
@@ -31,21 +48,15 @@ struct RetroEstadisticas: View {
             }
         }
         .animarMovimiento(.estructura, valor: tiempos.isEmpty)
-        .sheet(item: $seleccionado) { ventana in
-            RetroListaPromedio(vm: vm, seleccion: ventana)
-        }
-        .task(id: vm.revisionEstadisticas) {
-            await vm.cargarRecordsEstadisticos()
-        }
     }
 
     private var resumen: some View {
-        SeccionRetro(titulo: "RESUMEN", color: paleta.lima, tituloDestacado: true) {
+        SeccionRetro(titulo: nil, color: paleta.lima, tituloDestacado: true) {
             cuadricula {
                 metrica("Solves", valor: "\(tiempos.count)", estiloValor: .title3)
-                metrica("Media", valor: EstiloVisual.promedio(vm.resumenEstadistico.media, formato: .compacto))
-                metrica("Mejor tiempo", valor: vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—")
-                metrica("Peor tiempo", valor: vm.resumenEstadistico.peor?.texto(largo: false, formato: .compacto) ?? "—")
+                metrica("Media", valor: EstiloVisual.promedio(resumenTiempos.media, formato: .compacto))
+                metrica("Mejor tiempo", valor: resumenTiempos.mejor?.texto(largo: false, formato: .compacto) ?? "—")
+                metrica("Peor tiempo", valor: resumenTiempos.peor?.texto(largo: false, formato: .compacto) ?? "—")
             }
         }
     }
@@ -55,7 +66,7 @@ struct RetroEstadisticas: View {
             cuadricula {
                 metrica("Último", valor: tiempos.last?.texto(largo: false, formato: .compacto) ?? "—")
                 ForEach(cantidades, id: \.self) { cantidad in
-                    let resultado = vm.resumenEstadistico.actuales[cantidad] ?? .insuficiente
+                    let resultado = resumenTiempos.actuales[cantidad] ?? .insuficiente
                     let ventana = resultado != .insuficiente ? Array(tiempos.suffix(cantidad)) : []
                     promedio(cantidad, resultado: resultado, resoluciones: ventana, esRecord: false)
                 }
@@ -67,10 +78,10 @@ struct RetroEstadisticas: View {
         SeccionRetro(titulo: "RÉCORDS PERSONALES", color: paleta.lavanda, tituloDestacado: true) {
             cuadricula {
                 ForEach(cantidades, id: \.self) { cantidad in
-                    let pb = vm.recordsEstadisticos[cantidad] ?? .insuficiente
+                    let pb = mejores[cantidad] ?? .insuficiente
                     promedio(cantidad, resultado: pb.resultado, resoluciones: pb.tiempos, esRecord: true)
                 }
-                metrica("Desviación", valor: vm.resumenEstadistico.desviacion)
+                metrica("Desviación", valor: resumenTiempos.desviacion)
             }
         }
     }
@@ -115,7 +126,7 @@ struct RetroEstadisticas: View {
                 metrica(titulo, valor: valor)
             } else {
                 Button {
-                    seleccionado = SeleccionPromedio(promedio: tipo, tiempos: resoluciones, resultado: resultado, esRecord: esRecord)
+                    abrirPromedio?(SeleccionPromedio(promedio: tipo, tiempos: resoluciones, resultado: resultado, esRecord: esRecord))
                 } label: {
                     metrica(titulo, valor: valor, detalle: true)
                 }
@@ -171,19 +182,13 @@ private struct RetroListaPromedio: View {
     private var tiempos: [Tiempo] { seleccion.tiempos }
     @Environment(\.retro) private var paleta
     @Environment(\.locale) private var locale
+    @Environment(\.cerrarHojaTerminal) private var cerrar
     @State private var seleccionado: Tiempo?
 
-    private var esAo: Bool {
-        if case .ao = promedio { return true }
-        return false
-    }
 
     var body: some View {
-        PanelRetro(titulo: LocalizedStringKey(promedio.titulo)) {
-            HStack(spacing: 6) {
-                if esAo {
-                    extremos
-                }
+        HojaPromedioAjustada(margenHorizontal: 17) {
+            CabeceraHojaPromedio(extremos: seleccion.extremos, diseno: .retro) {
                 if promedio.modoCompartir != nil {
                     IconoBotonRetro(
                         titulo: "Compartir promedio",
@@ -193,12 +198,25 @@ private struct RetroListaPromedio: View {
                     )
                     .accessibilityIdentifier("compartir-promedio")
                 }
+            } titulo: {
+                Text(verbatim: promedio.titulo)
+                    .font(.title2.weight(.black))
+            } cerrar: {
+                IconoBotonRetro(titulo: "Listo", icono: "checkmark", relleno: paleta.amarillo) { cerrar() }
+                    .accessibilityIdentifier("cerrar-promedio")
             }
         } contenido: {
-            ForEach(tiempos.reversed()) { tiempo in
-                RetroFilaTiempo(tiempo: tiempo) { seleccionado = tiempo }
+            LazyVStack(alignment: .leading, spacing: 17) {
+                ForEach(tiempos.reversed()) { tiempo in
+                    RetroFilaTiempo(tiempo: tiempo) { seleccionado = tiempo }
+                }
             }
+        } fondo: {
+            paleta.fondo
         }
+        .foregroundStyle(paleta.texto)
+        .entradaPanelMovimiento()
+        .accessibilityAction(.escape) { cerrar() }
         .sheet(item: $seleccionado) { tiempo in
             RetroDetalleTiempo(vm: vm, original: tiempo, soloLectura: true)
         }
@@ -229,22 +247,4 @@ private struct RetroListaPromedio: View {
         }
     }
 
-    private var extremos: some View {
-        let (mejor, peor) = extremosAo(tiempos: tiempos)
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 5) {
-                sello("Peor tiempo", tiempo: peor, color: paleta.coral)
-                sello("Mejor tiempo", tiempo: mejor, color: paleta.menta)
-            }
-            VStack(alignment: .trailing, spacing: 4) {
-                sello("Peor tiempo", tiempo: peor, color: paleta.coral)
-                sello("Mejor tiempo", tiempo: mejor, color: paleta.menta)
-            }
-        }
-    }
-
-    private func sello(_ titulo: String, tiempo: Tiempo?, color: Color) -> some View {
-        SelloRetro(texto: Text(tiempo?.texto(largo: false, formato: .compacto) ?? "—"), color: color, destacado: true)
-            .accessibilityLabel("\(Text(LocalizedStringKey(titulo))), \(tiempo.map { Text($0.texto(largo: true)) } ?? Text("sin tiempo válido"))")
-    }
 }

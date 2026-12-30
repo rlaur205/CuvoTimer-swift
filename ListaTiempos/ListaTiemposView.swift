@@ -1,6 +1,15 @@
 import SwiftUI
 
-struct ListaTiemposView: View {
+@MainActor
+protocol FuenteHistorialTematico: FuenteDetalleTiempoTematico, FuenteOrdenListas {
+    var tiemposRecorrer: [Tiempo] { get }
+    var revisionTiempos: Int { get }
+    func eliminarTodosTiempos()
+}
+
+extension RubikViewModel: FuenteHistorialTematico {}
+
+struct ListaTiemposView<Fuente: FuenteHistorialTematico>: View {
     private struct DetalleSeleccionado: Identifiable {
         let tiempo: Tiempo
         let categoria: String
@@ -8,7 +17,8 @@ struct ListaTiemposView: View {
         var id: UUID { tiempo.id }
     }
 
-    @ObservedObject var vm: RubikViewModel
+    @ObservedObject var vm: Fuente
+    var soloLectura = false
     @Environment(\.temaApp) private var temaApp
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     private var movimiento = Movimiento()
@@ -21,6 +31,12 @@ struct ListaTiemposView: View {
     private var disposicion = MovimientoDisposicion()
     private var historial = MovimientoHistorial()
     private var borrado = BorradoMovimientoHistorial()
+
+    init(vm: Fuente, soloLectura: Bool = false) {
+        self.vm = vm
+        self.soloLectura = soloLectura
+        if soloLectura { _mostrarCuadricula = AppStorage(wrappedValue: false, "splits.mostrarTiemposEnCuadricula") }
+    }
 
     private var marcosLista: MarcosHistorial? { historial.marcosDeLista(vm.tiemposRecorrer.count) }
     private func ordenar(_ criterio: OrdenTiempos) {
@@ -55,7 +71,8 @@ struct ListaTiemposView: View {
                             ordenMovimiento: historial.ordenCuadricula, marcosMovimiento: historial.marcosActivos,
                             abrirDetalle: abrirDetalle)
                             .padding(.horizontal, temaApp.esTerminal ? 16 : 20)
-                            .padding(.vertical, 12)
+                            .padding(.top, temaApp.esTerminal ? 15 : 5)
+                            .padding(.bottom, 12)
                             .animation(movimiento.animacion(.estructura, alternativa: animacionOrden),
                                        value: vm.revisionTiempos)
                     }
@@ -80,21 +97,18 @@ struct ListaTiemposView: View {
                 PanelOrden(vm: vm, lista: .tiempos, diseno: disenoHistorial, cambiarTiempos: ordenar)
             }
             .toolbar(.hidden, for: .navigationBar)
-            .alert("Eliminar tiempos", isPresented: Binding(
-                get: { !temaApp.esTerminal && !temaApp.esDiario && !temaApp.esArcade && !temaApp.esPlano && seguridad },
-                set: { if !temaApp.esTerminal { seguridad = $0 } }
-            )) {
-                Button("Eliminar", role: .destructive) { vm.eliminarTodosTiempos() }
-                Button("Cancelar", role: .cancel) {}
-            } message: {
-                Text("¿Seguro que quieres eliminar TODOS tus tiempos?")
-            }
+            .confirmacionBorradoTodos(
+                presentada: $seguridad,
+                sesion: vm.sesionActual.nombre,
+                estilo: EstiloBorradoTiempo(tema: temaApp),
+                eliminar: vm.eliminarTodosTiempos
+            )
             .fondoNavegacion(temaApp)
             .hojaTerminal(item: $detalleSeleccionado, tema: temaApp, alCerrar: { borrado.aplicar(en: vm) }) { detalle in
                 TiempoDetalleView(
                     tiempo: detalle.tiempo,
                     categoria: detalle.categoria,
-                    edicion: .init(
+                    edicion: soloLectura ? nil : .init(
                         aplicarPenalizacion: { vm.establecerPenalizacion($0, tiempoID: detalle.id) },
                         eliminar: {
                             borrado.preparar(detalle.tiempo) { detalleSeleccionado = nil }
@@ -110,55 +124,6 @@ struct ListaTiemposView: View {
             cerrar: { mostrarOrden = false }
         )
         .onDisappear { mostrarOrden = false }
-        .fullScreenCover(isPresented: Binding(
-            get: { (temaApp.esDiario || temaApp.esArcade || temaApp.esPlano) && seguridad },
-            set: { if temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano { seguridad = $0 } }
-        )) {
-            Group {
-                if temaApp.esPlano {
-                    DialogoPlano(titulo: "Eliminar tiempos", detalle: Text("¿Seguro que quieres eliminar TODOS tus tiempos?"), aceptar: "Eliminar") {
-                        seguridad = false
-                    } confirmar: {
-                        vm.eliminarTodosTiempos()
-                        seguridad = false
-                    }
-                } else if temaApp.esArcade {
-                    DialogoArcade(titulo: "Eliminar tiempos",
-                                  detalle: Text("¿Seguro que quieres eliminar TODOS tus tiempos?"), confirmarTitulo: "Eliminar") {
-                        seguridad = false
-                    } confirmar: {
-                        vm.eliminarTodosTiempos()
-                        seguridad = false
-                    }
-                } else {
-                    DialogoDiario(titulo: "Eliminar tiempos", mensaje: "¿Seguro que quieres eliminar TODOS tus tiempos?",
-                                  accion: "Eliminar", tinta: .bermellon) {
-                        seguridad = false
-                    } confirmar: {
-                        vm.eliminarTodosTiempos()
-                        seguridad = false
-                    }
-                }
-            }
-            .presentationBackground(.clear)
-        }
-        .hojaTerminal(presentada: Binding(
-            get: { temaApp.esTerminal && seguridad },
-            set: { if temaApp.esTerminal { seguridad = $0 } }
-        ), tema: temaApp) {
-            DialogoTerminal(
-                    titulo: "Eliminar tiempos",
-                    mensaje: "¿Seguro que quieres eliminar TODOS los tiempos de esta sesión?",
-                    accion: "Eliminar",
-                    destructiva: true,
-                    superficie: true,
-                    cerrar: { seguridad = false },
-                    confirmar: {
-                        vm.eliminarTodosTiempos()
-                        seguridad = false
-                    }
-            )
-        }
     }
 
     @ViewBuilder private var cabecera: some View {
@@ -167,7 +132,8 @@ struct ListaTiemposView: View {
         } else if temaApp.esDiario {
             cabeceraDiario
         } else if temaApp.esPlano {
-            CabeceraPlano(titulo: "Tiempos", subtitulo: Text("\(vm.tiemposRecorrer.count) Solves")) {
+            CabeceraPlano(titulo: "Tiempos", subtitulo: Text("\(vm.tiemposRecorrer.count) Solves"),
+                          mostrarDivisor: false, margenSuperior: 13, margenInferior: 4) {
                 HerramientaPlano(titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
                                  icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula), accion: cambiarVistaHistorial)
                 HerramientaPlano(titulo: "Ordenar", icono: "arrow.up.arrow.down", color: temaApp.paletaPlano.amarillo) { mostrarOrden = true }
@@ -175,7 +141,10 @@ struct ListaTiemposView: View {
                     .disabled(vm.tiemposRecorrer.isEmpty)
             }
         } else if temaApp.esTicket {
-            CabeceraTicket(titulo: "Tiempos", subtitulo: Text("\(vm.tiemposRecorrer.count) Solves")) {
+            CabeceraTicket(titulo: "Tiempos", subtitulo: Text("\(vm.tiemposRecorrer.count) Solves"),
+                           separacionPerforacion: 1,
+                           margenSuperior: 13,
+                           margenInferior: 6) {
                 BotonIconoTicket(titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
                                  icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula), tinta: .indigo) { cambiarVistaHistorial() }
                 BotonIconoTicket(titulo: "Ordenar", icono: "arrow.up.arrow.down", tinta: .oro) { mostrarOrden = true }
@@ -183,7 +152,7 @@ struct ListaTiemposView: View {
                     .disabled(vm.tiemposRecorrer.isEmpty)
             }
         } else if temaApp.esArcade {
-            CabeceraArcade(titulo: "Tiempos", subtitulo: Text("\(vm.tiemposRecorrer.count) Solves")) {
+            CabeceraArcade(titulo: "Tiempos", subtitulo: Text("\(vm.tiemposRecorrer.count) Solves"), margenSuperior: 13) {
                 ArcadePulsador(titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
                                icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula), tinta: .cian) { cambiarVistaHistorial() }
                 ArcadePulsador(titulo: "Ordenar", icono: "arrow.up.arrow.down", tinta: .amarillo) { mostrarOrden = true }
@@ -191,20 +160,23 @@ struct ListaTiemposView: View {
                     .disabled(vm.tiemposRecorrer.isEmpty)
             }
         } else {
-            CabeceraClasicaDesplazable(titulo: "Tiempos") {
-                BotonCabeceraClasica(
-                    titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
-                    icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula)
-                ) { cambiarVistaHistorial() }
-
-                BotonCabeceraClasica(titulo: "Ordenar", icono: "arrow.up.arrow.down") { mostrarOrden = true }
-                BotonCabeceraClasica(titulo: "Eliminar tiempos", icono: "trash", rol: .destructive) { seguridad = true }
-            }
+            cabeceraClasica()
         }
     }
 
+    private func cabeceraClasica(margenHorizontal: CGFloat = 16) -> some View {
+        CabeceraTiemposClasica(
+            mostrarCuadricula: mostrarCuadricula,
+            alternarVista: cambiarVistaHistorial,
+            ordenar: { mostrarOrden = true },
+            eliminar: { seguridad = true },
+            margenHorizontal: margenHorizontal
+        )
+    }
+
     private var cabeceraDiario: some View {
-        CabeceraDiario(titulo: "Tiempos", subtitulo: Text("\(vm.tiemposRecorrer.count) Solves")) {
+        CabeceraDiario(titulo: "Tiempos", subtitulo: Text("\(vm.tiemposRecorrer.count) Solves"),
+                       mostrarLineaRegistro: false, margenSuperior: 13) {
             SelloDiario(titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
                         icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula), tinta: .cobalto) {
                 cambiarVistaHistorial()
@@ -234,7 +206,8 @@ struct ListaTiemposView: View {
                                   ordenMovimiento: historial.ordenCuadricula, marcosMovimiento: historial.marcosActivos,
                                   abrirDetalle: abrirDetalle)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                    .padding(.top, margenSuperiorHistorialTematico)
+                    .padding(.bottom, 12)
                     .opacity(temaApp.esDiario ? opacidadCuadriculaDiario : 1)
             } else {
                 let tiempos = vm.tiemposRecorrer
@@ -253,7 +226,8 @@ struct ListaTiemposView: View {
                 }
                 .entradaVentanaHistorial(historial.ordenLista, habilitada: marcosLista != nil)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.top, margenSuperiorHistorialTematico)
+                .padding(.bottom, 12)
             }
         }
         .animation(movimiento.animacion(.estructura, alternativa: temaApp.esDiario ? nil : animacionOrden),
@@ -262,6 +236,12 @@ struct ListaTiemposView: View {
         .onChange(of: vm.ordenTiempos.direccion) { _, _ in animarCuadriculaDiario() }
         .contentMargins(.bottom, 76, for: .scrollContent)
         .scrollIndicators(.hidden)
+    }
+
+    private var margenSuperiorHistorialTematico: CGFloat {
+        if temaApp.esTicket || temaApp.esPlano { return 0 }
+        if temaApp.esArcade { return 1 }
+        return 7
     }
 
     private func animarCuadriculaDiario() {
@@ -275,13 +255,13 @@ struct ListaTiemposView: View {
     private var cabeceraTerminal: some View {
         let paleta = temaApp.paletaTerminal
         let cantidad = Text(" \(vm.tiemposRecorrer.count)").foregroundColor(paleta.oro)
-        return PestanaTerminal(titulo: Text("\(Text("Tiempos"))\(cantidad)")) {
+        return PestanaTerminal(titulo: Text("\(Text("Tiempos"))\(cantidad)"), rellenoVerticalTab: 13) {
             BotonTerminal(VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
-                          icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula)) {
+                          icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula), altura: 44) {
                 cambiarVistaHistorial()
             }
-            BotonTerminal("Ordenar", icono: "arrow.up.arrow.down", color: paleta.oro) { mostrarOrden = true }
-            BotonTerminal("Eliminar tiempos", icono: "trash", color: paleta.rojo) { seguridad = true }
+            BotonTerminal("Ordenar", icono: "arrow.up.arrow.down", color: paleta.oro, altura: 44) { mostrarOrden = true }
+            BotonTerminal("Eliminar tiempos", icono: "trash", color: paleta.rojo, altura: 44) { seguridad = true }
                 .disabled(vm.tiemposRecorrer.isEmpty)
         }
     }
@@ -314,7 +294,8 @@ struct ListaTiemposView: View {
             .padding(.horizontal, 12)
             .panelTerminal(paleta)
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.top, 15)
+            .padding(.bottom, 12)
             .entradaVentanaHistorial(historial.ordenLista, habilitada: marcosLista != nil)
             .animation(animacionOrden, value: vm.revisionTiempos)
         }
@@ -329,7 +310,7 @@ struct ListaTiemposView: View {
 
     private var lista: some View {
         List {
-            cabecera.filaCabeceraDesplazable()
+            cabeceraClasica(margenHorizontal: 0).filaCabeceraDesplazable()
             Section {
                 ForEach(vm.tiemposRecorrer, id: \.id) { tiempo in
                     TiempoRowView(tiempo: tiempo, mostrarScramble: true, cifras: cifrasHistorial,
@@ -344,14 +325,38 @@ struct ListaTiemposView: View {
         .entradaVentanaHistorial(historial.ordenLista, habilitada: marcosLista != nil)
         .animarMovimiento(.estructura, valor: vm.revisionTiempos)
         .listStyle(.insetGrouped)
+        .listSectionSpacing(7)
         .id(temaApp)
         .scrollContentBackground(.hidden)
+        .contentMargins(.top, 0, for: .scrollContent)
     }
 
     private func abrirDetalle(_ tiempo: Tiempo) {
         detalleSeleccionado = DetalleSeleccionado(tiempo: tiempo, categoria: tiempo.categoria ?? vm.sesionActual.categoria)
     }
 
+}
+
+struct CabeceraTiemposClasica: View {
+    let mostrarCuadricula: Bool
+    let alternarVista: () -> Void
+    let ordenar: () -> Void
+    let eliminar: () -> Void
+    var margenHorizontal: CGFloat = 16
+    @Environment(\.temaApp) private var temaApp
+
+    var body: some View {
+        CabeceraPrincipalClasica(titulo: "Tiempos", margenHorizontal: margenHorizontal, margenSuperior: 13) {
+            BotonCabeceraClasica(
+                titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
+                icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula),
+                accion: alternarVista
+            )
+            BotonCabeceraClasica(titulo: "Ordenar", icono: "arrow.up.arrow.down", accion: ordenar)
+            BotonCabeceraClasica(titulo: "Eliminar tiempos", icono: "trash", rol: .destructive, accion: eliminar)
+        }
+        .background(temaApp.fondo)
+    }
 }
 
 #Preview { ContentView() }

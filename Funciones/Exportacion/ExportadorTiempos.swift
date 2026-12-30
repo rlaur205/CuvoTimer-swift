@@ -1,6 +1,7 @@
 import Foundation
 
 enum FormatoExportacion {
+    case cuvoTimer
     case csTimer
     case csv
     case twistyTimer
@@ -17,10 +18,55 @@ enum ExportadorTiempos {
 
     static func generar(_ formato: FormatoExportacion, sesiones: [Sesion]) throws -> Data {
         switch formato {
+        case .cuvoTimer: try jsonCuvoTimer(sesiones)
         case .csTimer: try jsonCSTimer(sesiones)
         case .csv: csvGeneral(sesiones)
         case .twistyTimer: try respaldoTwistyTimer(sesiones)
         }
+    }
+
+    private static func jsonCuvoTimer(_ sesiones: [Sesion]) throws -> Data {
+        let formatoFecha = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+        let sesionesJSON: [[String: Any]] = try sesiones.map { sesion in
+            guard RespaldoCuvoTimer.categoriasValidas.contains(sesion.categoria) else {
+                throw ErrorExportacion.datosFueraDeRango
+            }
+            let solves: [[String: Any]] = try sesion.tiempos.map { tiempo in
+                let timeMs = try entero(
+                    (tiempo.tiempo * 1000).rounded(),
+                    maximo: Int(RespaldoCuvoTimer.duracionMaximaEnMilisegundos)
+                )
+                let dateMs = try entero(
+                    (tiempo.fecha.timeIntervalSince1970 * 1000).rounded(),
+                    maximo: Int(RespaldoCuvoTimer.fechaMaximaEnMilisegundos)
+                )
+                let penalty = switch tiempo.penalizacion {
+                case .ninguna: "none"
+                case .masDos: "+2"
+                case .dnf: "dnf"
+                }
+                return [
+                    "id": tiempo.id.uuidString.lowercased(),
+                    "timeMs": timeMs,
+                    "scramble": tiempo.scramble,
+                    "dateMs": dateMs,
+                    "penalty": penalty
+                ]
+            }
+            return [
+                "id": sesion.id.uuidString.lowercased(),
+                "name": sesion.nombre,
+                "category": sesion.categoria,
+                "solves": solves
+            ]
+        }
+        let raiz: [String: Any] = [
+            "format": RespaldoCuvoTimer.formato,
+            "version": RespaldoCuvoTimer.version,
+            "exportedAt": formatoFecha.format(Date()),
+            "sessions": sesionesJSON
+        ]
+        return try JSONSerialization.data(withJSONObject: raiz, options: [.sortedKeys])
     }
 
     static func cantidadOmitidaTwistyTimer(en sesiones: [Sesion]) -> Int {

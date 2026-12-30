@@ -8,260 +8,320 @@ func textoTiempoSplits(_ segundos: TimeInterval) -> String {
     String(formatoTiempo(segundos).dropLast())
 }
 
-struct SesionesSplitsView<Cabecera: View>: View {
-    @ObservedObject var modelo: PracticaSplitsModelo
-    let crear: () -> Void
-    let editar: (SesionSplits) -> Void
-    let seleccionar: (UUID) -> Void
-    @ViewBuilder let cabecera: () -> Cabecera
-    @Environment(\.temaApp) private var tema
-
-    var body: some View {
-        if modelo.sesiones.isEmpty {
-            PantallaConCabeceraDesplazable(centrarContenido: true, cabecera: cabecera) {
-                ContentUnavailableView {
-                    Label("Sin sesiones de splits", systemImage: "archivebox")
-                } actions: {
-                    Button("Crear sesión de splits", action: crear)
-                        .buttonStyle(.bordered)
-                }
-            }
-        } else {
-            List {
-                cabecera().filaCabeceraDesplazable()
-                ForEach(modelo.sesiones) { sesion in
-                    HStack {
-                        Button {
-                            seleccionar(sesion.id)
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(sesion.nombre).font(.headline)
-                                    Text("\(sesion.categoria) · \(sesion.fases.count) fases")
-                                        .font(.subheadline)
-                                        .foregroundStyle(tema.texto.opacity(0.8))
-                                }
-                                Spacer()
-                                if sesion.id == modelo.sesion?.id {
-                                    Image(systemName: "checkmark").accessibilityLabel("Sesión activa")
-                                }
-                            }
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(PulsacionPlana())
-                        Button("Editar sesión", systemImage: "pencil") { editar(sesion) }
-                            .labelStyle(.iconOnly)
-                            .buttonStyle(.borderless)
-                            .frame(minWidth: 44, minHeight: 44)
-                    }
-                    .disabled(!modelo.puedeEditar)
-                    .filaTema(tema)
-                }
-            }
-            .animarMovimiento(.estructura, valor: modelo.sesiones.map(\.id))
-            .scrollContentBackground(.hidden)
-        }
-    }
-}
-
 struct FormularioSesionSplits: View {
-    let sesion: SesionSplits?
+    var diseno: DisenoApp = .clasico
     let guardar: (SesionSplits) -> Void
     @Environment(\.dismiss) private var cerrar
     @Environment(\.temaApp) private var tema
-    @State private var nombre: String
-    @State private var categoria: String
-    @State private var cantidad: Int
-    @State private var nombres: [String]
+    @State private var mostrar = true
+    @State private var nombreInvalido = false
+    @State private var cantidad = SesionSplits.cantidadFases.lowerBound
+    @State private var nombres: [String] = []
+    @State private var borrador = ""
+    @FocusState private var escribiendoFase: Bool
 
-    init(sesion: SesionSplits?, guardar: @escaping (SesionSplits) -> Void) {
-        self.sesion = sesion
-        self.guardar = guardar
-        let fases = sesion?.fases ?? ["", "", ""]
-        _nombre = State(initialValue: sesion?.nombre ?? "")
-        _categoria = State(initialValue: sesion?.categoria ?? "3x3")
-        _cantidad = State(initialValue: fases.count)
-        _nombres = State(initialValue: fases + Array(repeating: "", count: SesionSplits.cantidadFases.upperBound - fases.count))
-    }
+    private var nombreFase: String { borrador.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var completo: Bool { nombres.count == cantidad }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                CabeceraNativaDesplazable(titulo: Text(sesion == nil ? "Crear sesión" : "Editar sesión"), margenAcciones: 102) {
-                    BotonCabeceraClasica(titulo: "Cancelar", icono: "xmark") { cerrar() }
-                    BotonCabeceraClasica(titulo: "Guardar", icono: "checkmark") {
-                        let nombreLimpio = nombre.trimmingCharacters(in: .whitespacesAndNewlines)
-                        let fases = nombres.prefix(cantidad).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                        let titulo = nombreLimpio.isEmpty ? "\(categoria) · Splits" : nombreLimpio
-                        guardar(SesionSplits(id: sesion?.id ?? UUID(), nombre: titulo, categoria: categoria, fases: fases))
-                        cerrar()
+        switch diseno {
+        case .retro:
+            RetroNuevaSesion(crear: crear, fases: AnyView(camposFases), permiteCrear: nombreFase.isEmpty)
+        case .horizonte:
+            HorizonteNuevaSesion(crear: crear, fases: AnyView(camposFases), permiteCrear: nombreFase.isEmpty)
+        case .plumon:
+            PlumonNuevaSesion(crear: crear, fases: AnyView(camposFases), permiteCrear: nombreFase.isEmpty)
+        default:
+            CrearCategoriaView(mostrarFormulario: $mostrar, mostrarAlertaNombreInvalido: $nombreInvalido,
+                               fases: AnyView(camposFases), permiteCrear: nombreFase.isEmpty) { nombre, categoria in
+                guard crear(nombre, categoria) else { return false }
+                if diseno != .terminal { cerrar() }
+                return true
+            }
+        }
+    }
+
+    private func crear(_ nombre: String, _ categoria: String) -> Bool {
+        let nombre = nombre.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !nombre.isEmpty, nombreFase.isEmpty else { return false }
+        let fases = nombres + Array(repeating: "", count: cantidad - nombres.count)
+        guardar(SesionSplits(id: UUID(), nombre: nombre, categoria: categoria, fases: fases))
+        return true
+    }
+
+    private var camposFases: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text("Fases: \(cantidad)")
+                    .font(.subheadline.weight(.medium))
+                    .fixedSize()
+                IndicadorFasesSplits(cantidad: cantidad, completas: nombres.count, tamano: 8, espacio: 4,
+                                     etiqueta: Text("\(nombres.count) de \(cantidad) fases con nombre"))
+                    .frame(maxWidth: .infinity)
+                HStack(spacing: 0) {
+                    paso("Disminuir", imagen: "minus", permitido: cantidad > max(SesionSplits.cantidadFases.lowerBound, nombres.count)) {
+                        cantidad -= 1
                     }
-                    .accessibilityIdentifier("splits-guardar-sesion")
+                    Rectangle().fill(tema.texto.opacity(0.25)).frame(width: 1, height: 23)
+                    paso("Aumentar", imagen: "plus", permitido: cantidad < SesionSplits.cantidadFases.upperBound) {
+                        cantidad += 1
+                    }
                 }
-                .filaCabeceraDesplazable()
-                Section("Sesión de splits") {
-                    TextField("Nombre de la sesión", text: $nombre)
-                        .accessibilityIdentifier("splits-nombre-sesion")
-                        .filaTema(tema)
-                    if let sesion {
-                        LabeledContent("Categoría", value: sesion.categoria)
-                            .filaTema(tema)
+                .background(tema.texto.opacity(0.14), in: Capsule())
+            }
+            HStack(spacing: 8) {
+                Group {
+                    if completo {
+                        Text(nombres.last ?? "")
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     } else {
-                        Picker("Categoría", selection: $categoria) {
-                            ForEach(puzzleList.flatMap(\.eventos)) { evento in
-                                Text(evento.id).tag(evento.id)
-                            }
-                        }
-                        .filaTema(tema)
+                        TextField("Fase \(nombres.count + 1)", text: $borrador)
+                            .focused($escribiendoFase)
+                            .accessibilityIdentifier("splits-nombre-fase")
                     }
                 }
-                Section {
-                    Stepper("Fases: \(cantidad)", value: $cantidad, in: SesionSplits.cantidadFases)
-                        .filaTema(tema)
-                    ForEach(0..<cantidad, id: \.self) { indice in
-                        TextField("Fase \(indice + 1)", text: $nombres[indice])
-                            .accessibilityIdentifier("splits-nombre-fase-\(indice + 1)")
-                            .filaTema(tema)
-                    }
-                } header: {
-                    Text("Fases")
-                } footer: {
-                    Text("Los nombres son opcionales. El toque de la última fase detiene el cronómetro.")
-                }
-            }
-            .animarMovimiento(.estructura, valor: cantidad)
-            .scrollContentBackground(.hidden)
-            .background(tema.fondo.ignoresSafeArea())
-            .foregroundStyle(tema.texto)
-            .tint(acentoLegibleSplits(tema))
-            .toolbar(.hidden, for: .navigationBar)
-        }
-        .presentationBackground(tema.fondo)
-    }
-}
+                .padding(12)
+                .frame(minHeight: 44)
+                .background(tema.superficie, in: RoundedRectangle(cornerRadius: 10))
+                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(tema.linea) }
 
-struct TiemposSplitsView<Cabecera: View>: View {
-    let sesion: SesionSplits?
-    @ViewBuilder let cabecera: () -> Cabecera
-    @Environment(\.temaApp) private var tema
-
-    var body: some View {
-        if let sesion, !sesion.intentos.isEmpty {
-            List {
-                cabecera().filaCabeceraDesplazable()
-                Section(sesion.nombre) {
-                    ForEach(sesion.intentos.reversed()) { intento in
-                        NavigationLink {
-                            DetalleIntentoSplits(intento: intento)
-                        } label: {
-                            HStack {
-                                Text(intento.tiempo.texto(largo: false))
-                                    .font(.headline.monospacedDigit())
-                                Spacer()
-                                Text(intento.tiempo.fecha, format: .dateTime.day().month().hour().minute())
-                                    .font(.subheadline)
-                                    .foregroundStyle(tema.texto.opacity(0.8))
-                            }
-                        }
-                        .filaTema(tema)
-                    }
-                }
-            }
-            .animarMovimiento(.estructura, valor: sesion.intentos.map(\.id))
-            .scrollContentBackground(.hidden)
-        } else {
-            PantallaConCabeceraDesplazable(centrarContenido: true, cabecera: cabecera) {
-                ContentUnavailableView("Sin tiempos de splits", systemImage: "tray",
-                                       description: Text("Tus resoluciones aparecerán aquí."))
-            }
-        }
-    }
-
-}
-
-private struct DetalleIntentoSplits: View {
-    let intento: IntentoSplits
-    @Environment(\.temaApp) private var tema
-    @Environment(\.dismiss) private var cerrar
-
-    var body: some View {
-        List {
-            CabeceraNativaDesplazable(titulo: Text("Detalle del intento"), alineacion: .leading) {
-                BotonCabeceraClasica(titulo: "Volver", icono: "chevron.left") { cerrar() }
-            }
-            .filaCabeceraDesplazable()
-            Section("Resolución") {
-                LabeledContent("Tiempo total", value: intento.tiempo.texto(largo: false))
-                    .filaTema(tema)
-                if !intento.tiempo.scramble.isEmpty {
-                    Text(intento.tiempo.scramble)
-                        .font(.subheadline)
-                        .textSelection(.enabled)
-                        .filaTema(tema)
-                }
-            }
-            Section("Parciales") {
-                if intento.parciales.isEmpty {
-                    Text("Sin parciales registrados.")
-                        .filaTema(tema)
+                if completo {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(tema.acento)
+                        .frame(width: 44, height: 44)
+                        .accessibilityLabel("Todas las fases tienen nombre")
                 } else {
-                    ForEach(intento.parciales.indices, id: \.self) { indice in
-                        LabeledContent(nombreFaseSplits(intento.fases[indice], indice: indice),
-                                       value: textoTiempoSplits(intento.parciales[indice]))
-                            .monospacedDigit()
-                            .filaTema(tema)
+                    Button {
+                        guard !nombreFase.isEmpty, !completo else { return }
+                        nombres.append(nombreFase)
+                        borrador = ""
+                        if completo { escribiendoFase = false }
+                    } label: {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(nombreFase.isEmpty ? tema.texto.opacity(0.32) : tema.acento)
+                            .frame(width: 44, height: 44)
+                            .background(tema.superficie, in: Circle())
+                            .overlay { Circle().strokeBorder(tema.linea) }
                     }
+                    .buttonStyle(.plain)
+                    .disabled(nombreFase.isEmpty)
+                    .accessibilityLabel("Guardar nombre de fase")
+                    .accessibilityIdentifier("splits-confirmar-fase")
                 }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(tema.fondo.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        .animarMovimiento(.estructura, valor: cantidad)
+        .animarMovimiento(.seleccion, valor: nombres.count)
+    }
+
+    private func paso(_ etiqueta: LocalizedStringKey, imagen: String, permitido: Bool, accion: @escaping () -> Void) -> some View {
+        Button(action: accion) {
+            Image(systemName: imagen)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(tema.texto.opacity(permitido ? 1 : 0.32))
+                .frame(width: 44, height: 34)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!permitido)
+        .accessibilityLabel(etiqueta)
     }
 }
 
-struct EstadisticasSplitsView<Cabecera: View>: View {
-    let sesion: SesionSplits?
-    @ViewBuilder let cabecera: () -> Cabecera
+struct IndicadorFasesSplits: View {
+    let cantidad: Int
+    let completas: Int
+    let tamano: CGFloat
+    let espacio: CGFloat
+    let etiqueta: Text
+    var proporcionBorde: CGFloat = 0.135
+    var tinta: Color? = nil
     @Environment(\.temaApp) private var tema
 
     var body: some View {
-        if let sesion, !sesion.intentos.isEmpty {
-            let comparables = sesion.intentosComparables
-            let mejorTotal = mejorTiempo(tiempos: sesion.intentos.map(\.tiempo))
-            List {
-                cabecera().filaCabeceraDesplazable()
-                Section(sesion.nombre) {
-                    LabeledContent("Resoluciones", value: sesion.intentos.count.formatted())
-                        .filaTema(tema)
-                    LabeledContent("Mejor tiempo", value: mejorTotal?.texto(largo: false) ?? "—")
-                        .monospacedDigit()
-                        .filaTema(tema)
+        ViewThatFits(in: .horizontal) {
+            puntos(tamano: tamano, espacio: espacio)
+            puntos(tamano: tamano * 0.8, espacio: espacio * 0.5)
+            HStack(spacing: espacio * 0.5) {
+                ForEach(0..<cantidad, id: \.self) { indice in
+                    punto(indice, tamano: tamano * 0.8)
+                        .aspectRatio(1, contentMode: .fit)
+                        .frame(maxWidth: tamano * 0.8, maxHeight: tamano * 0.8)
+                        .transition(.scale.combined(with: .opacity))
                 }
-                Section {
-                    ForEach(sesion.fases.indices, id: \.self) { indice in
-                        let parciales = comparables.map { $0.parciales[indice] }
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(nombreFaseSplits(sesion.fases[indice], indice: indice)).font(.headline)
-                            LabeledContent("Promedio", value: parciales.isEmpty ? "—" : textoTiempoSplits(parciales.reduce(0, +) / Double(parciales.count)))
-                            LabeledContent("Mejor", value: parciales.min().map(textoTiempoSplits) ?? "—")
-                        }
-                        .monospacedDigit()
-                        .filaTema(tema)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(etiqueta)
+    }
+
+    private func puntos(tamano: CGFloat, espacio: CGFloat) -> some View {
+        HStack(spacing: espacio) {
+            ForEach(0..<cantidad, id: \.self) { indice in
+                punto(indice, tamano: tamano)
+                    .frame(width: tamano, height: tamano)
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .fixedSize()
+    }
+
+    private func punto(_ indice: Int, tamano: CGFloat) -> some View {
+        let color = tinta ?? tema.texto
+        return Circle()
+            .fill(indice < completas ? color : .clear)
+            .overlay {
+                Circle().strokeBorder(color.opacity(0.85), lineWidth: max(1, tamano * proporcionBorde))
+            }
+    }
+}
+
+struct TiemposSplitsView: View {
+    let sesion: SesionSplits?
+    @Environment(\.temaApp) private var tema
+    @AppStorage("splits.mostrarTiemposEnCuadricula") private var mostrarCuadricula = false
+    @Namespace private var cifras
+    @State private var detalle: IntentoSplits?
+    private var disposicion = MovimientoDisposicion()
+
+    var body: some View {
+        Group {
+            if let sesion, !sesion.intentos.isEmpty {
+                let tiempos = Array(sesion.tiempos.reversed())
+                if mostrarCuadricula {
+                    PantallaConCabeceraDesplazable {
+                        cabecera()
+                    } contenido: {
+                        CuadriculaTiempos(tiempos: tiempos, geometriaTiempos: cifras,
+                                          propiedadesGeometria: disposicion.propiedades, abrirDetalle: abrirDetalle)
+                            .padding(.horizontal, 20)
+                            .padding(.top, 5)
+                            .padding(.bottom, 12)
                     }
-                } header: {
-                    Text("Por fase")
-                } footer: {
-                    Text("Los parciales se calculan con los intentos válidos que usan las fases actuales.")
+                } else {
+                    List {
+                        cabecera(margenHorizontal: 0).filaCabeceraDesplazable()
+                        Section {
+                            ForEach(tiempos) { tiempo in
+                                TiempoRowView(tiempo: tiempo, mostrarScramble: true, cifras: cifras,
+                                              propiedades: disposicion.propiedades) { abrirDetalle(tiempo) }
+                                    .tarjetaMovimientoHistorial(tiempo.id, en: cifras, propiedades: disposicion.propiedades)
+                                    .listRowBackground(tema.superficie)
+                                    .listRowSeparatorTint(tema.linea)
+                            }
+                        }
+                    }
+                    .listStyle(.insetGrouped)
+                    .listSectionSpacing(7)
+                    .id(tema)
+                    .scrollContentBackground(.hidden)
+                    .contentMargins(.top, 0, for: .scrollContent)
+                }
+            } else {
+                PantallaConCabeceraDesplazable(centrarContenido: true) {
+                    cabecera()
+                } contenido: {
+                    TarjetaEstadoVacio(diseno: .clasico).padding(.bottom, 72)
                 }
             }
-            .scrollContentBackground(.hidden)
-        } else {
-            PantallaConCabeceraDesplazable(centrarContenido: true, cabecera: cabecera) {
-                ContentUnavailableView("Sin estadísticas de splits", systemImage: "chart.bar",
-                                       description: Text("Completa una resolución para comparar tus parciales."))
+        }
+        .animarMovimiento(.contenido, valor: sesion?.intentos.isEmpty ?? true)
+        .sheet(item: $detalle) { intento in
+            TiempoDetalleView(tiempo: intento.tiempo, categoria: intento.tiempo.categoria ?? sesion?.categoria ?? "",
+                              mostrarAccionesClasicasSinEdicion: true)
+        }
+    }
+
+    private func cabecera(margenHorizontal: CGFloat = 16) -> some View {
+        CabeceraTiemposClasica(mostrarCuadricula: mostrarCuadricula,
+                               alternarVista: { disposicion.cambiar { mostrarCuadricula.toggle() } },
+                               ordenar: {}, eliminar: {}, margenHorizontal: margenHorizontal)
+    }
+
+    private func abrirDetalle(_ tiempo: Tiempo) {
+        detalle = sesion?.intentos.first { $0.id == tiempo.id }
+    }
+}
+
+struct EstadisticasSplitsView: View {
+    let sesion: SesionSplits?
+    @Environment(\.temaApp) private var tema
+    @State private var records: [Int: ResultadoPB] = [:]
+    @State private var resumen = ResumenEstadisticasPractica()
+
+    var body: some View {
+        Group {
+            if let sesion, !sesion.intentos.isEmpty {
+                lista(sesion)
+            } else {
+                PantallaConCabeceraDesplazable(centrarContenido: true) {
+                    CabeceraEstadisticasClasica()
+                } contenido: {
+                    TarjetaEstadoVacio(diseno: .clasico, contenido: .estadisticas).padding(.bottom, 72)
+                }
             }
+        }
+        .animarMovimiento(.contenido, valor: sesion?.intentos.isEmpty ?? true)
+        .task(id: sesion?.tiempos) {
+            records = [:]
+            resumen = ResumenEstadisticasPractica()
+            let tiempos = sesion?.tiempos ?? []
+            guard !tiempos.isEmpty else { return }
+            let calculo = Task.detached {
+                let resumen = ResumenEstadisticasPractica(tiempos: tiempos)
+                var records = [3: PBmo3(tiempos: tiempos)]
+                for cantidad in ventanasAoEstadisticas {
+                    if Task.isCancelled { break }
+                    records[cantidad] = PBavg(tiempos: tiempos, cantidad: cantidad)
+                }
+                return (resumen, records)
+            }
+            let resultados = await withTaskCancellationHandler { await calculo.value } onCancel: { calculo.cancel() }
+            guard !Task.isCancelled else { return }
+            (resumen, records) = resultados
+        }
+    }
+
+    private func lista(_ sesion: SesionSplits) -> some View {
+        List {
+            ResumenEstadisticasClasico(tiempos: sesion.tiempos, resumen: resumen)
+            bloque("Promedios actuales", icono: "chart.line.uptrend.xyaxis", tipo: .promedios) {
+                TiemposActualesView(actual: sesion.tiempos, resumen: resumen, categoria: sesion.categoria)
+            }
+            bloque("Récords personales", icono: "trophy.fill", tipo: .records) {
+                TiemposPBView(records: records, desviacion: resumen.desviacion, categoria: sesion.categoria)
+            }
+            if !sesion.intentosComparables.isEmpty {
+                parciales(sesion)
+            }
+            bloque("Progreso", icono: "chart.xyaxis.line", tipo: .progreso) {
+                GraficoProgresoEstadistico(actual: sesion.tiempos, revision: 0, estilo: tema.estilo(.progreso), temaApp: tema)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .contentMargins(.top, 0, for: .scrollContent)
+        .id(tema)
+        .scrollContentBackground(.hidden)
+    }
+
+    private func bloque<Contenido: View>(_ titulo: LocalizedStringKey, icono: String, tipo: BloqueTema,
+                                         @ViewBuilder contenido: () -> Contenido) -> some View {
+        let estilo = tema.estilo(tipo)
+        return Section {
+            contenido()
+                .listRowBackground(FondoBloqueEstadistico(estilo: estilo))
+                .listRowSeparator(.hidden)
+        } header: {
+            EncabezadoBloqueEstadistico(titulo: titulo, sistema: icono, estilo: estilo)
+        }
+    }
+
+    private func parciales(_ sesion: SesionSplits) -> some View {
+        bloque("Por fase", icono: "stopwatch", tipo: .promedios) {
+            ResultadosPorFaseSplits(sesion: sesion).padding(.vertical, 8)
         }
     }
 }

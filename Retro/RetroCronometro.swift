@@ -1,8 +1,11 @@
 import SwiftUI
 
-struct RetroCronometro: View {
-    @ObservedObject var vm: RubikViewModel
-    let abrirCompetencia: () -> Void
+struct RetroCronometro<Fuente: FuenteCronometroTematico>: View {
+    @ObservedObject var vm: Fuente
+    let abrirCompetencia: (() -> Void)?
+    var ajustes: AjustesCronometroTematico? = nil
+    var salida: AnyView? = nil
+    var fases: AnyView? = nil
     @Environment(\.retro) private var paleta
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @Environment(\.dynamicTypeSize) private var tipoDinamico
@@ -35,6 +38,21 @@ struct RetroCronometro: View {
                 contenido(compacto: false)
             }
         }
+        .panelAncladoTerminal(visible: mostrarDiagrama && !intentoActivo && vm.scrambleListo, margen: 17, cerrar: { mostrarDiagrama = false }) {
+            VStack(spacing: 8) {
+                if !(ajustes?.mostrarScramble ?? mostrarScramble) { textoScramble }
+                ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria)
+                    .frame(height: 148)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(width: 280)
+            .foregroundStyle(paleta.texto)
+            .cajaRetro(paleta.papel)
+            .padding(.top, BarraSuperiorCronometro.margenSuperior + BarraSuperiorCronometro.inicioPanel)
+        }
+        .onChange(of: intentoActivo) { _, activo in if activo { mostrarDiagrama = false } }
+        .onChange(of: vm.scrambleListo) { _, listo in if !listo { mostrarDiagrama = false } }
         .sheet(item: $tiempoPorEliminar) { tiempo in
             ConfirmacionRetro(
                 titulo: "¿Eliminar último tiempo?",
@@ -50,7 +68,7 @@ struct RetroCronometro: View {
         VStack(spacing: 14) {
             if !intentoActivo {
                 encabezado.transition(movimiento.transicion(.offset(y: -16).combined(with: .opacity)))
-                if mostrarScramble {
+                if ajustes?.mostrarScramble ?? mostrarScramble {
                     tarjetaScramble
                 } else {
                     if !tiempos.isEmpty { recientes }
@@ -59,12 +77,12 @@ struct RetroCronometro: View {
             }
             instrumento(compacto: compacto)
             if !intentoActivo {
-                if mostrarScramble && !tiempos.isEmpty { recientes }
+                if (ajustes?.mostrarScramble ?? mostrarScramble) && !tiempos.isEmpty { recientes }
                 resumen.transition(movimiento.transicion(RespuestaMovimiento.elemento))
             }
         }
         .padding(.horizontal, intentoActivo ? 0 : 17)
-        .padding(.top, intentoActivo ? 0 : 2)
+        .padding(.top, intentoActivo ? 0 : BarraSuperiorCronometro.margenSuperior)
         .padding(.bottom, intentoActivo ? 0 : 7)
         .frame(maxHeight: .infinity)
         .animarMovimiento(.estructura, valor: intentoActivo, habilitado: !intentoActivo)
@@ -72,7 +90,11 @@ struct RetroCronometro: View {
 
     private var encabezado: some View {
         HStack(spacing: 6) {
-            BotonCompetencia(diseno: .retro, abrir: abrirCompetencia)
+            if let abrirCompetencia {
+                BotonCompetencia(diseno: .retro, abrir: abrirCompetencia)
+            } else if let salida {
+                salida
+            }
             VStack(alignment: .leading, spacing: 1) {
                 Text(vm.sesionActual.nombre.uppercased())
                     .font(.system(.headline, design: .monospaced, weight: .heavy))
@@ -97,22 +119,10 @@ struct RetroCronometro: View {
                     IconoBotonRetro(titulo: "Eliminar último tiempo", icono: "trash", relleno: paleta.coral) { tiempoPorEliminar = ultimo }
                 }
                 IconoBotonRetro(
-                    titulo: mostrarScramble ? "Ver diagrama" : "Ver scramble y diagrama",
+                    titulo: (ajustes?.mostrarScramble ?? mostrarScramble) ? "Ver diagrama" : "Ver scramble y diagrama",
                     icono: "cube.transparent", relleno: paleta.amarillo
-                ) { mostrarDiagrama = true }
+                ) { mostrarDiagrama.toggle() }
                 .disabled(!vm.scrambleListo)
-                .popover(isPresented: $mostrarDiagrama, arrowEdge: .top) {
-                    VStack(spacing: 12) {
-                        if !mostrarScramble { textoScramble }
-                        ImagenScrambleView(scramble: vm.scrambleActual, categoria: vm.sesionActual.categoria)
-                            .frame(width: 250, height: 173)
-                    }
-                    .padding(12)
-                    .frame(idealWidth: mostrarScramble ? 278 : 340, maxWidth: 340)
-                    .foregroundStyle(paleta.texto)
-                    .presentationBackground(paleta.papel)
-                    .presentationCompactAdaptation(.popover)
-                }
             }
             .fixedSize()
             .animarMovimiento(.estructura, valor: tiempos.isEmpty)
@@ -147,7 +157,7 @@ struct RetroCronometro: View {
 
     private var textoScramble: some View {
         Text(vm.scrambleActual)
-            .font(fuenteScramble.font(tamano: tamanoScramble.tamanoFuenteAjustado(para: vm.sesionActual.categoria), pesoPredeterminado: .bold))
+            .font(fuenteScramble.font(tamano: (ajustes?.tamanoScramble ?? tamanoScramble).tamanoFuenteAjustado(para: vm.sesionActual.categoria), pesoPredeterminado: .bold))
             .monospacedDigit()
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -159,21 +169,23 @@ struct RetroCronometro: View {
     private func instrumento(compacto: Bool) -> some View {
         SuperficieCronometro(
             vm: vm,
-            mantenerParaIniciar: mantener,
-            tiempoEspera: AjustesInicioCronometro.esperaValida(espera)
+            mantenerParaIniciar: ajustes?.mantener ?? mantener,
+            tiempoEspera: AjustesInicioCronometro.esperaValida(ajustes?.espera ?? espera),
+            inspeccionForzada: ajustes?.inspeccion, ocultarTiempoForzado: ajustes?.ocultarTiempo
         ) { valor, color in
             let record = vm.esRecordDelUltimoResultado
             VStack(spacing: 6) {
                 Text(valor)
                     .font(fuenteTimer == .predeterminado
-                          ? .system(size: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), weight: .black, design: .monospaced)
-                          : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(tamanoTimer), pesoPredeterminado: .black))
+                          ? .system(size: AjustesInicioCronometro.tamanoTimerValido(ajustes?.tamanoTimer ?? tamanoTimer), weight: .black, design: .monospaced)
+                          : fuenteTimer.font(tamano: AjustesInicioCronometro.tamanoTimerValido(ajustes?.tamanoTimer ?? tamanoTimer), pesoPredeterminado: .black))
                     .foregroundStyle(color ?? paleta.texto)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.42)
                     .padding(.horizontal, 10)
                     .accessibilityIdentifier("timer-digitos")
+                    .fasesSobreDigitos(fases)
                 if record {
                     EtiquetaRecordCronometro(color: paleta.tinta, fondo: paleta.menta)
                         .transition(movimiento.transicion(RespuestaMovimiento.aparicion))

@@ -79,6 +79,8 @@ struct BotonRetro: ButtonStyle {
     @Environment(\.isEnabled) private var habilitado
     private var movimiento = Movimiento()
     var relleno: Color? = nil
+    var margenHorizontal: CGFloat = 12
+    var atenuaDeshabilitado = true
 
     func makeBody(configuration: Configuration) -> some View {
         let presionado = configuration.isPressed
@@ -86,13 +88,13 @@ struct BotonRetro: ButtonStyle {
         return configuration.label
             .font(.system(.subheadline, design: .monospaced, weight: .bold))
             .foregroundStyle(relleno == nil ? paleta.texto : paleta.tinta)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, margenHorizontal)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
             .cajaRetro(relleno, radio: 12, opacidadRelieve: presionado ? 0 : 1)
             .offset(x: desplazamiento, y: desplazamiento)
             .animarMovimiento(presionado ? .pulsacion : .liberacion, valor: presionado)
-            .opacity(habilitado ? 1 : 0.45)
+            .opacity(habilitado || !atenuaDeshabilitado ? 1 : 0.45)
     }
 }
 
@@ -174,14 +176,17 @@ struct EncabezadoRetro<Acciones: View>: View {
 struct PantallaRetro<Contenido: View>: View {
     @Environment(\.retro) private var paleta
     var alturaContenido: Binding<CGFloat>? = nil
+    var margenSuperior: CGFloat = 12
+    var margenInferior: CGFloat = 15
+    var separacion: CGFloat = 17
     @ViewBuilder var contenido: () -> Contenido
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 17, content: contenido)
+            LazyVStack(alignment: .leading, spacing: separacion, content: contenido)
                 .padding(.horizontal, 17)
-                .padding(.top, 12)
-                .padding(.bottom, 15)
+                .padding(.top, margenSuperior)
+                .padding(.bottom, margenInferior)
                 .background {
                     if let alturaContenido {
                         Color.clear.onGeometryChange(for: CGFloat.self) { geometria in
@@ -197,27 +202,36 @@ struct PantallaRetro<Contenido: View>: View {
     }
 }
 
+let margenExteriorPanelRetro: CGFloat = 9
+
 struct PanelRetro<Accesorios: View, Contenido: View>: View {
     @Environment(\.retro) private var paleta
     let titulo: LocalizedStringKey?
     var alturaContenido: Binding<CGFloat>? = nil
+    var margenInferior: CGFloat = 15
+    var muestraCerrar = true
+    var margenSuperior: CGFloat = 12
+    var separacion: CGFloat = 17
     @ViewBuilder var accesorios: () -> Accesorios
     @ViewBuilder var contenido: () -> Contenido
     @Environment(\.dismiss) private var cerrar
 
     var body: some View {
-        PantallaRetro(alturaContenido: alturaContenido) {
+        PantallaRetro(alturaContenido: alturaContenido, margenSuperior: margenSuperior,
+                      margenInferior: margenInferior, separacion: separacion) {
             if let titulo {
                 EncabezadoRetro(titulo: titulo) {
                     HStack(spacing: 8) {
                         accesorios()
-                        IconoBotonRetro(titulo: "Cerrar", icono: "xmark", relleno: paleta.amarillo) { cerrar() }
+                        if muestraCerrar {
+                            IconoBotonRetro(titulo: "Cerrar", icono: "xmark", relleno: paleta.amarillo) { cerrar() }
+                        }
                     }
                 }
             }
             contenido()
         }
-        .padding(.top, 9)
+        .padding(.top, margenExteriorPanelRetro)
         .entradaPanelMovimiento()
         .foregroundStyle(paleta.texto)
         .background(paleta.fondo.ignoresSafeArea())
@@ -226,22 +240,26 @@ struct PanelRetro<Accesorios: View, Contenido: View>: View {
 }
 
 extension PanelRetro where Accesorios == EmptyView {
-    init(titulo: LocalizedStringKey?, alturaContenido: Binding<CGFloat>? = nil, @ViewBuilder contenido: @escaping () -> Contenido) {
-        self.init(titulo: titulo, alturaContenido: alturaContenido, accesorios: { EmptyView() }, contenido: contenido)
+    init(titulo: LocalizedStringKey?, alturaContenido: Binding<CGFloat>? = nil, margenInferior: CGFloat = 15, @ViewBuilder contenido: @escaping () -> Contenido) {
+        self.init(titulo: titulo, alturaContenido: alturaContenido, margenInferior: margenInferior, accesorios: { EmptyView() }, contenido: contenido)
     }
 }
 
 struct SeccionRetro<Contenido: View>: View {
-    let titulo: LocalizedStringKey
+    let titulo: LocalizedStringKey?
     let color: Color
     var tituloDestacado = false
+    var rellenoVertical: CGFloat = 13
     @ViewBuilder var contenido: () -> Contenido
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
-            SelloRetro(texto: Text(titulo), color: color, destacado: tituloDestacado).accessibilityAddTraits(.isHeader)
+            if let titulo {
+                SelloRetro(texto: Text(titulo), color: color, destacado: tituloDestacado).accessibilityAddTraits(.isHeader)
+            }
             VStack(alignment: .leading, spacing: 13, content: contenido)
-                .padding(13)
+                .padding(.horizontal, 13)
+                .padding(.vertical, rellenoVertical)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .cajaRetro()
         }

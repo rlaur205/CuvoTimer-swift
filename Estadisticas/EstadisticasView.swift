@@ -6,12 +6,12 @@ struct Item: Identifiable, Equatable {
     var id: Int { indice }
 }
 
-struct EstadisticasView: View {
-    @ObservedObject var vm: RubikViewModel
+struct EstadisticasView<Fuente: FuenteEstadisticasTematicas>: View {
+    @ObservedObject var vm: Fuente
+    var sesionSplits: SesionSplits? = nil
     @Environment(\.temaApp) private var temaApp
     var actual: [Tiempo] { vm.sesionActual.tiempos }
 
-    private var estiloResumen: EstiloBloqueTema { temaApp.estilo(.resumen) }
     private var estiloPromedios: EstiloBloqueTema { temaApp.estilo(.promedios) }
     private var estiloRecords: EstiloBloqueTema { temaApp.estilo(.records) }
     private var estiloProgreso: EstiloBloqueTema { temaApp.estilo(.progreso) }
@@ -21,7 +21,7 @@ struct EstadisticasView: View {
             Group {
                 if actual.isEmpty {
                     PantallaConCabeceraDesplazable(centrarContenido: true) {
-                        cabecera
+                        cabecera()
                     } contenido: {
                         TarjetaEstadoVacio(diseno: temaApp.esTerminal ? .terminal : .clasico, contenido: .estadisticas)
                             .padding(.bottom, 72)
@@ -43,7 +43,7 @@ struct EstadisticasView: View {
         }
     }
 
-    @ViewBuilder private var cabecera: some View {
+    @ViewBuilder private func cabecera() -> some View {
         if temaApp.esTerminal {
             let paleta = temaApp.paletaTerminal
             let puzzle = Text(vm.sesionActual.categoria)
@@ -51,36 +51,30 @@ struct EstadisticasView: View {
             let nombre = Text(vm.sesionActual.categoria.caseInsensitiveCompare(vm.sesionActual.nombre) == .orderedSame
                               ? "" : " / " + vm.sesionActual.nombre)
                 .foregroundColor(paleta.secundario).font(TerminalFuente.media.font(11.5))
-            PestanaTerminal(titulo: Text("Estadísticas")) {
+            PestanaTerminal(titulo: Text("Estadísticas"), rellenoVerticalTab: 13) {
                 Text("\(puzzle)\(nombre)")
                     .font(TerminalFuente.seminegrita.font(12, relativa: .caption))
                     .lineLimit(1)
                     .padding(.horizontal, 14)
             }
         } else {
-            CabeceraClasicaDesplazable(titulo: "Estadísticas") { EmptyView() }
+            CabeceraEstadisticasClasica()
         }
     }
 
     private var lista: some View {
         List {
-            cabecera.filaCabeceraDesplazable()
+            ResumenEstadisticasClasico(tiempos: actual, resumen: vm.resumenEstadistico)
             Section {
-                TiemposBasicosView(actual: actual, resumen: vm.resumenEstadistico)
-                    .listRowBackground(FondoBloqueEstadistico(estilo: estiloResumen))
-                    .listRowSeparator(.hidden)
-            } header: {
-                EncabezadoBloqueEstadistico(titulo: "Resumen", sistema: "square.grid.2x2.fill", estilo: estiloResumen)
-            }
-            Section {
-                TiemposActualesView(vm: vm, categoria: vm.sesionActual.categoria)
+                TiemposActualesView(actual: actual, resumen: vm.resumenEstadistico, categoria: vm.sesionActual.categoria)
                     .listRowBackground(FondoBloqueEstadistico(estilo: estiloPromedios))
                     .listRowSeparator(.hidden)
             } header: {
                 EncabezadoBloqueEstadistico(titulo: "Promedios actuales", sistema: "chart.line.uptrend.xyaxis", estilo: estiloPromedios)
             }
             Section {
-                TiemposPBView(vm: vm, categoria: vm.sesionActual.categoria)
+                TiemposPBView(records: vm.recordsEstadisticos, desviacion: vm.resumenEstadistico.desviacion,
+                              categoria: vm.sesionActual.categoria)
                     .listRowBackground(FondoBloqueEstadistico(estilo: estiloRecords))
                     .listRowSeparator(.hidden)
             } header: {
@@ -101,6 +95,7 @@ struct EstadisticasView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .contentMargins(.top, 0, for: .scrollContent)
         .id(temaApp)
         .scrollContentBackground(.hidden)
     }
@@ -108,16 +103,16 @@ struct EstadisticasView: View {
     private var contenidoTerminal: some View {
         let paleta = temaApp.paletaTerminal
         return PantallaConCabeceraDesplazable {
-            cabecera
+            cabecera()
         } contenido: {
             LazyVStack(spacing: 14) {
                 Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                     GridRow {
-                        MetricaView(titulo: "Mejor", valor: vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—", color: paleta.verde, destacadaTerminal: true)
+                        MetricaView(titulo: "Solves", valor: "\(actual.count)", destacadaTerminal: true)
                         MetricaView(titulo: "Media", valor: EstiloVisual.promedio(vm.resumenEstadistico.media, formato: .compacto), destacadaTerminal: true)
                     }
                     GridRow {
-                        MetricaView(titulo: "Solves", valor: "\(actual.count)", miniTerminal: true)
+                        MetricaView(titulo: "Mejor", valor: vm.resumenEstadistico.mejor?.texto(largo: false, formato: .compacto) ?? "—", color: paleta.verde, miniTerminal: true)
                         MetricaView(titulo: "Peor", valor: vm.resumenEstadistico.peor?.texto(largo: false, formato: .compacto) ?? "—", color: paleta.rojo, miniTerminal: true)
                     }
                 }
@@ -125,13 +120,19 @@ struct EstadisticasView: View {
                 .modifier(EntradaPanelEstadisticoTerminal(indice: 0))
 
                 panelTerminal("Promedios actuales", acento: paleta.azul) {
-                    TiemposActualesView(vm: vm, categoria: vm.sesionActual.categoria)
+                    TiemposActualesView(actual: actual, resumen: vm.resumenEstadistico, categoria: vm.sesionActual.categoria)
                 }
                 .modifier(EntradaPanelEstadisticoTerminal(indice: 1))
                 panelTerminal("Récords personales", acento: paleta.oro) {
-                    TiemposPBView(vm: vm, categoria: vm.sesionActual.categoria)
+                    TiemposPBView(records: vm.recordsEstadisticos, desviacion: vm.resumenEstadistico.desviacion,
+                                  categoria: vm.sesionActual.categoria)
                 }
                 .modifier(EntradaPanelEstadisticoTerminal(indice: 2))
+                if let sesionSplits {
+                    panelTerminal("Por fase", acento: paleta.azul) {
+                        ResultadosPorFaseSplits(sesion: sesionSplits).padding(14)
+                    }
+                }
                 panelTerminal("Progreso", acento: paleta.verde) {
                     GraficoTerminal(tiempos: actual, revision: vm.revisionEstadisticas, paleta: paleta)
                         .equatable()
@@ -139,7 +140,8 @@ struct EstadisticasView: View {
                 .modifier(EntradaPanelEstadisticoTerminal(indice: 3))
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.top, 6)
+            .padding(.bottom, 12)
         }
         .contentMargins(.bottom, 72, for: .scrollContent)
         .scrollIndicators(.hidden)
@@ -164,6 +166,37 @@ struct EstadisticasView: View {
             contenido()
         }
         .panelTerminal(paleta)
+    }
+}
+
+struct CabeceraEstadisticasClasica: View {
+    var margenHorizontal: CGFloat = 16
+    var margenInferior: CGFloat = 8
+
+    var body: some View {
+        CabeceraPrincipalClasica(titulo: "Estadísticas", margenHorizontal: margenHorizontal, margenSuperior: 13,
+                                 margenInferior: margenInferior, alturaMinima: 0) { EmptyView() }
+    }
+}
+
+struct ResumenEstadisticasClasico: View {
+    let tiempos: [Tiempo]
+    let resumen: ResumenEstadisticasPractica
+    @Environment(\.temaApp) private var tema
+
+    private var radio: CGFloat {
+        if #available(iOS 26, *) { 26 } else { 16 }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 17) {
+            CabeceraEstadisticasClasica(margenHorizontal: 0, margenInferior: 0)
+            TiemposBasicosView(actual: tiempos, resumen: resumen)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 11)
+                .background(FondoBloqueEstadistico(estilo: tema.estilo(.resumen), radio: radio))
+        }
+        .filaCabeceraDesplazable()
     }
 }
 

@@ -6,7 +6,11 @@ struct DatosSeccion: View {
     @Environment(\.temaApp) private var temaApp
 
     var body: some View {
-        SeccionAjustes(titulo: "DATOS", acento: temaApp.paletaTerminal.cian, tintaDiario: .esmeralda) {
+        SeccionAjustes(
+            titulo: "DATOS",
+            acento: temaApp.esPlano ? temaApp.paletaPlano.cian : temaApp.paletaTerminal.cian,
+            tintaDiario: .esmeralda
+        ) {
             Button(action: abrirExportador) {
                 HStack(spacing: 12) {
                     Text("Exportar tiempos")

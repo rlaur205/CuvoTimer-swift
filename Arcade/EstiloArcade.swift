@@ -18,6 +18,8 @@ struct PaletaArcade {
     var secundario: Color { color(0x384070, 0x9EAAE6) }
     var acento: Color { color(0xFFB800, 0xFFD93B) }
     var textoSobreClaro: Color { color(0x050924, 0x050924) }
+    var cianFormulario: Color { color(0x259BC8, 0x00F0FF) }
+    var verdeFormulario: Color { color(0x26A852, 0x2DFF6B) }
 
     func tinta(_ tinta: Tinta) -> Color {
         let claros: [UInt32] = [0xE59F00, 0x0086B8, 0xD81E78, 0xDC2638, 0x10963E, 0xD95C08, 0x1F47D6]
@@ -251,8 +253,11 @@ struct EtiquetaArcade: View {
         titulo.font(FuenteArcade.pixel(tamano)).tracking(1).lineLimit(1)
             .minimumScaleFactor(0.65)
             .foregroundStyle(paleta.sobre(tinta))
-            .padding(.horizontal, 9).padding(.vertical, 6)
-            .background(FormaArcade().fill(paleta.tinta(tinta)))
+            .padding(.horizontal, 9).padding(.vertical, 5)
+            .marcoArcade(paleta, fondo: paleta.tinta(tinta), borde: paleta.sombra,
+                         paso: 3, sombra: CGSize(width: 1.5, height: 2))
+            .padding(.trailing, 1.5)
+            .padding(.bottom, 2)
     }
 }
 
@@ -260,41 +265,78 @@ struct CabeceraArcade<Acciones: View>: View {
     let titulo: LocalizedStringKey
     var subtitulo: Text? = nil
     var volver: (() -> Void)? = nil
+    var margenSuperior: CGFloat = 12
+    var tituloCentrado: Bool = false
     @ViewBuilder var acciones: () -> Acciones
     @Environment(\.temaApp) private var tema
 
     var body: some View {
-        HStack(spacing: 8) {
-            if let volver { ArcadePulsador(titulo: "Volver", icono: "chevron.left", tinta: .cian, accion: volver) }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(titulo).font(FuenteArcade.pixel(volver == nil ? 25 : 20))
-                    .lineLimit(1).minimumScaleFactor(0.66).accessibilityAddTraits(.isHeader)
-                if let subtitulo {
-                    subtitulo.font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(tema.paletaArcade.secundario).lineLimit(1)
+        Group {
+            if tituloCentrado {
+                ZStack {
+                    Text(titulo)
+                        .font(FuenteArcade.pixel(20))
+                        .textCase(.uppercase)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.66)
+                        .padding(.horizontal, 52)
+                        .accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 8) {
+                        if let volver { ArcadePulsador(titulo: "Volver", icono: "chevron.left", tinta: .cian, accion: volver) }
+                        Spacer(minLength: 2)
+                        acciones()
+                    }
+                }
+            } else {
+                HStack(spacing: 8) {
+                    if let volver { ArcadePulsador(titulo: "Volver", icono: "chevron.left", tinta: .cian, accion: volver) }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(titulo).font(FuenteArcade.pixel(volver == nil ? 25 : 20))
+                            .lineLimit(1).minimumScaleFactor(0.66).accessibilityAddTraits(.isHeader)
+                        if let subtitulo {
+                            subtitulo.font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(tema.paletaArcade.secundario).lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 2)
+                    acciones()
                 }
             }
-            Spacer(minLength: 2)
-            acciones()
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.top, margenSuperior)
+        .padding(.bottom, 12)
     }
 }
 
 struct SelloArcade: View {
     let titulo: LocalizedStringKey
     let tinta: PaletaArcade.Tinta
+    var fondoFormulario: Color? = nil
     @Environment(\.temaApp) private var tema
 
     var body: some View {
-        HStack(spacing: 12) {
-            EtiquetaArcade(titulo: Text(titulo), tinta: tinta)
+        let paleta = tema.paletaArcade
+        let acento = fondoFormulario ?? paleta.tinta(tinta)
+        let colorTexto = fondoFormulario != nil ? paleta.textoSobreClaro : paleta.sobre(tinta)
+        HStack(spacing: 10) {
+            Text(titulo)
+                .font(FuenteArcade.pixel(11))
+                .textCase(.uppercase)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .foregroundStyle(colorTexto)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 5)
+                .marcoArcade(paleta, fondo: acento, borde: paleta.sombra,
+                             paso: 3.5, sombra: CGSize(width: 2, height: 2.5))
+                .padding(.trailing, 2)
+                .padding(.bottom, 2.5)
                 .accessibilityAddTraits(.isHeader)
             Canvas { dibujo, espacio in
                 for x in stride(from: CGFloat(0), to: espacio.width, by: 10) {
                     dibujo.fill(Path(CGRect(x: x, y: 0, width: 4, height: 4)),
-                                  with: .color(tema.paletaArcade.tinta(tinta).opacity(0.66)))
+                                  with: .color(acento.opacity(0.66)))
                 }
             }
             .frame(height: 4)
@@ -383,25 +425,30 @@ struct BotonArcade: ButtonStyle {
     var tamanoTexto: CGFloat = 12
     var salidaSala = false
     var resaltaFoco = false
+    var paso: CGFloat = 3
+    var atenuaDeshabilitado = true
+    var rellenoPersonalizado: Color? = nil
     @Environment(\.temaApp) private var tema
     @Environment(\.isEnabled) private var habilitado
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
     func makeBody(configuration: Configuration) -> some View {
         let paleta = tema.paletaArcade
-        let color = paleta.tinta(tinta)
+        let color = rellenoPersonalizado ?? paleta.tinta(tinta)
+        let textoRelleno = rellenoPersonalizado == nil ? paleta.sobre(tinta) : paleta.textoSobreClaro
         configuration.label
             .font(FuenteArcade.pixel(tamanoTexto))
-            .foregroundStyle(relleno && habilitado ? paleta.sobre(tinta) : salidaSala && !paleta.oscura ? paleta.tinta(.rojo) : paleta.texto)
+            .foregroundStyle(relleno && habilitado ? textoRelleno : salidaSala && !paleta.oscura ? paleta.tinta(.rojo) : paleta.texto)
             .padding(.horizontal, 12)
             .frame(minHeight: 42)
             .frame(maxWidth: anchoCompleto ? .infinity : nil)
             .marcoArcade(paleta, fondo: relleno && habilitado ? color : paleta.superficie,
-                         borde: relleno && habilitado ? paleta.sombra : paleta.borde, paso: 3, doble: resaltaFoco && habilitado,
+                         borde: relleno && habilitado ? paleta.sombra : paleta.borde, paso: paso, doble: resaltaFoco && habilitado,
                          sombra: CGSize(width: 2, height: configuration.isPressed && !reducirMovimiento ? 1 : 3))
             .offset(y: configuration.isPressed && !reducirMovimiento ? 2 : 0)
             .animarMovimiento(configuration.isPressed ? .pulsacion : .liberacion, valor: configuration.isPressed)
-            .opacity(habilitado ? 1 : 0.48)
+            .compositingGroup()
+            .opacity(habilitado || !atenuaDeshabilitado ? 1 : 0.48)
             .contentShape(Rectangle())
     }
 }
@@ -447,11 +494,13 @@ struct DivisorPelletsArcade: View {
 
 struct TiradorArcade: View {
     var tinta: PaletaArcade.Tinta = .cian
+    var alto: CGFloat = 24
+    var fondo: Color? = nil
     @Environment(\.temaApp) private var tema
     var body: some View {
         tema.paletaArcade.tinta(tinta).frame(width: 40, height: 4)
-            .frame(maxWidth: .infinity, minHeight: 24)
-            .background(tema.paletaArcade.profunda)
+            .frame(maxWidth: .infinity, minHeight: alto)
+            .background(fondo ?? tema.paletaArcade.profunda)
             .accessibilityHidden(true)
     }
 }

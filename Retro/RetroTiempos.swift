@@ -2,60 +2,17 @@ import SwiftUI
 
 struct RetroTiempos: View {
     @ObservedObject var vm: RubikViewModel
-    @Environment(\.retro) private var paleta
     @AppStorage(VistaHistorialTiempo.claveCuadricula) private var mostrarCuadricula = false
     @State private var seleccionado: Tiempo?
     @State private var mostrarOrden = false
     @State private var confirmarBorrado = false
-    @Namespace private var geometriaTiempos
-    private var movimiento = Movimiento()
-    private var disposicion = MovimientoDisposicion()
     private var historial = MovimientoHistorial()
     private var borrado = BorradoMovimientoHistorial()
 
     var body: some View {
-        PantallaRetro {
-            EncabezadoRetro(titulo: "Tiempos", contador: vm.tiemposRecorrer.count) {
-                HStack(spacing: 6) {
-                    IconoBotonRetro(
-                        titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
-                        icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula),
-                        relleno: paleta.amarillo
-                    ) { disposicion.cambiar { mostrarCuadricula.toggle() } }
-                    IconoBotonRetro(titulo: "Ordenar tiempos", icono: "arrow.up.arrow.down", relleno: paleta.lavanda) { mostrarOrden = true }
-                    IconoBotonRetro(titulo: "Eliminar tiempos", icono: "trash", relleno: paleta.coral) { confirmarBorrado = true }
-                        .disabled(vm.tiemposRecorrer.isEmpty)
-                }
-            }
-
-            if mostrarCuadricula, !vm.tiemposRecorrer.isEmpty {
-                CuadriculaTiempos(tiempos: vm.tiemposRecorrer, diseno: .retro,
-                                 geometriaTiempos: geometriaTiempos, propiedadesGeometria: disposicion.propiedades,
-                                 ordenMovimiento: historial.ordenCuadricula, marcosMovimiento: historial.marcosActivos) {
-                    seleccionado = $0
-                }
-            } else {
-                LazyVStack(alignment: .leading, spacing: 17) {
-                    ForEach(vm.tiemposRecorrer) { tiempo in
-                        RetroFilaTiempo(tiempo: tiempo, geometriaTiempos: geometriaTiempos,
-                                        propiedadesGeometria: disposicion.propiedades) { seleccionado = tiempo }
-                            .tarjetaMovimientoHistorial(tiempo.id, en: geometriaTiempos, propiedades: disposicion.propiedades)
-                            .marcoMovimientoHistorial(tiempo.id, marcos: historial.marcosDeLista(vm.tiemposRecorrer.count))
-                            .transition(movimiento.transicion(RespuestaMovimiento.elemento))
-                    }
-                }
-                .entradaVentanaHistorial(historial.ordenLista, habilitada: historial.marcosDeLista(vm.tiemposRecorrer.count) != nil)
-            }
-        }
-        .ventanaMovimientoHistorial(historial)
-        .overlay {
-            if vm.tiemposRecorrer.isEmpty {
-                TarjetaEstadoVacio(diseno: .retro)
-                    .padding(.top, 72)
-                    .padding(.bottom, 52)
-                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
-            }
-        }
+        RetroContenidoTiempos(tiempos: vm.tiemposRecorrer, mostrarCuadricula: $mostrarCuadricula,
+                              historial: historial, abrir: { seleccionado = $0 },
+                              ordenar: { mostrarOrden = true }, borrar: { confirmarBorrado = true })
         .animarMovimiento(.estructura, valor: vm.revisionTiempos)
         .menuOrdenHistorial(visible: mostrarOrden, vm: vm, diseno: .retro,
                             cambiarTiempos: { historial.ordenar($0, en: vm, cuadricula: mostrarCuadricula) },
@@ -66,12 +23,72 @@ struct RetroTiempos: View {
                 borrado.preparar(tiempo) { seleccionado = nil }
             })
         }
-        .sheet(isPresented: $confirmarBorrado) {
-            ConfirmacionRetro(
-                titulo: "Eliminar tiempos",
-                mensaje: "Se eliminarán todos los tiempos de \(vm.sesionActual.nombre).",
-                accionTitulo: "Eliminar", accion: vm.eliminarTodosTiempos
-            )
+        .confirmacionBorradoTodos(
+            presentada: $confirmarBorrado,
+            sesion: vm.sesionActual.nombre,
+            estilo: .retro,
+            eliminar: vm.eliminarTodosTiempos
+        )
+    }
+}
+
+struct RetroContenidoTiempos: View {
+    let tiempos: [Tiempo]
+    @Binding var mostrarCuadricula: Bool
+    var historial = MovimientoHistorial()
+    let abrir: (Tiempo) -> Void
+    let ordenar: () -> Void
+    let borrar: () -> Void
+    @Environment(\.retro) private var paleta
+    @Namespace private var geometriaTiempos
+    private var movimiento = Movimiento()
+    private var disposicion = MovimientoDisposicion()
+
+    var body: some View {
+        PantallaRetro(margenSuperior: 13) {
+            EncabezadoRetro(titulo: "Tiempos", contador: tiempos.count) {
+                HStack(spacing: 6) {
+                    IconoBotonRetro(
+                        titulo: VistaHistorialTiempo.accion(muestraCuadricula: mostrarCuadricula),
+                        icono: VistaHistorialTiempo.icono(muestraCuadricula: mostrarCuadricula),
+                        relleno: paleta.amarillo
+                    ) { disposicion.cambiar { mostrarCuadricula.toggle() } }
+                    IconoBotonRetro(titulo: "Ordenar tiempos", icono: "arrow.up.arrow.down", relleno: paleta.lavanda, accion: ordenar)
+                    IconoBotonRetro(titulo: "Eliminar tiempos", icono: "trash", relleno: paleta.coral, accion: borrar)
+                        .disabled(tiempos.isEmpty)
+                }
+            }
+            .padding(.top, -1)
+
+            if mostrarCuadricula, !tiempos.isEmpty {
+                CuadriculaTiempos(tiempos: tiempos, diseno: .retro,
+                                 geometriaTiempos: geometriaTiempos, propiedadesGeometria: disposicion.propiedades,
+                                 ordenMovimiento: historial.ordenCuadricula, marcosMovimiento: historial.marcosActivos) {
+                    abrir($0)
+                }
+                .padding(.top, 2)
+            } else {
+                LazyVStack(alignment: .leading, spacing: 17) {
+                    ForEach(tiempos) { tiempo in
+                        RetroFilaTiempo(tiempo: tiempo, geometriaTiempos: geometriaTiempos,
+                                        propiedadesGeometria: disposicion.propiedades) { abrir(tiempo) }
+                            .tarjetaMovimientoHistorial(tiempo.id, en: geometriaTiempos, propiedades: disposicion.propiedades)
+                            .marcoMovimientoHistorial(tiempo.id, marcos: historial.marcosDeLista(tiempos.count))
+                            .transition(movimiento.transicion(RespuestaMovimiento.elemento))
+                    }
+                }
+                .padding(.top, 2)
+                .entradaVentanaHistorial(historial.ordenLista, habilitada: historial.marcosDeLista(tiempos.count) != nil)
+            }
+        }
+        .ventanaMovimientoHistorial(historial)
+        .overlay {
+            if tiempos.isEmpty {
+                TarjetaEstadoVacio(diseno: .retro)
+                    .padding(.top, 72)
+                    .padding(.bottom, 52)
+                    .transition(movimiento.transicion(RespuestaMovimiento.elemento))
+            }
         }
     }
 }
@@ -84,11 +101,10 @@ struct RetroFilaTiempo: View {
     @Environment(\.retro) private var paleta
 
     var body: some View {
-        Button(action: abrirDetalle) {
-            tarjeta
-        }
-        .buttonStyle(PulsacionPlana())
-        .accessibilityHint("Abre los detalles del tiempo")
+        tarjeta
+            .modifier(AccionFilaTiempo(tiempo: tiempo, abrir: abrirDetalle))
+            .buttonStyle(PulsacionPlana())
+            .accessibilityHint("Abre los detalles del tiempo")
     }
 
     private var tarjeta: some View {
@@ -112,12 +128,13 @@ struct RetroFilaTiempo: View {
                     .sustituirContenido(alCambiar: tiempo.penalizacion)
                     .layoutPriority(1)
                 Spacer(minLength: 0)
-                Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
+                FechaFilaTiempo(fecha: tiempo.fecha)
                     .font(.system(.caption, design: .monospaced, weight: .medium))
                     .foregroundStyle(paleta.secundario)
                     .multilineTextAlignment(.trailing)
                 Image(systemName: "arrow.up.right").font(.caption.weight(.bold)).accessibilityHidden(true)
             }
+            ParcialesTiempoSplits(tiempo: tiempo, formato: .lista)
             ScrambleFilaTiempo(scramble: tiempo.scramble, color: paleta.secundario)
         }
         .padding(11)
@@ -127,17 +144,29 @@ struct RetroFilaTiempo: View {
     }
 }
 
-struct RetroDetalleTiempo: View {
-    @ObservedObject var vm: RubikViewModel
+@MainActor
+protocol FuenteDetalleTiempoTematico: ObservableObject {
+    var sesionActual: Sesion { get }
+    func eliminarTiempoSeleccionado(tiempo: Tiempo)
+    func establecerPenalizacion(_ penalizacion: PenalizacionTiempo, tiempoID: UUID)
+}
+
+extension RubikViewModel: FuenteDetalleTiempoTematico {}
+
+struct RetroDetalleTiempo<Fuente: FuenteDetalleTiempoTematico>: View {
+    @Environment(\.parcialesSplits) private var parciales
+    @ObservedObject var vm: Fuente
     @Environment(\.retro) private var paleta
     @Environment(\.dismiss) private var cerrar
     @Environment(\.locale) private var locale
     @StateObject private var capturador = CapturadorDiagrama()
     @State private var generandoCompartir = false
+    @State private var confirmarEliminar = false
     @State private var alturaContenido: CGFloat = 0
     @ScaledMetric(relativeTo: .footnote) private var tamanoScramble = 15.6
     let original: Tiempo
     var soloLectura = false
+    var mostrarAccionesSinEdicion = false
     var alEliminar: (() -> Void)? = nil
 
     private var tiempo: Tiempo {
@@ -149,11 +178,11 @@ struct RetroDetalleTiempo: View {
     }
 
     var body: some View {
-        PanelRetro(titulo: nil, alturaContenido: $alturaContenido) {
+        PanelRetro(titulo: nil, alturaContenido: $alturaContenido, margenInferior: 0) {
             encabezado
 
             if !tiempo.scramble.isEmpty {
-                SeccionRetro(titulo: "SCRAMBLE", color: paleta.lavanda) {
+                VStack(alignment: .leading, spacing: 13) {
                     Text(tiempo.scramble)
                         .font(.system(size: tamanoScramble, design: .monospaced))
                         .fixedSize(horizontal: false, vertical: true)
@@ -161,65 +190,77 @@ struct RetroDetalleTiempo: View {
                     ImagenScrambleView(scramble: tiempo.scramble, categoria: categoriaActual, capturador: capturador)
                         .frame(height: 185)
                 }
+                .padding(13)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cajaRetro()
             }
 
-            if !soloLectura {
+            ParcialesTiempoSplits(tiempo: tiempo, formato: .ficha)
+            if !soloLectura || mostrarAccionesSinEdicion {
                 accionesTiempo
             }
         }
-        .presentationDetents([alturaContenido > 0 ? .height(alturaContenido + 12) : .medium])
+        .presentationDetents([alturaContenido > 0 ? .height(alturaContenido + 8) : .medium])
         .presentationDragIndicator(.visible)
-        .accessibilityAction(.escape) { cerrar() }
+        .confirmacionBorradoTiempo(presentada: $confirmarEliminar, valor: tiempo.texto(largo: true), estilo: .retro) {
+            if let alEliminar {
+                alEliminar()
+            } else {
+                vm.eliminarTiempoSeleccionado(tiempo: original)
+                cerrar()
+            }
+        }
+        .accessibilityAction(.escape) {
+            if confirmarEliminar { confirmarEliminar = false } else { cerrar() }
+        }
     }
 
     private var accionesTiempo: some View {
-        let anchoPapelera: CGFloat = 56
+        let anchoAccion: CGFloat = 52
         let separacion: CGFloat = 10
 
-        return VStack(alignment: .leading, spacing: 11) {
-            SelloRetro(texto: Text("PENALIZACIÓN"), color: paleta.menta)
-                .accessibilityAddTraits(.isHeader)
-            PenalizacionesRetro(seleccion: tiempo.penalizacion) {
-                vm.establecerPenalizacion($0, tiempoID: original.id)
+        return PenalizacionesRetro(seleccion: tiempo.penalizacion) {
+            if !soloLectura { vm.establecerPenalizacion($0, tiempoID: original.id) }
+        }
+        .disabled(tiempo.esDNFDeInspeccion)
+        .padding(10)
+        .cajaRetro()
+        .padding(.trailing, anchoAccion + separacion)
+        .overlay(alignment: .trailing) {
+            Button(role: .destructive) {
+                if !soloLectura { confirmarEliminar = true }
+            } label: {
+                Image(systemName: "trash")
+                    .scaleEffect(1.35)
+                    .frame(width: anchoAccion - 24)
+                    .frame(maxHeight: .infinity)
             }
-            .disabled(tiempo.esDNFDeInspeccion)
-            .padding(13)
-            .cajaRetro()
-            .padding(.trailing, anchoPapelera + separacion)
-            .overlay(alignment: .trailing) {
-                 Button(role: .destructive) {
-                    if let alEliminar {
-                        alEliminar()
-                    } else {
-                        vm.eliminarTiempoSeleccionado(tiempo: original)
-                        cerrar()
-                    }
-                } label: {
-                    Image(systemName: "trash")
-                        .scaleEffect(1.5)
-                        .frame(width: anchoPapelera - 24)
-                        .frame(maxHeight: .infinity)
-                }
-                .buttonStyle(BotonRetro(relleno: paleta.coral))
-                .accessibilityLabel("Eliminar tiempo")
-            }
+            .buttonStyle(BotonRetro(relleno: paleta.coral))
+            .accessibilityLabel("Eliminar tiempo")
         }
     }
 
     private var encabezado: some View {
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 5) {
+        CabeceraDetalleTiempo {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(tiempo.texto(largo: true))
-                    .font(.system(.largeTitle, design: .monospaced, weight: .black))
-                    .lineLimit(1).minimumScaleFactor(0.55)
+                    .font(.system(size: 40 * escalaCifraDetalle, weight: .black, design: .monospaced))
+                    .lineLimit(1).minimumScaleFactor(0.5)
                     .sustituirContenido(alCambiar: tiempo.penalizacion)
-                Text(tiempo.fecha, format: .dateTime.year(.twoDigits).month(.twoDigits).day(.twoDigits).hour().minute())
-                    .font(.system(.caption, design: .monospaced))
+                Text(fechaCortaDetalle(tiempo.fecha, locale: locale))
+                    .font(.system(.caption, design: .monospaced, weight: .semibold))
+                    .foregroundStyle(paleta.tinta)
+                    .lineLimit(1)
+                    .padding(.horizontal, 9).padding(.vertical, 4)
+                    .background {
+                        let tecla = RoundedRectangle(cornerRadius: 5)
+                        tecla.fill(paleta.sombra).offset(x: 2, y: 2)
+                        tecla.fill(paleta.amarillo)
+                        tecla.strokeBorder(paleta.tinta, lineWidth: 1)
+                    }
             }
-            .foregroundStyle(paleta.tinta)
-
-            Spacer(minLength: 0)
-
+            .foregroundStyle(paleta.texto)
+        } acciones: {
             Button(action: compartir) {
                 Group {
                     if generandoCompartir {
@@ -236,10 +277,11 @@ struct RetroDetalleTiempo: View {
             .disabled(generandoCompartir)
             .accessibilityLabel("Compartir tiempo")
             .accessibilityIdentifier("compartir-tiempo")
+
+            IconoBotonRetro(titulo: "Cerrar", icono: "checkmark", relleno: paleta.lavanda) { cerrar() }
+                .accessibilityIdentifier("cerrar-detalle-tiempo")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .cajaRetro(paleta.amarillo)
+        .padding(.top, 4)
     }
 
     private func compartir() {
@@ -253,10 +295,11 @@ struct RetroDetalleTiempo: View {
                 categoria: categoriaActual,
                 diagrama: diagrama,
                 estilo: .retro(paleta),
-                locale: locale
+                locale: locale,
+                parciales: parciales[tiempo.id] ?? []
             ) else { return }
             let titulo = "\(tiempo.texto(largo: false)) · \(categoriaActual) · CuvoTimer"
-            PresentadorCompartir.compartir(imagen: imagen, titulo: titulo)
+            PresentadorCompartir.compartir(imagen: imagen, titulo: titulo, comoPNG: parciales[tiempo.id]?.isEmpty == false)
         }
     }
 }
@@ -277,6 +320,8 @@ struct PenalizacionesRetro: View {
                             Image(systemName: "checkmark")
                         } else {
                             Text(LocalizedStringKey(opcion.titulo))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.65)
                         }
                     }
                     .frame(maxWidth: .infinity)

@@ -4,7 +4,7 @@ enum VistaHistorialTiempo {
     static let claveCuadricula = "mostrarTiemposEnCuadricula"
 
     static func icono(muestraCuadricula: Bool) -> String {
-        muestraCuadricula ? "list.bullet" : "square.grid.3x3"
+        muestraCuadricula ? "list.bullet" : "square.grid.2x2"
     }
 
     static func accion(muestraCuadricula: Bool) -> LocalizedStringKey {
@@ -87,7 +87,7 @@ struct CuadriculaTiempos: View {
             }
             .font(TerminalFuente.media.font(10))
         } valor: {
-            Text(tiempo.texto(largo: false, formato: .compacto)).font(TerminalFuente.negrita.font(19))
+            Text(tiempo.texto(largo: false, formato: .compacto)).font(TerminalFuente.negrita.font(21.5))
                 .foregroundStyle(tinta.map(paleta.tinta) ?? paleta.texto)
                 .lineLimit(1).minimumScaleFactor(0.56)
                 .geometriaMovimiento(tiempo.id, en: geometriaTiempos, propiedades: propiedadesGeometria, registrarEnReposo: registrarEnReposo)
@@ -112,7 +112,7 @@ struct CuadriculaTiempos: View {
             .lineLimit(1)
         } valor: {
             Text(tiempo.texto(largo: false, formato: .compacto))
-                .font(FuenteDiario.negrita.font(18))
+                .font(FuenteDiario.negrita.font(23.5))
                 .foregroundStyle(tinta.map(paleta.acento) ?? paleta.texto)
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                 .geometriaMovimiento(tiempo.id, en: geometriaTiempos, propiedades: propiedadesGeometria, registrarEnReposo: registrarEnReposo)
@@ -144,10 +144,10 @@ struct CuadriculaTiempos: View {
             }
         } valor: {
             Text(valor)
-                .font(TerminalFuente.negrita.cifras(valor.count >= 7 ? 15 : 18))
+                .font(TerminalFuente.negrita.cifras(valor.count >= 7 ? 17.5 : 21.5))
                 .foregroundStyle(color)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.6)
                 .geometriaMovimiento(tiempo.id, en: geometriaTiempos, propiedades: propiedadesGeometria, registrarEnReposo: registrarEnReposo)
         }
         .background(paleta.superficie)
@@ -189,6 +189,11 @@ struct CuadriculaTiempos: View {
         case .horizonte: .serif
         }
 
+        let tamanoValor: CGFloat = switch diseno {
+        case .retro: 21
+        case .horizonte, .plumon: 22.5
+        default: 22
+        }
         return PosicionTiempoCuadricula(
             alturaMinima: diseno == .plumon ? 72 : diseno == .retro ? 55 : 64,
             margen: 8,
@@ -207,7 +212,7 @@ struct CuadriculaTiempos: View {
             }
         } valor: {
             Text(tiempo.texto(largo: false, formato: .compacto))
-                .font(.system(.title3, design: disenoFuente, weight: diseno == .retro || diseno == .plumon ? .heavy : .bold))
+                .font(.system(size: tamanoValor, weight: diseno == .retro || diseno == .plumon ? .heavy : .bold, design: disenoFuente))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

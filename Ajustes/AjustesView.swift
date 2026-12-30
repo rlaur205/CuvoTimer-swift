@@ -1,7 +1,8 @@
 import SwiftUI
 
 struct AjustesView: View {
-    let vm: RubikViewModel
+    let vm: RubikViewModel?
+    let varianteSplits: Binding<VarianteHorizonte>?
     @EnvironmentObject private var cuenta: CuentaViewModel
     @State private var mostrarCuenta = false
     @AppStorage(IdiomaAjuste.clave) private var idiomaElegido: IdiomaAjuste = .sistema
@@ -9,11 +10,11 @@ struct AjustesView: View {
     @State private var mostrarSelectorTema = false
     @State private var mostrarExportador = false
     @State private var mostrarImportador = false
-    @State private var mostrarRestablecer = false
     @AppStorage(AjustesInicioCronometro.claveInspeccion)
     private var inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
     @AppStorage(AjustesInicioCronometro.claveOcultarTiempo)
     private var ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
+    private var vibracion = PreferenciasVibracionCronometro()
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar)
     private var mantenerParaIniciar = AjustesInicioCronometro.mantenerPredeterminado
     @AppStorage(AjustesInicioCronometro.claveTiempoEspera)
@@ -36,10 +37,25 @@ struct AjustesView: View {
     @Environment(\.temaApp) private var temaApp
     private var movimiento = Movimiento()
 
+    init(vm: RubikViewModel? = nil, varianteSplits: Binding<VarianteHorizonte>? = nil) {
+        self.vm = vm
+        self.varianteSplits = varianteSplits
+        if varianteSplits != nil {
+            _inspeccionActivada = AppStorage(wrappedValue: AjustesInicioCronometro.inspeccionPredeterminada, "splits.inspeccion")
+            _ocultarTiempo = AppStorage(wrappedValue: AjustesInicioCronometro.ocultarTiempoPredeterminado,
+                                        AjustesInicioCronometro.claveOcultarTiempo, store: preferenciasSuperficieSplits)
+            _mantenerParaIniciar = AppStorage(wrappedValue: AjustesInicioCronometro.mantenerPredeterminado, "splits.mantener")
+            _tiempoEspera = AppStorage(wrappedValue: AjustesInicioCronometro.esperaPredeterminada, "splits.espera")
+            _tamanoScramble = AppStorage(wrappedValue: AjustesInicioCronometro.tamanoScramblePredeterminado, "splits.tamanoScramble")
+            _mostrarScramble = AppStorage(wrappedValue: AjustesInicioCronometro.mostrarScramblePredeterminado, "splits.mostrarMezcla")
+            _tamanoTimer = AppStorage(wrappedValue: AjustesInicioCronometro.tamanoTimerPredeterminado, "splits.tamanoTimer")
+        }
+    }
+
     private var esperaConfigurada: Binding<Double> {
         Binding(
             get: { AjustesInicioCronometro.esperaValida(tiempoEspera) },
-            set: { tiempoEspera = $0 }
+            set: { tiempoEspera = AjustesInicioCronometro.esperaValida($0) }
         )
     }
 
@@ -56,7 +72,7 @@ struct AjustesView: View {
                 if temaApp.esTerminal || temaApp.esDiario || temaApp.esArcade || temaApp.esTicket || temaApp.esPlano {
                     AjustesDesplazables(
                         separacion: 20,
-                        margenes: EdgeInsets(top: 6, leading: 16, bottom: 78, trailing: 16),
+                        margenes: EdgeInsets(top: margenAntesDeCuenta, leading: 16, bottom: 78, trailing: 16),
                         muestraIndicadores: false
                     ) {
                         cabeceraTematica
@@ -64,13 +80,9 @@ struct AjustesView: View {
                         secciones
                     }
                 } else {
-                    List {
-                        CabeceraClasicaDesplazable(titulo: "Ajustes") { EmptyView() }
-                            .filaCabeceraDesplazable()
+                    ListaAjustesClasica {
                         secciones
                     }
-                    .listStyle(.insetGrouped)
-                    .id(temaApp)
                 }
             }
             .scrollContentBackground(.hidden)
@@ -90,76 +102,45 @@ struct AjustesView: View {
             TemaSelectorView(diseno: disenoApp)
                 .entradaPanelMovimiento(habilitada: disenoApp != .clasico && disenoApp != .retro)
         }
-        .pantallaOHoja(presentada: $mostrarCuenta, pantallaCompleta: disenoApp == .terminal || disenoApp == .diario || disenoApp == .arcade || disenoApp == .ticket || disenoApp == .plano) {
+        .pantallaOHoja(presentada: $mostrarCuenta, pantallaCompleta: true) {
             CuentaView(diseno: disenoApp)
         }
         .hojaTerminal(presentada: $mostrarExportador, tema: temaApp) {
-            ExportarTiemposView(vm: vm, diseno: disenoApp)
+            if let vm { ExportarTiemposView(vm: vm, diseno: disenoApp) }
         }
         .hojaTerminal(presentada: $mostrarImportador, tema: temaApp) {
-            ImportarTiemposView(vm: vm, diseno: disenoApp)
-        }
-        .overlay {
-            if temaApp.esPlano && mostrarRestablecer {
-                DialogoPlano(titulo: "¿Restablecer los ajustes?",
-                             detalle: Text("Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones."),
-                             aceptar: "Restablecer") {
-                    mostrarRestablecer = false
-                } confirmar: {
-                    mostrarRestablecer = false
-                    restablecerAjustes()
-                }
-            }
-        }
-        .hojaTerminal(presentada: Binding(
-            get: { !temaApp.esPlano && mostrarRestablecer },
-            set: { if !temaApp.esPlano { mostrarRestablecer = $0 } }
-        ), tema: temaApp) {
-            if temaApp.esDiario {
-                DialogoDiario(titulo: "¿Restablecer los ajustes?",
-                             mensaje: "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.",
-                             accion: "Restablecer", tinta: .bermellon) {
-                    mostrarRestablecer = false
-                } confirmar: {
-                    mostrarRestablecer = false
-                    restablecerAjustes()
-                }
-                .presentationBackground(.clear)
-            } else {
-                DialogoTerminal(
-                    titulo: "¿Restablecer los ajustes?",
-                    mensaje: "Se restaurarán los valores predeterminados de esta pantalla. No se modifican tus tiempos ni tus sesiones.",
-                    accion: "Restablecer",
-                    destructiva: true,
-                    superficie: true,
-                    cerrar: { mostrarRestablecer = false },
-                    confirmar: {
-                        mostrarRestablecer = false
-                        restablecerAjustes()
-                    }
-                )
-            }
+            if let vm { ImportarTiemposView(vm: vm, diseno: disenoApp) }
         }
     }
 
     @ViewBuilder
     private var cabeceraTematica: some View {
         if temaApp.esTerminal {
-            PestanaTerminal(titulo: Text("Ajustes")) {}
+            PestanaTerminal(titulo: Text("Ajustes"), rellenoVerticalTab: 13) {}
         } else if temaApp.esPlano {
-            CabeceraPlano(titulo: "Ajustes") {}
+            CabeceraPlano(titulo: "Ajustes", mostrarDivisor: false, margenSuperior: 13) {}
         } else if temaApp.esTicket {
-            CabeceraTicket(titulo: "Ajustes") {}
+            CabeceraTicket(titulo: "Ajustes", margenSuperior: 13, mostrarDivisor: false) {}
         } else if temaApp.esArcade {
-            CabeceraArcade(titulo: "Ajustes") {}
+            CabeceraArcade(titulo: "Ajustes", margenSuperior: 13) {}
         } else if temaApp.esDiario {
-            CabeceraDiario(titulo: "Ajustes") {}
+            CabeceraDiario(titulo: "Ajustes", mostrarLineaRegistro: false, margenSuperior: 13) {}
         }
+    }
+
+    private var margenAntesDeCuenta: CGFloat {
+        if temaApp.esArcade { return 6 }
+        if temaApp.esTerminal { return 13 }
+        if temaApp.esDiario { return 8 }
+        if temaApp.esTicket { return 10 }
+        if temaApp.esPlano { return 12 }
+        return 5
     }
 
     @ViewBuilder
     private var secciones: some View {
-        SeccionAjustes(titulo: "CUENTA", acento: temaApp.acento, separacion: 8) {
+        if varianteSplits == nil {
+        SeccionAjustes(titulo: "CUENTA", acento: temaApp.acento, separacion: 8, espacioLista: 3) {
             Button { mostrarCuenta = true } label: {
                 if temaApp.esTerminal {
                     filaCuentaTerminal
@@ -207,13 +188,15 @@ struct AjustesView: View {
             .accessibilityIdentifier("abrir-cuenta")
             .filaTema(temaApp)
         }
-        AparienciaSeccion {
+        }
+        AparienciaSeccion(varianteSplits: varianteSplits) {
             mostrarSelectorTema = true
         }
         TextoSeccion(
             mostrarScramble: $mostrarScramble,
             tamanoScramble: $tamanoScramble,
-            fuenteScramble: $fuenteScramble
+            fuenteScramble: $fuenteScramble,
+            muestraFuenteScramble: varianteSplits == nil
         )
         TemporizadorSeccion(
             inspeccionActivada: $inspeccionActivada,
@@ -221,27 +204,25 @@ struct AjustesView: View {
             tamanoTimer: tamanoTimerConfigurado,
             fuenteTimer: $fuenteTimer,
             mantenerParaIniciar: $mantenerParaIniciar,
-            tiempoEspera: esperaConfigurada
+            tiempoEspera: esperaConfigurada,
+            muestraFuenteTimer: varianteSplits == nil,
+            muestraVibracion: varianteSplits == nil
         )
+        if varianteSplits == nil {
         DatosSeccion(
             abrirExportador: { mostrarExportador = true },
             abrirImportador: { mostrarImportador = true }
         )
         AcercaDeSeccion(version: AjustesInformacionApp.version,
-                        abrirRestablecerTerminal: { mostrarRestablecer = true },
                         restablecer: restablecerAjustes)
+        }
     }
 
     private func restablecerAjustes() {
         withAnimation(movimiento.animacion(.contenido, alternativa: .easeInOut(duration: 0.2))) {
-            idiomaElegido = .sistema
-            if disenoApp == .terminal { varianteTerminal = .sistema }
-            if disenoApp == .diario { varianteDiario = .sistema }
-            if disenoApp == .arcade { varianteArcade = .sistema }
-            if disenoApp == .plano { variantePlano = .sistema }
-            if disenoApp == .ticket { varianteTicket = .sistema }
             inspeccionActivada = AjustesInicioCronometro.inspeccionPredeterminada
             ocultarTiempo = AjustesInicioCronometro.ocultarTiempoPredeterminado
+            vibracion.restablecer()
             mantenerParaIniciar = AjustesInicioCronometro.mantenerPredeterminado
             tiempoEspera = AjustesInicioCronometro.esperaPredeterminada
             tamanoScramble = AjustesInicioCronometro.tamanoScramblePredeterminado
@@ -283,11 +264,34 @@ struct AjustesView: View {
     }
 }
 
+struct ListaAjustesClasica<Contenido: View>: View {
+    @Environment(\.temaApp) private var tema
+    @ViewBuilder let contenido: () -> Contenido
+
+    var body: some View {
+        List {
+            Section {
+            } header: {
+                CabeceraPrincipalClasica(titulo: "Ajustes", margenHorizontal: 0, margenSuperior: 13, margenInferior: 3, alturaMinima: 0) { EmptyView() }
+                    .textCase(nil)
+                    .foregroundStyle(tema.texto)
+            }
+            .listRowInsets(EdgeInsets())
+            .listSectionSpacing(0)
+            contenido()
+        }
+        .listStyle(.insetGrouped)
+        .contentMargins(.top, 0, for: .scrollContent)
+        .id(tema)
+    }
+}
+
 struct SeccionAjustes<Filas: View>: View {
     let titulo: LocalizedStringKey
     let acento: Color
     var separacion: CGFloat = 10
     var tintaDiario: PaletaDiario.Tinta = .bermellon
+    var espacioLista: CGFloat? = nil
     @ViewBuilder var filas: () -> Filas
     @Environment(\.temaApp) private var tema
 
@@ -302,7 +306,7 @@ struct SeccionAjustes<Filas: View>: View {
         } else if tema.esPlano {
             let paleta = tema.paletaPlano
             VStack(spacing: separacion) {
-                CotaPlano(titulo: titulo, color: acento)
+                CotaPlano(titulo: titulo, color: acento, fondoSolido: true)
                 VStack(spacing: 0, content: filas)
                     .font(FuentePlano.titulo(15))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -342,7 +346,7 @@ struct SeccionAjustes<Filas: View>: View {
             }
         } else if tema.esDiario {
             VStack(spacing: separacion) {
-                EncabezadoSeccionDiario(titulo: titulo, tinta: tintaDiario)
+                EncabezadoSeccionDiario(titulo: titulo, tinta: tintaDiario, mostrarReglas: false)
                 VStack(spacing: 0, content: filas)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .recorteDiario(tema.paletaDiario, radio: 8, doble: true)
@@ -350,6 +354,7 @@ struct SeccionAjustes<Filas: View>: View {
             }
         } else {
             Section(content: filas, header: { Text(titulo) })
+                .listSectionSpacing(espacioLista.map { .custom($0) } ?? .default)
         }
     }
 }
