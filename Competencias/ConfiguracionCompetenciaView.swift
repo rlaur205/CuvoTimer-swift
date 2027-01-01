@@ -194,8 +194,8 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
     private func colorSelloArcade(_ tinta: PaletaArcade.Tinta) -> Color {
         let paleta = tema.paletaArcade
         switch tinta {
-        case .cian: return paleta.cianFormulario
-        case .verde: return paleta.verdeFormulario
+        case .cian: return paleta.tinta(.cian)
+        case .verde: return paleta.tinta(.verde)
         default: return paleta.acento
         }
     }
@@ -205,7 +205,7 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
             HStack(spacing: 4) {
                 ForEach(1...4, id: \.self) { numero in
                     Button("\(numero)") { cantidad = numero }
-                        .buttonStyle(BotonArcade(tinta: .amarillo, relleno: cantidad == numero, anchoCompleto: true))
+                        .buttonStyle(BotonArcade(tinta: .amarillo, relleno: cantidad == numero, anchoCompleto: true, tamanoTexto: 17.5))
                         .accessibilityAddTraits(cantidad == numero ? .isSelected : [])
                 }
             }
@@ -233,7 +233,7 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
             HStack(spacing: 2) {
                 ForEach(1...4, id: \.self) { numero in
                     Button { cantidad = numero } label: {
-                        Text("\(numero)").font(FuenteDiario.negrita.font(15))
+                        Text("\(numero)").font(FuenteDiario.negrita.font(16.5))
                             .foregroundStyle(cantidad == numero ? paleta.sobre(.bermellon) : paleta.texto)
                             .frame(maxWidth: .infinity, minHeight: 39)
                             .background(cantidad == numero ? paleta.acento(.bermellon) : paleta.superficie, in: RoundedRectangle(cornerRadius: 5))
@@ -260,7 +260,7 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
                     let activa = cantidad == numero
                     Button { cantidad = numero } label: {
                         Text("\(numero)")
-                            .font(TerminalFuente.negrita.font(14))
+                            .font(TerminalFuente.negrita.font(16.1))
                             .foregroundStyle(activa ? tema.acento : tema.texto)
                             .frame(maxWidth: .infinity, minHeight: 37)
                             .background {
@@ -292,30 +292,266 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
                 Button(opcion) { categoria = opcion }
             }
         } label: {
-            HStack(spacing: 6) {
-                Text(categoria)
-                Image(systemName: "arrowtriangle.down.fill")
-                    .font(.system(size: 8))
-                    .accessibilityHidden(true)
-            }
-            .foregroundStyle(estiloRetro ? paleta.texto : estiloHorizonte ? horizonte.acento : estiloPlumon ? plumon.azul : tema.acento)
-            .padding(.trailing, 12)
-            .frame(minHeight: 36)
-            .contentShape(Rectangle())
+            contenidoBotonCategoria
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Categoría")
         .accessibilityValue(categoria)
         .accessibilityIdentifier("competencia-categoria")
     }
 
+    @ViewBuilder
+    private var contenidoBotonCategoria: some View {
+        let oscura = tema.colorScheme == .dark
+        switch diseno {
+        case .retro:
+            HStack(spacing: 12) {
+                IconoPuzzle(categoria: categoria, size: 25, multiplicadorTrazo: 1.4)
+                    .foregroundStyle(paleta.tinta)
+                    .frame(width: 42, height: 42)
+                    .background(paleta.lavanda, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(paleta.linea, lineWidth: 1.6) }
+                Text(categoria)
+                    .font(.system(size: 19, weight: .bold, design: .monospaced))
+                    .foregroundStyle(paleta.texto)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Image(systemName: "arrowtriangle.down.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(paleta.texto)
+                    .padding(.trailing, 4)
+                    .accessibilityHidden(true)
+            }
+            .padding(7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cajaRetro(paleta.papel, relieve: true, radio: 10, desplazamiento: 2.5, grosor: 1.6)
+            .padding(.trailing, 2.5)
+            .padding(.bottom, 3)
+        case .horizonte:
+            HStack(spacing: 12) {
+                IconoPuzzle(categoria: categoria, size: 25, multiplicadorTrazo: 1.4)
+                    .foregroundStyle(horizonte.acento)
+                    .frame(width: 42, height: 42)
+                    .background(horizonte.acento.opacity(horizonte.oscura ? 0.22 : 0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(horizonte.acento.opacity(horizonte.oscura ? 0.45 : 0.30), lineWidth: 1) }
+                Text(categoria)
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundStyle(horizonte.texto)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(horizonte.acento)
+                    .padding(.trailing, 6)
+                    .accessibilityHidden(true)
+            }
+            .padding(7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(horizonte.acento.opacity(horizonte.oscura ? 0.14 : 0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(horizonte.acento.opacity(horizonte.oscura ? 0.42 : 0.28), lineWidth: 1)
+            }
+        case .plumon:
+            HStack(spacing: 12) {
+                IconoPuzzle(categoria: categoria, size: 25, multiplicadorTrazo: 1.4)
+                    .foregroundStyle(plumon.azul)
+                    .frame(width: 42, height: 42)
+                    .background(plumon.azul.opacity(plumon.oscura ? 0.18 : 0.09), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay {
+                        PlumonCajaForma(semilla: 1105, grosor: 2.0, radio: 10, irregularidad: 1.6)
+                            .fill(plumon.azul)
+                            .allowsHitTesting(false)
+                    }
+                Text(categoria)
+                    .font(.system(size: 19, weight: .heavy, design: .rounded))
+                    .foregroundStyle(plumon.tinta)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(plumon.azul)
+                    .padding(.trailing, 6)
+                    .accessibilityHidden(true)
+            }
+            .padding(7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                PlumonCajaForma(semilla: 1107, grosor: 2.4, radio: 12, irregularidad: 1.8)
+                    .fill(plumon.azul)
+                    .allowsHitTesting(false)
+            }
+        case .terminal:
+            let p = tema.paletaTerminal
+            HStack(spacing: 12) {
+                IconoPuzzle(categoria: categoria, size: 24, multiplicadorTrazo: 1.35)
+                    .foregroundStyle(tema.acento)
+                    .frame(width: 40, height: 40)
+                    .background(tema.acento.opacity(oscura ? 0.18 : 0.10))
+                    .overlay { Rectangle().strokeBorder(tema.acento.opacity(0.55), lineWidth: 1) }
+                Text(categoria)
+                    .font(TerminalFuente.negrita.font(18.5))
+                    .foregroundStyle(tema.texto)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Image(systemName: "arrowtriangle.down.fill")
+                    .font(.system(size: 9))
+                    .foregroundStyle(tema.acento)
+                    .padding(.trailing, 6)
+                    .accessibilityHidden(true)
+            }
+            .padding(.leading, 10)
+            .padding(.trailing, 8)
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(tema.fondo)
+            .overlay { Rectangle().strokeBorder(p.borde, lineWidth: 1) }
+            .overlay(alignment: .leading) { tema.acento.frame(width: 3).allowsHitTesting(false) }
+        case .diario:
+            let p = tema.paletaDiario
+            let cobalto = p.acento(.cobalto)
+            HStack(spacing: 12) {
+                IconoPuzzle(categoria: categoria, size: 25, multiplicadorTrazo: 1.4)
+                    .foregroundStyle(p.sobre(.cobalto))
+                    .frame(width: 42, height: 42)
+                    .background(cobalto, in: RoundedRectangle(cornerRadius: 4))
+                Text(categoria)
+                    .font(FuenteDiario.negrita.font(19))
+                    .foregroundStyle(p.texto)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Image(systemName: "arrowtriangle.down.fill")
+                    .font(.system(size: 9.5))
+                    .foregroundStyle(cobalto)
+                    .padding(.trailing, 6)
+                    .accessibilityHidden(true)
+            }
+            .padding(.leading, 9)
+            .padding(.trailing, 8)
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(p.fondo, in: RoundedRectangle(cornerRadius: 6))
+            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(cobalto.opacity(0.55), lineWidth: 1.2) }
+            .overlay(alignment: .leading) {
+                cobalto.frame(width: 3)
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 6, bottomLeadingRadius: 6))
+                    .allowsHitTesting(false)
+            }
+        case .arcade:
+            let p = tema.paletaArcade
+            let cian = p.tinta(.cian)
+            let iconoColor: Color = p.oscura ? p.textoSobreClaro : .white
+            HStack(spacing: 12) {
+                IconoPuzzle(categoria: categoria, size: 25, multiplicadorTrazo: 1.45)
+                    .foregroundStyle(iconoColor)
+                    .frame(width: 42, height: 42)
+                    .marcoArcade(p, fondo: cian, borde: p.sombra, paso: 2.5, doble: false, sombra: .zero)
+                Text(categoria)
+                    .font(FuenteArcade.pixel(17.5))
+                    .foregroundStyle(p.oscura ? p.acento : cian)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Image(systemName: "arrowtriangle.down.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(p.oscura ? p.acento : cian)
+                    .padding(.trailing, 6)
+                    .accessibilityHidden(true)
+            }
+            .padding(7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .marcoArcade(p, fondo: p.profunda, borde: cian, paso: 3.5, doble: false, sombra: .zero)
+        case .ticket:
+            let p = tema.paletaTicket
+            let indigo = p.tinta(.indigo)
+            let forma = FormaBoleto(radio: 7, mordida: 4.5, corte: .sencillo)
+            HStack(spacing: 0) {
+                IconoPuzzle(categoria: categoria, size: 25, multiplicadorTrazo: 1.4)
+                    .foregroundStyle(p.sobre(.indigo))
+                    .frame(width: 52, height: 54)
+                    .background(indigo)
+                Rectangle()
+                    .fill(.clear)
+                    .frame(width: 1, height: 42)
+                    .overlay {
+                        Path { c in c.move(to: .init(x: 0.5, y: 0)); c.addLine(to: .init(x: 0.5, y: 42)) }
+                            .stroke(p.borde.opacity(0.65), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3]))
+                    }
+                HStack(spacing: 8) {
+                    Text(categoria)
+                        .font(FuenteTicket.titulo(20))
+                        .foregroundStyle(p.texto)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Image(systemName: "arrowtriangle.down.fill")
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(indigo)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 14)
+            }
+            .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+            .background(p.talon)
+            .clipShape(forma)
+            .overlay { forma.stroke(p.borde, lineWidth: 1.2).allowsHitTesting(false) }
+        case .plano:
+            let p = tema.paletaPlano
+            HStack(spacing: 12) {
+                IconoPuzzle(categoria: categoria, size: 25, multiplicadorTrazo: 1.4)
+                    .foregroundStyle(p.cian)
+                    .frame(width: 42, height: 42)
+                    .placaPlano(p, fondo: p.cian.opacity(oscura ? 0.20 : 0.14), borde: p.cian, corte: 4, grosor: 1.3)
+                Text(categoria)
+                    .font(FuentePlano.titulo(19))
+                    .foregroundStyle(p.texto)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Image(systemName: "arrowtriangle.down.fill")
+                    .font(.system(size: 9.5))
+                    .foregroundStyle(p.cian)
+                    .padding(.trailing, 6)
+                    .accessibilityHidden(true)
+            }
+            .padding(7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .placaPlano(p, fondo: p.profunda, borde: p.cian, corte: 6, grosor: 1.4)
+        case .clasico:
+            HStack(spacing: 12) {
+                IconoPuzzle(categoria: categoria, size: 24, multiplicadorTrazo: 1.35)
+                    .foregroundStyle(tema.acento)
+                    .frame(width: 40, height: 40)
+                    .background(tema.acento.opacity(oscura ? 0.22 : 0.13), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                Text(categoria)
+                    .font(.system(size: 18.5, weight: .semibold))
+                    .foregroundStyle(tema.texto)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(tema.acento)
+                    .padding(.trailing, 6)
+                    .accessibilityHidden(true)
+            }
+            .padding(7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(tema.acento.opacity(oscura ? 0.14 : 0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(tema.acento.opacity(oscura ? 0.28 : 0.22), lineWidth: 1)
+            }
+        }
+    }
+
     private var selectorCategoria: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 10) {
             menuCategoria
             LabeledContent("Formato", value: formato.rawValue)
+                .font(fuenteCategoria)
                 .foregroundStyle(estiloRetro ? paleta.texto : estiloHorizonte ? horizonte.texto : tema.texto)
+                .padding(.horizontal, 2)
         }
-        .font(fuenteCategoria)
-        .padding(.horizontal, diseno == .clasico || estiloRetro || estiloHorizonte ? 0 : 8)
+        .padding(.vertical, diseno == .clasico ? 5 : 2)
+        .padding(.horizontal, diseno == .clasico || estiloRetro || estiloHorizonte ? 0 : 2)
     }
 
     private var fuenteCategoria: Font {
@@ -332,10 +568,32 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
             selectorRondasTematico
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                Picker("Cantidad de rondas", selection: $cantidad) {
-                    ForEach(1...4, id: \.self) { numero in Text("\(numero)").tag(numero) }
+                HStack(spacing: 0) {
+                    ForEach(1...4, id: \.self) { numero in
+                        let activo = cantidad == numero
+                        Button { cantidad = numero } label: {
+                            Text("\(numero)")
+                                .font(.system(size: 17.25, weight: activo ? .semibold : .medium))
+                                .monospacedDigit()
+                                .foregroundStyle(tema.texto)
+                                .frame(maxWidth: .infinity, minHeight: 34)
+                                .background {
+                                    if activo {
+                                        Capsule()
+                                            .fill(tema.colorScheme == .dark ? tema.texto.opacity(0.24) : (diseno == .clasico ? tema.superficie : Color.white))
+                                            .shadow(color: .black.opacity(tema.colorScheme == .dark ? 0.22 : 0.08), radius: 2, y: 1)
+                                    }
+                                }
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(activo ? .isSelected : [])
+                    }
                 }
-                .pickerStyle(.segmented)
+                .padding(2)
+                .background(tema.texto.opacity(0.08), in: Capsule())
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Cantidad de rondas")
                 .accessibilityIdentifier("competencia-rondas")
                 resumenRondas
             }
@@ -420,7 +678,7 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
         switch diseno {
         case .retro:
             let forma = RoundedRectangle(cornerRadius: 6)
-            Text("\(numero)").font(.system(.subheadline, design: .monospaced, weight: .semibold))
+            Text("\(numero)").font(.system(size: 18, weight: .semibold, design: .monospaced))
                 .foregroundStyle(activo ? paleta.tinta : paleta.texto)
                 .frame(maxWidth: .infinity, minHeight: 32)
                 .background(activo ? paleta.lima : paleta.papel, in: forma)
@@ -429,7 +687,7 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
                 .contentShape(Rectangle())
         case .ticket:
             let p = tema.paletaTicket
-            Text("\(numero)").font(FuenteTicket.titulo(17))
+            Text("\(numero)").font(FuenteTicket.titulo(17.9))
                 .foregroundStyle(activo ? p.sobre(.coral) : p.texto)
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .background(alignment: .center) {
@@ -442,7 +700,7 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
                 .contentShape(Rectangle())
         case .plano:
             let p = tema.paletaPlano
-            Text("\(numero)").font(FuentePlano.titulo(16))
+            Text("\(numero)").font(FuentePlano.titulo(16.8))
                 .foregroundStyle(activo ? p.sobre(p.cian) : p.texto)
                 .frame(maxWidth: .infinity, minHeight: 38)
                 .background {
@@ -452,7 +710,7 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
                 }
                 .contentShape(Rectangle())
         default:
-            Text("\(numero)").font(.subheadline.weight(activo ? .bold : .medium))
+            Text("\(numero)").font(.system(size: 18, weight: activo ? .bold : .medium))
                 .foregroundStyle(activo ? horizonte.textoSobreAcento : horizonte.texto)
                 .frame(maxWidth: .infinity, minHeight: 37)
                 .background(activo ? horizonte.acento : .clear, in: Capsule())
@@ -484,7 +742,8 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
         case .ticket:
             PerforacionTicket(color: tema.paletaTicket.borde.opacity(0.55))
         case .plano:
-            ReglaPlano(borde: tema.paletaPlano.bordeSuave, acento: tema.paletaPlano.borde)
+            Rectangle().fill(tema.paletaPlano.bordeSuave).frame(height: 1)
+                .accessibilityHidden(true)
         default:
             Rectangle().fill((estiloHorizonte ? horizonte.borde : tema.linea).opacity(0.8)).frame(height: 1)
                 .accessibilityHidden(true)
@@ -592,9 +851,8 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
     // MARK: - Vistas Plumón
 
     private var selectorCategoriaPlumon: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 8) {
             menuCategoria
-                .font(PlumonTipografia.etiqueta(.subheadline, peso: .semibold))
 
             PlumonDivisorTrazo(semilla: 1103, grosor: 2.0, corto: false)
 
@@ -607,6 +865,7 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
                     .foregroundStyle(plumon.tinta)
             }
             .frame(minHeight: 30)
+            .padding(.horizontal, 2)
             .accessibilityElement(children: .combine)
         }
     }
@@ -621,7 +880,7 @@ struct ConfiguracionCompetenciaView<Cabecera: View>: View {
                     } label: {
                         VStack(spacing: 2) {
                             Text("\(numero)")
-                                .font(PlumonTipografia.cifra(.subheadline, peso: activo ? .heavy : .semibold))
+                                .font(.system(size: 16.5, weight: activo ? .heavy : .semibold, design: .rounded))
                                 .monospacedDigit()
                                 .foregroundStyle(activo ? plumon.azul : plumon.tinta)
                             if activo {

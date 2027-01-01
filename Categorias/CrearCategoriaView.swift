@@ -599,7 +599,7 @@ struct CrearCategoriaView: View {
                     TextField("Nombre", text: $nuevoNombre)
                         .font(TerminalFuente.negrita.font(16))
                         .padding(13)
-                        .marcoArcade(paleta, fondo: paleta.profunda, borde: nombreAlLimite ? Color.red : nil, doble: true)
+                        .marcoArcade(paleta, fondo: paleta.profunda, borde: nombreAlLimite ? Color.red : nil, doble: false)
                         .focused($editandoNombreEditorial)
                         .submitLabel(fases == nil ? .return : .done)
                         .onSubmit { if fases != nil { editandoNombreEditorial = false } }

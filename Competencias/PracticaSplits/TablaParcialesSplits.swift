@@ -175,7 +175,8 @@ struct TablaParcialesSplits: View {
 
     private func fuenteCifra(_ tamano: CGFloat) -> Font {
         switch diseno {
-        case .clasico, .plumon: .system(size: tamano, weight: .semibold, design: .rounded)
+        case .clasico: .system(size: tamano, weight: ficha ? .bold : .semibold, design: .rounded)
+        case .plumon: .system(size: tamano, weight: .semibold, design: .rounded)
         case .diario: FuenteDiario.negrita.font(tamano)
         case .horizonte: .system(size: tamano, weight: .semibold, design: .serif)
         case .ticket: FuenteTicket.titulo(tamano)

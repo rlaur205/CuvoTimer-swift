@@ -315,8 +315,8 @@ struct PracticaSplitsView: View {
         Group {
             switch diseno {
             case .clasico: TiemposSplitsView(sesion: modelo.sesion)
-            case .plumon: PlumonTiempos(vm: modelo, soloLectura: true)
-            case .diario, .ticket, .arcade, .plano, .terminal: ListaTiemposView(vm: modelo, soloLectura: true)
+            case .plumon: PlumonTiempos(vm: modelo, soloLectura: true, mostrarAccionesSinEdicion: true)
+            case .diario, .ticket, .arcade, .plano, .terminal: ListaTiemposView(vm: modelo, soloLectura: true, mostrarAccionesSinEdicion: true)
             default: TiemposTematicosSplits(diseno: diseno, modelo: modelo)
             }
         }

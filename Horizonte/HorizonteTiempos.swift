@@ -189,7 +189,7 @@ struct HorizonteDetalleTiempo<Fuente: FuenteDetalleTiempoTematico>: View {
     }
 
     var body: some View {
-        HorizontePanel(titulo: nil, conPaisaje: true, alturaContenido: $alturaContenido, margenSuperior: TiempoDetalleView.margenCabecera - 1, margenInferior: -1) {
+        HorizontePanel(titulo: nil, conPaisaje: true, alturaContenido: $alturaContenido, margenSuperior: TiempoDetalleView.margenCabecera - 1, margenInferior: 18) {
             encabezado
 
             if !tiempo.scramble.isEmpty {
@@ -251,7 +251,7 @@ struct HorizonteDetalleTiempo<Fuente: FuenteDetalleTiempoTematico>: View {
 
             }
         }
-        .presentationDetents([alturaContenido > 0 ? .height(min(alturaContenido, 740)) : .medium, .large])
+        .presentationDetents([detenteFichaTiempo(alturaContenido: alturaContenido, tope: alturaMaximaFichaTiempo())])
         .presentationDragIndicator(.visible)
         .confirmacionBorradoTiempo(presentada: $confirmarEliminar, valor: tiempo.texto(largo: true), estilo: .horizonte) {
             if let alEliminar {

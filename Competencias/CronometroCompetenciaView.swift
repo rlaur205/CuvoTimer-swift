@@ -16,9 +16,10 @@ struct CronometroCompetenciaView: View {
     private var estiloRetro: Bool { diseno == .retro }
     private var estiloHorizonte: Bool { diseno == .horizonte }
     private var estiloPlumon: Bool { diseno == .plumon }
-    @Environment(\.locale) private var locale
+    private let localeTiempo = Locale(identifier: "en_US_POSIX")
+    @Environment(\.locale) private var localeApp
     @Environment(\.dynamicTypeSize) private var tipoDinamico
-    @ScaledMetric(relativeTo: .title3) private var tamanoTituloSalida = 20.0
+    @ScaledMetric(relativeTo: .title3) private var tamanoTituloSalida = 21.5
     @ScaledMetric(relativeTo: .footnote) private var tamanoRotuloSalida = 15.6
     @ScaledMetric(relativeTo: .subheadline) private var tamanoDatoSalida = 18.0
     @AppStorage(AjustesInicioCronometro.claveMantenerParaIniciar) private var mantener = AjustesInicioCronometro.mantenerPredeterminado
@@ -31,13 +32,15 @@ struct CronometroCompetenciaView: View {
 
     @State private var mostrarDiagrama = false
     @State private var reintentos = 0
+    @State private var alturaCajaCronometro: CGFloat = 0
     private var movimiento = Movimiento()
 
     private var intentoActivo: Bool { simulador.timerState.intentoActivo }
     private var configuracion: ConfiguracionCompetencia { competencia.configuracion }
     private var tipo: FormatoCompetencia { configuracion.formato }
-    private var esFinal: Bool { ronda.indice == configuracion.cortes.count - 1 }
-    private var primeraSalida: Bool { ronda.indice == 0 && ronda.intentos.isEmpty && simulador.intentoPendiente == nil }
+    private var numeroIntento: Int { min(ronda.intentos.count + 1, tipo.cantidadIntentos) }
+    private var mostrarResultados: Bool { !intentoActivo && !ronda.intentos.isEmpty }
+    private let alturaResultados: CGFloat = 54
     private var fondo: Color {
         switch diseno {
         case .clasico, .terminal, .diario, .arcade, .ticket, .plano: tema.fondo
@@ -62,13 +65,14 @@ struct CronometroCompetenciaView: View {
                 if estiloHorizonte {
                     HorizontePaisajeView(modo: .completo(atenuado: intentoActivo))
                 }
-                if tipoDinamico.isAccessibilitySize || espacio.size.height < 480 {
+                if tipoDinamico >= .xxxLarge || espacio.size.height < 620 {
                     ScrollView {
-                        pantalla.frame(minHeight: espacio.size.height)
+                        pantalla(alturaDesplazable: espacio.size.height).frame(minHeight: espacio.size.height)
                     }
+                    .scrollDisabled(intentoActivo)
                     .scrollBounceBehavior(.basedOnSize)
                 } else {
-                    pantalla
+                    pantalla()
                 }
                 if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
                     diagramaEditorial
@@ -80,43 +84,25 @@ struct CronometroCompetenciaView: View {
         }
     }
 
-    @ViewBuilder
-    private var pantalla: some View {
-        if primeraSalida {
-            pantallaPrimeraSalida
-        } else if diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano {
-            pantallaEditorial
-        } else if diseno == .terminal {
-            pantallaTerminal
-        } else {
-            pantallaClasica
-        }
-    }
-
-    private var pantallaPrimeraSalida: some View {
+    private func pantalla(alturaDesplazable: CGFloat? = nil) -> some View {
         VStack(spacing: 8) {
             if !intentoActivo {
                 cabeceraSalida.frame(minHeight: 44)
                 VStack(alignment: .leading, spacing: 0) {
                     fichaSalida
-                    if let mezcla = competencia.scramblePendiente {
-                        if mostrarScramble {
-                            separadorSalida
-                            textoScramble(mezcla, paraSalida: true)
-                                .foregroundStyle(tema.esArcade && tema.colorScheme == .dark ? .white : texto)
-                                .textSelection(.enabled)
-                                .padding(.horizontal, 22)
-                                .padding(.vertical, 11)
-                                .frame(maxWidth: .infinity, minHeight: 68)
-                                .background { arteMezclaSalida }
-                        }
-                    } else {
-                        separadorSalida
-                        scramble
-                    }
+                    mezclaDeRonda
                 }
             }
-            superficie
+            if let alturaDesplazable {
+                cronometro(compensacionVertical: intentoActivo ? 0 : -260 * 0.05)
+                    .frame(height: intentoActivo ? alturaDesplazable : 260)
+            } else {
+                cronometro(compensacionVertical: intentoActivo ? 0 : -alturaCajaCronometro * 0.05)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { alturaCajaCronometro = $0 }
+            }
+            if mostrarResultados {
+                resultados.frame(height: alturaDesplazable == nil ? alturaResultados : nil)
+            }
         }
         .padding(.horizontal, intentoActivo ? 0 : 16)
         .padding(.top, intentoActivo ? 0 : 4)
@@ -125,13 +111,64 @@ struct CronometroCompetenciaView: View {
     }
 
     @ViewBuilder
+    private var mezclaDeRonda: some View {
+        let altura: CGFloat = tipoDinamico >= .xxxLarge ? 116 : 68
+        let altoMaximo: CGFloat = tipoDinamico >= .xxxLarge ? 140 : 104
+        let mezclaVisible = competencia.scramblePendiente ?? (competencia.rondaListaParaConfirmar ? ronda.intentos.last?.scramble : nil)
+        if let mezcla = mezclaVisible, mostrarScramble {
+            separadorSalida
+            ViewThatFits(in: .vertical) {
+                textoScramble(mezcla, paraSalida: true)
+                    .fixedSize(horizontal: false, vertical: true)
+                ScrollView {
+                    textoScramble(mezcla, paraSalida: true)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxHeight: altoMaximo - 20)
+            }
+            .foregroundStyle(estiloRetro && paleta.oscura ? paleta.tinta : (tema.esArcade && tema.colorScheme == .dark ? .white : texto))
+            .textSelection(.enabled)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: altura)
+            .background { arteMezclaSalida }
+        } else if !competencia.rondaListaParaConfirmar && (mostrarScramble || simulador.errorScramble) {
+            separadorSalida
+            Group {
+                if simulador.errorScramble {
+                    Button("Reintentar scramble") { reintentos += 1 }
+                        .buttonStyle(.bordered)
+                        .foregroundStyle(estiloRetro && paleta.oscura ? paleta.tinta : texto)
+                } else {
+                    ProgressView("Preparando mezcla…")
+                        .foregroundStyle(estiloRetro && paleta.oscura ? paleta.tinta : texto)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: altura)
+            .background { arteMezclaSalida }
+        }
+        if simulador.intentoPendiente != nil && !simulador.guardando {
+            if diseno == .clasico {
+                Button("Reintentar guardado", action: simulador.reintentarGuardado)
+                    .buttonStyle(.borderedProminent)
+                    .foregroundStyle(tema.textoSobreAcento)
+            } else {
+                Button("Reintentar guardado", action: simulador.reintentarGuardado)
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+    }
+
+    @ViewBuilder
     private var cabeceraSalida: some View {
         if diseno != .clasico {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 pausarSalida
-                Spacer()
-                controlSalida(.historial, accion: mostrarHistorial)
-                controlDiagramaSalida
+                tituloRondaCabecera
+                HStack(spacing: 6) {
+                    controlSalida(.historial, accion: mostrarHistorial)
+                    controlDiagramaSalida
+                }
             }
         } else if #available(iOS 26, *) {
             GlassEffectContainer(spacing: 6) {
@@ -143,9 +180,9 @@ struct CronometroCompetenciaView: View {
     }
 
     private var cabeceraClasicaSalida: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             pausarSalida.fondoControlesCabecera()
-            Spacer()
+            tituloRondaCabecera
             HStack(spacing: 0) {
                 controlSalida(.historial, accion: mostrarHistorial)
                 controlDiagramaSalida
@@ -154,6 +191,28 @@ struct CronometroCompetenciaView: View {
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
+    }
+
+    private func nombreRondaCabecera(_ nombre: String) -> String {
+        let esIngles = localeApp.language.languageCode?.identifier == "en"
+        switch nombre {
+        case "Primera ronda": return esIngles ? "1st Round" : "1era Ronda"
+        case "Segunda ronda": return esIngles ? "2nd Round" : "2da Ronda"
+        case "Semifinal": return "Semifinal"
+        case "Final": return "Final"
+        default: return String(localized: String.LocalizationValue(nombre))
+        }
+    }
+
+    private var tituloRondaCabecera: some View {
+        Text(nombreRondaCabecera(configuracion.nombresRondas[ronda.indice]))
+            .font(tituloSalida)
+            .foregroundStyle(texto)
+            .lineLimit(1)
+            .minimumScaleFactor(0.72)
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private var pausarSalida: some View {
@@ -170,7 +229,7 @@ struct CronometroCompetenciaView: View {
                 Color.clear
             }
         }
-        .frame(height: 16)
+        .frame(height: tema.esDiario ? 16 : 8)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -184,13 +243,21 @@ struct CronometroCompetenciaView: View {
         } else {
             boton.popover(isPresented: $mostrarDiagrama, arrowEdge: .top) {
                 if let mezcla = competencia.scramblePendiente {
-                    VStack(spacing: 12) {
+                    let contenido = VStack(spacing: 12) {
                         textoScramble(mezcla)
                         ImagenScrambleView(scramble: mezcla, categoria: configuracion.categoria)
                             .frame(width: 240, height: 166)
                     }
                     .padding(16)
+                    .foregroundStyle(diseno == .clasico ? tema.texto : texto)
                     .presentationCompactAdaptation(.popover)
+                    if #available(iOS 16.4, *), diseno == .clasico {
+                        contenido.presentationBackground(tema.superficie)
+                    } else if diseno == .clasico {
+                        contenido.background(tema.superficie)
+                    } else {
+                        contenido
+                    }
                 }
             }
         }
@@ -246,50 +313,30 @@ struct CronometroCompetenciaView: View {
     }
 
     private var fichaSalida: some View {
-        let localeMeta = locale.language.languageCode?.identifier == "es" ? Locale(identifier: "es_ES") : locale
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(LocalizedStringKey(configuracion.nombresRondas[ronda.indice]))
-                .font(tituloSalida)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: 26.4, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-                .overlay(alignment: .bottomLeading) {
-                    if estiloPlumon {
-                        PlumonSubrayadoForma(semilla: 1213, grosor: 1.8)
-                            .fill(plumon.azul).frame(width: 54.4, height: 2)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 5.6)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background { arteFichaSalida(titulo: true) }
-
-            VStack(alignment: .leading, spacing: 3.2) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text("\(configuracion.categoria) · \(tipo.rawValue)")
-                    Spacer(minLength: 0)
-                    Text("Meta")
-                }
-                .font(tema.esTerminal ? TerminalFuente.media.font(15.6, relativa: .footnote) : .system(size: tamanoRotuloSalida))
-                .frame(minHeight: 20.8)
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text("Intento \(1)/\(tipo.cantidadIntentos)")
-                        .font(letraDatoSalida(meta: false))
-                        .foregroundStyle(tintaIntentoSalida)
-                        .accessibilityIdentifier("competencia-numero-intento")
-                    Spacer(minLength: 0)
-                    Text(ConfiguracionCompetencia.texto(configuracion.cortes[ronda.indice], locale: localeMeta))
-                        .font(letraDatoSalida(meta: true))
-                        .foregroundStyle(tintaAcentoFicha)
-                }
-                .frame(minHeight: 24)
+        VStack(alignment: .leading, spacing: 3.2) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("\(configuracion.categoria) · \(tipo.rawValue)")
+                Spacer(minLength: 0)
+                Text("Meta")
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background { arteFichaSalida(titulo: false) }
+            .font(tema.esTerminal ? TerminalFuente.media.font(15.6, relativa: .footnote) : .system(size: tamanoRotuloSalida))
+            .frame(minHeight: 20.8)
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("Intento \(numeroIntento)/\(tipo.cantidadIntentos)")
+                    .font(letraDatoSalida(meta: false))
+                    .foregroundStyle(tintaIntentoSalida)
+                    .accessibilityIdentifier("competencia-numero-intento")
+                Spacer(minLength: 0)
+                Text(ConfiguracionCompetencia.texto(configuracion.cortes[ronda.indice], locale: localeTiempo))
+                    .font(letraDatoSalida(meta: true))
+                    .foregroundStyle(tintaAcentoFicha)
+            }
+            .frame(minHeight: 24)
         }
-        .foregroundStyle(texto)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background { arteFichaSalida(titulo: false) }
+        .foregroundStyle(estiloRetro && paleta.oscura ? paleta.tinta : texto)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -302,10 +349,10 @@ struct CronometroCompetenciaView: View {
 
     private var tituloSalida: Font {
         switch diseno {
-        case .terminal, .arcade: TerminalFuente.negrita.font(20)
-        case .diario: FuenteDiario.negrita.font(19)
-        case .plano: FuentePlano.titulo(20)
-        case .ticket: FuenteTicket.titulo(20)
+        case .terminal, .arcade: TerminalFuente.negrita.font(20.5)
+        case .diario: FuenteDiario.negrita.font(21)
+        case .plano: FuentePlano.titulo(21.5)
+        case .ticket: FuenteTicket.titulo(23)
         case .horizonte: .system(size: tamanoTituloSalida, weight: .bold, design: .serif)
         case .plumon: .system(size: tamanoTituloSalida, weight: .bold, design: .rounded)
         case .clasico, .retro: .system(size: tamanoTituloSalida, weight: .bold)
@@ -313,10 +360,16 @@ struct CronometroCompetenciaView: View {
     }
 
     private var coloresFichaSalida: (titulo: Color, datos: Color) {
+        if diseno == .clasico {
+            return (tema.estilo(.resumen).superficie, tema.superficie)
+        }
+        if diseno == .horizonte {
+            return (horizonte.superficieTranslucida, horizonte.superficieTranslucida)
+        }
         let valores: (UInt32, UInt32, UInt32, UInt32) = switch diseno {
         // Título y datos en claro, luego título y datos en oscuro.
         case .clasico: (0xDCEBF5, 0xF1F7FB, 0x182A37, 0x171E24)
-        case .retro: (0xDDD0F3, 0xFFF2CB, 0x352B49, 0x2B3021)
+        case .retro: (0xDDD0F3, 0xFFF2CB, 0x1C1C1C, 0xFFD269)
         case .horizonte: (0xF6E3D4, 0xFFFBF7, 0x292244, 0x171C3D)
         case .plumon: (0xDDE9FF, 0xFFF5D9, 0x162945, 0x292519)
         case .terminal: (0xDCE5EE, 0xEEF2F4, 0x29384A, 0x222C37)
@@ -336,8 +389,15 @@ struct CronometroCompetenciaView: View {
         let fondo = titulo ? colores.titulo : colores.datos
         let forma = RoundedRectangle(cornerRadius: 10)
         switch diseno {
-        case .clasico, .horizonte:
+        case .clasico:
             fichaLisaSalida(fondo, radio: 10)
+        case .horizonte:
+            VStack(spacing: 0) {
+                HorizonteFranjaHorizonte(grosor: 2)
+                Spacer(minLength: 0)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .superficieHorizonte(translucida: true, radio: 10)
         case .retro:
             Color.clear.cajaRetro(fondo, radio: 9, desplazamiento: 3, grosor: 1.6)
         case .plumon:
@@ -375,8 +435,9 @@ struct CronometroCompetenciaView: View {
         return forma.fill(fondo).overlay { forma.strokeBorder(borde, lineWidth: 1) }
     }
 
-    private func panelTerminalSalida(_ fondo: Color, linea: CGFloat) -> some View {
-        Rectangle().fill(fondo)
+    private func panelTerminalSalida(_ fondo: Color, linea: CGFloat, tinta: Color? = nil) -> some View {
+        let acento = tinta ?? acentoPanelSalida
+        return Rectangle().fill(fondo)
             .overlay {
                 Canvas { contexto, tamano in
                     let tramas = Path { ruta in
@@ -385,16 +446,16 @@ struct CronometroCompetenciaView: View {
                             ruta.addLine(to: CGPoint(x: tamano.width, y: y))
                         }
                     }
-                    contexto.stroke(tramas, with: .color(acentoPanelSalida.opacity(0.13)), lineWidth: 0.65)
+                    contexto.stroke(tramas, with: .color(acento.opacity(0.13)), lineWidth: 0.65)
                 }
                 Rectangle().strokeBorder(tema.linea)
             }
             .overlay(alignment: .top) {
-                Rectangle().fill(acentoPanelSalida.opacity(0.68)).frame(height: linea)
+                Rectangle().fill(acento.opacity(0.68)).frame(height: linea)
             }
     }
 
-    private func placaFichaPlano(_ fondo: Color, corte: CGFloat, trama: Double) -> some View {
+    private func placaFichaPlano(_ fondo: Color, corte: CGFloat, trama: Double, tinta: Color? = nil) -> some View {
         let forma = ChaflanPlano(corte: corte)
         let paleta = tema.paletaPlano
         return forma.fill(fondo)
@@ -406,25 +467,27 @@ struct CronometroCompetenciaView: View {
                             ruta.addLine(to: CGPoint(x: x + tamano.height, y: 0))
                         }
                     }
-                    contexto.stroke(rayado, with: .color(paleta.cian.opacity(trama)), lineWidth: 0.9)
+                    contexto.stroke(rayado, with: .color((tinta ?? paleta.cian).opacity(trama)), lineWidth: 0.9)
                 }
                 .clipShape(forma)
-                forma.strokeBorder(paleta.borde, lineWidth: 1.2)
+                forma.strokeBorder(tinta ?? paleta.borde, lineWidth: 1.2)
                 forma.inset(by: 3).strokeBorder(paleta.borde.opacity(0.26), lineWidth: 0.85)
             }
     }
 
     private var tintaAcentoFicha: Color {
         switch diseno {
+        case .horizonte: horizonte.acento
         case .arcade, .ticket, .diario, .terminal: colorSalida(tema.colorScheme == .dark ? 0xFFD277 : 0x774812)
         case .plano: colorSalida(tema.colorScheme == .dark ? 0x7DDDFB : 0x1C527B)
-        case .retro: colorSalida(tema.colorScheme == .dark ? 0xD9EF9E : 0x3D561D)
+        case .retro: paleta.oscura ? paleta.tinta : colorSalida(0x3D561D)
         default: acentoPanelSalida
         }
     }
 
     private var tintaIntentoSalida: Color {
         switch diseno {
+        case .horizonte: horizonte.lavanda
         case .arcade: colorSalida(tema.colorScheme == .dark ? 0xFFD93B : 0x805500)
         case .diario: acentoPanelSalida
         case .ticket: colorSalida(tema.colorScheme == .dark ? 0xFF93AC : 0x8D2845)
@@ -436,7 +499,7 @@ struct CronometroCompetenciaView: View {
     private var coloresMezclaSalida: (claro: UInt32, oscuro: UInt32, bordeClaro: UInt32, bordeOscuro: UInt32) {
         switch diseno {
         case .clasico: (0xE7F2F6, 0x152A36, 0x225D73, 0x76C5DE)
-        case .retro: (0xE4EDC4, 0x273A24, 0x496623, 0xC3E479)
+        case .retro: (0xE4EDC4, 0xA8E7CB, 0x496623, 0x9AE6C0)
         case .horizonte: (0xEEE6F4, 0x282242, 0x824460, 0xF0A7CA)
         case .plumon: (0xEAF2FF, 0x172A42, 0x23589A, 0x93BAFF)
         case .terminal: (0xE1F1E7, 0x122C28, 0x396A53, 0x89D5AA)
@@ -448,11 +511,13 @@ struct CronometroCompetenciaView: View {
     }
 
     private var fondoMezclaSalida: Color {
-        colorSalida(tema.colorScheme == .dark ? coloresMezclaSalida.oscuro : coloresMezclaSalida.claro)
+        if diseno == .clasico { return tema.estilo(.promedios).superficie }
+        return colorSalida(tema.colorScheme == .dark ? coloresMezclaSalida.oscuro : coloresMezclaSalida.claro)
     }
 
     private var acentoPanelSalida: Color {
-        colorSalida(tema.colorScheme == .dark ? coloresMezclaSalida.bordeOscuro : coloresMezclaSalida.bordeClaro)
+        if diseno == .clasico { return tema.colorScheme == .dark ? tema.acento : tema.estilo(.resumen).acento }
+        return colorSalida(tema.colorScheme == .dark ? coloresMezclaSalida.bordeOscuro : coloresMezclaSalida.bordeClaro)
     }
 
     private func colorSalida(_ hex: UInt32) -> Color {
@@ -483,118 +548,11 @@ struct CronometroCompetenciaView: View {
             Color.clear.cajaRetro(fondoMezclaSalida, radio: 12, desplazamiento: 3)
         case .terminal:
             panelTerminalSalida(fondoMezclaSalida, linea: 2)
-        case .clasico, .horizonte:
+        case .horizonte:
+            Color.clear.superficieHorizonte(translucida: true, radio: 10)
+        case .clasico:
             fichaLisaSalida(fondoMezclaSalida, radio: 12)
         }
-    }
-
-    private var pantallaClasica: some View {
-        VStack(spacing: estiloPlumon ? 12 : 14) {
-            if !intentoActivo {
-                encabezado.transition(movimiento.transicion(RespuestaMovimiento.elemento))
-                scramble.animarMovimiento(.contenido, valor: competencia.scramblePendiente != nil, habilitado: diseno != .clasico)
-            }
-            superficie
-            if !intentoActivo {
-                if let meta = competencia.metaUltimoIntento { objetivo(meta) }
-                if !ronda.intentos.isEmpty { intentos }
-            }
-        }
-        .padding(.horizontal, intentoActivo ? 0 : 18)
-        .padding(.vertical, intentoActivo ? 0 : 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animarMovimiento(.estructura, valor: intentoActivo, habilitado: diseno != .clasico && !intentoActivo)
-    }
-
-    private var pantallaEditorial: some View {
-        let paleta = tema.paletaDiario
-        return VStack(spacing: 8) {
-            if !intentoActivo {
-                VStack(spacing: 8) {
-                    if diseno == .plano {
-                        let p = tema.paletaPlano
-                        CabeceraPlano(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
-                                      subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
-                            EtiquetaPlano(titulo: "\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)", color: p.amarillo)
-                            HerramientaPlano(titulo: "Historial", icono: "clock.arrow.circlepath", color: p.amarillo, accion: mostrarHistorial)
-                            HerramientaPlano(titulo: "Ver mezcla y diagrama", icono: "cube.transparent") { mostrarDiagrama = true }
-                                .disabled(competencia.scramblePendiente == nil)
-                            HerramientaPlano(titulo: "Pausar", icono: "xmark", color: p.coral, accion: cerrar)
-                                .accessibilityIdentifier("pausar-competencia")
-                        }
-                    } else if diseno == .ticket {
-                        CabeceraTicket(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
-                                       subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
-                            Text("\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)")
-                                .font(FuenteTicket.titulo(15)).foregroundStyle(tema.acento)
-                            BotonIconoTicket(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .oro, accion: mostrarHistorial)
-                            BotonIconoTicket(titulo: "Ver mezcla y diagrama", icono: "cube.transparent", tinta: .indigo) { mostrarDiagrama = true }
-                                .disabled(competencia.scramblePendiente == nil)
-                            BotonIconoTicket(titulo: "Pausar", icono: "xmark", accion: cerrar)
-                                .accessibilityIdentifier("pausar-competencia")
-                        }
-                    } else if diseno == .arcade {
-                        CabeceraArcade(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
-                                      subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
-                            EtiquetaArcade(titulo: Text("\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)"), tinta: .amarillo)
-                            ArcadePulsador(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .amarillo, accion: mostrarHistorial)
-                            ArcadePulsador(titulo: "Ver mezcla y diagrama", icono: "cube.transparent", tinta: .cian) { mostrarDiagrama = true }
-                                .disabled(competencia.scramblePendiente == nil)
-                            ArcadePulsador(titulo: "Pausar", icono: "xmark", tinta: .rojo, accion: cerrar)
-                                .accessibilityIdentifier("pausar-competencia")
-                        }
-                    } else {
-                        CabeceraDiario(titulo: LocalizedStringKey(configuracion.nombresRondas[ronda.indice]),
-                                      subtitulo: Text("\(configuracion.categoria) · \(tipo.rawValue)")) {
-                            Text("\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)")
-                                .font(TerminalFuente.negrita.font(11))
-                                .foregroundStyle(paleta.sobre(.ocre))
-                                .padding(6)
-                                .background(paleta.acento(.ocre), in: RoundedRectangle(cornerRadius: 4))
-                            SelloDiario(titulo: "Historial", icono: "clock.arrow.circlepath", tinta: .ocre, accion: mostrarHistorial)
-                            SelloDiario(titulo: "Ver mezcla y diagrama", icono: "cube.transparent", tinta: .cobalto) { mostrarDiagrama = true }
-                                .disabled(competencia.scramblePendiente == nil)
-                            SelloDiario(titulo: "Pausar", icono: "xmark", tinta: .bermellon, accion: cerrar)
-                                .accessibilityIdentifier("pausar-competencia")
-                        }
-                    }
-                    VStack(spacing: 8) {
-                        HStack(spacing: 6) {
-                            Text("Meta").textCase(.uppercase)
-                                .font(TerminalFuente.negrita.font(10.5)).foregroundStyle(paleta.secundario)
-                            Text(segundos(configuracion.cortes[ronda.indice]))
-                                .font(diseno == .arcade ? TerminalFuente.negrita.font(15) : FuenteDiario.negrita.font(15))
-                                .foregroundStyle(diseno == .arcade ? tema.paletaArcade.tinta(.amarillo) : paleta.acento(.ocre))
-                            Spacer(minLength: 4)
-                            if let meta = competencia.metaUltimoIntento { metaDiario(meta) }
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .panelDiarioOArcade(tema, profundo: true)
-                        if !ronda.intentos.isEmpty {
-                            ScrollView(.horizontal) {
-                                HStack(spacing: 6) {
-                                    ForEach(Array(ronda.intentos.enumerated()), id: \.element.id) { indice, intento in
-                                        Text("\(indice + 1): \(intento.texto(largo: false, formato: .compacto))")
-                                            .font(FuenteDiario.negrita.font(13))
-                                            .foregroundStyle(intento.penalizacion == .dnf ? paleta.acento(.bermellon)
-                                                             : intento.penalizacion == .masDos ? paleta.acento(.ocre) : paleta.texto)
-                                            .padding(.horizontal, 10)
-                                            .padding(.vertical, 6)
-                                            .panelDiarioOArcade(tema, profundo: true)
-                                    }
-                                }
-                            }
-                            .scrollIndicators(.hidden)
-                        }
-                        if mostrarScramble || simulador.intentoPendiente != nil { scramble }
-                    }
-                    .padding(.horizontal, 16)
-                }
-            }
-            superficie
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder
@@ -621,307 +579,7 @@ struct CronometroCompetenciaView: View {
         }
     }
 
-    private func metaDiario(_ meta: MetaUltimoIntento) -> some View {
-        let paleta = tema.paletaDiario
-        let texto: LocalizedStringKey
-        let tinta: PaletaDiario.Tinta
-        switch meta {
-        case .asegurada:
-            texto = "Meta asegurada"
-            tinta = .esmeralda
-        case .inalcanzable:
-            texto = "Meta inalcanzable"
-            tinta = .bermellon
-        case .tiempo(let limite):
-            texto = "Necesitas \(segundos(limite)) o menos"
-            tinta = .cobalto
-        }
-        return Text(texto)
-            .font(TerminalFuente.negrita.font(10.5))
-            .padding(.horizontal, 7)
-            .padding(.vertical, 5)
-            .foregroundStyle(paleta.sobre(tinta))
-            .background(paleta.acento(tinta), in: RoundedRectangle(cornerRadius: 4))
-    }
-
-    private var pantallaTerminal: some View {
-        let paleta = tema.paletaTerminal
-        return VStack(spacing: 0) {
-            if !intentoActivo {
-                PestanaTerminal(titulo: Text(LocalizedStringKey(configuracion.nombresRondas[ronda.indice])),
-                                subtitulo: "\(configuracion.categoria) · \(tipo.rawValue)",
-                                insignia: "\(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)") {
-                    BotonTerminal("Historial", icono: "clock.arrow.circlepath", color: paleta.oro, accion: mostrarHistorial)
-                    BotonTerminal("Ver scramble y diagrama", icono: "cube.transparent") { mostrarDiagrama = true }
-                        .disabled(competencia.scramblePendiente == nil)
-                    Button("Pausar", action: cerrar)
-                        .buttonStyle(.plain)
-                        .font(TerminalFuente.media.font(12))
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 46)
-                        .overlay(alignment: .leading) { paleta.borde.frame(width: 1) }
-                        .accessibilityIdentifier("pausar-competencia")
-                }
-                HStack(spacing: 6) {
-                    Text("Meta")
-                        .textCase(.uppercase)
-                        .font(TerminalFuente.media.font(10.5))
-                        .foregroundStyle(paleta.secundario)
-                    Text(segundos(configuracion.cortes[ronda.indice]))
-                        .font(TerminalFuente.negrita.cifras(13))
-                        .foregroundStyle(paleta.oro)
-                    Spacer(minLength: 4)
-                    if let meta = competencia.metaUltimoIntento {
-                        etiquetaMetaTerminal(meta)
-                    }
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(paleta.superficie)
-                paleta.borde.frame(height: 1)
-                if !ronda.intentos.isEmpty {
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 0) {
-                            ForEach(Array(ronda.intentos.enumerated()), id: \.element.id) { indice, tiempo in
-                                if indice > 0 { paleta.divisor.frame(width: 1, height: 34) }
-                                Text("\(indice + 1): " + tiempo.texto(largo: false, formato: .compacto))
-                                    .font(TerminalFuente.seminegrita.font(12))
-                                    .foregroundStyle(tiempo.penalizacion == .dnf ? paleta.rojo
-                                                     : tiempo.penalizacion == .masDos ? paleta.oro : paleta.texto)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                            }
-                        }
-                    }
-                    .scrollIndicators(.hidden)
-                    .background(paleta.superficie)
-                    paleta.borde.frame(height: 1)
-                }
-                if mostrarScramble || simulador.intentoPendiente != nil {
-                    scramble
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
-                }
-            }
-            superficie
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .panelAncladoTerminal(visible: mostrarDiagrama && !intentoActivo, cerrar: { mostrarDiagrama = false }) {
-            if let mezcla = competencia.scramblePendiente {
-                VStack(spacing: 8) {
-                    if !mostrarScramble { textoScramble(mezcla) }
-                    ImagenScrambleView(scramble: mezcla, categoria: configuracion.categoria)
-                        .frame(width: 246, height: 176)
-                }
-                .padding(15)
-                .panelTerminal(paleta)
-                .padding(.top, 47)
-            }
-        }
-    }
-
-    private func etiquetaMetaTerminal(_ meta: MetaUltimoIntento) -> some View {
-        let paleta = tema.paletaTerminal
-        let etiqueta: Text
-        switch meta {
-        case .asegurada: etiqueta = Text("Meta asegurada").foregroundColor(paleta.verde)
-        case .inalcanzable: etiqueta = Text("Meta inalcanzable").foregroundColor(paleta.rojo)
-        case .tiempo(let valor): etiqueta = Text("Necesitas \(segundos(valor)) o menos").foregroundColor(paleta.azul)
-        }
-        return etiqueta.font(TerminalFuente.seminegrita.font(11.5)).lineLimit(1)
-    }
-
-    private var encabezado: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack {
-                accion("Pausar competencia", icono: "xmark", color: paleta.amarillo, semillaPlumon: 1201, hacer: cerrar)
-                    .accessibilityIdentifier("pausar-competencia")
-                Spacer()
-                accion("Historial de competencias", icono: "clock.arrow.circlepath", color: paleta.lavanda, semillaPlumon: 1203, hacer: mostrarHistorial)
-                accion("Ver scramble y diagrama", icono: "cube.transparent", color: paleta.amarillo, semillaPlumon: 1205, acentoPlumon: plumon.azul) { mostrarDiagrama = true }
-                    .disabled(competencia.scramblePendiente == nil)
-                    .popover(isPresented: $mostrarDiagrama, arrowEdge: .top) {
-                        if let mezcla = competencia.scramblePendiente {
-                            VStack(spacing: 12) {
-                                textoScramble(mezcla)
-                                    .foregroundStyle(estiloPlumon ? plumon.tinta : texto)
-                                if estiloPlumon {
-                                    PlumonDivisorTrazo(semilla: 1207, grosor: 1.9, corto: false)
-                                }
-                                ImagenScrambleView(scramble: mezcla, categoria: configuracion.categoria)
-                                    .frame(width: 240, height: 166)
-                            }
-                            .padding(16)
-                            .frame(idealWidth: 295, maxWidth: 310)
-                            .presentationBackground(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : (estiloPlumon ? plumon.fondo : tema.superficie)))
-                            .presentationCompactAdaptation(.popover)
-                        }
-                    }
-            }
-
-            if estiloPlumon {
-                HStack(alignment: .center, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Text(LocalizedStringKey(configuracion.nombresRondas[ronda.indice]))
-                                .font(PlumonTipografia.titulo(.title3, peso: .bold))
-                                .foregroundStyle(plumon.tinta)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .accessibilityAddTraits(.isHeader)
-                            if esFinal {
-                                PlumonEstrellaForma(semilla: 1212, grosor: 1.7)
-                                    .fill(plumon.amarillo)
-                                    .frame(width: 14, height: 14)
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                        PlumonSubrayadoForma(semilla: 1213, grosor: 2.6)
-                            .fill(plumon.azul)
-                            .frame(width: 74, height: 4)
-                            .accessibilityHidden(true)
-                        HStack(spacing: 6) {
-                            Text("\(configuracion.categoria) · \(tipo.rawValue)")
-                                .font(PlumonTipografia.etiqueta(.caption, peso: .semibold))
-                                .foregroundStyle(plumon.secundario)
-                            Text("·")
-                                .foregroundStyle(plumon.terciario)
-                                .accessibilityHidden(true)
-                            Text("Intento \(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)")
-                                .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
-                                .monospacedDigit()
-                                .foregroundStyle(plumon.tinta)
-                                .accessibilityIdentifier("competencia-numero-intento")
-                        }
-                        .padding(.top, 2)
-                    }
-                    Spacer(minLength: 4)
-                    PlumonLineaForma(semilla: 1215, grosor: 1.9, vertical: true, curvatura: 2.0)
-                        .fill(plumon.trazoMedio)
-                        .frame(width: 9)
-                        .padding(.vertical, 2)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(esFinal ? LocalizedStringKey("Meta de victoria") : "Meta")
-                            .font(PlumonTipografia.etiqueta(.caption2, peso: .bold))
-                            .foregroundStyle(plumon.secundario)
-                        Text(segundos(configuracion.cortes[ronda.indice]))
-                            .font(PlumonTipografia.cifra(.title3, peso: .heavy))
-                            .monospacedDigit()
-                            .foregroundStyle(plumon.tinta)
-                    }
-                    .padding(.leading, 4)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 11)
-                .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .marcoPlumon(color: plumon.tinta, semilla: 1211, grosor: 3.4, radio: 16)
-            } else {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(LocalizedStringKey(configuracion.nombresRondas[ronda.indice]))
-                            .font(estiloHorizonte ? HorizonteTipografia.titulo(.title2, peso: .bold) : .title2.bold())
-                            .accessibilityAddTraits(.isHeader)
-                        Text("\(configuracion.categoria) · \(tipo.rawValue)")
-                            .font(.subheadline.monospaced())
-                            .foregroundStyle(estiloHorizonte ? horizonte.secundario : texto)
-                        Text("Intento \(min(ronda.intentos.count + 1, tipo.cantidadIntentos))/\(tipo.cantidadIntentos)")
-                            .font(.subheadline.monospacedDigit().weight(.semibold))
-                            .accessibilityIdentifier("competencia-numero-intento")
-                    }
-                    Spacer(minLength: 4)
-                    VStack(alignment: .trailing, spacing: 3) {
-                        Text(esFinal ? LocalizedStringKey("Meta de victoria") : "Meta")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(estiloHorizonte ? horizonte.secundario : texto)
-                        Text(segundos(configuracion.cortes[ronda.indice]))
-                            .font(estiloHorizonte ? HorizonteTipografia.cifra(.headline, peso: .bold) : .headline.monospacedDigit())
-                            .monospacedDigit()
-                    }
-                }
-                .padding(11)
-                .modifier(SuperficieCompetencia(diseno: diseno))
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var scramble: some View {
-        if let mezcla = competencia.scramblePendiente {
-            if mostrarScramble {
-                Group {
-                    if (estiloHorizonte || estiloPlumon) && mezcla.count > 100 {
-                        ViewThatFits(in: .vertical) {
-                            textoScramble(mezcla).fixedSize(horizontal: false, vertical: true)
-                            ScrollView {
-                                textoScramble(mezcla).padding(.trailing, 14)
-                            }
-                            .frame(height: 100)
-                            .scrollIndicators(.visible)
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        textoScramble(mezcla)
-                    }
-                }
-                .foregroundStyle(estiloPlumon ? plumon.tinta : texto)
-                .textSelection(.enabled)
-                .padding(.horizontal, estiloPlumon ? 16 : (estiloHorizonte || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? 12 : 0))
-                .padding(.vertical, estiloPlumon || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? 12 : (estiloHorizonte ? 9 : 0))
-                .frame(maxWidth: .infinity)
-                .background {
-                    if diseno == .arcade || diseno == .ticket || diseno == .plano { Color.clear.panelDiarioOArcade(tema, profundo: true) }
-                    else if diseno == .diario {
-                        BordeRasgadoDiario().fill(tema.superficie).overlay { BordeRasgadoDiario().stroke(tema.linea) }
-                    } else if estiloHorizonte {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(horizonte.superficieTranslucida)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .strokeBorder(horizonte.borde.opacity(0.8), lineWidth: 1)
-                            }
-                    } else if estiloPlumon {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(plumon.fondo)
-                    }
-                }
-                .overlay {
-                    if estiloPlumon {
-                        PlumonMarcoSeccionForma(semilla: 1221, grosor: 3.4, radio: 16)
-                            .fill(plumon.tinta)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
-                }
-            }
-            if simulador.intentoPendiente != nil {
-                if estiloPlumon {
-                    Button("Reintentar guardado", action: simulador.reintentarGuardado)
-                        .buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1225))
-                } else {
-                    Button("Reintentar guardado", action: simulador.reintentarGuardado)
-                        .buttonStyle(.borderedProminent)
-                }
-            }
-        } else if !competencia.rondaListaParaConfirmar {
-            if simulador.errorScramble {
-                if estiloPlumon {
-                    Button("Reintentar scramble") { reintentos += 1 }
-                        .buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1227))
-                } else {
-                    Button("Reintentar scramble") { reintentos += 1 }
-                        .buttonStyle(.bordered)
-                }
-            } else {
-                ProgressView("Preparando mezcla…")
-                    .font(estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .medium) : .subheadline)
-                    .tint(estiloPlumon ? plumon.azul : nil)
-            }
-        }
-    }
-
-    private var superficie: some View {
+    private func cronometro(compensacionVertical: CGFloat) -> some View {
         SuperficieCronometro(
             vm: simulador,
             mantenerParaIniciar: mantener,
@@ -936,7 +594,7 @@ struct CronometroCompetenciaView: View {
                     : fuenteTimer == .predeterminado && diseno == .ticket
                     ? FuenteTicket.titulo(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * 1.18)
                     : fuenteTimer == .predeterminado && diseno == .arcade
-                      ? FuenteArcade.pixel(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * (primeraSalida && !intentoActivo ? 0.9 : 1))
+                      ? FuenteArcade.pixel(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer) * (!intentoActivo ? 0.9 : 1))
                       : fuenteTimer == .predeterminado && diseno == .diario
                       ? FuenteDiario.negrita.font(AjustesInicioCronometro.tamanoTimerValido(tamanoTimer))
                       : fuenteTimer == .predeterminado && diseno == .terminal
@@ -955,159 +613,243 @@ struct CronometroCompetenciaView: View {
                 .accessibilityIdentifier("competencia-digitos")
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 16)
+                .offset(y: compensacionVertical)
         }
         .frame(minHeight: tipoDinamico.isAccessibilitySize ? 210 : 150, maxHeight: .infinity)
         .background {
-            if estiloRetro && !intentoActivo { Color.clear.cajaRetro(radio: 19) }
+            if estiloRetro && !intentoActivo {
+                Color.clear.cajaRetro(radio: 19)
+            }
         }
         .layoutPriority(1)
     }
 
-    @ViewBuilder
-    private var intentos: some View {
-        if estiloPlumon {
-            intentosPlumon
-        } else {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: tipoDinamico.isAccessibilitySize ? 2 : tipo.cantidadIntentos), spacing: 8) {
-                ForEach(Array(ronda.intentos.enumerated()), id: \.element.id) { indice, tiempo in
-                    VStack(spacing: 2) {
-                        Text("\(indice + 1)").font(.caption)
-                        Text(FormatoVisualTiempo.compacto.aplicar(RondaCompetencia.textoIntento(tiempo, locale: locale)))
-                            .font(.subheadline.monospacedDigit().weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.64)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-                    .modifier(SuperficieCompetencia(diseno: diseno))
-                    .accessibilityElement(children: .combine)
-                    .transition(estiloRetro ? movimiento.transicion(RespuestaMovimiento.elemento) : .opacity)
-                }
-            }
-            .animarMovimiento(.estructura, valor: ronda.intentos.map(\.id), habilitado: diseno != .clasico)
-        }
-    }
-
-    @ViewBuilder
-    private var intentosPlumon: some View {
-        let mejorId = ronda.intentos.count >= 2 ? mejorTiempo(tiempos: ronda.intentos)?.id : nil
-        Group {
-            if tipoDinamico.isAccessibilitySize {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
-                    ForEach(Array(ronda.intentos.enumerated()), id: \.element.id) { indice, tiempo in
-                        celdaIntentoPlumon(indice: indice, tiempo: tiempo, esMejor: tiempo.id == mejorId)
-                    }
-                }
+    private var resultados: some View {
+        let mejor = ronda.intentos.count > 1 ? mejorTiempo(tiempos: ronda.intentos)?.id : nil
+        return Group {
+            if estiloHorizonte && tipoDinamico < .xxxLarge {
+                barraResultadosHorizonte(mejor: mejor)
             } else {
-                HStack(spacing: 0) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6),
+                                                count: tipoDinamico >= .xxxLarge ? 2 : tipo.cantidadIntentos),
+                                 spacing: 6) {
                     ForEach(Array(ronda.intentos.enumerated()), id: \.element.id) { indice, tiempo in
-                        if indice > 0 {
-                            PlumonLineaForma(semilla: 1233 &+ indice * 7, grosor: 1.6, vertical: true, curvatura: 1.6)
-                                .fill(plumon.trazoSuave)
-                                .frame(width: 7)
-                                .padding(.vertical, 6)
-                                .accessibilityHidden(true)
-                        }
-                        celdaIntentoPlumon(indice: indice, tiempo: tiempo, esMejor: tiempo.id == mejorId)
+                        celdaResultado(indice, tiempo: tiempo, esMejor: tiempo.id == mejor)
                     }
                 }
-                .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity)
-        .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .marcoPlumon(color: plumon.tinta, semilla: 1231, grosor: 3.2, radio: 16)
+        .animarMovimiento(.estructura, valor: ronda.intentos.map(\.id), habilitado: diseno != .clasico)
     }
 
-    private func celdaIntentoPlumon(indice: Int, tiempo: Tiempo, esMejor: Bool) -> some View {
-        let esDNF = tiempo.penalizacion == .dnf
-        let esMasDos = tiempo.penalizacion == .masDos
-        let colorValor: Color = esDNF ? plumon.rojo : (esMasDos ? plumon.amarilloTexto : (esMejor ? plumon.verde : plumon.tinta))
+    private func barraResultadosHorizonte(mejor: UUID?) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Array(ronda.intentos.enumerated()), id: \.element.id) { indice, tiempo in
+                if indice > 0 {
+                    HorizonteSeparador(vertical: true)
+                        .padding(.vertical, 8)
+                }
+                let esMejor = tiempo.id == mejor
+                let colorTiempo: Color = switch tiempo.penalizacion {
+                case .dnf: horizonte.peligro
+                case .masDos: horizonte.advertencia
+                case .ninguna: esMejor ? horizonte.positivo : horizonte.texto
+                }
+                let colorIndice: Color = (tiempo.penalizacion != .ninguna || esMejor) ? colorTiempo : horizonte.secundario
+                VStack(spacing: 1) {
+                    Text("\(indice + 1)")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(colorIndice)
+                    Text(FormatoVisualTiempo.compacto.aplicar(RondaCompetencia.textoIntento(tiempo, locale: localeTiempo)))
+                        .font(.system(.subheadline, design: .serif).weight(esMejor ? .bold : .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(colorTiempo)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.55)
+                }
+                .padding(.horizontal, 4)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("competencia-resultado-\(indice + 1)")
+            }
+        }
+        .superficieHorizonte(translucida: true, radio: 10)
+    }
+
+    private var acentosResultado: [Color] {
+        switch diseno {
+        case .clasico: BloqueTema.allCases.map { tema.estilo($0).acento }
+        case .retro: [paleta.lavanda, paleta.amarillo, paleta.menta]
+        case .horizonte: [horizonte.rosa, horizonte.lavanda, horizonte.cielo]
+        case .plumon: [plumon.azul, plumon.rojo, plumon.amarilloTexto]
+        case .terminal: [tema.paletaTerminal.cian, tema.paletaTerminal.oro, tema.paletaTerminal.purpura]
+        case .diario: [.cobalto, .bermellon, .ocre].map(tema.paletaDiario.acento)
+        case .arcade: [.cian, .magenta, .amarillo].map(tema.paletaArcade.tinta)
+        case .ticket: [.coral, .indigo, .oro].map(tema.paletaTicket.tinta)
+        case .plano: [tema.paletaPlano.cian, tema.paletaPlano.amarillo, tema.paletaPlano.lila]
+        }
+    }
+
+    private func fondoResultado(acento: Color, esSemantico: Bool, indice: Int) -> Color {
+        let oscura = tema.colorScheme == .dark
+        if estiloRetro {
+            let base = (oscura ? Color(.sRGB, red: 0.11, green: 0.11, blue: 0.11, opacity: 1) : paleta.papel).resolve(in: entorno)
+            let tinta = acento.resolve(in: entorno)
+            let intensidad: Float = oscura ? 0.88 : 0.66
+            return Color(.sRGB, red: Double(base.red + (tinta.red - base.red) * intensidad),
+                         green: Double(base.green + (tinta.green - base.green) * intensidad),
+                         blue: Double(base.blue + (tinta.blue - base.blue) * intensidad), opacity: 1)
+        }
+        guard esSemantico else {
+            return fondoDatoTorneo(diseno, tema: tema, oscuro: oscura, indice: indice)
+        }
+        let baseColor: Color = switch diseno {
+        case .clasico: tema.superficie
+        case .horizonte: horizonte.superficieSolida
+        case .plumon: plumon.fondo
+        case .terminal: tema.paletaTerminal.superficie
+        case .diario: tema.paletaDiario.superficie
+        case .arcade: tema.paletaArcade.superficie
+        case .ticket: tema.paletaTicket.superficie
+        case .plano: tema.paletaPlano.superficie
+        case .retro: paleta.papel
+        }
+        let base = baseColor.resolve(in: entorno)
+        let tinta = acento.resolve(in: entorno)
+        let intensidad: Float = oscura ? 0.21 : 0.14
+        return Color(.sRGB, red: Double(base.red + (tinta.red - base.red) * intensidad),
+                     green: Double(base.green + (tinta.green - base.green) * intensidad),
+                     blue: Double(base.blue + (tinta.blue - base.blue) * intensidad), opacity: 1)
+    }
+
+    private var tintasResultado: (mejor: Color, masDos: Color, dnf: Color) {
+        switch diseno {
+        case .retro: (paleta.menta, paleta.amarillo, paleta.coral)
+        case .horizonte: (horizonte.positivo, horizonte.advertencia, horizonte.peligro)
+        case .plumon: (plumon.verde, plumon.amarilloTexto, plumon.rojo)
+        case .terminal: (tema.paletaTerminal.verde, tema.paletaTerminal.oro, tema.paletaTerminal.rojo)
+        case .diario: (tema.paletaDiario.acento(.esmeralda), tema.paletaDiario.acento(.ocre), tema.paletaDiario.acento(.bermellon))
+        case .arcade: (tema.paletaArcade.tinta(.verde), tema.paletaArcade.tinta(.amarillo), tema.paletaArcade.tinta(.rojo))
+        case .ticket: (tema.paletaTicket.tinta(.teal), tema.paletaTicket.tinta(.oro), tema.paletaTicket.tinta(.coral))
+        case .plano: (tema.paletaPlano.esmeralda, tema.paletaPlano.amarillo, tema.paletaPlano.coral)
+        case .clasico: (.green, .orange, .red)
+        }
+    }
+
+    private func letraResultado(_ esMejor: Bool) -> Font {
+        switch diseno {
+        case .terminal, .arcade: esMejor ? TerminalFuente.negrita.cifras(16) : TerminalFuente.seminegrita.font(16)
+        case .diario: FuenteDiario.negrita.font(16)
+        case .ticket: FuenteTicket.titulo(17)
+        case .plano: FuentePlano.titulo(17)
+        case .horizonte: .system(.subheadline, design: .serif).weight(esMejor ? .bold : .semibold)
+        case .plumon: PlumonTipografia.cifra(.subheadline, peso: esMejor ? .bold : .semibold)
+        default: .subheadline.weight(esMejor ? .bold : .semibold)
+        }
+    }
+
+    private func celdaResultado(_ indice: Int, tiempo: Tiempo, esMejor: Bool) -> some View {
+        let tintas = tintasResultado
+        let acentos = acentosResultado
+        let estiloClasico = diseno == .clasico ? tema.estilo(.resumen) : nil
+        let acento: Color = estiloClasico?.acento ?? {
+            switch tiempo.penalizacion {
+            case .dnf: return tintas.dnf
+            case .masDos: return tintas.masDos
+            case .ninguna: return esMejor ? tintas.mejor : acentos[indice % acentos.count]
+            }
+        }()
+        let esSemantico = tiempo.penalizacion != .ninguna || esMejor
+        let relleno = estiloClasico?.superficie ?? fondoResultado(acento: acento, esSemantico: esSemantico, indice: indice)
+        let contraste = relleno.resolve(in: entorno)
+        let tinta = (diseno == .clasico || (tiempo.penalizacion == .ninguna && !esMejor)) ? texto : acento
 
         return VStack(spacing: 2) {
-            Text("\(indice + 1)")
-                .font(PlumonTipografia.etiqueta(.caption2, peso: .bold))
-                .foregroundStyle(plumon.secundario)
-            Text(FormatoVisualTiempo.compacto.aplicar(RondaCompetencia.textoIntento(tiempo, locale: locale)))
-                .font(PlumonTipografia.cifra(.subheadline, peso: .bold))
-                .monospacedDigit()
-                .foregroundStyle(colorValor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.64)
-            if esDNF || esMasDos {
-                PlumonSubrayadoForma(semilla: 1250 &+ indice, grosor: 1.9)
-                    .fill(esDNF ? plumon.rojo : plumon.amarillo)
-                    .frame(width: 22, height: 3)
-                    .accessibilityHidden(true)
+            HStack(spacing: 3) {
+                if diseno == .terminal {
+                    Text("›").accessibilityHidden(true)
+                }
+                Text("\(indice + 1)")
             }
+            .font(diseno == .terminal ? TerminalFuente.negrita.font(11) : .caption2.weight(.bold))
+            .foregroundStyle(tintaLegible(acento, sobre: contraste))
+            detalleResultado(tintaLegible(acento, sobre: contraste))
+                .frame(height: 3)
+                .accessibilityHidden(true)
+            Text(FormatoVisualTiempo.compacto.aplicar(RondaCompetencia.textoIntento(tiempo, locale: localeTiempo)))
+                .font(letraResultado(esMejor))
+                .monospacedDigit()
+                .foregroundStyle(tintaLegible(tinta, sobre: contraste))
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 4)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .background { arteResultado(relleno, acento: acento, indice: indice) }
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("competencia-resultado-\(indice + 1)")
     }
 
     @ViewBuilder
-    private func objetivo(_ meta: MetaUltimoIntento) -> some View {
-        if estiloPlumon {
-            switch meta {
-            case .asegurada:
-                VStack(spacing: 2) {
-                    HStack(spacing: 5) {
-                        PlumonCheckForma(semilla: 1241, grosor: 2.3)
-                            .fill(plumon.verde)
-                            .frame(width: 14, height: 14)
-                            .accessibilityHidden(true)
-                        Text(esFinal ? LocalizedStringKey("Victoria asegurada") : "Pase asegurado")
-                            .font(PlumonTipografia.etiqueta(.footnote, peso: .bold))
-                            .foregroundStyle(plumon.verde)
-                    }
-                    PlumonSubrayadoForma(semilla: 1242, grosor: 2.2)
-                        .fill(plumon.verde)
-                        .frame(width: 84, height: 3)
-                        .accessibilityHidden(true)
-                }
-            case .inalcanzable:
-                HStack(spacing: 5) {
-                    PlumonTacheForma(semilla: 1243, grosor: 1.9)
-                        .fill(plumon.rojo)
-                        .frame(width: 11, height: 11)
-                        .accessibilityHidden(true)
-                    Text("La meta está fuera de alcance")
-                        .font(PlumonTipografia.etiqueta(.footnote, peso: .bold))
-                        .foregroundStyle(plumon.rojo)
-                }
-            case .tiempo(let limite):
-                VStack(spacing: 2) {
-                    Text(esFinal ? LocalizedStringKey("\(segundos(limite)) o menos para ganar") : "\(segundos(limite)) o menos para clasificar")
-                        .font(PlumonTipografia.etiqueta(.footnote, peso: .bold))
-                        .foregroundStyle(plumon.tinta)
-                    PlumonSubrayadoForma(semilla: 1245, grosor: 2.2)
-                        .fill(plumon.azul)
-                        .frame(width: 84, height: 3)
-                        .accessibilityHidden(true)
+    private func detalleResultado(_ acento: Color) -> some View {
+        switch diseno {
+        case .plumon:
+            PlumonSubrayadoForma(semilla: 1233, grosor: 1.7).fill(acento).frame(width: 28)
+        case .ticket:
+            PerforacionTicket(color: acento.opacity(0.75)).padding(.horizontal, 7)
+        case .arcade:
+            HStack(spacing: 2) {
+                ForEach([0, 1, 2], id: \.self) { _ in Rectangle().fill(acento).frame(width: 3, height: 3) }
+            }
+        case .diario:
+            HStack(spacing: 2) {
+                ForEach([PaletaDiario.Tinta.bermellon, .ocre, .esmeralda, .cobalto], id: \.self) {
+                    Rectangle().fill(tema.paletaDiario.acento($0)).frame(width: 5, height: 2)
                 }
             }
-        } else {
-            switch meta {
-            case .asegurada:
-                Text(esFinal ? LocalizedStringKey("Victoria asegurada") : "Pase asegurado")
-                    .font(.footnote.weight(.semibold))
-            case .inalcanzable:
-                Text("La meta está fuera de alcance")
-                    .font(.footnote.weight(.semibold))
-            case .tiempo(let limite):
-                Text(esFinal ? LocalizedStringKey("\(segundos(limite)) o menos para ganar") : "\(segundos(limite)) o menos para clasificar")
-                    .font(.footnote.weight(.semibold))
+        case .plano:
+            Path { linea in
+                linea.move(to: CGPoint(x: 0, y: 0))
+                linea.addLine(to: CGPoint(x: 0, y: 3))
+                linea.addLine(to: CGPoint(x: 24, y: 3))
+                linea.addLine(to: CGPoint(x: 24, y: 0))
             }
+            .stroke(acento, lineWidth: 1).frame(width: 24)
+        default:
+            Capsule().fill(acento.opacity(0.76)).frame(width: 22, height: 2)
         }
     }
 
-    private func segundos(_ valor: Int) -> String {
-        let formato = diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano
-            ? Locale(identifier: "en_US_POSIX") : locale
-        return ConfiguracionCompetencia.texto(valor, locale: formato)
+    @ViewBuilder
+    private func arteResultado(_ relleno: Color, acento: Color, indice: Int) -> some View {
+        let forma = RoundedRectangle(cornerRadius: 9)
+        switch diseno {
+        case .clasico:
+            forma.fill(relleno).overlay { forma.strokeBorder(acento.opacity(0.44)) }
+        case .retro:
+            Color.clear.cajaRetro(relleno, radio: 7, desplazamiento: 2, grosor: 1.4)
+        case .horizonte:
+            forma.fill(relleno)
+                .overlay { forma.strokeBorder(acento.opacity(0.53)) }
+        case .plumon:
+            forma.fill(relleno)
+                .marcoPlumon(color: acento, semilla: 1240 &+ indice * 13, grosor: 1.8, radio: 9)
+        case .terminal:
+            panelTerminalSalida(relleno, linea: 2, tinta: acento)
+        case .diario:
+            BordeRasgadoDiario().fill(relleno)
+                .overlay { BordeRasgadoDiario().stroke(acento.opacity(0.7)) }
+        case .arcade:
+            Color.clear.marcoArcade(tema.paletaArcade, fondo: relleno, borde: acento, paso: 3,
+                                    sombra: CGSize(width: 1, height: 2), grosor: 1.5)
+        case .ticket:
+            Color.clear.marcoTicket(tema.paletaTicket, corte: .lateral(0.42), fondo: relleno, borde: acento,
+                                    radio: 6, mordida: 3)
+        case .plano:
+            placaFichaPlano(relleno, corte: 5, trama: 0, tinta: acento)
+        }
     }
 
     private func textoScramble(_ mezcla: String, paraSalida: Bool = false) -> some View {
@@ -1122,7 +864,7 @@ struct CronometroCompetenciaView: View {
             let fondo = fondoMezclaSalida.resolve(in: entorno)
             for tramo in contenido.runs {
                 if let tinta = tramo.foregroundColor {
-                    contenido[tramo.range].foregroundColor = tintaLegibleSalida(tinta, sobre: fondo)
+                    contenido[tramo.range].foregroundColor = tintaLegible(tinta, sobre: fondo)
                 }
             }
         }
@@ -1135,7 +877,7 @@ struct CronometroCompetenciaView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func tintaLegibleSalida(_ color: Color, sobre fondo: Color.Resolved) -> Color {
+    private func tintaLegible(_ color: Color, sobre fondo: Color.Resolved) -> Color {
         func luz(_ tinta: Color.Resolved) -> Float {
             0.2126 * tinta.linearRed + 0.7152 * tinta.linearGreen + 0.0722 * tinta.linearBlue
         }
@@ -1161,7 +903,7 @@ struct CronometroCompetenciaView: View {
         var linea = ""
         for movimiento in mezcla.split(whereSeparator: \.isWhitespace) {
             if linea.isEmpty { linea = String(movimiento) }
-            else if linea.count + 1 + movimiento.count <= 27 { linea += " " + movimiento }
+            else if linea.count + 1 + movimiento.count <= 30 { linea += " " + movimiento }
             else {
                 lineas.append(linea)
                 linea = String(movimiento)
@@ -1196,23 +938,5 @@ struct CronometroCompetenciaView: View {
         let ronda: Int
         let intentos: Int
         let reintento: Int
-    }
-}
-
-private struct SuperficieCompetencia: ViewModifier {
-    let diseno: DisenoApp
-    @Environment(\.temaApp) private var tema
-
-    func body(content: Content) -> some View {
-        switch diseno {
-        case .retro:
-            content.cajaRetro(relieve: false, radio: 12)
-        case .horizonte:
-            content.superficieHorizonte(translucida: true, radio: 13)
-        case .terminal:
-            content.panelTerminal(tema.paletaTerminal)
-        case .clasico, .plumon, .diario, .arcade, .ticket, .plano:
-            content.background(tema.superficie, in: RoundedRectangle(cornerRadius: 12))
-        }
     }
 }

@@ -164,14 +164,16 @@ extension View {
     }
 
     func marcoPlano(_ paleta: PaletaPlano, fondo: Color? = nil, cronometro: Bool = false) -> some View {
-        background {
+        let ov: CGFloat = cronometro ? 8 : 6
+        return background {
             Canvas { dibujo, s in
-                let w = s.width
-                let h = s.height
-                let ov: CGFloat = cronometro ? 8 : 6
+                let w = s.width - ov * 2
+                let h = s.height - ov * 2
+                guard w > 0, h > 0 else { return }
+                dibujo.translateBy(x: ov, y: ov)
                 let largo: CGFloat = cronometro ? 20 : 14
                 let borde = paleta.borde.opacity(0.85)
-                dibujo.fill(Path(CGRect(origin: .zero, size: s)), with: .color(fondo ?? paleta.superficie))
+                dibujo.fill(Path(CGRect(origin: .zero, size: .init(width: w, height: h))), with: .color(fondo ?? paleta.superficie))
                 for y in [CGFloat(0), h] {
                     dibujo.lineaPlano(borde, 1.35, .init(x: -ov, y: y), .init(x: w + ov, y: y))
                 }
@@ -208,6 +210,7 @@ extension View {
                     if w > 64 { ReglaPlano.dibujar(dibujo, ancho: w, y: h - 12, margen: 22, borde: borde, acento: paleta.cian) }
                 }
             }
+            .padding(-ov)
             .allowsHitTesting(false)
         }
     }
@@ -242,16 +245,43 @@ struct CotaPlano: View {
     var body: some View {
         let p = tema.paletaPlano
         let tinta = color ?? p.cian
-        HStack(spacing: 7) {
-            ReglaPlano(borde: p.borde, acento: tinta)
+        HStack(spacing: 8) {
+            LineaCotaPlano(borde: p.borde.opacity(0.85), acento: tinta, ladoIzquierdo: true)
             Text(titulo).textCase(.uppercase).font(FuentePlano.titulo(12)).tracking(1)
                 .foregroundStyle(fondoSolido ? p.texto : tinta).lineLimit(1).minimumScaleFactor(0.75)
                 .padding(.horizontal, 13).frame(height: 34)
                 .fixedSize(horizontal: true, vertical: false)
                 .placaPlano(p, fondo: fondoSolido ? p.superficie : p.suave(tinta), borde: tinta, corte: 7)
-            ReglaPlano(borde: p.borde, acento: tinta)
+            LineaCotaPlano(borde: p.borde.opacity(0.85), acento: tinta, ladoIzquierdo: false)
         }
+        .padding(.vertical, 2)
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+private struct LineaCotaPlano: View {
+    let borde: Color
+    let acento: Color
+    let ladoIzquierdo: Bool
+
+    var body: some View {
+        Canvas { dibujo, tamano in
+            let cy = tamano.height / 2
+            let w = tamano.width
+            let tick: CGFloat = 5.5
+            let testigo: CGFloat = 8
+            dibujo.lineaPlano(borde, 1.4, .init(x: 0, y: cy), .init(x: w, y: cy))
+            if ladoIzquierdo {
+                dibujo.lineaPlano(acento, 1.8, .init(x: 0.9, y: cy - testigo), .init(x: 0.9, y: cy + testigo))
+                dibujo.lineaPlano(acento, 2.2, .init(x: 0, y: cy + tick), .init(x: tick * 1.1, y: cy - tick))
+            } else {
+                dibujo.lineaPlano(acento, 2.2, .init(x: w - tick * 1.1, y: cy + tick), .init(x: w, y: cy - tick))
+                dibujo.lineaPlano(acento, 1.8, .init(x: w - 0.9, y: cy - testigo), .init(x: w - 0.9, y: cy + testigo))
+            }
+        }
+        .frame(height: 20)
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 }
 

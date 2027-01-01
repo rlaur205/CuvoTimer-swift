@@ -282,11 +282,11 @@ struct CronometroSalaView: View {
                 if rondaActual.torneo != nil {
                     estadoTorneo.padding(.bottom, 6)
                 } else if estiloEditorial {
-                    clasificacionEditorial.padding(.bottom, 5)
+                    clasificacionEditorial.padding(.bottom, 6)
                 } else if diseno == .terminal {
-                    clasificacionTerminal
+                    clasificacionTerminal.padding(.bottom, 8)
                 } else {
-                    clasificacion
+                    clasificacion.padding(.bottom, 6)
                 }
                 if mostrarScramble && rondaActual.torneo?.finished != true { mezcla }
             }
@@ -372,7 +372,12 @@ struct CronometroSalaView: View {
         let paleta = tema.paletaArcade
         let ticket = tema.paletaTicket
         let papel = tema.paletaDiario
-        let puntos = tema.esDiario ? papel.acento(.ocre) : tema.esPlano ? tema.paletaPlano.amarillo : tema.esTicket ? ticket.tinta(.oro) : paleta.tinta(.amarillo)
+        let oscuro = tema.colorScheme == .dark
+        let puntos: Color = tema.esDiario
+            ? (oscuro ? papel.acento(.ocre) : Color(red: 0x7A / 255, green: 0x4A / 255, blue: 0x00 / 255))
+            : tema.esPlano ? (oscuro ? tema.paletaPlano.amarillo : Color(red: 0x9A / 255, green: 0x53 / 255, blue: 0x00 / 255))
+            : tema.esTicket ? (oscuro ? ticket.tinta(.oro) : Color(red: 0x9A / 255, green: 0x5A / 255, blue: 0x00 / 255))
+            : (oscuro ? paleta.tinta(.amarillo) : Color(red: 0xA6 / 255, green: 0x46 / 255, blue: 0x00 / 255))
         let media = tema.esDiario ? papel.acento(.cobalto) : tema.esPlano ? tema.paletaPlano.cian : tema.esTicket ? ticket.tinta(.indigo) : paleta.tinta(.cian)
         let colorEstado = tema.esDiario ? papel.secundario : tema.texto.opacity(0.78)
         let fuenteFila = tema.esDiario ? FuenteDiario.negrita.font(13) : TerminalFuente.negrita.font(12)
@@ -382,20 +387,45 @@ struct CronometroSalaView: View {
         let colorRegla = tema.esDiario ? papel.regla : tema.linea.opacity(0.4)
         let margen: CGFloat = tema.esArcade ? 12 : 8
         let jugadores = participantesOrdenados
-        let colorear = rondaActual.torneo == nil && diseno.usaAcentosAmigosPropios && !tema.esDiario
-        let oscuro = tema.colorScheme == .dark
+        let fondoPuntos: Color = {
+            if tema.esDiario { return oscuro ? papel.superficie : papel.suave(.ocre) }
+            if tema.esPlano { return oscuro ? tema.paletaPlano.superficie : Color(red: 0xFE / 255, green: 0xF3 / 255, blue: 0xD6 / 255) }
+            if tema.esTicket { return oscuro ? ticket.superficie : ticket.suave(.oro) }
+            return oscuro ? paleta.superficie : paleta.suave(.amarillo)
+        }()
+        let fondoJugador: Color = {
+            if tema.esDiario { return oscuro ? papel.superficie : papel.suave(.cobalto) }
+            if tema.esPlano { return oscuro ? tema.paletaPlano.superficie : Color(red: 0xE1 / 255, green: 0xEF / 255, blue: 0xFB / 255) }
+            if tema.esTicket { return oscuro ? ticket.superficie : ticket.suave(.indigo) }
+            return oscuro ? paleta.superficie : paleta.suave(.azul)
+        }()
         return VStack(spacing: 5) {
             HStack(alignment: .top, spacing: 9) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Puntos").textCase(.uppercase).font(tema.esArcade ? FuenteArcade.pixel(10) : titulo).tracking(1)
-                        .foregroundStyle(tema.esDiario ? papel.texto : puntos)
+                        .foregroundStyle(tema.esDiario ? (oscuro ? papel.acento(.ocre) : Color(red: 0x7A / 255, green: 0x4A / 255, blue: 0x00 / 255)) : puntos)
                         .frame(height: altoEncabezadoTabla)
-                    Rectangle().fill(colorRegla).frame(height: 0.7).accessibilityHidden(true)
+                    divisorCabeceraEditorial(colorRegla: colorRegla)
                     listaPuntos(alto: altoLista(fila: altoFilaCompacta), color: puntos, fuente: fuentePuntos)
                 }
                 .padding(margen)
                 .frame(maxWidth: tema.esDiario ? 105 : 115, alignment: .leading)
-                .panelDiarioOArcade(tema, profundo: true, fondo: colorear ? AcentoSalaAmigos.oro.relleno(diseno, oscuro: oscuro) : nil)
+                .background {
+                    if oscuro {
+                        if tema.esDiario {
+                            RoundedRectangle(cornerRadius: 8).fill(fondoPuntos)
+                                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(papel.acento(.ocre).opacity(0.72), lineWidth: 1.4) }
+                        } else if tema.esTicket {
+                            Color.clear.marcoTicket(ticket, corte: .recibo(doble: true), fondo: fondoPuntos, borde: ticket.tinta(.oro).opacity(0.72), radio: 14)
+                        } else if tema.esPlano {
+                            Color.clear.placaPlano(tema.paletaPlano, fondo: fondoPuntos, borde: tema.paletaPlano.amarillo.opacity(0.78))
+                        } else {
+                            Color.clear.marcoArcade(paleta, fondo: fondoPuntos, borde: paleta.tinta(.amarillo), paso: 4, doble: false, sombra: CGSize(width: 2, height: 4))
+                        }
+                    } else {
+                        Color.clear.panelDiarioOArcade(tema, profundo: true, fondo: fondoPuntos)
+                    }
+                }
                 VStack(spacing: 0) {
                     HStack(spacing: 8) {
                         Text("Jugador").frame(maxWidth: .infinity, alignment: .leading)
@@ -405,7 +435,7 @@ struct CronometroSalaView: View {
                     .font(titulo).textCase(.uppercase)
                     .foregroundStyle(tema.esDiario ? papel.texto : media)
                     .frame(height: altoEncabezadoTabla)
-                    Rectangle().fill(colorRegla).frame(height: 0.7).accessibilityHidden(true)
+                    divisorCabeceraEditorial(colorRegla: colorRegla)
                     ScrollView {
                         LazyVStack(spacing: 4) {
                             ForEach(Array(jugadores.enumerated()), id: \.element.id) { indice, jugador in
@@ -424,9 +454,13 @@ struct CronometroSalaView: View {
                                             }
                                         }
                                         .frame(maxWidth: .infinity, alignment: .leading)
+                                        let colorDnfEditorial: Color = tema.esDiario ? papel.acento(.bermellon)
+                                            : tema.esPlano ? tema.paletaPlano.coral
+                                            : tema.esTicket ? ticket.tinta(.coral)
+                                            : paleta.tinta(.rojo)
                                         Text(jugador.ultimoEsDNF ? "DNF" : tiempo(jugador.ultimoEnMilisegundos))
                                             .lineLimit(1).minimumScaleFactor(0.65)
-                                            .foregroundStyle(tema.esDiario && jugador.ultimoEsDNF ? papel.acento(.bermellon) : texto)
+                                            .foregroundStyle(jugador.ultimoEsDNF ? colorDnfEditorial : texto)
                                             .frame(width: anchoUltimo, alignment: .trailing)
                                         Text(tiempo(jugador.mediaEnMilisegundos)).foregroundStyle(media)
                                             .lineLimit(1).minimumScaleFactor(0.65)
@@ -453,8 +487,41 @@ struct CronometroSalaView: View {
                     .frame(height: altoLista(fila: altoFilaCompacta))
                 }
                 .padding(margen)
-                .panelDiarioOArcade(tema, profundo: true, fondo: colorear ? AcentoSalaAmigos.lavanda.relleno(diseno, oscuro: oscuro) : nil)
+                .background {
+                    if oscuro {
+                        if tema.esDiario {
+                            RoundedRectangle(cornerRadius: 8).fill(fondoJugador)
+                                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(papel.acento(.cobalto).opacity(0.72), lineWidth: 1.4) }
+                        } else if tema.esTicket {
+                            Color.clear.marcoTicket(ticket, corte: .recibo(doble: true), fondo: fondoJugador, borde: ticket.tinta(.indigo).opacity(0.72), radio: 14)
+                        } else if tema.esPlano {
+                            Color.clear.placaPlano(tema.paletaPlano, fondo: fondoJugador, borde: tema.paletaPlano.cian.opacity(0.78))
+                        } else {
+                            Color.clear.marcoArcade(paleta, fondo: fondoJugador, borde: paleta.tinta(.azul), paso: 4, doble: false, sombra: CGSize(width: 2, height: 4))
+                        }
+                    } else {
+                        Color.clear.panelDiarioOArcade(tema, profundo: true, fondo: fondoJugador)
+                    }
+                }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func divisorCabeceraEditorial(colorRegla: Color) -> some View {
+        if tema.esTicket {
+            Canvas { ctx, size in
+                var path = Path()
+                path.move(to: CGPoint(x: 0, y: size.height / 2))
+                path.addLine(to: CGPoint(x: size.width, y: size.height / 2))
+                ctx.stroke(path, with: .color(tema.paletaTicket.borde.opacity(0.45)), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            }
+            .frame(height: 1)
+            .accessibilityHidden(true)
+        } else if tema.esPlano {
+            Rectangle().fill(tema.paletaPlano.borde.opacity(0.55)).frame(height: 0.8).accessibilityHidden(true)
+        } else {
+            Rectangle().fill(colorRegla).frame(height: 0.7).accessibilityHidden(true)
         }
     }
 
@@ -462,16 +529,24 @@ struct CronometroSalaView: View {
         let paleta = tema.paletaTerminal
         let anchoUltimo: CGFloat = 50
         let anchoMedia: CGFloat = 43
+        let fondoPuntos = paleta.oscura ? paleta.superficie : Color(red: 0xFA / 255, green: 0xF2 / 255, blue: 0xDF / 255)
+        let fondoJugador = paleta.oscura ? paleta.superficie : Color(red: 0xEB / 255, green: 0xF1 / 255, blue: 0xFC / 255)
+        let colorPuntos = paleta.oscura ? paleta.oro : Color(red: 0x8A / 255, green: 0x5E / 255, blue: 0x00 / 255)
         return HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Puntos")
-                    .font(TerminalFuente.media.font(11))
-                    .foregroundStyle(paleta.secundario)
+                    .font(TerminalFuente.negrita.font(11))
+                    .foregroundStyle(colorPuntos)
                     .accessibilityIdentifier("salas-top-puntos")
-                    .frame(height: altoEncabezadoTabla, alignment: .top)
-                listaPuntos(alto: altoLista(fila: altoFilaTerminal), color: paleta.oro, fuente: TerminalFuente.media.font(11.5))
+                    .frame(height: altoEncabezadoTabla, alignment: .center)
+                Rectangle().fill(paleta.oro.opacity(paleta.oscura ? 0.68 : 0.48)).frame(height: 1).accessibilityHidden(true)
+                listaPuntos(alto: altoLista(fila: altoFilaTerminal), color: colorPuntos, fuente: TerminalFuente.media.font(11.5))
             }
-            .frame(width: 94)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 6)
+            .frame(width: 98, alignment: .leading)
+            .background(fondoPuntos)
+            .overlay { Rectangle().strokeBorder(paleta.oro.opacity(paleta.oscura ? 0.68 : 0.48), lineWidth: 1) }
             VStack(spacing: 0) {
                 HStack(spacing: 4) {
                     Text("Jugador").frame(maxWidth: .infinity, alignment: .leading)
@@ -480,10 +555,10 @@ struct CronometroSalaView: View {
                     Text("Media").lineLimit(1).minimumScaleFactor(0.65)
                         .frame(width: anchoMedia, alignment: .trailing)
                 }
-                .font(TerminalFuente.media.font(11))
+                .font(TerminalFuente.negrita.font(11))
                 .foregroundStyle(paleta.secundario)
-                .padding(.horizontal, 6)
-                .frame(height: altoEncabezadoTabla, alignment: .top)
+                .frame(height: altoEncabezadoTabla, alignment: .center)
+                Rectangle().fill(paleta.borde).frame(height: 1).accessibilityHidden(true)
                 ScrollView {
                     LazyVStack(spacing: 4) {
                         ForEach(Array(participantesOrdenados.enumerated()), id: \.element.id) { indice, jugador in
@@ -512,10 +587,13 @@ struct CronometroSalaView: View {
                                 .foregroundStyle(paleta.secundario)
                             }
                             .font(TerminalFuente.seminegrita.font(11))
-                            .padding(.horizontal, 6)
                             .padding(.vertical, 5)
                             .frame(height: altoFilaTerminal)
-                            .panelTerminal(paleta)
+                            .overlay(alignment: .top) {
+                                if indice > 0 {
+                                    Rectangle().fill(paleta.borde.opacity(0.65)).frame(height: 0.6).offset(y: -2).accessibilityHidden(true)
+                                }
+                            }
                             .accessibilityElement(children: .combine)
                         }
                     }
@@ -523,6 +601,10 @@ struct CronometroSalaView: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: altoLista(fila: altoFilaTerminal))
             }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 6)
+            .background(fondoJugador)
+            .overlay { Rectangle().strokeBorder(paleta.oscura ? paleta.azul.opacity(0.65) : paleta.borde, lineWidth: 1) }
         }
     }
 
@@ -572,7 +654,7 @@ struct CronometroSalaView: View {
             etiqueta.font(FuenteTicket.titulo(15))
                 .foregroundStyle(tema.paletaTicket.sobre(.indigo)).padding(8)
                 .marcoTicket(tema.paletaTicket, corte: .esquinas, fondo: tema.paletaTicket.tinta(.indigo), radio: 6)
-        case .plano: EtiquetaPlano(titulo: "S\(rondaActual.numero)", color: tema.paletaPlano.amarillo, fondoSolido: true)
+        case .plano: EtiquetaPlano(titulo: "S\(rondaActual.torneo?.attempt ?? rondaActual.numero)", color: tema.paletaPlano.amarillo, fondoSolido: true)
         case .terminal:
             etiqueta.font(TerminalFuente.negrita.font(12))
                 .padding(.horizontal, 8).padding(.vertical, 5).panelTerminal(tema.paletaTerminal)
@@ -586,9 +668,10 @@ struct CronometroSalaView: View {
         default:
             let colores = PaletaSalaClasica(tema: tema)
             etiqueta.font(.caption.monospacedDigit().bold())
-                .foregroundStyle(modelo.esTorneo ? colores.tintaAcento : .secondary)
+                .foregroundStyle(modelo.esTorneo ? colores.tintaAcento : tema.texto)
                 .padding(.horizontal, 9).padding(.vertical, 5)
-                .background(.thinMaterial, in: Capsule())
+                .background(tema.estilo(.resumen).superficie, in: Capsule())
+                .overlay { Capsule().strokeBorder(colores.borde, lineWidth: 1) }
         }
     }
 
@@ -599,9 +682,31 @@ struct CronometroSalaView: View {
         case .diario: SelloDiario(titulo: "Salir de la sala", icono: "xmark", tinta: .bermellon, rellenoPapel: true, neutral: true, accion: salir)
         case .ticket: BotonIconoTicket(titulo: "Salir de la sala", icono: "xmark", accion: salir)
         case .plano: HerramientaPlano(titulo: "Salir de la sala", icono: "xmark", color: tema.paletaPlano.coral, fondoSolido: true, accion: salir)
-        case .terminal: BotonTerminal("Salir de la sala", icono: "xmark", color: tema.paletaTerminal.texto, accion: salir)
+        case .terminal:
+            Button(action: salir) {
+                GlifoTerminal(sistema: "xmark", tamano: 18)
+                    .foregroundStyle(tema.paletaTerminal.texto)
+                    .frame(width: 44, height: 44)
+                    .background(tema.paletaTerminal.superficie)
+                    .overlay { Rectangle().strokeBorder(tema.paletaTerminal.borde, lineWidth: 1) }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Salir de la sala")
         case .retro: IconoBotonRetro(titulo: "Salir de la sala", icono: "xmark", relleno: paleta.amarillo, accion: salir)
         case .plumon: IconoBotonPlumon(titulo: "Salir de la sala", icono: "xmark", colorAcento: plumon.tinta, semilla: 1701, accion: salir)
+        case .horizonte where horizonte.oscura:
+            Button(action: salir) {
+                Image(systemName: "xmark")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(horizonte.acento)
+                    .frame(width: 44, height: 44)
+                    .background(horizonte.superficieSolida.opacity(0.92), in: Circle())
+                    .overlay { Circle().strokeBorder(horizonte.acento.opacity(0.45), lineWidth: 1) }
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Salir de la sala")
         default:
             Button(action: salir) {
                 Image(systemName: "xmark")
@@ -708,10 +813,6 @@ struct CronometroSalaView: View {
                 .padding(.horizontal, 7).padding(.vertical, 5)
             Group {
                 switch diseno {
-                case _ where diseno.usaAcentosAmigosPropios && rondaActual.torneo == nil:
-                    let rol: AcentoSalaAmigos = todos ? .menta : .azul
-                    avance.foregroundStyle(rol.tintaControl(diseno, oscuro: tema.colorScheme == .dark))
-                        .modifier(MarcoTorneoOnline(diseno: diseno, color: rol.relleno(diseno, oscuro: tema.colorScheme == .dark, destacado: true), compacto: true, amigos: true))
                 case .arcade:
                     avance.foregroundStyle(tema.paletaArcade.tinta(todos ? .verde : .cian))
                         .marcoArcade(tema.paletaArcade, paso: 2, doble: false)
@@ -729,24 +830,23 @@ struct CronometroSalaView: View {
                 case .plumon:
                     avance.foregroundStyle(todos ? plumon.verde : plumon.azul)
                         .marcoPlumon(color: todos ? plumon.verde : plumon.azul, semilla: 1706, grosor: 1.7, radio: 10)
-                case .horizonte where rondaActual.torneo == nil:
-                    let acento: AcentoSalaAmigos = todos ? .menta : .azul
-                    avance.foregroundStyle(acento.tinta)
-                        .background(acento.relleno(diseno, oscuro: false, destacado: true) ?? .clear, in: Capsule())
-                case .horizonte where !horizonte.oscura:
-                    let color = todos ? Color(red: 15 / 255.0, green: 99 / 255.0, blue: 80 / 255.0) : horizonte.acento
+                case .horizonte:
+                    let color = todos ? horizonte.positivo : horizonte.acento
                     avance.foregroundStyle(color)
                         .background {
                             Capsule().fill(horizonte.superficie)
                                 .overlay { Capsule().fill(color.opacity(0.13)) }
                         }
-                case .ticket where !tema.paletaTicket.oscura:
+                case .ticket:
                     let ticket = tema.paletaTicket
-                    let tinta: PaletaTicket.Tinta = todos ? .teal : .coral
+                    let tinta: PaletaTicket.Tinta = todos ? .teal : .indigo
                     avance.foregroundStyle(ticket.tinta(tinta))
                         .background(ticket.suave(tinta), in: Capsule())
+                        .overlay { Capsule().strokeBorder(ticket.tinta(tinta).opacity(0.45), lineWidth: 1) }
                 default:
-                    let color = todos ? Color.green : (estiloHorizonte ? horizonte.acento : tema.acento)
+                    let colores = PaletaSalaClasica(tema: tema)
+                    let verde = tema.colorScheme == .dark ? Color(red: 0.42, green: 0.85, blue: 0.58) : Color(red: 0.08, green: 0.49, blue: 0.28)
+                    let color = todos ? verde : colores.tintaAcento
                     avance.foregroundStyle(color).background(color.opacity(0.13), in: Capsule())
                 }
             }
@@ -769,74 +869,115 @@ struct CronometroSalaView: View {
     }
 
     private var clasificacion: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: estiloPlumon ? 4 : 8) {
-                topPuntos
-                    .padding(.horizontal, estiloRetro ? 6 : 0)
-                    .padding(.top, estiloRetro ? 5 : 0)
-                    .frame(width: 92)
-                    .background {
-                        if estiloRetro {
-                            RoundedRectangle(cornerRadius: 8).fill(paleta.papel)
-                                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(paleta.linea, lineWidth: 1) }
-                        }
-                    }
-                if estiloPlumon {
-                    PlumonLineaForma(semilla: 1709, grosor: 1.6, vertical: true, curvatura: 1.6)
-                        .fill(plumon.trazoMedio)
-                        .frame(width: 7, height: altoEncabezadoTabla + altoLista(fila: altoFilaConPanel))
-                        .accessibilityHidden(true)
+        let oscuro = tema.colorScheme == .dark
+        let fondoPuntos: Color = estiloRetro
+            ? (paleta.oscura ? paleta.papel : Color(red: 0xFF / 255, green: 0xF0 / 255, blue: 0xBA / 255))
+            : estiloHorizonte
+            ? (horizonte.oscura ? horizonte.superficieSolida.opacity(0.90) : Color(red: 0xFC / 255, green: 0xE7 / 255, blue: 0xD6 / 255).opacity(0.92))
+            : estiloPlumon
+            ? (plumon.oscura ? plumon.fondo : Color(red: 0xFF / 255, green: 0xF4 / 255, blue: 0xB8 / 255))
+            : PaletaSalaClasica(tema: tema).realce
+        let fondoJugador: Color = estiloRetro
+            ? (paleta.oscura ? paleta.papel : Color(red: 0xEA / 255, green: 0xE4 / 255, blue: 0xFF / 255))
+            : estiloHorizonte
+            ? (horizonte.oscura ? horizonte.superficieSolida.opacity(0.90) : Color(red: 0xEF / 255, green: 0xE6 / 255, blue: 0xF8 / 255).opacity(0.92))
+            : estiloPlumon
+            ? (plumon.oscura ? plumon.fondo : Color(red: 0xE6 / 255, green: 0xF9 / 255, blue: 0xED / 255))
+            : PaletaSalaClasica(tema: tema).panel
+        let separadorFila: Color = estiloRetro
+            ? (paleta.oscura ? paleta.lavanda.opacity(0.28) : paleta.linea.opacity(0.25))
+            : estiloHorizonte
+            ? (horizonte.oscura ? horizonte.cielo.opacity(0.2) : horizonte.borde.opacity(0.45))
+            : diseno == .clasico
+            ? tema.linea.opacity(oscuro ? 0.55 : 0.35)
+            : (oscuro ? Color.white.opacity(0.16) : tema.linea.opacity(0.28))
+        return HStack(alignment: .top, spacing: 8) {
+            topPuntos
+                .padding(.horizontal, 7)
+                .padding(.vertical, 6)
+                .frame(width: 96, alignment: .leading)
+                .modifier(MarcoTarjetaSala(diseno: diseno, fondo: fondoPuntos, esPuntos: true, semillaPlumon: 1708, tema: tema, paleta: paleta, horizonte: horizonte, plumon: plumon))
+            VStack(spacing: 0) {
+                HStack(spacing: 3) {
+                    Text("Jugador")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Último").frame(width: 50, alignment: .trailing)
+                    Text("Media").frame(width: 43, alignment: .trailing)
                 }
-                VStack(spacing: 0) {
-                    HStack(spacing: 3) {
-                        Text("Jugador")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text("Último").frame(width: 50, alignment: .trailing)
-                        Text("Media").frame(width: 43, alignment: .trailing)
-                    }
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(estiloRetro ? paleta.secundario : (estiloPlumon ? plumon.secundario : texto.opacity(0.65)))
-                    .padding(.horizontal, 5)
-                    .frame(height: altoEncabezadoTabla, alignment: .top)
-                    ScrollView {
-                        LazyVStack(spacing: 4) {
-                            ForEach(Array(participantesOrdenados.enumerated()), id: \.element.id) { indice, jugador in
-                                fila(jugador, posicion: indice + 1)
-                                    .overlay(alignment: .top) {
-                                        if estiloPlumon && indice > 0 {
-                                            PlumonDivisorTrazo(semilla: semillaPlumonEstable(jugador.id, salto: 23), grosor: 1.3, corto: false)
+                .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .bold) : .system(size: 11, weight: .bold))
+                .foregroundStyle(estiloRetro ? (paleta.oscura ? paleta.lavanda : paleta.secundario) : estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.verde : texto.opacity(0.68)))
+                .frame(height: altoEncabezadoTabla, alignment: .center)
+                divisorCabeceraSala(semilla: 1712, color: separadorFila)
+                ScrollView {
+                    LazyVStack(spacing: 4) {
+                        ForEach(Array(participantesOrdenados.enumerated()), id: \.element.id) { indice, jugador in
+                            fila(jugador, posicion: indice + 1)
+                                .overlay(alignment: .top) {
+                                    if indice > 0 {
+                                        if estiloPlumon {
+                                            PlumonDivisorTrazo(semilla: semillaPlumonEstable(jugador.id, salto: 23), grosor: 1.2, corto: false)
                                                 .frame(height: 4).offset(y: -4).allowsHitTesting(false)
+                                        } else {
+                                            Rectangle().fill(separadorFila).frame(height: 0.6).offset(y: -2).accessibilityHidden(true)
                                         }
                                     }
-                            }
+                                }
                         }
                     }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .frame(height: altoLista(fila: altoFilaConPanel))
                 }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(height: altoLista(fila: altoFilaConPanel))
             }
-
+            .padding(.horizontal, 7)
+            .padding(.vertical, 6)
+            .modifier(MarcoTarjetaSala(diseno: diseno, fondo: fondoJugador, esPuntos: false, semillaPlumon: 1711, tema: tema, paleta: paleta, horizonte: horizonte, plumon: plumon))
         }
         .padding(.horizontal, 2)
         .padding(.top, 4)
-        .padding(.bottom, 5)
+        .padding(.bottom, estiloRetro ? 3 : 2)
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
+    @ViewBuilder
+    private func divisorCabeceraSala(semilla: Int, color: Color) -> some View {
+        if estiloPlumon {
+            PlumonDivisorTrazo(semilla: semilla, grosor: 1.2, corto: false)
+                .frame(height: 3)
+                .accessibilityHidden(true)
+        } else {
+            Rectangle().fill(color).frame(height: estiloRetro ? 1 : 0.7).accessibilityHidden(true)
+        }
+    }
+
     private var topPuntos: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let colorScore: Color = estiloRetro
+            ? (paleta.oscura ? paleta.amarillo : paleta.tinta)
+            : estiloHorizonte ? (horizonte.oscura ? horizonte.dorado : Color(red: 0x8C / 255, green: 0x41 / 255, blue: 0x00 / 255))
+            : estiloPlumon ? (plumon.oscura ? plumon.amarillo : plumon.tinta)
+            : texto
+        let colorDivisor: Color = estiloRetro
+            ? (paleta.oscura ? paleta.amarillo.opacity(0.35) : paleta.linea.opacity(0.3))
+            : estiloHorizonte
+            ? (horizonte.oscura ? horizonte.dorado.opacity(0.28) : Color(red: 0xD9 / 255, green: 0xA7 / 255, blue: 0x88 / 255).opacity(0.55))
+            : diseno == .clasico
+            ? tema.linea.opacity(tema.colorScheme == .dark ? 0.55 : 0.35)
+            : (tema.colorScheme == .dark ? Color.white.opacity(0.16) : tema.linea.opacity(0.28))
+        return VStack(alignment: .leading, spacing: 0) {
             Text("Puntos")
                 .font(estiloPlumon ? PlumonTipografia.etiqueta(.caption, peso: .bold) : .caption.weight(.bold))
-                .foregroundStyle(estiloRetro ? paleta.secundario : (estiloPlumon ? plumon.secundario : texto.opacity(0.65)))
+                .foregroundStyle(estiloRetro ? (paleta.oscura ? paleta.amarillo : paleta.secundario) : estiloHorizonte ? colorScore : (estiloPlumon ? colorScore : texto.opacity(0.68)))
                 .accessibilityIdentifier("salas-top-puntos")
-                .frame(height: altoEncabezadoTabla, alignment: .top)
-            listaPuntos(alto: altoLista(fila: altoFilaConPanel) - (estiloRetro ? 5 : 0), color: estiloRetro ? (paleta.oscura ? paleta.amarillo : paleta.texto) : texto)
+                .frame(height: altoEncabezadoTabla, alignment: .center)
+            divisorCabeceraSala(semilla: 1707, color: colorDivisor)
+            listaPuntos(alto: altoLista(fila: altoFilaConPanel), color: colorScore)
         }
     }
 
     private func listaPuntos(alto: CGFloat, color: Color, fuente: Font = .system(size: 12, weight: .semibold)) -> some View {
         let jugadores = rondaActual.jugadoresPorPuntos
-        let separador = esquemaTabla == .dark ? Color.white.opacity(0.28) : Color.gray.opacity(0.45)
+        let separador = diseno == .clasico
+            ? tema.linea.opacity(esquemaTabla == .dark ? 0.60 : 0.45)
+            : (esquemaTabla == .dark ? Color.white.opacity(0.28) : Color.gray.opacity(0.45))
         let filasCompletas = max(1, Int(alto / altoFilaPuntos))
         return ScrollView {
             LazyVStack(spacing: 0) {
@@ -896,8 +1037,12 @@ struct CronometroSalaView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 2) {
+                let colorDnf: Color = estiloPlumon ? plumon.rojo
+                    : estiloRetro ? (paleta.oscura ? Color(red: 0xFF / 255, green: 0x8A / 255, blue: 0x7A / 255) : Color(red: 0xB5 / 255, green: 0x2D / 255, blue: 0x18 / 255))
+                    : estiloHorizonte ? horizonte.peligro
+                    : PaletaSalaClasica(tema: tema).peligro
                 Text(jugador.ultimoEsDNF ? "DNF" : tiempo(jugador.ultimoEnMilisegundos))
-                    .foregroundStyle(estiloPlumon ? (jugador.ultimoEsDNF ? plumon.rojo : plumon.tinta) : diseno == .clasico && jugador.ultimoEsDNF ? PaletaSalaClasica(tema: tema).peligro : texto)
+                    .foregroundStyle(jugador.ultimoEsDNF ? colorDnf : (estiloPlumon ? plumon.tinta : texto))
                     .lineLimit(1).minimumScaleFactor(0.6)
             }
             .font(.system(size: 12, weight: .semibold, design: .monospaced))
@@ -908,23 +1053,8 @@ struct CronometroSalaView: View {
                 .foregroundStyle(estiloRetro ? texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? (jugador.mediaEnMilisegundos == nil ? plumon.terciario : plumon.azul) : diseno == .clasico ? PaletaSalaClasica(tema: tema).tintaAcento : tema.acento)))
                 .frame(width: 43, alignment: .trailing)
         }
-        .padding(.horizontal, estiloPlumon ? 2 : 5)
         .padding(.vertical, estiloPlumon ? 4 : 5)
         .frame(height: altoFilaConPanel)
-        .background {
-            if diseno == .clasico {
-                Color.clear.superficieSalaClasica(tema, radio: 10, resaltada: posicion == 1)
-            } else if !estiloPlumon {
-                RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12)
-                    .fill(estiloRetro ? (paleta.oscura ? paleta.fondo : paleta.amarillo.opacity(0.13)) : (estiloHorizonte ? (AcentoSalaAmigos.lavanda.relleno(diseno, oscuro: horizonte.oscura) ?? horizonte.superficieTranslucida) : tema.acento.opacity(0.045)))
-            }
-        }
-        .overlay {
-            if !estiloPlumon && diseno != .clasico {
-                RoundedRectangle(cornerRadius: estiloRetro ? 8 : 12)
-                    .strokeBorder(estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde.opacity(0.7) : tema.linea.opacity(0.18)), lineWidth: estiloRetro ? 1.2 : 0.8)
-            }
-        }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("salas-jugador-\(jugador.id)")
     }
@@ -980,7 +1110,18 @@ struct CronometroSalaView: View {
                 .accessibilityLabel(Text(estado))
             Text("(\(jugador.solves))").fixedSize()
             if jugador.id == modelo.jugadorLocalID {
-                Text("Tú").fontWeight(.bold).fixedSize()
+                let colorTu: Color = switch diseno {
+                case .retro: paleta.oscura ? paleta.naranja : Color(red: 0x9E / 255, green: 0x3C / 255, blue: 0x00 / 255)
+                case .horizonte: horizonte.acento
+                case .plumon: plumon.azul
+                case .terminal: tema.paletaTerminal.azul
+                case .diario: tema.paletaDiario.acento(.cobalto)
+                case .arcade: tema.paletaArcade.tinta(.cian)
+                case .ticket: tema.paletaTicket.tinta(.indigo)
+                case .plano: tema.paletaPlano.cian
+                case .clasico: PaletaSalaClasica(tema: tema).tintaAcento
+                }
+                Text("Tú").fontWeight(.bold).foregroundStyle(colorTu).fixedSize()
             }
             if ganoUltimaRonda(jugador) {
                 Image(systemName: "star.fill")
@@ -1016,14 +1157,21 @@ struct CronometroSalaView: View {
         let papel = tema.paletaDiario
         let altoMaximo: CGFloat = 88
         let tamano = tamanoScramble.tamanoFuenteAjustado(para: rondaActual.categoria)
-        let mezclaTematica = estiloPlumon || (diseno.arteTorneoOnline && rondaActual.torneo != nil)
-        let tintaScramble = !diseno.usaAcentosAmigosPropios || estiloPlumon
-        let colorAmigos = rondaActual.torneo == nil ? AcentoSalaAmigos.azul.relleno(
-            diseno, oscuro: tema.colorScheme == .dark, destacado: tintaScramble
-        ) : nil
+        let mezclaTematica = diseno.arteTorneoOnline && rondaActual.torneo != nil
+        let oscuro = tema.colorScheme == .dark
+        let fondoScramble: Color = switch diseno {
+        case .retro: paleta.oscura ? paleta.papel : Color(red: 0xC6 / 255, green: 0xF0 / 255, blue: 0xDC / 255)
+        case .horizonte: horizonte.oscura ? horizonte.superficieSolida.opacity(0.90) : Color(red: 0xDF / 255, green: 0xEA / 255, blue: 0xFA / 255).opacity(0.92)
+        case .plumon: plumon.oscura ? plumon.fondo : Color(red: 0xDC / 255, green: 0xEB / 255, blue: 0xFF / 255)
+        case .terminal: tema.paletaTerminal.oscura ? tema.paletaTerminal.superficie : Color(red: 0xE4 / 255, green: 0xF2 / 255, blue: 0xF5 / 255)
+        case .diario: papel.oscura ? papel.superficie : papel.suave(.petroleo)
+        case .arcade: tema.paletaArcade.oscura ? tema.paletaArcade.superficie : tema.paletaArcade.suave(.cian)
+        case .ticket: tema.paletaTicket.oscura ? tema.paletaTicket.superficie : tema.paletaTicket.suave(.teal)
+        case .plano: oscuro ? tema.paletaPlano.superficie : Color(red: 0xDC / 255, green: 0xEC / 255, blue: 0xFB / 255)
+        case .clasico: PaletaSalaClasica(tema: tema).campo
+        }
         let fondoTintado = estiloRetro || estiloPlumon || estiloHorizonte
         return VStack(spacing: 0) {
-            if !mezclaTematica && !estiloEditorial && diseno != .plano && diseno != .clasico { separador(semilla: 1721) }
             ScrollView {
                 scrambleAjustado(tamano: tamano)
                     .accessibilityIdentifier("salas-scramble-ronda")
@@ -1040,38 +1188,68 @@ struct CronometroSalaView: View {
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, estiloEditorial ? 12 : 8)
-                .padding(.vertical, diseno == .diario || diseno == .ticket ? 8 : 6)
-                .foregroundStyle((colorAmigos != nil && tintaScramble) ? AcentoSalaAmigos.azul.tinta : mezclaTematica && fondoTintado ? arte.tinta : texto)
+                .padding(.vertical, diseno == .diario || diseno == .ticket ? 8 : 7)
+                .foregroundStyle(mezclaTematica && fondoTintado ? arte.tintaSobre(arte.lavanda) : estiloRetro ? (paleta.oscura ? paleta.texto : paleta.tinta) : estiloHorizonte ? horizonte.texto : estiloPlumon ? plumon.tinta : texto)
                 .background {
                     if mezclaTematica {
                         Color.clear.modifier(MarcoTorneoOnline(diseno: diseno,
-                            color: colorAmigos ?? (fondoTintado ? arte.lavanda : nil)))
-                    } else if let colorAmigos {
-                        if estiloRetro {
-                            Color.clear.cajaRetro(colorAmigos, relieve: false, radio: 8)
-                        } else if diseno == .plano {
-                            Color.clear.marcoPlano(tema.paletaPlano, fondo: colorAmigos)
-                        } else if diseno == .arcade || diseno == .ticket {
-                            Color.clear.panelDiarioOArcade(tema, profundo: true, fondo: colorAmigos)
-                        } else if estiloEditorial {
-                            BordeRasgadoDiario().fill(colorAmigos)
-                                .overlay { BordeRasgadoDiario().stroke(papel.borde, lineWidth: 1) }
-                        } else if diseno == .terminal {
-                            Color.clear.panelTerminal(tema.paletaTerminal, fondo: colorAmigos)
-                        } else {
-                            RoundedRectangle(cornerRadius: 8).fill(colorAmigos)
-                        }
+                            color: fondoTintado ? arte.lavanda : nil,
+                            borde: fondoTintado ? arte.bordeSobre(arte.lavanda) : nil))
+                    } else if estiloPlumon {
+                        RoundedRectangle(cornerRadius: 12).fill(fondoScramble)
+                            .marcoPlumon(color: plumon.azul, semilla: 1722, grosor: 2.2, radio: 12)
+                    } else if estiloRetro {
+                        Color.clear.cajaRetro(fondoScramble, relieve: true, radio: 10, desplazamiento: 2.5, grosor: 1.5)
+                            .overlay {
+                                if paleta.oscura {
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(paleta.menta.opacity(0.7), lineWidth: 1.5)
+                                }
+                            }
+                    } else if estiloHorizonte {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(fondoScramble)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(
+                                    LinearGradient(
+                                        colors: horizonte.oscura
+                                            ? [horizonte.cielo.opacity(0.42), horizonte.cielo.opacity(0.14)]
+                                            : [Color.white.opacity(0.65), Color(red: 0x8B / 255, green: 0xAF / 255, blue: 0xD8 / 255).opacity(0.75)],
+                                        startPoint: .top, endPoint: .bottom
+                                    ), lineWidth: 1
+                                )
+                            }
+                    } else if diseno == .terminal {
+                        let p = tema.paletaTerminal
+                        Rectangle().fill(fondoScramble)
+                            .overlay { Rectangle().strokeBorder(p.oscura ? p.cian.opacity(0.68) : p.borde, lineWidth: 1) }
                     } else if diseno == .clasico {
-                        Color.clear.superficieSalaClasica(tema, radio: 12)
+                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tema.estilo(.promedios).superficie)
+                            .shadow(color: Color.black.opacity(oscuro ? 0.28 : 0.07), radius: 6, y: 2)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(
+                                    PaletaSalaClasica(tema: tema).borde, lineWidth: 1
+                                )
+                            }
                     } else if diseno == .plano {
-                        Color.clear.marcoPlano(tema.paletaPlano)
-                    } else if diseno == .arcade || diseno == .ticket { Color.clear.panelDiarioOArcade(tema, profundo: true) }
-                    else if estiloEditorial {
-                        BordeRasgadoDiario().fill(papel.superficie)
-                            .overlay { BordeRasgadoDiario().stroke(papel.borde, lineWidth: 1) }
+                        let p = tema.paletaPlano
+                        Color.clear.placaPlano(p, fondo: fondoScramble, borde: oscuro ? p.esmeralda.opacity(0.78) : p.borde)
+                    } else if diseno == .arcade {
+                        let p = tema.paletaArcade
+                        Color.clear.marcoArcade(p, fondo: fondoScramble, borde: oscuro ? p.tinta(.cian) : p.borde, paso: 5.5, doble: true, sombra: CGSize(width: 2, height: 4))
+                    } else if diseno == .ticket {
+                        let p = tema.paletaTicket
+                        Color.clear.marcoTicket(p, corte: .recibo(doble: true), fondo: fondoScramble, borde: oscuro ? p.tinta(.teal).opacity(0.72) : p.borde, radio: 14)
+                    } else if estiloEditorial {
+                        BordeRasgadoDiario().fill(fondoScramble)
+                            .overlay { BordeRasgadoDiario().stroke(oscuro ? papel.acento(.petroleo).opacity(0.72) : papel.borde.opacity(0.72), lineWidth: oscuro ? 1.4 : 1.2) }
+                            .background {
+                                TramaDiario(color: papel.borde.opacity(oscuro ? 0.50 : 0.28))
+                                    .clipShape(BordeRasgadoDiario())
+                                    .offset(x: 3, y: 3)
+                            }
                     }
                 }
-            if !mezclaTematica && !estiloEditorial && diseno != .plano && diseno != .clasico { separador(semilla: 1723) }
+                .padding(.trailing, diseno == .diario || estiloRetro ? 3 : 0)
+                .padding(.bottom, diseno == .diario || estiloRetro ? 3 : 0)
         }
     }
 
@@ -1323,23 +1501,24 @@ struct CronometroSalaView: View {
                 Text(error).font(.caption).foregroundStyle(PaletaSalaClasica(tema: tema).peligro)
             }
             if modelo.sala?.esAnfitrion == true && !rondaActual.jugadores.isEmpty && rondaActual.torneo?.finished != true {
-                if rondaActual.torneo == nil, diseno.usaAcentosAmigosPropios,
-                   let relleno = AcentoSalaAmigos.oro.relleno(diseno, oscuro: tema.colorScheme == .dark, destacado: true) {
-                    botonSiguienteRonda.buttonStyle(BotonAccionTematicoTorneo(diseno: diseno, color: relleno, amigos: true))
-                } else if estiloPlumon || (diseno.accionIlustradaTorneo && rondaActual.torneo != nil) {
+                if diseno.accionIlustradaTorneo && rondaActual.torneo != nil {
                     botonSiguienteRonda.buttonStyle(BotonAccionTematicoTorneo(diseno: diseno, color: arte.amarillo))
                 } else {
                     switch diseno {
                     case .clasico: botonSiguienteRonda.buttonSalaNativo(destacado: true).padding(.bottom, 8)
-                    case .retro: botonSiguienteRonda.buttonStyle(BotonRetro(relleno: AcentoSalaAmigos.oro.relleno(diseno, oscuro: false, destacado: true))).padding(.trailing, 3)
-                    case .horizonte: botonSiguienteRonda.buttonStyle(BotonHorizonte(estilo: .primario,
-                        rellenoSala: AcentoSalaAmigos.oro.relleno(diseno, oscuro: false, destacado: true),
-                        tintaSala: AcentoSalaAmigos.oro.tinta))
-                    case .plumon: botonSiguienteRonda.buttonStyle(BotonAccionTematicoTorneo(diseno: diseno, color: arte.amarillo))
-                    case .arcade: botonSiguienteRonda.buttonStyle(BotonArcade(tinta: .amarillo, relleno: true, anchoCompleto: true))
-                    case .diario: botonSiguienteRonda.buttonStyle(BotonDiario(tinta: .bermellon, relleno: true, anchoCompleto: true))
-                    case .ticket: botonSiguienteRonda.buttonStyle(BotonTicket(tinta: .coral))
-                    case .plano: botonSiguienteRonda.buttonStyle(BotonPlano(anchoCompleto: true))
+                    case .retro: botonSiguienteRonda.buttonStyle(BotonRetro(relleno: paleta.naranja)).padding(.trailing, 3)
+                    case .horizonte: botonSiguienteRonda.buttonStyle(BotonHorizonte(estilo: .primario))
+                    case .plumon: botonSiguienteRonda.buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1741))
+                    case .arcade: botonSiguienteRonda.buttonStyle(BotonArcade(tinta: .amarillo, relleno: true, anchoCompleto: true, tamanoTexto: 14))
+                    case .diario:
+                        let papel = tema.paletaDiario
+                        botonSiguienteRonda.buttonStyle(.plain)
+                            .font(FuenteDiario.negrita.font(15))
+                            .foregroundStyle(papel.sobre(.bermellon))
+                            .background(papel.acento(.bermellon), in: RoundedRectangle(cornerRadius: 6))
+                            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(papel.borde, lineWidth: 1.5).allowsHitTesting(false) }
+                    case .ticket: botonSiguienteRonda.buttonStyle(BotonTicket(tinta: .coral, relleno: true, estiloSalaEspera: true))
+                    case .plano: botonSiguienteRonda.buttonStyle(AccionSalaPlano(destacado: true))
                     case .terminal:
                         botonSiguienteRonda.buttonStyle(.plain)
                             .font(TerminalFuente.negrita.font(14))
@@ -1425,5 +1604,70 @@ private struct AjusteScrambleSala: Layout {
         }
         let ultimo = subviews.count - 2
         return (ultimo, subviews[ultimo].sizeThatFits(propuesta))
+    }
+}
+
+private struct MarcoTarjetaSala: ViewModifier {
+    let diseno: DisenoApp
+    let fondo: Color
+    let esPuntos: Bool
+    let semillaPlumon: Int
+    let tema: TemaApp
+    let paleta: PaletaRetro
+    let horizonte: PaletaHorizonte
+    let plumon: PaletaPlumon
+
+    func body(content: Content) -> some View {
+        let oscuro = tema.colorScheme == .dark
+        switch diseno {
+        case .retro:
+            content
+                .cajaRetro(fondo, relieve: true, radio: 10, desplazamiento: 2.5, grosor: 1.5)
+                .overlay {
+                    if paleta.oscura {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder((esPuntos ? paleta.amarillo : paleta.lavanda).opacity(0.7), lineWidth: 1.5)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .padding(.trailing, 2.5)
+                .padding(.bottom, 3.5)
+        case .horizonte:
+            let bordeInf = esPuntos
+                ? Color(red: 0xD9 / 255, green: 0xA7 / 255, blue: 0x88 / 255).opacity(0.75)
+                : Color(red: 0xB8 / 255, green: 0xA2 / 255, blue: 0xD6 / 255).opacity(0.8)
+            let brilloOsc = esPuntos ? horizonte.dorado : horizonte.cielo
+            content
+                .background(fondo, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: horizonte.oscura
+                                    ? [brilloOsc.opacity(0.45), brilloOsc.opacity(0.14)]
+                                    : [Color.white.opacity(0.65), bordeInf],
+                                startPoint: .top, endPoint: .bottom
+                            ),
+                            lineWidth: 1
+                        )
+                        .allowsHitTesting(false)
+                }
+        case .plumon:
+            let borde: Color = esPuntos
+                ? (plumon.oscura ? plumon.amarillo : plumon.tinta)
+                : plumon.verde
+            content
+                .background(fondo, in: RoundedRectangle(cornerRadius: 12))
+                .marcoPlumon(color: borde, semilla: semillaPlumon, grosor: 1.8, radio: 12)
+        default:
+            content
+                .background(fondo, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .shadow(color: Color.black.opacity(oscuro ? 0.28 : 0.07), radius: 6, y: 2)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(diseno == .clasico ? PaletaSalaClasica(tema: tema).borde : (oscuro ? Color.white.opacity(0.16) : tema.acento.opacity(0.20)), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+        }
     }
 }

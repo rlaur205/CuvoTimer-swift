@@ -395,9 +395,7 @@ struct HorizonteContenidoEstadisticas: View {
 
         return VStack(alignment: .leading, spacing: 4) {
             Text(titulo)
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(0.7)
-                .textCase(.uppercase)
+                .font(.system(size: etiquetaTamano, weight: .semibold))
                 .foregroundStyle(paleta.secundario)
             Text(valor)
                 .sustituirContenido(alCambiar: valor)
@@ -417,7 +415,7 @@ struct HorizonteContenidoEstadisticas: View {
         let sinDatos = valor == "—"
         return VStack(alignment: .leading, spacing: 2) {
             Text(titulo)
-                .font(.system(size: etiquetaTamano))
+                .font(.system(size: etiquetaTamano, weight: .semibold))
                 .foregroundStyle(paleta.secundario)
             Text(valor)
                 .sustituirContenido(alCambiar: valor)

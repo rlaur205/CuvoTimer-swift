@@ -194,6 +194,7 @@ struct RetroNuevaSesion: View {
         }
         .animarCambioFormularioSesion(alCambiar: (puzzleActual?.eventos.count ?? 0) > 1)
         .ajustarAlturaHojaSesion(alturaFormulario, inicial: 580, extra: margenExteriorPanelRetro)
+        .presentationDragIndicator(.visible)
     }
 
     private var puedeCrear: Bool {

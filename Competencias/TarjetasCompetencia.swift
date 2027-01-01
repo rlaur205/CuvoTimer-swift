@@ -10,13 +10,12 @@ struct TarjetaRondaCompetencia: View {
     let cambiarPenalizacion: ((UUID, PenalizacionTiempo) -> Void)?
     let tituloAccion: LocalizedStringKey
     let accion: () -> Void
-    var pausar: (() -> Void)? = nil
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
-    @Environment(\.locale) private var locale
+    private let locale = Locale(identifier: "en_US_POSIX")
     @ScaledMetric(relativeTo: .caption) private var anchoNumero = 18.0
     @ScaledMetric(relativeTo: .caption) private var anchoPenalizacion = 92.0
 
@@ -95,42 +94,22 @@ struct TarjetaRondaCompetencia: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: diseno == .terminal ? 7 : 9) {
-            if estiloHorizonte {
-                HorizontePaisajeView(modo: .miniatura)
-                    .frame(height: 58)
-                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    .overlay(alignment: .bottom) {
-                        LinearGradient(
-                            colors: [.clear, horizonte.superficie.opacity(0.65)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    }
-            }
+        VStack(alignment: .leading, spacing: 9) {
             encabezado
             metricas
             tablaIntentos
-
-            HStack(spacing: 8) {
-                if diseno == .terminal, let pausar {
-                    BotonTarjetaCompetencia(titulo: "Pausar", diseno: diseno, rellenoRetro: nil,
-                                            primario: false, accion: pausar)
-                        .accessibilityIdentifier("pausar-competencia-ronda")
-                }
-                BotonTarjetaCompetencia(
-                    titulo: tituloAccion,
-                    diseno: diseno,
-                    rellenoRetro: clasifica ? paleta.lima : paleta.amarillo,
-                    primario: true,
-                    accion: accion
-                )
-            }
+            BotonTarjetaCompetencia(
+                titulo: tituloAccion,
+                diseno: diseno,
+                rellenoRetro: clasifica ? paleta.lima : paleta.amarillo,
+                primario: true,
+                accion: accion
+            )
+            .accessibilityIdentifier("competencia-continuar-ronda")
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(FondoTarjetaCompetencia(diseno: diseno))
+        .modifier(FondoTarjetaCompetencia(diseno: diseno, resultadoRonda: true))
         .foregroundStyle(colorTexto)
     }
 
@@ -158,11 +137,13 @@ struct TarjetaRondaCompetencia: View {
                 : (esUltimaRonda ? .finalista : .noClasifica)
             MarcaEstadoCompetenciaPlumon(estado: estado, semilla: 1307)
         } else {
+            let finalistaClasico = diseno == .clasico && !clasifica && esUltimaRonda
             DistintivoCompetencia(
                 texto: textoEstado,
-                tono: clasifica ? .positivo : .negativo,
+                tono: finalistaClasico ? .neutral : (clasifica ? .positivo : .negativo),
                 diseno: diseno,
-                destacado: true
+                destacado: true,
+                acento: finalistaClasico ? tema.acento : acentoEstado
             )
         }
     }
@@ -170,7 +151,7 @@ struct TarjetaRondaCompetencia: View {
     private var tituloRonda: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(LocalizedStringKey(nombreRonda))
-                .font(estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) : .system(.headline, design: estiloRetro ? .monospaced : (estiloHorizonte ? .serif : .rounded), weight: estiloRetro ? .black : .bold))
+                .font(fuenteTitulo)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
@@ -188,85 +169,62 @@ struct TarjetaRondaCompetencia: View {
         }
     }
 
-    @ViewBuilder
+    private var fuenteTitulo: Font {
+        switch diseno {
+        case .arcade: FuenteArcade.pixel(16)
+        case .diario: FuenteDiario.negrita.font(19)
+        case .horizonte: .system(.headline, design: .serif, weight: .bold)
+        case .plano: FuentePlano.titulo(18)
+        case .plumon: PlumonTipografia.titulo(.headline, peso: .bold)
+        case .terminal: TerminalFuente.negrita.font(16)
+        case .ticket: FuenteTicket.titulo(19)
+        case .retro, .clasico: .headline.bold()
+        }
+    }
+
+    private var acentoEstado: Color {
+        if estiloRetro { return clasifica ? paleta.lima : paleta.coral }
+        if estiloHorizonte { return clasifica ? horizonte.positivo : horizonte.peligro }
+        if estiloPlumon { return clasifica ? plumon.verde : plumon.rojo }
+        switch diseno {
+        case .arcade: return tema.paletaArcade.tinta(clasifica ? .verde : .rojo)
+        case .diario: return tema.paletaDiario.acento(clasifica ? .esmeralda : .bermellon)
+        case .plano: return clasifica ? tema.paletaPlano.esmeralda : tema.paletaPlano.coral
+        case .terminal: return clasifica ? tema.paletaTerminal.verde : tema.paletaTerminal.rojo
+        case .ticket: return tema.paletaTicket.tinta(clasifica ? .teal : .coral)
+        default:
+            if tema.colorScheme == .dark { return (clasifica ? Color(red: 0.42, green: 0.85, blue: 0.58) : Color(red: 1, green: 0.50, blue: 0.52)) }
+            return clasifica ? Color(red: 0.08, green: 0.49, blue: 0.28) : Color(red: 0.71, green: 0.14, blue: 0.18)
+        }
+    }
+
+    private var acentoMeta: Color {
+        switch diseno {
+        case .retro: paleta.lavanda
+        case .horizonte: horizonte.lavanda
+        case .plumon: plumon.azul
+        case .terminal: tema.paletaTerminal.cian
+        case .diario: tema.paletaDiario.acento(.ocre)
+        case .arcade: tema.paletaArcade.tinta(.cian)
+        case .ticket: tema.paletaTicket.tinta(.indigo)
+        case .plano: tema.paletaPlano.cian
+        case .clasico: tema.acento
+        }
+    }
+
     private var metricas: some View {
-        if estiloPlumon {
-            let colorPromedio: Color = clasifica ? plumon.verde : (promedio == .dnf || !clasifica ? plumon.rojo : plumon.tinta)
-            VStack(spacing: 6) {
-                PlumonDivisorTrazo(semilla: 1309, grosor: 1.9, corto: false)
-                HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Promedio")
-                            .font(PlumonTipografia.etiqueta(.caption2, peso: .bold))
-                            .foregroundStyle(plumon.secundario)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(FormatoVisualTiempo.compacto.aplicar(textoPromedio))
-                                .font(PlumonTipografia.digito(tamano: 26))
-                                .monospacedDigit()
-                                .foregroundStyle(colorPromedio)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.65)
-                                .padding(.horizontal, clasifica ? 10 : 0)
-                                .padding(.vertical, clasifica ? 3 : 0)
-                                .overlay {
-                                    if clasifica {
-                                        PlumonCirculoForma(semilla: 1311, grosor: 2.4, vueltasExtra: 0.08)
-                                            .fill(plumon.verde)
-                                            .allowsHitTesting(false)
-                                            .accessibilityHidden(true)
-                                    }
-                                }
-                            if !clasifica || promedio == .dnf {
-                                PlumonSubrayadoForma(semilla: 1312, grosor: 2.4)
-                                    .fill(plumon.rojo)
-                                    .frame(width: 52, height: 3)
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 6)
-                    .accessibilityElement(children: .combine)
-
-                    PlumonLineaForma(semilla: 1313, grosor: 1.8, vertical: true, curvatura: 2.0)
-                        .fill(plumon.trazoMedio)
-                        .frame(width: 9)
-                        .padding(.vertical, 4)
-                        .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Meta")
-                            .font(PlumonTipografia.etiqueta(.caption2, peso: .bold))
-                            .foregroundStyle(plumon.secundario)
-                        Text(textoMeta)
-                            .font(PlumonTipografia.cifra(.title3, peso: .bold))
-                            .monospacedDigit()
-                            .foregroundStyle(plumon.tinta)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 10)
-                    .accessibilityElement(children: .combine)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                PlumonDivisorTrazo(semilla: 1315, grosor: 1.9, corto: false)
-            }
-        } else {
-            HStack(spacing: 7) {
-                MetricaCompetencia(
-                    titulo: "Promedio",
-                    valor: FormatoVisualTiempo.compacto.aplicar(textoPromedio),
-                    diseno: diseno,
-                    tono: tonoPromedio
-                )
-
-                MetricaCompetencia(
-                    titulo: "Meta",
-                    valor: textoMeta,
-                    diseno: diseno
-                )
-            }
+        HStack(spacing: 8) {
+            MetricaCompetencia(
+                titulo: "Promedio", valor: FormatoVisualTiempo.compacto.aplicar(textoPromedio),
+                diseno: diseno,
+                tono: tonoPromedio,
+                acento: acentoEstado,
+                destacadaRonda: true
+            )
+            MetricaCompetencia(
+                titulo: "Meta", valor: textoMeta, diseno: diseno,
+                acento: acentoMeta, destacadaRonda: true, indiceTinta: 1
+            )
         }
     }
 
@@ -281,7 +239,7 @@ struct TarjetaRondaCompetencia: View {
 
                 if editable {
                     Text("Penalización")
-                        .frame(width: anchoPenalizacion, alignment: .trailing)
+                        .frame(width: anchoPenalizacion)
                 }
             }
             .font(.system(.caption2, design: estiloRetro ? .monospaced : .default, weight: .bold))
@@ -294,6 +252,7 @@ struct TarjetaRondaCompetencia: View {
                 }
                 filaIntento(indice)
                     .padding(.vertical, 2)
+                    .frame(minHeight: 32)
                     .background {
                         if !estiloPlumon && indice.isMultiple(of: 2) {
                             RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : 6, style: .continuous)
@@ -321,7 +280,7 @@ struct TarjetaRondaCompetencia: View {
 
                 if let cambiarPenalizacion {
                     selectorPenalizacion(intento, numero: numero, cambiar: cambiarPenalizacion)
-                        .frame(width: anchoPenalizacion, alignment: diseno == .terminal ? .trailing : .center)
+                        .frame(width: anchoPenalizacion, alignment: .center)
                 }
             } else {
                 Text("—")
@@ -350,8 +309,8 @@ struct TarjetaRondaCompetencia: View {
             .font(diseno == .terminal ? TerminalFuente.seminegrita.font(14)
                   : .system(.subheadline, design: estiloRetro ? .monospaced : .rounded, weight: .semibold))
             .monospacedDigit()
-            .strikethrough(descartado, color: colorSecundario)
-            .foregroundStyle(descartado ? colorSecundario : colorTiempo(intento))
+            .strikethrough(descartado, color: colorTexto.opacity(0.75))
+            .foregroundStyle(descartado ? colorTexto.opacity(0.78) : colorTiempo(intento))
             .lineLimit(1)
             .minimumScaleFactor(0.65)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -363,8 +322,14 @@ struct TarjetaRondaCompetencia: View {
         case .ninguna:
             return colorTexto
         case .masDos:
+            if diseno == .clasico {
+                return tema.colorScheme == .dark ? Color(red: 1, green: 0.70, blue: 0.25) : Color(red: 0.76, green: 0.39, blue: 0)
+            }
             return estiloRetro ? paleta.naranja : (estiloHorizonte ? horizonte.advertencia : (estiloPlumon ? plumon.amarilloTexto : .orange))
         case .dnf:
+            if diseno == .clasico {
+                return tema.colorScheme == .dark ? Color(red: 1, green: 0.50, blue: 0.52) : Color(red: 0.71, green: 0.14, blue: 0.18)
+            }
             return estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : (estiloPlumon ? plumon.rojo : .red))
         }
     }
@@ -423,6 +388,7 @@ struct TarjetaRondaCompetencia: View {
             .disabled(bloqueado)
             .accessibilityLabel(Text("Penalización del intento \(numero)"))
             .accessibilityHint(Text(pista))
+            .accessibilityIdentifier("competencia-penalizacion-\(numero)")
         }
     }
 }
@@ -439,7 +405,7 @@ struct TarjetaResumenCompetencia: View {
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
-    @Environment(\.locale) private var locale
+    private let locale = Locale(identifier: "en_US_POSIX")
     @Environment(\.dynamicTypeSize) private var tipoDinamico
 
     private var estiloRetro: Bool { diseno == .retro }
@@ -450,14 +416,12 @@ struct TarjetaResumenCompetencia: View {
         competencia.configuracion.formato
     }
 
-    private var columnas: [GridItem] {
-        if tipoDinamico.isAccessibilitySize {
-            return [GridItem(.flexible(minimum: 0), spacing: 7)]
+    private var cantidadColumnas: Int { tipoDinamico.isAccessibilitySize ? 1 : 2 }
+
+    private var filas: [Range<Int>] {
+        stride(from: 0, to: competencia.rondas.count, by: cantidadColumnas).map {
+            $0..<min($0 + cantidadColumnas, competencia.rondas.count)
         }
-        return [
-            GridItem(.flexible(minimum: 0), spacing: 7),
-            GridItem(.flexible(minimum: 0), spacing: 7)
-        ]
     }
 
     private var colorTexto: Color {
@@ -470,30 +434,17 @@ struct TarjetaResumenCompetencia: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if estiloHorizonte {
-                HorizontePaisajeView(modo: .miniatura)
-                    .frame(height: 62)
-                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    .overlay(alignment: .bottom) {
-                        LinearGradient(
-                            colors: [.clear, horizonte.superficie.opacity(0.65)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    }
-            }
             encabezado
             promedios
             if estiloPlumon {
                 PlumonDivisorTrazo(semilla: 1359, grosor: 1.9, corto: false)
             }
-            MarcasCompetenciaView(competencia: competencia, diseno: diseno)
+            MarcasCompetenciaView(competencia: competencia, diseno: diseno, enResumenFinal: true)
             botones
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(FondoTarjetaCompetencia(diseno: diseno))
+        .modifier(FondoTarjetaCompetencia(diseno: diseno, texturaHorizonte: estiloHorizonte))
         .foregroundStyle(colorTexto)
     }
 
@@ -516,7 +467,9 @@ struct TarjetaResumenCompetencia: View {
     private var titulo: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Resultado")
-                .font(estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) : .system(.headline, design: estiloRetro ? .monospaced : (estiloHorizonte ? .serif : .rounded), weight: estiloRetro ? .black : .bold))
+                .font(diseno == .terminal ? TerminalFuente.negrita.font(18) :
+                          estiloPlumon ? PlumonTipografia.titulo(.title3, peso: .bold) :
+                          .system(.headline, design: estiloRetro ? .monospaced : (estiloHorizonte || diseno == .diario ? .serif : .default), weight: .bold))
                 .accessibilityAddTraits(.isHeader)
             if estiloPlumon {
                 PlumonSubrayadoForma(semilla: 1341, grosor: 2.4)
@@ -524,6 +477,21 @@ struct TarjetaResumenCompetencia: View {
                     .frame(width: 56, height: 4)
                     .accessibilityHidden(true)
             }
+        }
+    }
+
+    private var tintaPositiva: Color? {
+        switch diseno {
+        case .retro: nil
+        case .horizonte: horizonte.positivo
+        case .terminal:
+            tema.paletaTerminal.oscura ? tema.paletaTerminal.verde : Color(red: 0.18, green: 0.42, blue: 0.19)
+        case .diario: tema.paletaDiario.acento(.esmeralda)
+        case .arcade: tema.paletaArcade.tinta(.verde)
+        case .ticket: tema.paletaTicket.tinta(.teal)
+        case .plano: tema.paletaPlano.esmeralda
+        case .clasico: tema.colorScheme == .dark ? Color(red: 0.42, green: 0.85, blue: 0.58) : Color(red: 0.08, green: 0.49, blue: 0.28)
+        case .plumon: Color(red: 0.12, green: 0.56, blue: 0.32)
         }
     }
 
@@ -541,7 +509,8 @@ struct TarjetaResumenCompetencia: View {
                     texto: "Campeón",
                     tono: .positivo,
                     diseno: diseno,
-                    destacado: true
+                    destacado: true,
+                    acento: tintaPositiva
                 )
             case .finalista:
                 DistintivoCompetencia(
@@ -568,7 +537,8 @@ struct TarjetaResumenCompetencia: View {
     private var promedios: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Promedios por ronda")
-                .font(.system(.caption, design: estiloRetro ? .monospaced : .default, weight: .bold))
+                .font(diseno == .terminal ? TerminalFuente.negrita.font(12) :
+                          .system(.caption, design: estiloRetro ? .monospaced : .default, weight: .bold))
                 .foregroundStyle(colorSecundario)
                 .accessibilityAddTraits(.isHeader)
 
@@ -579,50 +549,33 @@ struct TarjetaResumenCompetencia: View {
             } else if estiloPlumon {
                 promediosPlumon
             } else {
-                LazyVGrid(columns: columnas, alignment: .leading, spacing: 7) {
-                    ForEach(competencia.rondas.indices, id: \.self) { indice in
-                        metricaRonda(indice)
+                ForEach(filas, id: \.lowerBound) { fila in
+                    HStack(spacing: 8) {
+                        ForEach(fila, id: \.self, content: metricaRonda)
                     }
                 }
             }
         }
     }
 
-    @ViewBuilder
     private var promediosPlumon: some View {
-        if tipoDinamico.isAccessibilitySize {
-            VStack(spacing: 0) {
-                ForEach(competencia.rondas.indices, id: \.self) { indice in
-                    if indice > 0 {
-                        PlumonDivisorTrazo(semilla: 1345 &+ indice * 13, grosor: 1.7, corto: false)
-                    }
-                    celdaRondaPlumon(indice)
+        VStack(spacing: 0) {
+            ForEach(filas, id: \.lowerBound) { fila in
+                if fila.lowerBound > 0 {
+                    PlumonDivisorTrazo(semilla: 1345 &+ fila.lowerBound, grosor: 1.7, corto: false)
                 }
-            }
-        } else {
-            let filas = stride(from: 0, to: competencia.rondas.count, by: 2).map { i in
-                Array(i..<min(i + 2, competencia.rondas.count))
-            }
-            VStack(spacing: 0) {
-                ForEach(Array(filas.enumerated()), id: \.offset) { filaIdx, fila in
-                    if filaIdx > 0 {
-                        PlumonDivisorTrazo(semilla: 1345 &+ filaIdx * 17, grosor: 1.7, corto: false)
-                    }
-                    HStack(spacing: 0) {
-                        celdaRondaPlumon(fila[0])
-                        PlumonLineaForma(semilla: 1351 &+ filaIdx * 19, grosor: 1.7, vertical: true, curvatura: 2.0)
+                HStack(spacing: 0) {
+                    celdaRondaPlumon(fila.lowerBound)
+                    if fila.count == 2 {
+                        PlumonLineaForma(semilla: 1351 &+ fila.lowerBound, grosor: 1.7, vertical: true, curvatura: 2.0)
                             .fill(plumon.trazoMedio)
                             .frame(width: 9)
                             .padding(.vertical, 6)
                             .accessibilityHidden(true)
-                        if fila.count > 1 {
-                            celdaRondaPlumon(fila[1])
-                        } else {
-                            Color.clear.frame(maxWidth: .infinity)
-                        }
+                        celdaRondaPlumon(fila.lowerBound + 1)
                     }
-                    .fixedSize(horizontal: false, vertical: true)
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -657,6 +610,9 @@ struct TarjetaResumenCompetencia: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 6)
         .padding(.vertical, 6)
+        .placaDatoTorneo(.plumon, tema: tema,
+            fondo: fondoDatoTorneo(.plumon, tema: tema, oscuro: tema.colorScheme == .dark, indice: indice),
+            borde: valorColor)
         .accessibilityElement(children: .combine)
     }
 
@@ -669,12 +625,15 @@ struct TarjetaResumenCompetencia: View {
             titulo: LocalizedStringKey(nombre),
             valor: FormatoVisualTiempo.compacto.aplicar(textoPromedioCompetencia(promedio, locale: locale)),
             diseno: diseno,
-            tono: tonoPromedio(promedio)
+            tono: promedio == .dnf ? .negativo : nil,
+            enResumenFinal: true,
+            superaMeta: competencia.clasifica(ronda: ronda), indiceTinta: indice
         )
     }
 
     private var botones: some View {
-        HStack(spacing: 8) {
+        let layout = tipoDinamico.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
             BotonTarjetaCompetencia(
                 titulo: "Cerrar",
                 diseno: diseno,
@@ -693,19 +652,35 @@ struct TarjetaResumenCompetencia: View {
         }
     }
 
-    private func tonoPromedio(_ promedio: PromedioCompetencia) -> TonoCompetencia? {
-        switch promedio {
-        case .dnf: return .negativo
-        default: return nil
-        }
-    }
 }
 
 struct MarcasCompetenciaView: View {
     let competencia: CompetenciaSimulada
     let diseno: DisenoApp
+    var enResumenFinal = false
 
-    @Environment(\.locale) private var locale
+    @Environment(\.locale) private var localeApp
+    @Environment(\.temaApp) private var tema
+
+    private var locale: Locale { enResumenFinal ? Locale(identifier: "en_US_POSIX") : localeApp }
+
+    private var acentosResumen: (mejor: Color, peor: Color, promedio: Color) {
+        switch diseno {
+        case .arcade: (tema.paletaArcade.tinta(.cian), tema.paletaArcade.tinta(.rojo), tema.paletaArcade.tinta(.verde))
+        case .ticket: (tema.paletaTicket.tinta(.indigo), tema.paletaTicket.tinta(.coral), tema.paletaTicket.tinta(.teal))
+        case .plano: (tema.paletaPlano.cian, tema.paletaPlano.coral, tema.paletaPlano.esmeralda)
+        case .diario: (tema.paletaDiario.acento(.cobalto), tema.paletaDiario.acento(.bermellon), tema.paletaDiario.acento(.esmeralda))
+        case .terminal: (tema.paletaTerminal.azul, tema.paletaTerminal.rojo, tema.paletaTerminal.verde)
+        case .horizonte: (horizonte.lavanda, horizonte.peligro, horizonte.positivo)
+        case .retro: (.blue, paleta.coral, paleta.menta)
+        case .clasico: (
+            tema.estilo(.resumen).acento,
+            tema.colorScheme == .dark ? Color(red: 1, green: 0.50, blue: 0.52) : Color(red: 0.71, green: 0.14, blue: 0.18),
+            tema.colorScheme == .dark ? Color(red: 0.42, green: 0.85, blue: 0.58) : Color(red: 0.08, green: 0.49, blue: 0.28)
+        )
+        case .plumon: (.blue, .red, .green)
+        }
+    }
     @Environment(\.dynamicTypeSize) private var tipoDinamico
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
@@ -723,24 +698,28 @@ struct MarcasCompetenciaView: View {
                     titulo: "Mejor tiempo",
                     valor: competencia.mejorTiempo.map { FormatoVisualTiempo.compacto.aplicar(RondaCompetencia.textoIntento($0, locale: locale)) } ?? "—",
                     diseno: diseno,
-                    acento: estiloHorizonte ? horizonte.lavanda : .blue
+                    acento: enResumenFinal ? acentosResumen.mejor : (diseno == .clasico ? acentosResumen.mejor : (estiloHorizonte ? horizonte.lavanda : .blue)),
+                    enResumenFinal: enResumenFinal, indiceTinta: 0
                 )
                 MetricaCompetencia(
                     titulo: "Peor tiempo",
                     valor: competencia.peorTiempo.map { FormatoVisualTiempo.compacto.aplicar(RondaCompetencia.textoIntento($0, locale: locale)) } ?? "—",
                     diseno: diseno,
-                    acento: estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : .red)
+                    acento: enResumenFinal ? acentosResumen.peor : (diseno == .clasico ? acentosResumen.peor : (estiloRetro ? paleta.coral : (estiloHorizonte ? horizonte.peligro : .red))),
+                    enResumenFinal: enResumenFinal, indiceTinta: 1
                 )
                 MetricaCompetencia(
                     titulo: competencia.configuracion.formato == .ao5 ? "Mejor Ao5" : "Mejor Mo3",
                     valor: competencia.mejorPromedio.map { FormatoVisualTiempo.compacto.aplicar(ConfiguracionCompetencia.texto($0, locale: locale)) } ?? "—",
                     diseno: diseno,
-                    acento: estiloRetro ? paleta.menta : (estiloHorizonte ? horizonte.positivo : .green)
+                    acento: enResumenFinal ? acentosResumen.promedio : (diseno == .clasico ? acentosResumen.promedio : (estiloRetro ? paleta.menta : (estiloHorizonte ? horizonte.positivo : .green))),
+                    enResumenFinal: enResumenFinal, indiceTinta: 2
                 )
                 MetricaCompetencia(
                     titulo: "DNF",
                     valor: "\(competencia.cantidadDNF)",
-                    diseno: diseno
+                    diseno: diseno,
+                    enResumenFinal: enResumenFinal, indiceTinta: 3
                 )
             }
         }
@@ -829,6 +808,14 @@ struct MarcasCompetenciaView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 6)
         .padding(.vertical, 6)
+        .background {
+            if enResumenFinal {
+                let indice = (semilla - 1373) / 4
+                Color.clear.placaDatoTorneo(.plumon, tema: tema,
+                    fondo: fondoDatoTorneo(.plumon, tema: tema, oscuro: tema.colorScheme == .dark, indice: indice),
+                    borde: color)
+            }
+        }
         .accessibilityElement(children: .combine)
     }
 }
@@ -868,16 +855,32 @@ private extension TonoCompetencia {
 
 private struct FondoTarjetaCompetencia: ViewModifier {
     let diseno: DisenoApp
+    var resultadoRonda = false
+    var texturaHorizonte = false
 
     @Environment(\.temaApp) private var tema
     @Environment(\.plumon) private var plumon
+    @Environment(\.horizonte) private var horizonte
 
     func body(content: Content) -> some View {
         switch diseno {
         case .retro:
             content.cajaRetro(radio: 14, desplazamiento: 2)
         case .horizonte:
-            content.superficieHorizonte(radio: 18)
+            if resultadoRonda || texturaHorizonte {
+                let forma = RoundedRectangle(cornerRadius: 14)
+                content.background {
+                    forma.fill(horizonte.superficieSolida)
+                        .overlay {
+                            HorizontePaisajeView(modo: .miniatura)
+                                .opacity(0.16)
+                                .clipShape(forma)
+                        }
+                        .overlay { forma.strokeBorder(horizonte.borde) }
+                }
+            } else {
+                content.superficieHorizonte(radio: 18)
+            }
         case .plumon:
             content
                 .background(plumon.fondo, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -903,6 +906,7 @@ private struct DistintivoCompetencia: View {
     let tono: TonoCompetencia
     let diseno: DisenoApp
     var destacado = false
+    var acento: Color? = nil
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
@@ -911,13 +915,22 @@ private struct DistintivoCompetencia: View {
     private var estiloHorizonte: Bool { diseno == .horizonte }
 
     private var color: Color {
-        tono.color(diseno: diseno, tema: tema, paleta: paleta, horizonte: horizonte)
+        acento ?? tono.color(diseno: diseno, tema: tema, paleta: paleta, horizonte: horizonte)
+    }
+
+    private var colorEtiqueta: Color {
+        if diseno == .terminal { return color }
+        if acento != nil && destacado { return color.textoContraste }
+        if estiloRetro { return paleta.tinta }
+        if estiloHorizonte { return destacado ? horizonte.textoSobreAcento : color }
+        if diseno == .clasico && destacado { return color.textoContraste }
+        return destacado ? .black : color
     }
 
     var body: some View {
         Text(texto)
             .font(.system(.caption2, design: estiloRetro ? .monospaced : .default, weight: .heavy))
-            .foregroundStyle(diseno == .terminal ? color : estiloRetro ? paleta.tinta : (estiloHorizonte ? (destacado ? horizonte.textoSobreAcento : color) : (destacado ? .black : color)))
+            .foregroundStyle(colorEtiqueta)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background {
@@ -943,57 +956,193 @@ private struct DistintivoCompetencia: View {
     }
 }
 
+// Papeles y superficies opacas para datos del torneo, según la paleta de cada tema.
+func fondoDatoTorneo(_ diseno: DisenoApp, tema: TemaApp, oscuro: Bool, indice: Int) -> Color {
+    if diseno == .clasico {
+        return tema.estilo(BloqueTema.allCases[indice % BloqueTema.allCases.count]).superficie
+    }
+    let tonos: [UInt32] = switch (diseno, oscuro) {
+    case (.clasico, false): [0xDDEBFF, 0xF1E7FE, 0xDDF6E8, 0xFCE3E5]
+    case (.clasico, true): [0x202F48, 0x342746, 0x193A30, 0x45292E]
+    case (.retro, false): [0xDCCBFF, 0xFFE273, 0xC7F587, 0xFFAD8E]
+    case (.retro, true): [0xBFAAFB, 0xF6CE66, 0xD0EB79, 0xF49B86]
+    case (.horizonte, false): [0xFFE8D6, 0xEEE4FF, 0xDDF3EC, 0xFCE0E5]
+    case (.horizonte, true): [0x34304F, 0x463660, 0x223C4B, 0x4C304D]
+    case (.plumon, false): [0xDAECFF, 0xFFDCDC, 0xDDF9DD, 0xFFF1B0]
+    case (.plumon, true): [0x101A2B, 0x27151A, 0x12231A, 0x282012]
+    case (.terminal, false): [0xDFF5F7, 0xFCE9B5, 0xE0F2CD, 0xF2DBF7]
+    case (.terminal, true): [0x203945, 0x493820, 0x293D27, 0x432A4D]
+    case (.diario, false): [0xDCE8FF, 0xFFE7A8, 0xD4F3E4, 0xFFDAD0]
+    case (.diario, true): [0x203F66, 0x4A371A, 0x173E30, 0x502920]
+    case (.arcade, false): [0xD5F7CC, 0xDCE6FF, 0xBAF2A7, 0xFFD5DA]
+    case (.arcade, true): [0x193820, 0x222E64, 0x1B402C, 0x41202F]
+    case (.ticket, false): [0xFFE0C2, 0xE4E9FF, 0xD2F6E8, 0xFFD8E1]
+    case (.ticket, true): [0x482D24, 0x292B56, 0x153C31, 0x4B253A]
+    case (.plano, false): [0xDDEAFF, 0xFFE9BB, 0xD9F2EB, 0xFFE0E6]
+    case (.plano, true): [0x183E75, 0x383955, 0x154755, 0x3F375B]
+    }
+    return colorPlano(tonos[indice % tonos.count])
+}
+
+extension View {
+    @ViewBuilder
+    func placaDatoTorneo(_ diseno: DisenoApp, tema: TemaApp, fondo: Color, borde: Color) -> some View {
+        switch diseno {
+        case .retro:
+            cajaRetro(fondo, radio: 7, desplazamiento: 3, grosor: 1.6)
+        case .arcade:
+            marcoArcade(tema.paletaArcade, fondo: fondo, borde: borde, paso: 3, doble: false,
+                        sombra: CGSize(width: 2, height: 2))
+        case .ticket:
+            marcoTicket(tema.paletaTicket, corte: .lateral(0.5), fondo: fondo, borde: borde,
+                        radio: 6, mordida: 3, sombra: false)
+        case .plano:
+            placaPlano(tema.paletaPlano, fondo: fondo, borde: borde, corte: 5, grosor: 1)
+        case .plumon:
+            background(fondo, in: RoundedRectangle(cornerRadius: 8))
+                .marcoPlumon(color: borde, semilla: 1313, grosor: 1.6, radio: 8)
+        case .diario:
+            recorteDiario(tema.paletaDiario, radio: 4, sombra: 0, fondo: fondo)
+                .overlay(alignment: .leading) { Rectangle().fill(borde).frame(width: 3).allowsHitTesting(false) }
+        case .terminal:
+            background(fondo).overlay { Rectangle().strokeBorder(borde).allowsHitTesting(false) }
+        default:
+            background(fondo, in: RoundedRectangle(cornerRadius: 9))
+                .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(borde).allowsHitTesting(false) }
+        }
+    }
+}
+
 private struct MetricaCompetencia: View {
     let titulo: LocalizedStringKey
     let valor: String
     let diseno: DisenoApp
     var tono: TonoCompetencia? = nil
     var acento: Color? = nil
+    var destacadaRonda = false
+    var enResumenFinal = false
+    var superaMeta = false
+    var indiceTinta = 0
 
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
     @Environment(\.colorScheme) private var esquema
     private var estiloRetro: Bool { diseno == .retro }
     private var estiloHorizonte: Bool { diseno == .horizonte }
 
     private var colorValor: Color {
+        if estiloRetro && (destacadaRonda || enResumenFinal) { return colorPlano(0x1D2520) }
         if let tono {
             return tono.color(diseno: diseno, tema: tema, paleta: paleta, horizonte: horizonte)
         }
         return estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : tema.texto)
     }
 
+    private var fuenteValor: Font {
+        if enResumenFinal {
+            switch diseno {
+            case .arcade: return FuenteArcade.pixel(14)
+            case .diario: return FuenteDiario.negrita.font(17)
+            case .horizonte: return .system(.headline, design: .serif, weight: .bold)
+            case .plano: return FuentePlano.titulo(17)
+            case .terminal: return TerminalFuente.negrita.font(16)
+            case .ticket: return FuenteTicket.titulo(17)
+            case .retro: return .system(.headline, design: .monospaced, weight: .bold)
+            case .clasico, .plumon: return .headline.bold()
+            }
+        }
+        if !destacadaRonda {
+            return .system(.footnote, design: estiloRetro ? .monospaced : (estiloHorizonte ? .serif : .rounded), weight: .bold)
+        }
+        switch diseno {
+        case .arcade: return FuenteArcade.pixel(17)
+        case .diario: return FuenteDiario.negrita.font(21)
+        case .horizonte: return .system(.title3, design: .serif, weight: .bold)
+        case .plano: return FuentePlano.titulo(21)
+        case .plumon: return PlumonTipografia.cifra(.title3, peso: .bold)
+        case .terminal: return TerminalFuente.negrita.font(19)
+        case .ticket: return FuenteTicket.titulo(21)
+        case .retro, .clasico: return .title3.bold()
+        }
+    }
+
+    private var tintaMeta: Color {
+        if estiloHorizonte { return horizonte.positivo }
+        if diseno == .terminal { return tema.paletaTerminal.verde }
+        return esquema == .dark ? Color(red: 0.42, green: 0.85, blue: 0.58) : Color(red: 0.08, green: 0.49, blue: 0.28)
+    }
+
     var body: some View {
-        let forma = RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : diseno == .diario ? 6 : estiloRetro ? 8 : 10, style: .continuous)
+        let revisarMarco = (destacadaRonda && !(diseno == .plumon && esquema == .dark)) || enResumenFinal
+        let radio: CGFloat = diseno == .terminal || (enResumenFinal && diseno == .arcade) ? 0 :
+            diseno == .diario || (enResumenFinal && diseno == .plano) ? 6 : estiloRetro ? 8 : 10
+        let forma = RoundedRectangle(cornerRadius: radio, style: .continuous)
+        let chaflan = enResumenFinal && diseno == .plano
+        let fondo = estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.superficieSecundaria.opacity(0.6) :
+            (destacadaRonda ? tema.superficie : tema.fondo.opacity(0.65)))
         VStack(alignment: .leading, spacing: 2) {
             Text(titulo)
-                .font(.system(.caption2, design: estiloRetro ? .monospaced : .default, weight: .medium))
-                .foregroundStyle(estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : tema.texto.opacity(0.65)))
+                .font(enResumenFinal && diseno == .terminal ? TerminalFuente.negrita.font(11) :
+                      .system(.caption2, design: estiloRetro ? .monospaced : .default, weight: .medium))
+                .foregroundStyle(estiloRetro && revisarMarco ? colorPlano(0x313432) : estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : tema.texto.opacity(0.65)))
                 .lineLimit(1)
 
-            Text(valor)
-                .font(.system(.footnote, design: estiloRetro ? .monospaced : (estiloHorizonte ? .serif : .rounded), weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(colorValor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            HStack(spacing: 5) {
+                Text(valor)
+                    .font(fuenteValor)
+                    .monospacedDigit()
+                    .foregroundStyle(colorValor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if superaMeta {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(tintaMeta)
+                        .accessibilityHidden(true)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, destacadaRonda ? 10 : 8)
+        .padding(.vertical, destacadaRonda ? 9 : 6)
+        .frame(minHeight: destacadaRonda ? 58 : enResumenFinal ? 48 : nil)
         .background {
-            forma.fill(estiloRetro ? paleta.fondo : (estiloHorizonte ? horizonte.superficieSecundaria.opacity(0.6) : tema.fondo.opacity(0.65)))
-                .overlay {
+            if revisarMarco {
+                Color.clear.placaDatoTorneo(diseno, tema: tema,
+                    fondo: fondoDatoTorneo(diseno, tema: tema, oscuro: esquema == .dark, indice: indiceTinta),
+                    borde: acento ?? tema.linea)
+            } else {
+            ZStack {
+                if chaflan {
+                    ChaflanPlano(corte: 4).fill(fondo)
                     if let acento {
-                        forma.fill(acento.opacity(esquema == .dark ? 0.22 : 0.14))
+                        ChaflanPlano(corte: 4).fill(acento.opacity(esquema == .dark ? 0.22 : 0.18))
+                    }
+                } else {
+                    forma.fill(fondo)
+                    if let acento {
+                        forma.fill(acento.opacity(esquema == .dark ? 0.22 : 0.18))
                     }
                 }
+            }
+            }
         }
         .overlay {
             let borde = acento?.opacity(0.58) ?? (estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.linea))
-            forma.strokeBorder(borde, lineWidth: estiloRetro ? 1.2 : 0.8)
-                .allowsHitTesting(false)
+            if revisarMarco {
+                Color.clear.allowsHitTesting(false)
+            } else if destacadaRonda && diseno == .plumon {
+                Color.clear.marcoPlumon(color: acento ?? plumon.tinta, semilla: 1313, grosor: 1.7, radio: 9)
+                    .allowsHitTesting(false)
+            } else if chaflan {
+                ChaflanPlano(corte: 4).strokeBorder(borde, lineWidth: 0.8)
+                    .allowsHitTesting(false)
+            } else {
+                forma.strokeBorder(borde, lineWidth: estiloRetro ? 1.2 : 0.8)
+                    .allowsHitTesting(false)
+            }
         }
         .accessibilityElement(children: .combine)
     }

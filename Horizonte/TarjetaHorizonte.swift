@@ -43,7 +43,6 @@ struct TarjetaHorizonte: View {
         .padding(.top, 22)
         .background {
             RoundedRectangle(cornerRadius: 23).fill(papel)
-                .shadow(color: .black.opacity(0.17), radius: 12, y: 5)
         }
         .overlay {
             RoundedRectangle(cornerRadius: 23).strokeBorder(paleta.borde, lineWidth: 1)

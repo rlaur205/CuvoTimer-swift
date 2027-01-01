@@ -72,7 +72,7 @@ struct MenuCompetirView: View {
             cabecera
         } contenido: {
             VStack(spacing: 14) {
-                opcion("Jugar con amigos", detalle: "Crear o unirse a una sala", icono: "person.2.fill", color: paleta.naranja, semilla: 1011, destacadoPlumon: false) {
+                opcion("Jugar con amigos", detalle: "Crear o unirse a una sala", icono: "person.2.fill", slot: 0, semilla: 1011, destacadoPlumon: false) {
                     if diseno == .terminal {
                         cambiarPantallaTerminal { mostrarSalas = true }
                     } else {
@@ -80,12 +80,12 @@ struct MenuCompetirView: View {
                     }
                 }
                 .accessibilityIdentifier("competir-salas")
-                opcion("Simular torneo online", detalle: "Torneo con 3 jugadores o más", icono: "trophy.circle.fill",
-                       color: paleta.menta, semilla: 1016, destacadoPlumon: false) {
+                opcion("Torneo online", detalle: "Torneo con 3 jugadores o más", icono: "globe",
+                       slot: 1, semilla: 1016, destacadoPlumon: false) {
                     mostrarTorneoOnline = true
                 }
                 .accessibilityIdentifier("competir-torneo-online")
-                opcion("Simular torneo", detalle: (diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano) && simulador.activa != nil ? "Torneo en curso" : "Competencia individual", icono: "trophy.fill", color: paleta.lavanda, semilla: 1021, destacadoPlumon: true) {
+                opcion("Simular torneo", detalle: (diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano) && simulador.activa != nil ? "Torneo en curso" : "Competencia individual", icono: "trophy.fill", slot: 2, semilla: 1021, destacadoPlumon: true) {
                     if simulador.cargaHistorial == .listo && ((diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano) || simulador.activa != nil) {
                         confirmarSimulador = true
                     } else {
@@ -94,8 +94,8 @@ struct MenuCompetirView: View {
                 }
                 .accessibilityIdentifier("competir-simulador")
                 .disabled(simulador.guardando)
-                opcion("Práctica por splits", detalle: "Cronometra cada fase de una resolución",
-                       icono: "flag.checkered", color: tema.acento, semilla: 1026, destacadoPlumon: false) {
+                opcion("Multifase (Splits)", detalle: "Cronometra cada fase de una resolución",
+                       icono: "flag.checkered", slot: 3, semilla: 1026, destacadoPlumon: false) {
                     mostrarPracticaSplits = true
                 }
                 .accessibilityIdentifier("competir-splits")
@@ -128,9 +128,17 @@ struct MenuCompetirView: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(isPresented: $mostrarSalas) {
             SalasOnlineView(diseno: diseno)
+                .environment(\.temaApp, tema)
+                .environment(\.retro, paleta)
+                .environment(\.horizonte, horizonte)
+                .environment(\.plumon, plumon)
         }
         .navigationDestination(isPresented: $mostrarTorneoOnline) {
             SalasOnlineView(diseno: diseno, esTorneo: true)
+                .environment(\.temaApp, tema)
+                .environment(\.retro, paleta)
+                .environment(\.horizonte, horizonte)
+                .environment(\.plumon, plumon)
         }
         .fullScreenCover(isPresented: $mostrarPracticaSplits) {
             PracticaSplitsView(diseno: diseno)
@@ -182,7 +190,8 @@ struct MenuCompetirView: View {
                     size: tamanoTitulo,
                     weight: estiloHorizonte ? .bold : .semibold,
                     design: estiloHorizonte ? .serif : .default
-                )
+                ),
+                fondoNativo: !estiloHorizonte
             ) {
                 switch diseno {
                 case .retro:
@@ -302,56 +311,63 @@ struct MenuCompetirView: View {
     }
 
     @ViewBuilder
-    private func opcion(_ titulo: LocalizedStringKey, detalle: LocalizedStringKey, icono: String, color: Color, semilla: Int = 1011, destacadoPlumon: Bool = false, accion: @escaping () -> Void) -> some View {
+    private func opcion(_ titulo: LocalizedStringKey, detalle: LocalizedStringKey, icono: String, slot: Int, semilla: Int = 1011, destacadoPlumon: Bool = false, accion: @escaping () -> Void) -> some View {
+        let oscura = esquema == .dark
         if diseno == .plano {
             let p = tema.paletaPlano
+            let acento = [p.naranja, p.esmeralda, p.lila, p.cian][slot]
             Button(action: accion) {
                 HStack(spacing: 12) {
-                    GlifoTerminal(sistema: icono, tamano: 21).foregroundStyle(p.cian)
-                        .frame(width: 45, height: 45).placaPlano(p, fondo: p.suave(p.cian), borde: p.cian, corte: 6)
+                    GlifoTerminal(sistema: icono, tamano: 21).foregroundStyle(acento)
+                        .frame(width: 45, height: 45).placaPlano(p, fondo: p.suave(acento), borde: acento, corte: 6)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(titulo).textCase(.uppercase).font(FuentePlano.titulo(20))
+                        Text(titulo).textCase(.uppercase).font(FuentePlano.titulo(20)).lineLimit(1).minimumScaleFactor(0.72)
                         Text(detalle).font(FuentePlano.cuerpo(14)).foregroundStyle(p.secundario)
                     }
                     Spacer(minLength: 6)
-                    Image(systemName: "chevron.right").foregroundStyle(p.cian)
+                    Image(systemName: "chevron.right").foregroundStyle(acento)
                 }
-                .padding(12).frame(maxWidth: .infinity, alignment: .leading).placaPlano(p, corte: 6)
+                .padding(.leading, 15).padding(.trailing, 12).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .leading) { acento.frame(width: 3.5).padding(.vertical, 7) }
+                .placaPlano(p, corte: 6)
                 .contentShape(Rectangle())
             }
             .buttonStyle(PulsacionPlano())
         } else if diseno == .ticket {
             let colores = tema.paletaTicket
+            let tinta: PaletaTicket.Tinta = [.coral, .teal, .oro, .indigo][slot]
             Button(action: accion) {
                 HStack(spacing: 13) {
-                    Image(systemName: destacadoPlumon ? "trophy" : "person.crop.circle")
-                        .font(.system(size: 20)).foregroundStyle(colores.tinta(.indigo))
+                    GlifoTerminal(sistema: icono, tamano: 20).foregroundStyle(colores.tinta(tinta))
                         .frame(width: 45, height: 45)
-                        .marcoTicket(colores, corte: .esquinas, fondo: colores.suave(.indigo), borde: colores.tinta(.indigo))
-                        .padding(.leading, 14)
+                        .marcoTicket(colores, corte: .esquinas, fondo: colores.suave(tinta), borde: colores.tinta(tinta))
+                        .padding(.leading, 18)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(titulo).textCase(.uppercase).font(FuenteTicket.titulo(20)).lineLimit(1).minimumScaleFactor(0.66)
                         Text(detalle).font(.system(size: 13, weight: .medium)).foregroundStyle(colores.secundario)
                     }
                     Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 13)).foregroundStyle(colores.secundario)
+                    Image(systemName: "chevron.right").font(.system(size: 13)).foregroundStyle(colores.tinta(tinta))
                         .padding(.trailing, 12)
                 }
                 .frame(minHeight: 79)
+                .overlay(alignment: .leading) { colores.tinta(tinta).frame(width: 4.5).padding(.vertical, 12) }
                 .marcoTicket(colores, radio: 12)
             }
             .buttonStyle(PulsacionTicket())
         } else if diseno == .arcade {
             let paleta = tema.paletaArcade
+            let tinta: PaletaArcade.Tinta = [.naranja, .verde, .magenta, .cian][slot]
             Button(action: accion) {
                 HStack(spacing: 14) {
-                    IconoSalaArcade(icono: destacadoPlumon ? "trophy" : "person.crop.circle")
+                    IconoSalaArcade(icono: icono, tinta: tinta)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(titulo).font(FuenteArcade.pixel(15)).tracking(0.8).lineLimit(1).minimumScaleFactor(0.7)
                         Text(detalle).font(.system(size: 14, weight: .medium)).foregroundStyle(paleta.secundario)
                     }
                     Spacer(minLength: 4)
-                    GlifoTerminal(sistema: "chevron.right", tamano: 16).foregroundStyle(paleta.secundario)
+                    GlifoTerminal(sistema: "chevron.right", tamano: 16).foregroundStyle(paleta.tinta(tinta))
                         .accessibilityHidden(true)
                 }
                 .padding(16)
@@ -361,102 +377,139 @@ struct MenuCompetirView: View {
             .buttonStyle(.plain)
         } else if diseno == .diario {
             let paleta = tema.paletaDiario
+            let tinta: PaletaDiario.Tinta = [.terracota, .esmeralda, .ciruela, .cobalto][slot]
             Button(action: accion) {
                 HStack(spacing: 14) {
-                    IconoSalaDiario(icono: destacadoPlumon ? "trophy" : "person.crop.circle")
+                    IconoSalaDiario(icono: icono, tinta: tinta)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(titulo).font(FuenteDiario.negrita.font(18))
                         Text(detalle).font(.system(size: 14, weight: .medium)).foregroundStyle(paleta.secundario)
                     }
                     Spacer(minLength: 4)
-                    GlifoTerminal(sistema: "chevron.right", tamano: 16).foregroundStyle(paleta.secundario)
+                    GlifoTerminal(sistema: "chevron.right", tamano: 16).foregroundStyle(paleta.acento(tinta))
                         .accessibilityHidden(true)
                 }
-                .padding(16)
-                .recorteDiario(paleta, radio: 8)
+                .padding(.horizontal, 16).padding(.top, 17).padding(.bottom, 15)
+                .recorteDiario(paleta, tinta: tinta, radio: 8, banda: true, fondo: paleta.superficie)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         } else {
-        Button(action: accion) {
-            HStack(spacing: 14) {
-                Group {
-                    if diseno == .terminal {
-                        GlifoTerminal(sistema: icono, tamano: 20)
-                    } else {
-                        Image(systemName: icono).font(.title3.weight(.semibold))
+            let colorRetro: Color = [paleta.naranja, paleta.menta, paleta.lavanda, Color(red: 0x5C/255, green: 0xB8/255, blue: 0xF6/255)][slot]
+            let bloqueClasico = tema.estilo(BloqueTema.allCases[slot % BloqueTema.allCases.count])
+            let colorClasico: Color = bloqueClasico.acento
+            let colorHorizonte: Color = oscura
+                ? [Color(red: 0xFF/255, green: 0xC7/255, blue: 0x5F/255), Color(red: 0x6E/255, green: 0xF0/255, blue: 0xC2/255), Color(red: 0xD2/255, green: 0xC4/255, blue: 0xFF/255), Color(red: 0x8E/255, green: 0xD0/255, blue: 0xFF/255)][slot]
+                : [Color(red: 0xB4/255, green: 0x53/255, blue: 0x09/255), Color(red: 0x0F/255, green: 0x76/255, blue: 0x6E/255), Color(red: 0x5B/255, green: 0x3F/255, blue: 0xA8/255), Color(red: 0x1D/255, green: 0x4E/255, blue: 0xD8/255)][slot]
+            let colorPlumon: Color = oscura
+                ? [Color(red: 0xFB/255, green: 0x92/255, blue: 0x3C/255), plumon.verde, Color(red: 0xC0/255, green: 0x84/255, blue: 0xFC/255), plumon.azul][slot]
+                : [Color(red: 0xEA/255, green: 0x58/255, blue: 0x0C/255), plumon.verde, Color(red: 0x7C/255, green: 0x3A/255, blue: 0xED/255), plumon.azul][slot]
+            let colorTerminal: Color = [tema.paletaTerminal.oro, tema.paletaTerminal.verde, tema.paletaTerminal.purpura, tema.paletaTerminal.azul][slot]
+            let tintaIcono = estiloRetro ? paleta.tinta : (diseno == .terminal ? colorTerminal : (estiloHorizonte ? colorHorizonte : (estiloPlumon ? colorPlumon : colorClasico)))
+            let fondoIcono = diseno == .terminal ? tema.fondo : (estiloRetro ? colorRetro : (estiloPlumon ? plumon.fondo : (diseno == .clasico ? bloqueClasico.superficie : tintaIcono.opacity(oscura ? 0.22 : 0.14))))
+
+            Button(action: accion) {
+                HStack(spacing: 14) {
+                    GlifoTerminal(sistema: icono, tamano: diseno == .terminal ? 20 : 22)
+                        .frame(width: diseno == .terminal ? 42 : 46, height: diseno == .terminal ? 42 : 46)
+                        .foregroundStyle(tintaIcono)
+                        .background(fondoIcono, in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : 12))
+                        .overlay {
+                            if diseno == .terminal {
+                                Rectangle().strokeBorder(colorTerminal, lineWidth: 1)
+                            } else if estiloRetro {
+                                RoundedRectangle(cornerRadius: 12).strokeBorder(paleta.tinta, lineWidth: 1.5)
+                            } else if estiloPlumon {
+                                PlumonCajaForma(semilla: semilla &+ 3, grosor: 2.5, radio: 12, irregularidad: 1.8)
+                                    .fill(colorPlumon)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(titulo)
+                                .font(diseno == .terminal ? TerminalFuente.negrita.font(17) : estiloHorizonte ? HorizonteTipografia.titulo(.headline, peso: .bold) : (estiloPlumon ? PlumonTipografia.titulo(.headline, peso: .bold) : .headline))
+                            if estiloPlumon && destacadoPlumon {
+                                PlumonEstrellaForma(semilla: semilla &+ 7, grosor: 1.7)
+                                    .fill(plumon.amarillo)
+                                    .frame(width: 13, height: 13)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        Text(detalle).font(diseno == .terminal ? TerminalFuente.media.font(14) : estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .regular) : .subheadline)
+                            .foregroundStyle(estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : (estiloPlumon ? plumon.secundario : tema.texto.opacity(0.72))))
                     }
-                }
-                    .frame(width: diseno == .terminal ? 42 : 46, height: diseno == .terminal ? 42 : 46)
-                    .foregroundStyle(estiloRetro ? paleta.tinta : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
-                    .background(diseno == .terminal ? tema.fondo : estiloRetro ? color : (estiloHorizonte ? horizonte.acento.opacity(0.14) : (estiloPlumon ? plumon.fondo : tema.acento.opacity(0.12))), in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : 12))
-                    .overlay {
+                    Spacer(minLength: 4)
+                    Group {
                         if diseno == .terminal {
-                            Rectangle().strokeBorder(tema.linea, lineWidth: 1)
-                        } else if estiloPlumon {
-                            PlumonCajaForma(semilla: semilla &+ 3, grosor: 2.5, radio: 12, irregularidad: 1.8)
-                                .fill(plumon.azul)
-                                .allowsHitTesting(false)
+                            GlifoTerminal(sistema: "chevron.right", tamano: 15)
+                                .foregroundStyle(colorTerminal)
+                        } else {
+                            Image(systemName: estiloRetro ? "arrow.up.right" : "chevron.right")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? colorHorizonte : (estiloPlumon ? colorPlumon : colorClasico.opacity(0.75))))
                         }
                     }
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text(titulo)
-                            .font(diseno == .terminal ? TerminalFuente.negrita.font(17) : estiloHorizonte ? HorizonteTipografia.titulo(.headline, peso: .bold) : (estiloPlumon ? PlumonTipografia.titulo(.headline, peso: .bold) : .headline))
-                        if estiloPlumon && destacadoPlumon {
-                            PlumonEstrellaForma(semilla: semilla &+ 7, grosor: 1.7)
-                                .fill(plumon.amarillo)
-                                .frame(width: 13, height: 13)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    Text(detalle).font(diseno == .terminal ? TerminalFuente.media.font(14) : estiloPlumon ? PlumonTipografia.etiqueta(.subheadline, peso: .regular) : .subheadline)
-                        .foregroundStyle(estiloRetro ? paleta.secundario : (estiloHorizonte ? horizonte.secundario : (estiloPlumon ? plumon.secundario : tema.texto.opacity(0.72))))
                 }
-                Spacer(minLength: 4)
-                Group {
+                .padding(.leading, diseno == .terminal || estiloHorizonte ? 19 : 16)
+                .padding(.trailing, 16)
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)))
+                .background {
+                    if !estiloRetro {
+                        RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : 18, style: .continuous)
+                            .fill(estiloHorizonte ? horizonte.superficie : (estiloPlumon ? plumon.fondo : tema.superficie))
+                    }
+                }
+                .overlay(alignment: .leading) {
                     if diseno == .terminal {
-                        GlifoTerminal(sistema: "chevron.right", tamano: 15)
-                            .foregroundStyle(tema.paletaTerminal.secundario)
-                    } else {
-                        Image(systemName: estiloRetro ? "arrow.up.right" : "chevron.right")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(estiloHorizonte ? horizonte.terciario : (estiloPlumon ? plumon.terciario : .primary))
+                        colorTerminal.frame(width: 3)
+                    } else if estiloHorizonte {
+                        colorHorizonte.frame(width: 3.5).padding(.vertical, 10)
                     }
                 }
-                .accessibilityHidden(true)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(estiloRetro ? paleta.texto : (estiloHorizonte ? horizonte.texto : (estiloPlumon ? plumon.tinta : tema.texto)))
-            .background(estiloRetro ? paleta.papel : (estiloHorizonte ? horizonte.superficie : (estiloPlumon ? plumon.fondo : tema.superficie)), in: RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : estiloRetro ? 12 : 18, style: .continuous))
-            .overlay {
-                if estiloPlumon {
-                    PlumonMarcoSeccionForma(semilla: semilla, grosor: 3.4, radio: 18)
-                        .fill(plumon.tinta)
-                        .allowsHitTesting(false)
-                } else {
-                    RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : estiloRetro ? 12 : 18)
-                        .strokeBorder(diseno == .terminal ? tema.linea : estiloRetro ? paleta.linea : (estiloHorizonte ? horizonte.borde : tema.texto.opacity(0.08)), lineWidth: estiloRetro ? 1.6 : 1)
+                .overlay {
+                    if estiloPlumon {
+                        PlumonMarcoSeccionForma(semilla: semilla, grosor: 3.4, radio: 18)
+                            .fill(plumon.tinta)
+                            .allowsHitTesting(false)
+                    } else if !estiloRetro {
+                        RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : 18)
+                            .strokeBorder(diseno == .terminal ? tema.linea : (estiloHorizonte ? horizonte.borde : tema.linea.opacity(oscura ? 0.55 : 0.45)), lineWidth: 1)
+                    }
                 }
+                .modifier(MarcoRetroCompetir(activo: estiloRetro))
             }
+            .buttonStyle(PulsacionPlana())
         }
-        .buttonStyle(PulsacionPlana())
+    }
+}
+
+private struct MarcoRetroCompetir: ViewModifier {
+    let activo: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if activo {
+            content.cajaRetro(relieve: true, radio: 12, desplazamiento: 3.5, grosor: 1.6)
+        } else {
+            content
         }
     }
 }
 
 struct IconoSalaDiario: View {
     let icono: String
+    var tinta: PaletaDiario.Tinta = .cobalto
     @Environment(\.temaApp) private var tema
 
     var body: some View {
         let paleta = tema.paletaDiario
         GlifoTerminal(sistema: icono, tamano: 22)
-            .foregroundStyle(paleta.sobre(.cobalto))
+            .foregroundStyle(paleta.sobre(tinta))
             .frame(width: 46, height: 46)
-            .background(paleta.acento(.cobalto), in: RoundedRectangle(cornerRadius: 8))
+            .background(paleta.acento(tinta), in: RoundedRectangle(cornerRadius: 8))
             .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(paleta.borde, lineWidth: 1.5) }
             .accessibilityHidden(true)
     }

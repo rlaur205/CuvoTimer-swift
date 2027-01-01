@@ -199,6 +199,7 @@ struct HorizonteAjustes: View {
                     colorActivo: paleta.acento,
                     colorInactivo: paleta.borde
                 )
+                .frame(height: 36)
                 .accessibilityLabel("Tamaño del scramble")
                 .accessibilityValue(LocalizedStringKey(tamanoScramble.nombre))
                 HStack {
@@ -394,10 +395,16 @@ struct HorizonteAjustes: View {
                     .font(.system(size: textoCaption, weight: .semibold).monospacedDigit())
                     .foregroundStyle(paleta.secundario)
             }
-            Slider(value: valor, in: rango, step: paso)
-                .tint(paleta.acento)
-                .accessibilityLabel(titulo)
-                .accessibilityValue(texto)
+            AjustesDeslizador(
+                value: valor,
+                range: rango,
+                step: paso,
+                colorActivo: paleta.acento,
+                colorInactivo: paleta.borde
+            )
+            .frame(height: 36)
+            .accessibilityLabel(titulo)
+            .accessibilityValue(texto)
         }
     }
 

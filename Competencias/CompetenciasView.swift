@@ -8,6 +8,7 @@ struct CompetenciasView: View {
     @State private var mostrarHistorial = false
     @Environment(\.dismiss) private var cerrar
     @Environment(\.temaApp) private var tema
+    @Environment(\.colorScheme) private var esquema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
     @Environment(\.plumon) private var plumon
@@ -33,24 +34,33 @@ struct CompetenciasView: View {
     var body: some View {
         GeometryReader { geometria in
             ZStack {
-                pantalla
-                    .animarMovimiento(.contenido, valor: simulador.cargaHistorial)
-                    .allowsHitTesting(!mostrarTarjeta)
-                    .accessibilityHidden(mostrarTarjeta)
+                Group {
+                    if resumen != nil {
+                        if estiloHorizonte {
+                            HorizontePaisajeView(modo: .completo(atenuado: false))
+                        } else {
+                            Color.clear
+                        }
+                    } else {
+                        pantalla
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .toolbar(.hidden, for: .navigationBar)
+                .animarMovimiento(.contenido, valor: simulador.cargaHistorial)
+                .allowsHitTesting(!mostrarTarjeta)
+                .accessibilityHidden(mostrarTarjeta)
 
                 if mostrarTarjeta {
-                    if estiloHorizonte {
-                        HorizontePaisajeView(modo: .completo(atenuado: true))
-                    }
-                    Color.black.opacity(diseno == .terminal ? 0.60 : estiloHorizonte ? 0.25 : (estiloPlumon ? (plumon.oscura ? 0.72 : 0.42) : 0.46)).ignoresSafeArea()
+                    Color.black.opacity(0.60).ignoresSafeArea()
                         .zIndex(movimiento.activo ? 1 : 0)
                     ViewThatFits(in: .vertical) {
                         tarjeta.fixedSize(horizontal: false, vertical: true)
                         ScrollView { tarjeta }
                             .scrollBounceBehavior(.basedOnSize)
                     }
-                        .frame(maxWidth: diseno == .terminal ? 500 : 390)
-                        .frame(maxHeight: max(0, geometria.size.height - 32))
+                        .frame(maxWidth: 390)
+                        .frame(maxHeight: min(rondaPendiente != nil ? 620 : .infinity, max(0, geometria.size.height - 32)))
                         .padding(.horizontal, 18)
                          .transition(movimiento.transicion(diseno == .clasico ? RespuestaMovimiento.aparicion : RespuestaMovimiento.elemento))
                         .animarMovimiento(.contenido, valor: resumen != nil)
@@ -77,8 +87,13 @@ struct CompetenciasView: View {
                 eliminar: { id in Task { await simulador.eliminarDelHistorial(id) } },
                 cerrar: { mostrarHistorial = false }
             )
+            .environment(\.temaApp, tema)
+            .environment(\.colorScheme, esquema)
+            .environment(\.retro, paleta)
+            .environment(\.horizonte, horizonte)
+            .environment(\.plumon, plumon)
+            .aparienciaTerminal(tema)
             .disabled(simulador.guardando)
-            .background(fondo.ignoresSafeArea())
         }
         .task { await simulador.cargarHistorial() }
         .onDisappear {
@@ -124,22 +139,16 @@ struct CompetenciasView: View {
             )
             .toolbar(.hidden, for: .navigationBar)
         } else {
-            Group {
-                if diseno == .terminal, resumen != nil {
-                    tema.fondo
-                } else {
-                    ConfiguracionCompetenciaView(diseno: diseno, iniciar: iniciar, cabecera: { cabeceraConfiguracion })
-                }
-            }
-            .toolbar(.hidden, for: .navigationBar)
+            ConfiguracionCompetenciaView(diseno: diseno, iniciar: iniciar, cabecera: { cabeceraConfiguracion })
+                .toolbar(.hidden, for: .navigationBar)
         }
     }
 
     @ViewBuilder private var cabeceraConfiguracion: some View {
         if diseno == .plano {
             CabeceraPlano(titulo: "Simular torneo") {
-                HerramientaPlano(titulo: "Historial", icono: "clock.arrow.circlepath", color: tema.paletaPlano.amarillo) { mostrarHistorial = true }
-                HerramientaPlano(titulo: "Cerrar", icono: "xmark", color: tema.paletaPlano.coral) { cerrar() }
+                HerramientaPlano(titulo: "Historial", icono: "clock.arrow.circlepath", color: tema.paletaPlano.amarillo, fondoSolido: true) { mostrarHistorial = true }
+                HerramientaPlano(titulo: "Cerrar", icono: "xmark", color: tema.paletaPlano.coral, fondoSolido: true) { cerrar() }
             }
         } else if diseno == .ticket {
             CabeceraTicket(titulo: "Simular torneo") {
@@ -221,27 +230,14 @@ struct CompetenciasView: View {
             )
         } else if let activa = simulador.activa, let ronda = rondaPendiente {
             let esFinal = ronda.indice == activa.configuracion.cortes.count - 1
-            VStack(spacing: 6) {
-                TarjetaRondaCompetencia(
-                    competencia: activa, ronda: ronda, diseno: diseno,
-                    cambiarPenalizacion: { id, penalizacion in
-                        Task { await simulador.cambiarPenalizacion(id, penalizacion) }
-                    },
-                    tituloAccion: esFinal || !activa.clasifica(ronda: ronda) ? "Ver resumen" : "Continuar",
-                    accion: { Task { resumen = await simulador.confirmarRonda() } },
-                    pausar: diseno == .terminal || diseno == .diario || diseno == .arcade || diseno == .ticket || diseno == .plano ? { cerrar() } : nil
-                )
-                if estiloPlumon {
-                    Button("Pausar competencia") { cerrar() }
-                        .buttonStyle(BotonPlumon(color: plumon.tinta, semilla: 1191))
-                        .accessibilityIdentifier("pausar-competencia-ronda")
-                } else if diseno != .terminal && diseno != .diario && diseno != .arcade && diseno != .ticket && diseno != .plano {
-                    Button("Pausar competencia") { cerrar() }
-                        .buttonStyle(.bordered)
-                        .tint(.white)
-                        .accessibilityIdentifier("pausar-competencia-ronda")
-                }
-            }
+            TarjetaRondaCompetencia(
+                competencia: activa, ronda: ronda, diseno: diseno,
+                cambiarPenalizacion: { id, penalizacion in
+                    Task { await simulador.cambiarPenalizacion(id, penalizacion) }
+                },
+                tituloAccion: esFinal || !activa.clasifica(ronda: ronda) ? "Ver resumen" : "Continuar",
+                accion: { Task { resumen = await simulador.confirmarRonda() } }
+            )
         }
     }
 }

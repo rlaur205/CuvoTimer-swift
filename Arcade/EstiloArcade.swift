@@ -318,10 +318,14 @@ struct SelloArcade: View {
     var body: some View {
         let paleta = tema.paletaArcade
         let acento = fondoFormulario ?? paleta.tinta(tinta)
-        let colorTexto = fondoFormulario != nil ? paleta.textoSobreClaro : paleta.sobre(tinta)
+        let colorTexto: Color = if !paleta.oscura && (tinta == .cian || tinta == .verde) {
+            .white
+        } else {
+            fondoFormulario != nil ? paleta.textoSobreClaro : paleta.sobre(tinta)
+        }
         HStack(spacing: 10) {
             Text(titulo)
-                .font(FuenteArcade.pixel(11))
+                .font(FuenteArcade.pixel(12))
                 .textCase(.uppercase)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
@@ -507,14 +511,15 @@ struct TiradorArcade: View {
 
 struct IconoSalaArcade: View {
     let icono: String
+    var tinta: PaletaArcade.Tinta = .cian
     @Environment(\.temaApp) private var tema
 
     var body: some View {
         let paleta = tema.paletaArcade
         GlifoTerminal(sistema: icono, tamano: 22)
-            .foregroundStyle(paleta.tinta(.cian))
+            .foregroundStyle(paleta.tinta(tinta))
             .frame(width: 46, height: 46)
-            .marcoArcade(paleta, fondo: paleta.suave(.cian), borde: paleta.tinta(.cian), paso: 4, doble: true)
+            .marcoArcade(paleta, fondo: paleta.suave(tinta), borde: paleta.tinta(tinta), paso: 4, doble: true)
             .accessibilityHidden(true)
     }
 }
@@ -533,7 +538,7 @@ extension View {
             marcoArcade(paleta, fondo: fondo ?? (profundo ? paleta.profunda : paleta.superficie),
                         paso: 5, doble: true, sombra: CGSize(width: 2, height: 4))
         } else {
-            recorteDiario(tema.paletaDiario, radio: 8)
+            recorteDiario(tema.paletaDiario, radio: 8, fondo: fondo)
         }
     }
 }

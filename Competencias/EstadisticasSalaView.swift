@@ -197,6 +197,7 @@ struct ContenedorSalaView: View {
                           pantalla: pantallaNativa)
         } else {
             DockClasico(seleccion: seleccion, opciones: opcionesDock, tema: temaSala, pantalla: pantallaNativa)
+                .accentColor(temaSala.acento)
         }
     }
 
@@ -473,12 +474,9 @@ private struct EstadisticasSalaView: View {
     }
 
     private func botonClasificacion(_ titulo: LocalizedStringKey, accion: @escaping () -> Void) -> some View {
+        let oscuro = tema.colorScheme == .dark
         let boton = Button(action: accion) {
-            if diseno == .plano {
-                Text(titulo).lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity)
-            } else {
-                Text(titulo)
-            }
+            Text(titulo).lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity)
         }
         return Group {
             switch diseno {
@@ -493,7 +491,17 @@ private struct EstadisticasSalaView: View {
             case .plumon: boton.buttonStyle(BotonPlumon(color: plumon.azul, semilla: 1813))
             case .horizonte: boton.buttonStyle(BotonHorizonte(estilo: .secundario))
             case .retro: boton.buttonStyle(BotonRetro())
-            case .clasico: boton.buttonSalaNativo()
+            case .clasico:
+                boton.font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PaletaSalaClasica(tema: tema).tintaAcento)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 42)
+                    .background(PaletaSalaClasica(tema: tema).campo, in: Capsule())
+                    .overlay {
+                        Capsule().strokeBorder(PaletaSalaClasica(tema: tema).borde, lineWidth: 1)
+                    }
+                    .shadow(color: Color.black.opacity(oscuro ? 0.25 : 0.05), radius: 4, y: 1)
+                    .buttonStyle(.plain)
             }
         }
     }
@@ -506,21 +514,14 @@ private struct EstadisticasSalaView: View {
             VStack(alignment: .leading, spacing: estiloPlumon ? 10 : 14) {
                 VStack(alignment: .leading, spacing: 8) {
                     tituloClasificacion
-                    if diseno == .plano {
+                    ViewThatFits(in: .horizontal) {
                         HStack(spacing: 10) {
                             controlAlcance.frame(maxWidth: .infinity)
                             controlOrden.frame(maxWidth: .infinity)
                         }
-                    } else {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 12) {
-                                controlAlcance.fixedSize(horizontal: true, vertical: false)
-                                controlOrden.fixedSize(horizontal: true, vertical: false)
-                            }
-                            VStack(alignment: .leading, spacing: 8) {
-                                controlAlcance
-                                controlOrden
-                            }
+                        VStack(alignment: .leading, spacing: 8) {
+                            controlAlcance.frame(maxWidth: .infinity)
+                            controlOrden.frame(maxWidth: .infinity)
                         }
                     }
                 }
@@ -548,6 +549,22 @@ private struct EstadisticasSalaView: View {
                                         .foregroundStyle(tema.acento)
                                         .background(tema.fondo)
                                         .overlay { Rectangle().strokeBorder(posicion == 0 ? tema.paletaTerminal.oro : tema.linea) }
+                                } else if diseno == .ticket {
+                                    let ticket = tema.paletaTicket
+                                    let tintaBadge: PaletaTicket.Tinta = posicion == 0 ? .oro : .indigo
+                                    Text("\(posicion + 1)")
+                                        .font(FuenteTicket.titulo(16))
+                                        .frame(width: 33, height: 33)
+                                        .foregroundStyle(ticket.sobre(tintaBadge))
+                                        .background(ticket.tinta(tintaBadge), in: RoundedRectangle(cornerRadius: 8))
+                                } else if diseno == .plano {
+                                    let plano = tema.paletaPlano
+                                    Text("\(posicion + 1)")
+                                        .font(FuentePlano.titulo(16))
+                                        .frame(width: 33, height: 33)
+                                        .foregroundStyle(posicion == 0 ? (tema.colorScheme == .dark ? Color(red: 0x09 / 255, green: 0x16 / 255, blue: 0x2E / 255) : Color.white) : plano.cian)
+                                        .background(posicion == 0 ? plano.amarillo : plano.cian.opacity(0.14), in: RoundedRectangle(cornerRadius: 6))
+                                        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(posicion == 0 ? plano.amarillo : plano.borde, lineWidth: 1.4) }
                                 } else if estiloPlumon {
                                     Text("\(posicion + 1)")
                                         .font(PlumonTipografia.cifra(.subheadline, peso: .heavy))
@@ -617,11 +634,32 @@ private struct EstadisticasSalaView: View {
                                 Text(FormatoVisualTiempo.compacto.aplicar(tiempoSala(jugador.mediaEnMilisegundos)))
                                     .font(diseno == .terminal ? TerminalFuente.seminegrita.cifras(16) : estiloPlumon ? PlumonTipografia.cifra(.headline, peso: .heavy) : .subheadline.monospacedDigit().weight(.heavy))
                                     .monospacedDigit()
-                                    .foregroundStyle(estiloRetro ? texto : (estiloHorizonte ? horizonte.acento : (estiloPlumon ? plumon.azul : tema.acento)))
+                                    .foregroundStyle(
+                                        estiloRetro ? texto
+                                        : diseno == .diario ? tema.paletaDiario.acento(.cobalto)
+                                        : diseno == .arcade ? (tema.colorScheme == .dark ? tema.paletaArcade.tinta(.amarillo) : Color(red: 0xA6 / 255, green: 0x46 / 255, blue: 0x00 / 255))
+                                        : diseno == .ticket ? tema.paletaTicket.tinta(.coral)
+                                        : diseno == .plano ? tema.paletaPlano.cian
+                                        : estiloHorizonte ? horizonte.acento
+                                        : estiloPlumon ? plumon.azul
+                                        : tema.acento
+                                    )
                             }
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(estiloPlumon ? plumon.terciario : texto.opacity(0.5))
+                            }
+                            if diseno == .ticket {
+                                Canvas { ctx, size in
+                                    var path = Path()
+                                    path.move(to: CGPoint(x: 0, y: size.height / 2))
+                                    path.addLine(to: CGPoint(x: size.width, y: size.height / 2))
+                                    ctx.stroke(path, with: .color(tema.paletaTicket.borde.opacity(0.45)), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                                }
+                                .frame(height: 1)
+                                .accessibilityHidden(true)
+                            } else if diseno == .plano {
+                                Rectangle().fill(tema.paletaPlano.borde.opacity(0.55)).frame(height: 0.8).accessibilityHidden(true)
                             }
                             resultadosRecientes(jugador)
                         }
@@ -696,26 +734,83 @@ private struct EstadisticasSalaView: View {
 
     @ViewBuilder
     private func fichaTiempo(_ valor: String, reciente: Bool) -> some View {
-        let acento: AcentoSalaAmigos = valor == "DNF" ? .coral : valor.hasSuffix("+2") ? .oro : reciente ? .menta : .azul
-        let relleno = diseno.usaAcentosAmigosPropios ? acento.relleno(diseno, oscuro: tema.colorScheme == .dark) : nil
-        if estiloPlumon {
-            let esDNF = valor == "DNF"
+        let oscuro = tema.colorScheme == .dark
+        let esDNF = valor == "DNF"
+        let acento: AcentoSalaAmigos = esDNF ? .coral : valor.hasSuffix("+2") ? .oro : reciente ? .menta : .azul
+        let rellenoBase = diseno.usaAcentosAmigosPropios ? acento.relleno(diseno, oscuro: oscuro) : nil
+        if esDNF {
+            let fondoDNF: Color = switch diseno {
+            case .retro: oscuro ? Color(red: 0x3D / 255, green: 0x18 / 255, blue: 0x14 / 255) : Color(red: 0xFF / 255, green: 0xD7 / 255, blue: 0xD0 / 255)
+            case .horizonte: oscuro ? Color(red: 0x3E / 255, green: 0x1A / 255, blue: 0x2A / 255) : Color(red: 0xFC / 255, green: 0xE0 / 255, blue: 0xE6 / 255)
+            case .plumon: oscuro ? Color(red: 0x3B / 255, green: 0x14 / 255, blue: 0x18 / 255) : Color(red: 0xFF / 255, green: 0xE3 / 255, blue: 0xE3 / 255)
+            case .terminal: oscuro ? Color(red: 0x3B / 255, green: 0x1D / 255, blue: 0x22 / 255) : Color(red: 0xFC / 255, green: 0xE4 / 255, blue: 0xE4 / 255)
+            case .diario: tema.paletaDiario.suave(.bermellon)
+            case .arcade: tema.paletaArcade.suave(.rojo)
+            case .ticket: tema.paletaTicket.suave(.coral)
+            case .plano: oscuro ? Color(red: 0x3E / 255, green: 0x19 / 255, blue: 0x1B / 255) : Color(red: 0xFD / 255, green: 0xE5 / 255, blue: 0xE4 / 255)
+            case .clasico: PaletaSalaClasica(tema: tema).peligro.opacity(oscuro ? 0.24 : 0.13)
+            }
+            let tintaDNF: Color = switch diseno {
+            case .retro: oscuro ? Color(red: 0xFF / 255, green: 0x8A / 255, blue: 0x7A / 255) : Color(red: 0xA8 / 255, green: 0x20 / 255, blue: 0x12 / 255)
+            case .horizonte: horizonte.peligro
+            case .plumon: plumon.rojo
+            case .terminal: tema.paletaTerminal.rojo
+            case .diario: tema.paletaDiario.acento(.bermellon)
+            case .arcade: tema.paletaArcade.tinta(.rojo)
+            case .ticket: tema.paletaTicket.tinta(.coral)
+            case .plano: tema.paletaPlano.coral
+            case .clasico: PaletaSalaClasica(tema: tema).peligro
+            }
+            let bordeDNF: Color = switch diseno {
+            case .retro: oscuro ? tintaDNF.opacity(0.75) : paleta.linea
+            case .horizonte: oscuro ? tintaDNF.opacity(0.5) : Color(red: 0xD8 / 255, green: 0x8A / 255, blue: 0x9A / 255)
+            default: tintaDNF.opacity(diseno == .arcade || diseno == .terminal || diseno == .plano ? 1.0 : 0.72)
+            }
+            if estiloPlumon {
+                VStack(spacing: 2) {
+                    Text(valor)
+                        .font(PlumonTipografia.cifra(.caption, peso: .heavy))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .foregroundStyle(tintaDNF)
+                    PlumonSubrayadoForma(semilla: 1821, grosor: 1.9)
+                        .fill(tintaDNF)
+                        .frame(width: 24, height: 3)
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 34)
+                .background(fondoDNF, in: RoundedRectangle(cornerRadius: 7))
+            } else {
+                let radio: CGFloat = diseno == .terminal || diseno == .arcade ? 0 : diseno == .retro || diseno == .diario || diseno == .plano ? 6 : 9
+                Text(valor)
+                    .font(diseno == .terminal ? TerminalFuente.negrita.font(12) : .caption.monospacedDigit().weight(.heavy))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .foregroundStyle(tintaDNF)
+                    .background(fondoDNF, in: RoundedRectangle(cornerRadius: radio))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: radio).strokeBorder(bordeDNF, lineWidth: diseno == .arcade ? 1.5 : 1.0)
+                    }
+            }
+        } else if estiloPlumon {
             VStack(spacing: 2) {
                 Text(valor)
                     .font(PlumonTipografia.cifra(.caption, peso: reciente ? .heavy : .semibold))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .foregroundStyle(esDNF ? plumon.rojo : plumon.tinta)
-                if esDNF || reciente {
-                    PlumonSubrayadoForma(semilla: esDNF ? 1821 : 1823, grosor: 1.9)
-                        .fill(esDNF ? plumon.rojo : plumon.azul)
+                    .foregroundStyle(plumon.tinta)
+                if reciente {
+                    PlumonSubrayadoForma(semilla: 1823, grosor: 1.9)
+                        .fill(plumon.azul)
                         .frame(width: 24, height: 3)
                         .accessibilityHidden(true)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 30)
-            .background(relleno ?? .clear, in: RoundedRectangle(cornerRadius: 7))
+            .frame(maxWidth: .infinity, minHeight: 34)
+            .background(rellenoBase ?? .clear, in: RoundedRectangle(cornerRadius: 7))
         } else if diseno == .terminal {
             let paleta = tema.paletaTerminal
             Text(valor)
@@ -726,7 +821,7 @@ private struct EstadisticasSalaView: View {
                 .padding(.horizontal, 2)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
-                .background(relleno ?? paleta.fondo)
+                .background(rellenoBase ?? paleta.fondo)
                 .overlay { Rectangle().strokeBorder(reciente ? paleta.azul : paleta.borde) }
         } else {
             Text(valor)
@@ -737,7 +832,7 @@ private struct EstadisticasSalaView: View {
                 .foregroundStyle(estiloRetro && reciente ? paleta.tinta : (estiloHorizonte && reciente ? AcentoSalaAmigos.menta.tinta : texto))
                 .background {
                     RoundedRectangle(cornerRadius: estiloRetro ? 6 : 9)
-                        .fill(relleno ?? (estiloRetro ? (reciente ? paleta.lima : paleta.papel) : (estiloHorizonte ? (reciente ? (AcentoSalaAmigos.menta.relleno(diseno, oscuro: false, destacado: true) ?? horizonte.acento) : (AcentoSalaAmigos.azul.relleno(diseno, oscuro: horizonte.oscura) ?? horizonte.superficie)) : tema.acento.opacity(reciente ? 0.17 : 0.06))))
+                        .fill(rellenoBase ?? (estiloRetro ? (reciente ? paleta.lima : paleta.papel) : (estiloHorizonte ? (reciente ? (AcentoSalaAmigos.menta.relleno(diseno, oscuro: false, destacado: true) ?? horizonte.acento) : (AcentoSalaAmigos.azul.relleno(diseno, oscuro: horizonte.oscura) ?? horizonte.superficie)) : tema.acento.opacity(reciente ? 0.17 : 0.06))))
                 }
                 .overlay {
                     if estiloRetro {
@@ -1052,8 +1147,10 @@ private struct DetalleJugadorSalaView<Cabecera: View>: View {
     }
 
     private func papelDetallePlumon(semilla: Int, radio: CGFloat = 16, acento: AcentoSalaAmigos? = nil) -> some View {
-        RoundedRectangle(cornerRadius: radio).fill(acento?.relleno(diseno, oscuro: tema.colorScheme == .dark) ?? plumon.fondo)
-            .bordePlumon(color: plumon.tinta, semilla: semilla, grosor: 3, radio: radio, irregularidad: 1.5)
+        let oscuro = tema.colorScheme == .dark || plumon.oscura
+        let bordeOsc = oscuro ? acento?.bordeOscuro(diseno) : nil
+        return RoundedRectangle(cornerRadius: radio).fill(acento?.relleno(diseno, oscuro: oscuro) ?? plumon.fondo)
+            .bordePlumon(color: bordeOsc ?? plumon.tinta, semilla: semilla, grosor: 3, radio: radio, irregularidad: 1.5)
             .padding(5)
     }
 
@@ -1250,29 +1347,86 @@ private struct TarjetaEstadisticasSala: ViewModifier {
         let retro = diseno == .retro
         let esHorizonte = diseno == .horizonte
         let esPlumon = diseno == .plumon
-        let relleno = diseno.usaAcentosAmigosPropios ? acento?.relleno(diseno, oscuro: tema.colorScheme == .dark) : nil
+        let oscuro = tema.colorScheme == .dark || (retro && paleta.oscura) || (esHorizonte && horizonte.oscura) || (esPlumon && plumon.oscura)
+        let usaAcentos = diseno.usaAcentosAmigosPropios || (retro && oscuro)
+        let relleno = usaAcentos ? acento?.relleno(diseno, oscuro: oscuro) : nil
+        let bordeOsc = oscuro ? acento?.bordeOscuro(diseno) : nil
         if diseno == .clasico {
-            content.superficieSalaClasica(tema, radio: 18)
+            let fondo = acento == .oro ? PaletaSalaClasica(tema: tema).realce : PaletaSalaClasica(tema: tema).panel
+            content
+                .background(fondo, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .shadow(color: Color.black.opacity(oscuro ? 0.28 : 0.07), radius: 6, y: 2)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(PaletaSalaClasica(tema: tema).borde, lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+        } else if esHorizonte {
+            let esOro = acento == .oro
+            let fondo: Color = horizonte.oscura
+                ? (relleno ?? horizonte.superficieSolida).opacity(0.92)
+                : (esOro ? Color(red: 0xFC / 255, green: 0xE7 / 255, blue: 0xD6 / 255).opacity(0.92) : Color(red: 0xEF / 255, green: 0xE6 / 255, blue: 0xF8 / 255).opacity(0.92))
+            let bordeInf = esOro
+                ? Color(red: 0xD9 / 255, green: 0xA7 / 255, blue: 0x88 / 255).opacity(0.75)
+                : Color(red: 0xB8 / 255, green: 0xA2 / 255, blue: 0xD6 / 255).opacity(0.8)
+            let brilloOsc = bordeOsc ?? (esOro ? horizonte.dorado : horizonte.cielo)
+            content
+                .background(fondo, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: horizonte.oscura
+                                    ? [brilloOsc.opacity(0.55), brilloOsc.opacity(0.18)]
+                                    : [Color.white.opacity(0.65), bordeInf],
+                                startPoint: .top, endPoint: .bottom
+                            ),
+                            lineWidth: 1
+                        )
+                        .allowsHitTesting(false)
+                }
         } else {
+            let sombraRetro = retro && oscuro ? (acento?.sombraRetroOscura() ?? paleta.sombra) : paleta.sombra
+            let desplazamientoRetro: CGFloat = 3
             content
                 .background {
-                    if diseno == .diario, let relleno {
+                    if diseno == .diario, let bordeOsc {
+                        RoundedRectangle(cornerRadius: 8).fill(relleno ?? tema.paletaDiario.superficie)
+                            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(bordeOsc.opacity(0.72), lineWidth: 1.4).allowsHitTesting(false) }
+                    } else if diseno == .ticket, let bordeOsc {
+                        Color.clear.marcoTicket(tema.paletaTicket, corte: .lateral(0.5),
+                                                fondo: relleno ?? tema.paletaTicket.superficie,
+                                                borde: bordeOsc.opacity(0.72), radio: 14)
+                    } else if diseno == .plano, let bordeOsc {
+                        Color.clear.placaPlano(tema.paletaPlano, fondo: relleno ?? tema.paletaPlano.superficie,
+                                               borde: bordeOsc.opacity(0.78), corte: 7)
+                    } else if diseno == .diario, let relleno {
                         Color.clear.recorteDiario(tema.paletaDiario, radio: 8, fondo: relleno)
-                    } else if diseno == .arcade || diseno == .ticket || diseno == .plano || diseno == .diario { Color.clear.panelDiarioOArcade(tema, fondo: relleno) } else {
-                    RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : (esPlumon ? 18 : 20), style: .continuous)
-                        .fill(relleno ?? (retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie))))
-                        .shadow(color: retro ? paleta.sombra : ((esHorizonte || esPlumon || diseno == .terminal) ? .clear : tema.linea.opacity(0.08)),
-                                radius: retro ? 0 : 8, x: retro ? 3 : 0, y: retro ? 3 : 4)
+                    } else if diseno == .arcade, let bordeOsc {
+                        Color.clear.marcoArcade(tema.paletaArcade, fondo: relleno ?? tema.paletaArcade.superficie,
+                                                borde: bordeOsc, paso: 5, doble: true, sombra: CGSize(width: 2, height: 4))
+                    } else if diseno == .arcade || diseno == .ticket || diseno == .plano || diseno == .diario {
+                        Color.clear.panelDiarioOArcade(tema, fondo: relleno)
+                    } else {
+                        RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : (esPlumon ? 18 : 20), style: .continuous)
+                            .fill(relleno ?? (retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie))))
+                            .shadow(color: retro ? sombraRetro : ((esHorizonte || esPlumon || diseno == .terminal) ? .clear : tema.linea.opacity(0.08)),
+                                    radius: retro ? 0 : 8, x: retro ? desplazamientoRetro : 0, y: retro ? desplazamientoRetro : 4)
                     }
                 }
                 .overlay {
                     if esPlumon {
                         PlumonMarcoSeccionForma(semilla: semilla, grosor: 3.4, radio: 18)
-                            .fill(plumon.tinta)
+                            .fill(bordeOsc ?? plumon.tinta)
                             .allowsHitTesting(false)
                     } else if diseno != .arcade && diseno != .ticket && diseno != .plano && diseno != .diario {
                         RoundedRectangle(cornerRadius: diseno == .terminal ? 0 : retro ? 12 : 20)
-                            .strokeBorder(diseno == .terminal ? tema.linea : retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: retro ? 1.6 : 1)
+                            .strokeBorder(
+                                diseno == .terminal ? (bordeOsc.map { $0.opacity(0.68) } ?? tema.linea)
+                                    : retro ? (bordeOsc ?? paleta.linea)
+                                    : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3)),
+                                lineWidth: retro ? (oscuro ? 1.8 : 1.6) : 1
+                            )
                     }
                 }
         }

@@ -93,6 +93,7 @@ struct CabeceraNativaDesplazable<Acciones: View>: View {
     var alineacion: Alignment = .trailing
     var margenAcciones: CGFloat = 54
     var fuenteTitulo: Font = .headline
+    var fondoNativo = true
     @ViewBuilder let acciones: () -> Acciones
 
     var body: some View {
@@ -105,10 +106,14 @@ struct CabeceraNativaDesplazable<Acciones: View>: View {
             .frame(maxWidth: .infinity, minHeight: 48)
             .overlay(alignment: alineacion) {
                 if Acciones.self != EmptyView.self {
-                    HStack(spacing: 2, content: acciones)
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
-                        .fondoControlesCabecera()
+                    if fondoNativo {
+                        HStack(spacing: 2, content: acciones)
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.borderless)
+                            .fondoControlesCabecera()
+                    } else {
+                        HStack(spacing: 2, content: acciones)
+                    }
                 }
             }
             .padding(.horizontal, 16)

@@ -19,6 +19,7 @@ struct ListaTiemposView<Fuente: FuenteHistorialTematico>: View {
 
     @ObservedObject var vm: Fuente
     var soloLectura = false
+    var mostrarAccionesSinEdicion = false
     @Environment(\.temaApp) private var temaApp
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     private var movimiento = Movimiento()
@@ -32,9 +33,10 @@ struct ListaTiemposView<Fuente: FuenteHistorialTematico>: View {
     private var historial = MovimientoHistorial()
     private var borrado = BorradoMovimientoHistorial()
 
-    init(vm: Fuente, soloLectura: Bool = false) {
+    init(vm: Fuente, soloLectura: Bool = false, mostrarAccionesSinEdicion: Bool = false) {
         self.vm = vm
         self.soloLectura = soloLectura
+        self.mostrarAccionesSinEdicion = mostrarAccionesSinEdicion
         if soloLectura { _mostrarCuadricula = AppStorage(wrappedValue: false, "splits.mostrarTiemposEnCuadricula") }
     }
 
@@ -113,7 +115,8 @@ struct ListaTiemposView<Fuente: FuenteHistorialTematico>: View {
                         eliminar: {
                             borrado.preparar(detalle.tiempo) { detalleSeleccionado = nil }
                         }
-                    )
+                    ),
+                    mostrarAccionesClasicasSinEdicion: mostrarAccionesSinEdicion
                 )
             }
         }

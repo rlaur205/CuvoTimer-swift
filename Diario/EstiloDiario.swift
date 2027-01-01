@@ -331,6 +331,31 @@ extension View {
             }
         }
     }
+
+    func marcasCorteDiario(color: Color) -> some View {
+        overlay {
+            Canvas { contexto, size in
+                let tick: CGFloat = 7
+                let inset: CGFloat = 7
+                var trazo = Path()
+                trazo.move(to: CGPoint(x: inset, y: inset + tick))
+                trazo.addLine(to: CGPoint(x: inset, y: inset))
+                trazo.addLine(to: CGPoint(x: inset + tick, y: inset))
+                trazo.move(to: CGPoint(x: size.width - inset - tick, y: inset))
+                trazo.addLine(to: CGPoint(x: size.width - inset, y: inset))
+                trazo.addLine(to: CGPoint(x: size.width - inset, y: inset + tick))
+                trazo.move(to: CGPoint(x: inset, y: size.height - inset - tick))
+                trazo.addLine(to: CGPoint(x: inset, y: size.height - inset))
+                trazo.addLine(to: CGPoint(x: inset + tick, y: size.height - inset))
+                trazo.move(to: CGPoint(x: size.width - inset - tick, y: size.height - inset))
+                trazo.addLine(to: CGPoint(x: size.width - inset, y: size.height - inset))
+                trazo.addLine(to: CGPoint(x: size.width - inset, y: size.height - inset - tick))
+                contexto.stroke(trazo, with: .color(color), lineWidth: 1)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
 }
 
 struct RegistroDiario: View {

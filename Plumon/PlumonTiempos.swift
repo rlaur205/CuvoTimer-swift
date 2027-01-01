@@ -3,6 +3,7 @@ import SwiftUI
 struct PlumonTiempos<Fuente: FuenteHistorialTematico>: View {
     @ObservedObject var vm: Fuente
     var soloLectura = false
+    var mostrarAccionesSinEdicion = false
     @Environment(\.plumon) private var paleta
     @AppStorage(VistaHistorialTiempo.claveCuadricula) private var mostrarCuadricula = false
     @State private var seleccionado: Tiempo?
@@ -14,9 +15,10 @@ struct PlumonTiempos<Fuente: FuenteHistorialTematico>: View {
     private var historial = MovimientoHistorial()
     private var borrado = BorradoMovimientoHistorial()
 
-    init(vm: Fuente, soloLectura: Bool = false) {
+    init(vm: Fuente, soloLectura: Bool = false, mostrarAccionesSinEdicion: Bool = false) {
         self.vm = vm
         self.soloLectura = soloLectura
+        self.mostrarAccionesSinEdicion = mostrarAccionesSinEdicion
         if soloLectura { _mostrarCuadricula = AppStorage(wrappedValue: false, "splits.mostrarTiemposEnCuadricula") }
     }
 
@@ -98,7 +100,8 @@ struct PlumonTiempos<Fuente: FuenteHistorialTematico>: View {
                             cerrar: { mostrarOrden = false })
         .onDisappear { mostrarOrden = false }
         .sheet(item: $seleccionado, onDismiss: { borrado.aplicar(en: vm) }) { tiempo in
-            PlumonDetalleTiempo(vm: vm, original: tiempo, soloLectura: soloLectura, alEliminar: {
+            PlumonDetalleTiempo(vm: vm, original: tiempo, soloLectura: soloLectura,
+                                mostrarAccionesSinEdicion: mostrarAccionesSinEdicion, alEliminar: {
                 borrado.preparar(tiempo) { seleccionado = nil }
             })
         }
@@ -215,6 +218,7 @@ struct PlumonDetalleTiempo<Fuente: FuenteDetalleTiempoTematico>: View {
 
     let original: Tiempo
     var soloLectura = false
+    var mostrarAccionesSinEdicion = false
     var alEliminar: (() -> Void)? = nil
 
     private var tiempo: Tiempo {
@@ -246,7 +250,7 @@ struct PlumonDetalleTiempo<Fuente: FuenteDetalleTiempoTematico>: View {
     }
 
     var body: some View {
-        PlumonPanel(titulo: nil, alturaContenido: $alturaContenido, margenSuperior: TiempoDetalleView.margenCabeceraConContorno, margenInferior: 3) {
+        PlumonPanel(titulo: nil, alturaContenido: $alturaContenido, margenSuperior: TiempoDetalleView.margenCabeceraConContorno, margenInferior: 18) {
             encabezado
 
             if !tiempo.scramble.isEmpty {
@@ -270,7 +274,7 @@ struct PlumonDetalleTiempo<Fuente: FuenteDetalleTiempoTematico>: View {
             }
 
             ParcialesTiempoSplits(tiempo: tiempo, formato: .ficha)
-            if !soloLectura {
+            if !soloLectura || mostrarAccionesSinEdicion {
                 VStack(alignment: .leading, spacing: 8) {
                     if tiempo.esDNFDeInspeccion {
                         Text("DNF automático por exceder el tiempo de inspección.")
@@ -297,7 +301,7 @@ struct PlumonDetalleTiempo<Fuente: FuenteDetalleTiempoTematico>: View {
                         .disabled(tiempo.esDNFDeInspeccion)
 
                         Button(role: .destructive) {
-                            confirmarEliminar = true
+                            if !soloLectura { confirmarEliminar = true }
                         } label: {
                             Label("Eliminar tiempo", systemImage: "trash")
                                 .labelStyle(.iconOnly)
@@ -313,7 +317,7 @@ struct PlumonDetalleTiempo<Fuente: FuenteDetalleTiempoTematico>: View {
                 }
             }
         }
-        .presentationDetents([alturaContenido > 0 ? .height(min(alturaContenido, 740)) : .medium, .large])
+        .presentationDetents([detenteFichaTiempo(alturaContenido: alturaContenido, tope: alturaMaximaFichaTiempo())])
         .presentationDragIndicator(.visible)
         .confirmacionBorradoTiempo(presentada: $confirmarEliminar, valor: tiempo.texto(largo: true), estilo: .plumon) {
             if let alEliminar {
@@ -407,7 +411,7 @@ struct PlumonDetalleTiempo<Fuente: FuenteDetalleTiempoTematico>: View {
         }
 
         return Button {
-            vm.establecerPenalizacion(opcion, tiempoID: original.id)
+            if !soloLectura { vm.establecerPenalizacion(opcion, tiempoID: original.id) }
         } label: {
             VStack(spacing: 3) {
                 Group {

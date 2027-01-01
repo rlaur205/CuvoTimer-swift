@@ -162,9 +162,10 @@ struct RetroAjustes: View {
                     ),
                     range: 0...2,
                     step: 1,
-                    colorActivo: paleta.lima,
+                    colorActivo: colorSlider,
                     colorInactivo: paleta.linea.opacity(0.25)
                 )
+                .frame(height: 36)
                 .accessibilityLabel("Tamaño del scramble")
                 .accessibilityValue(LocalizedStringKey(tamanoScramble.nombre))
                 HStack {
@@ -311,16 +312,27 @@ struct RetroAjustes: View {
         }
     }
 
+    private var colorSlider: Color {
+        paleta.oscura ? paleta.lima : Color(red: 0xA6 / 255.0, green: 0x26 / 255.0, blue: 0x39 / 255.0)
+    }
+
     private func controlNumerico(_ titulo: LocalizedStringKey, valor: Binding<Double>, rango: ClosedRange<Double>, paso: Double, texto: String) -> some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 4) {
             HStack {
                 Text(titulo).font(.subheadline.weight(.semibold))
                 Spacer()
                 Text(texto).font(.system(.caption, design: .monospaced, weight: .bold))
             }
-            Slider(value: valor, in: rango, step: paso)
-                .accessibilityLabel(titulo)
-                .accessibilityValue(texto)
+            AjustesDeslizador(
+                value: valor,
+                range: rango,
+                step: paso,
+                colorActivo: colorSlider,
+                colorInactivo: paleta.linea.opacity(0.25)
+            )
+            .frame(height: 36)
+            .accessibilityLabel(titulo)
+            .accessibilityValue(texto)
         }
     }
 

@@ -137,6 +137,11 @@ struct ContentView: View {
                 pantallaCompetir
             }
         }
+        .environment(\.temaApp, temaEfectivo)
+        .environment(\.retro, PaletaRetro(oscura: esquemaActivo == .dark))
+        .environment(\.horizonte, PaletaHorizonte(oscura: esquemaActivo == .dark))
+        .environment(\.plumon, PaletaPlumon(oscura: esquemaActivo == .dark))
+        .aparienciaTerminal(temaEfectivo)
         .animarMovimiento(.contenido, valor: vm.cargaHistorial)
         .task { await vm.cargarHistorial() }
         .task { await simulador.cargarHistorial() }

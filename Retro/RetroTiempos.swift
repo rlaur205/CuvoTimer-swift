@@ -178,7 +178,7 @@ struct RetroDetalleTiempo<Fuente: FuenteDetalleTiempoTematico>: View {
     }
 
     var body: some View {
-        PanelRetro(titulo: nil, alturaContenido: $alturaContenido, margenInferior: 0) {
+        PanelRetro(titulo: nil, alturaContenido: $alturaContenido, margenInferior: 16) {
             encabezado
 
             if !tiempo.scramble.isEmpty {
@@ -200,7 +200,7 @@ struct RetroDetalleTiempo<Fuente: FuenteDetalleTiempoTematico>: View {
                 accionesTiempo
             }
         }
-        .presentationDetents([alturaContenido > 0 ? .height(alturaContenido + 8) : .medium])
+        .presentationDetents([detenteFichaTiempo(alturaContenido: alturaContenido > 0 ? alturaContenido + 8 : 0, tope: alturaMaximaFichaTiempo())])
         .presentationDragIndicator(.visible)
         .confirmacionBorradoTiempo(presentada: $confirmarEliminar, valor: tiempo.texto(largo: true), estilo: .retro) {
             if let alEliminar {

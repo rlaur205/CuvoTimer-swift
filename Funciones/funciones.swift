@@ -22,12 +22,15 @@ enum FormatoVisualTiempo {
 
     func aplicar(_ texto: String) -> String {
         guard self == .compacto else { return texto }
-        guard let dosPuntos = texto.firstIndex(of: ":") else { return texto }
-        let decimales = texto[texto.index(after: dosPuntos)...].drop(while: \.isNumber)
+        let abreviado = texto
+            .replacingOccurrences(of: " (+2)", with: "+")
+            .replacingOccurrences(of: "(+2)", with: "+")
+        guard let dosPuntos = abreviado.firstIndex(of: ":") else { return abreviado }
+        let decimales = abreviado[abreviado.index(after: dosPuntos)...].drop(while: \.isNumber)
         guard let separador = decimales.first, ".,٫".contains(separador),
-              decimales.dropFirst().first?.isNumber == true else { return texto }
+              decimales.dropFirst().first?.isNumber == true else { return abreviado }
         let sufijo = decimales.dropFirst().drop(while: \.isNumber)
-        return String(texto[..<decimales.startIndex]) + sufijo
+        return String(abreviado[..<decimales.startIndex]) + sufijo
     }
 }
 

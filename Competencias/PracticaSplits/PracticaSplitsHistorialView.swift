@@ -13,6 +13,7 @@ struct FormularioSesionSplits: View {
     let guardar: (SesionSplits) -> Void
     @Environment(\.dismiss) private var cerrar
     @Environment(\.temaApp) private var tema
+    @Environment(\.colorScheme) private var esquema
     @State private var mostrar = true
     @State private var nombreInvalido = false
     @State private var cantidad = SesionSplits.cantidadFases.lowerBound
@@ -50,10 +51,24 @@ struct FormularioSesionSplits: View {
     }
 
     private var camposFases: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let oscura = esquema == .dark
+        let divisorStepper: Color = switch diseno {
+        case .retro: PaletaRetro(oscura: oscura).linea
+        case .horizonte: PaletaHorizonte(oscura: oscura).borde
+        case .plumon: PaletaPlumon(oscura: oscura).tinta
+        case .terminal: tema.paletaTerminal.borde
+        case .diario: tema.paletaDiario.borde.opacity(0.6)
+        case .arcade: tema.paletaArcade.borde
+        case .ticket: tema.paletaTicket.borde
+        case .plano: tema.paletaPlano.borde
+        case .clasico: tema.texto.opacity(0.25)
+        }
+        let colorConfirmar = colorIconoConfirmar(activo: !nombreFase.isEmpty)
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text("Fases: \(cantidad)")
-                    .font(.subheadline.weight(.medium))
+                    .font(fuenteEtiquetaFases)
+                    .foregroundStyle(tema.texto)
                     .fixedSize()
                 IndicadorFasesSplits(cantidad: cantidad, completas: nombres.count, tamano: 8, espacio: 4,
                                      etiqueta: Text("\(nombres.count) de \(cantidad) fases con nombre"))
@@ -62,34 +77,35 @@ struct FormularioSesionSplits: View {
                     paso("Disminuir", imagen: "minus", permitido: cantidad > max(SesionSplits.cantidadFases.lowerBound, nombres.count)) {
                         cantidad -= 1
                     }
-                    Rectangle().fill(tema.texto.opacity(0.25)).frame(width: 1, height: 23)
+                    Rectangle().fill(divisorStepper).frame(width: 1, height: 23)
                     paso("Aumentar", imagen: "plus", permitido: cantidad < SesionSplits.cantidadFases.upperBound) {
                         cantidad += 1
                     }
                 }
-                .background(tema.texto.opacity(0.14), in: Capsule())
+                .modifier(MarcoStepperFases(diseno: diseno))
             }
             HStack(spacing: 8) {
                 Group {
                     if completo {
                         Text(nombres.last ?? "")
+                            .font(fuenteCampoFases)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     } else {
                         TextField("Fase \(nombres.count + 1)", text: $borrador)
+                            .font(fuenteCampoFases)
                             .focused($escribiendoFase)
                             .accessibilityIdentifier("splits-nombre-fase")
                     }
                 }
                 .padding(12)
                 .frame(minHeight: 44)
-                .background(tema.superficie, in: RoundedRectangle(cornerRadius: 10))
-                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(tema.linea) }
+                .modifier(MarcoCampoFases(diseno: diseno))
 
                 if completo {
                     Image(systemName: "checkmark")
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(tema.acento)
+                        .foregroundStyle(colorIconoConfirmar(activo: true))
                         .frame(width: 44, height: 44)
                         .accessibilityLabel("Todas las fases tienen nombre")
                 } else {
@@ -101,10 +117,9 @@ struct FormularioSesionSplits: View {
                     } label: {
                         Image(systemName: "checkmark")
                             .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(nombreFase.isEmpty ? tema.texto.opacity(0.32) : tema.acento)
+                            .foregroundStyle(colorConfirmar)
                             .frame(width: 44, height: 44)
-                            .background(tema.superficie, in: Circle())
-                            .overlay { Circle().strokeBorder(tema.linea) }
+                            .modifier(MarcoCheckFases(diseno: diseno, activo: !nombreFase.isEmpty))
                     }
                     .buttonStyle(.plain)
                     .disabled(nombreFase.isEmpty)
@@ -115,6 +130,45 @@ struct FormularioSesionSplits: View {
         }
         .animarMovimiento(.estructura, valor: cantidad)
         .animarMovimiento(.seleccion, valor: nombres.count)
+    }
+
+    private var fuenteEtiquetaFases: Font {
+        switch diseno {
+        case .retro: .system(size: 14, weight: .bold, design: .monospaced)
+        case .terminal: TerminalFuente.negrita.font(13)
+        case .arcade: TerminalFuente.negrita.font(14)
+        case .ticket: FuenteTicket.titulo(15)
+        case .plano: FuentePlano.titulo(14)
+        case .diario: FuenteDiario.negrita.font(15)
+        default: .subheadline.weight(.medium)
+        }
+    }
+
+    private var fuenteCampoFases: Font {
+        switch diseno {
+        case .retro: .system(size: 15, weight: .semibold, design: .monospaced)
+        case .terminal: TerminalFuente.negrita.font(14)
+        case .arcade: TerminalFuente.negrita.font(15)
+        case .ticket: TerminalFuente.negrita.font(15)
+        case .plano: TerminalFuente.negrita.font(15)
+        case .diario: FuenteDiario.negrita.font(15)
+        default: .body
+        }
+    }
+
+    private func colorIconoConfirmar(activo: Bool) -> Color {
+        guard activo else { return tema.texto.opacity(0.32) }
+        let oscura = esquema == .dark
+        return switch diseno {
+        case .retro: PaletaRetro(oscura: oscura).tinta
+        case .plumon: PaletaPlumon(oscura: oscura).azul
+        case .terminal: tema.paletaTerminal.azul
+        case .diario: tema.paletaDiario.acento(.bermellon)
+        case .arcade: tema.paletaArcade.cianFormulario
+        case .ticket: tema.paletaTicket.acento
+        case .plano: tema.paletaPlano.cian
+        default: tema.acento
+        }
     }
 
     private func paso(_ etiqueta: LocalizedStringKey, imagen: String, permitido: Bool, accion: @escaping () -> Void) -> some View {
@@ -128,6 +182,138 @@ struct FormularioSesionSplits: View {
         .buttonStyle(.plain)
         .disabled(!permitido)
         .accessibilityLabel(etiqueta)
+    }
+}
+
+private struct MarcoStepperFases: ViewModifier {
+    let diseno: DisenoApp
+    @Environment(\.temaApp) private var tema
+    @Environment(\.colorScheme) private var esquema
+
+    @ViewBuilder func body(content: Content) -> some View {
+        let oscura = esquema == .dark
+        switch diseno {
+        case .retro:
+            let p = PaletaRetro(oscura: oscura)
+            content.background(p.papel, in: Capsule())
+                .overlay { Capsule().strokeBorder(p.linea, lineWidth: 1.6) }
+        case .horizonte:
+            let p = PaletaHorizonte(oscura: oscura)
+            content.background(p.superficieSecundaria, in: Capsule())
+                .overlay { Capsule().strokeBorder(p.borde, lineWidth: 1) }
+        case .plumon:
+            let p = PaletaPlumon(oscura: oscura)
+            content.background(p.fondo, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay { PlumonCajaForma(semilla: 311, grosor: 2.0, radio: 12, irregularidad: 1.8).fill(p.tinta).allowsHitTesting(false) }
+        case .terminal:
+            let p = tema.paletaTerminal
+            content.background(p.superficie)
+                .overlay { Rectangle().strokeBorder(p.borde, lineWidth: 1) }
+        case .diario:
+            let p = tema.paletaDiario
+            content.background(p.superficie, in: RoundedRectangle(cornerRadius: 6))
+                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(p.borde.opacity(0.65), lineWidth: 1.2) }
+        case .arcade:
+            let p = tema.paletaArcade
+            content.marcoArcade(p, fondo: p.profunda, paso: 3)
+        case .ticket:
+            let p = tema.paletaTicket
+            content.marcoTicket(p, corte: .esquinas, fondo: p.superficie, radio: 6, mordida: 3.5, sombra: false)
+        case .plano:
+            let p = tema.paletaPlano
+            content.placaPlano(p, fondo: p.profunda, corte: 5, grosor: 1.3)
+        case .clasico:
+            content.background(tema.texto.opacity(0.14), in: Capsule())
+        }
+    }
+}
+
+private struct MarcoCampoFases: ViewModifier {
+    let diseno: DisenoApp
+    @Environment(\.temaApp) private var tema
+    @Environment(\.colorScheme) private var esquema
+
+    @ViewBuilder func body(content: Content) -> some View {
+        let oscura = esquema == .dark
+        switch diseno {
+        case .retro:
+            let p = PaletaRetro(oscura: oscura)
+            content.background(p.papel, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(p.linea, lineWidth: 1.6) }
+        case .horizonte:
+            let p = PaletaHorizonte(oscura: oscura)
+            content.background(p.superficieSecundaria, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(p.borde, lineWidth: 1) }
+        case .plumon:
+            let p = PaletaPlumon(oscura: oscura)
+            content.background(p.fondo, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay { PlumonCajaForma(semilla: 317, grosor: 2.0, radio: 12, irregularidad: 1.8).fill(p.tinta).allowsHitTesting(false) }
+        case .terminal:
+            let p = tema.paletaTerminal
+            content.background(p.fondo)
+                .overlay { Rectangle().strokeBorder(p.borde, lineWidth: 1) }
+        case .diario:
+            let p = tema.paletaDiario
+            content.background(p.superficie, in: RoundedRectangle(cornerRadius: 6))
+                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(p.borde.opacity(0.65), lineWidth: 1.2) }
+        case .arcade:
+            let p = tema.paletaArcade
+            content.marcoArcade(p, fondo: p.profunda, paso: 3)
+        case .ticket:
+            let p = tema.paletaTicket
+            content.marcoTicket(p, corte: .esquinas, fondo: p.superficie, radio: 6, mordida: 3.5, sombra: false)
+        case .plano:
+            let p = tema.paletaPlano
+            content.placaPlano(p, fondo: p.superficie, corte: 5, grosor: 1.3)
+        case .clasico:
+            content.background(tema.superficie, in: RoundedRectangle(cornerRadius: 10))
+                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(tema.linea) }
+        }
+    }
+}
+
+private struct MarcoCheckFases: ViewModifier {
+    let diseno: DisenoApp
+    let activo: Bool
+    @Environment(\.temaApp) private var tema
+    @Environment(\.colorScheme) private var esquema
+
+    @ViewBuilder func body(content: Content) -> some View {
+        let oscura = esquema == .dark
+        switch diseno {
+        case .retro:
+            let p = PaletaRetro(oscura: oscura)
+            content.background(activo ? p.lima : p.papel, in: Circle())
+                .overlay { Circle().strokeBorder(p.linea, lineWidth: 1.6) }
+        case .horizonte:
+            let p = PaletaHorizonte(oscura: oscura)
+            content.background(p.superficieSecundaria, in: Circle())
+                .overlay { Circle().strokeBorder(activo ? p.acento : p.borde, lineWidth: 1) }
+        case .plumon:
+            let p = PaletaPlumon(oscura: oscura)
+            content.background(p.fondo, in: Circle())
+                .overlay { PlumonCajaForma(semilla: 331, grosor: 2.0, radio: 22, irregularidad: 1.7).fill(activo ? p.azul : p.tinta).allowsHitTesting(false) }
+        case .terminal:
+            let p = tema.paletaTerminal
+            content.background(p.superficie)
+                .overlay { Rectangle().strokeBorder(activo ? p.azul : p.borde, lineWidth: 1) }
+        case .diario:
+            let p = tema.paletaDiario
+            content.background(p.superficie, in: RoundedRectangle(cornerRadius: 6))
+                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(activo ? p.acento(.bermellon) : p.borde.opacity(0.65), lineWidth: 1.2) }
+        case .arcade:
+            let p = tema.paletaArcade
+            content.marcoArcade(p, fondo: p.profunda, borde: activo ? p.cianFormulario : p.borde, paso: 3)
+        case .ticket:
+            let p = tema.paletaTicket
+            content.marcoTicket(p, corte: .esquinas, fondo: p.superficie, borde: activo ? p.acento : p.borde, radio: 6, mordida: 3.5, sombra: false)
+        case .plano:
+            let p = tema.paletaPlano
+            content.placaPlano(p, fondo: p.superficie, borde: activo ? p.cian : p.borde, corte: 5, grosor: 1.3)
+        case .clasico:
+            content.background(tema.superficie, in: Circle())
+                .overlay { Circle().strokeBorder(tema.linea) }
+        }
     }
 }
 

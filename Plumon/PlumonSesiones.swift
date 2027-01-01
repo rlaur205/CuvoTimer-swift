@@ -160,7 +160,7 @@ struct PlumonNuevaSesion: View {
     var body: some View {
         PlumonPanel(
             titulo: "Nueva sesión", alturaContenido: $alturaFormulario.contenido,
-            margenSuperior: compacto ? 14 : margenSuperiorCrearSesion, margenInferior: 0, muestraCerrar: false
+            margenSuperior: compacto ? 22 : margenSuperiorCrearSesion, margenInferior: 0, muestraCerrar: false
         ) {
             BotonCerrarNuevaSesion(diseno: .plumon) { cerrar() }
         } contenido: {
@@ -252,6 +252,7 @@ struct PlumonNuevaSesion: View {
         .animarMovimiento(.seleccion, valor: evento)
         .animarCambioFormularioSesion(alCambiar: (puzzleActual?.eventos.count ?? 0) > 1)
         .ajustarAlturaHojaSesion(alturaFormulario, inicial: 580)
+        .presentationDragIndicator(.visible)
     }
 
     private func botonPuzzle(_ opcion: PuzzleOption, semilla: Int) -> some View {

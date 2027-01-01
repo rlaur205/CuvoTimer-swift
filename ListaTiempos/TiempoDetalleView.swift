@@ -2,6 +2,19 @@ import SwiftUI
 
 let escalaCifraDetalle: CGFloat = 1.2
 
+@MainActor
+func alturaMaximaFichaTiempo() -> CGFloat {
+    let escenas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let alto = escenas.first(where: { $0.activationState == .foregroundActive })?.screen.bounds.height
+        ?? escenas.first?.screen.bounds.height
+        ?? 852
+    return (alto * 0.80).rounded(.down)
+}
+
+func detenteFichaTiempo(alturaContenido: CGFloat, tope: CGFloat) -> PresentationDetent {
+    alturaContenido > 0 ? .height(min(alturaContenido, tope)) : .height(min(500, tope))
+}
+
 struct TiempoDetalleView: View {
     static let margenCabecera: CGFloat = 25
     static let margenCabeceraConContorno = margenCabecera + 1
@@ -27,7 +40,6 @@ struct TiempoDetalleView: View {
     @State private var generandoCompartir = false
     @State private var confirmarEliminar = false
     @State private var alturaContenido: CGFloat = 0
-    @State private var alturaAccionesClasicas: CGFloat = 0
     @ScaledMetric(relativeTo: .body) private var tamanoScramble = 20.4
     @ScaledMetric(relativeTo: .largeTitle) private var tamanoCifraClasica = 34 * escalaCifraDetalle
 
@@ -35,15 +47,20 @@ struct TiempoDetalleView: View {
         !temaApp.esPlano && !temaApp.esTicket && !temaApp.esArcade && !temaApp.esDiario && !temaApp.esTerminal
     }
 
+    private var muestraAcciones: Bool {
+        edicion != nil || mostrarAccionesClasicasSinEdicion
+    }
+
     private var muestraAccionesClasicas: Bool {
-        esClasico && (edicion != nil || mostrarAccionesClasicasSinEdicion)
+        esClasico && muestraAcciones
+    }
+
+    private var topeHoja: CGFloat {
+        alturaMaximaFichaTiempo()
     }
 
     private var detente: PresentationDetent {
-        if muestraAccionesClasicas {
-            return .height(max(500, alturaContenido + alturaAccionesClasicas + 10))
-        }
-        return alturaContenido > 0 ? .height(alturaContenido) : .medium
+        detenteFichaTiempo(alturaContenido: alturaContenido, tope: topeHoja)
     }
 
     var body: some View {
@@ -68,16 +85,6 @@ struct TiempoDetalleView: View {
                 alturaContenido = altura
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if muestraAccionesClasicas {
-                accionesClasicas(edicion)
-                    .allowsHitTesting(edicion != nil)
-                    .accessibilityHidden(edicion == nil)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: {
-                        alturaAccionesClasicas = $0
-                    }
-            }
-        }
         .background(temaApp.fondo)
         .foregroundStyle(temaApp.texto)
         .presentationBackground(temaApp.fondo)
@@ -88,7 +95,7 @@ struct TiempoDetalleView: View {
                                   estilo: EstiloBorradoTiempo(tema: temaApp)) {
             edicion?.eliminar()
         }
-        .fondoHojaTerminal(temaApp, altura: alturaContenido)
+        .fondoHojaTerminal(temaApp, altura: alturaContenido, alturaMaxima: topeHoja)
         .accessibilityAction(.escape) {
             if confirmarEliminar { confirmarEliminar = false }
             else if temaApp.esTerminal { cerrarTerminal() }
@@ -126,6 +133,11 @@ struct TiempoDetalleView: View {
                         .frame(maxWidth: .infinity)
                 }
                 ParcialesTiempoSplits(tiempo: tiempo, formato: .ficha)
+                if muestraAccionesClasicas {
+                    accionesClasicas(edicion)
+                        .allowsHitTesting(edicion != nil)
+                        .accessibilityHidden(edicion == nil)
+                }
             }
             .frame(maxWidth: 480, alignment: .leading)
             .padding(.horizontal, 24)
@@ -188,13 +200,14 @@ struct TiempoDetalleView: View {
                 .frame(maxWidth: .infinity).padding(14).marcoPlano(p, fondo: p.profunda)
             }
             ParcialesTiempoSplits(tiempo: tiempo, formato: .ficha)
-            if let edicion {
+            if muestraAcciones {
                 HStack(spacing: 10) {
                     HStack(spacing: 4) {
                         ForEach(opciones, id: \.0) { opcion, color in
                             let activa = tiempo.penalizacion == opcion
                             let tinta = activa ? color.textoContraste : p.texto
                             Button {
+                                guard let edicion else { return }
                                 tiempo.penalizacion = opcion
                                 edicion.aplicarPenalizacion(opcion)
                             } label: {
@@ -227,7 +240,7 @@ struct TiempoDetalleView: View {
                     .placaPlano(p, fondo: p.profunda, corte: 8)
                     .disabled(tiempo.esDNFDeInspeccion)
 
-                    Button(role: .destructive) { confirmarEliminar = true } label: {
+                    Button(role: .destructive) { if edicion != nil { confirmarEliminar = true } } label: {
                         GlifoTerminal(sistema: "trash", tamano: 19)
                             .foregroundStyle(p.sobre(p.coral))
                             .frame(width: 48, height: 48)
@@ -240,6 +253,7 @@ struct TiempoDetalleView: View {
             }
         }
         .padding(.horizontal, 20).padding(.top, Self.margenCabeceraConContorno)
+        .padding(.bottom, muestraAcciones ? 12 : 0)
     }
 
     private var contenidoTicket: some View {
@@ -283,7 +297,7 @@ struct TiempoDetalleView: View {
                 .marcoTicket(paleta, corte: .recibo(doble: true))
             }
             ParcialesTiempoSplits(tiempo: tiempo, formato: .ficha)
-            if let edicion {
+            if muestraAcciones {
                 let franjas: [(FormaBoletoFranja.Region, Color)] = opciones.enumerated().compactMap { indice, item in
                     tiempo.penalizacion == item.0 ? (.segmento(indice: indice, total: opciones.count), paleta.tinta(item.1)) : nil
                 }
@@ -293,6 +307,7 @@ struct TiempoDetalleView: View {
                             let (opcion, tinta) = opciones[indice]
                             let activa = tiempo.penalizacion == opcion
                             Button {
+                                guard let edicion else { return }
                                 tiempo.penalizacion = opcion
                                 edicion.aplicarPenalizacion(opcion)
                             } label: {
@@ -317,7 +332,7 @@ struct TiempoDetalleView: View {
                     .marcoTicket(paleta, corte: .rifa(3), mordida: 3.5, franjas: franjas)
                     .disabled(tiempo.esDNFDeInspeccion)
 
-                    Button(role: .destructive) { confirmarEliminar = true } label: {
+                    Button(role: .destructive) { if edicion != nil { confirmarEliminar = true } } label: {
                         GlifoTerminal(sistema: "trash", tamano: 19)
                             .foregroundStyle(paleta.sobre(.coral))
                             .frame(width: 48, height: 48)
@@ -330,6 +345,7 @@ struct TiempoDetalleView: View {
             }
         }
         .padding(.horizontal, 16).padding(.top, Self.margenCabeceraConContorno)
+        .padding(.bottom, muestraAcciones ? 12 : 0)
     }
 
     private var contenidoArcade: some View {
@@ -370,13 +386,14 @@ struct TiempoDetalleView: View {
                     .marcoArcade(paleta, fondo: paleta.profunda, doble: true)
                 }
                 ParcialesTiempoSplits(tiempo: tiempo, formato: .ficha)
-                if let edicion {
+                if muestraAcciones {
                     HStack(spacing: 10) {
                         HStack(spacing: 4) {
                             ForEach(PenalizacionTiempo.allCases) { opcion in
                                 let seleccionada = tiempo.penalizacion == opcion
                                 let acento = tintaPenalizacionArcade(opcion) ?? .verde
                                 Button {
+                                    guard let edicion else { return }
                                     tiempo.penalizacion = opcion
                                     edicion.aplicarPenalizacion(opcion)
                                 } label: {
@@ -404,7 +421,7 @@ struct TiempoDetalleView: View {
                                      sombra: CGSize(width: 2, height: 3))
                         .disabled(tiempo.esDNFDeInspeccion)
 
-                        Button(role: .destructive) { confirmarEliminar = true } label: {
+                        Button(role: .destructive) { if edicion != nil { confirmarEliminar = true } } label: {
                             GlifoTerminal(sistema: "trash", tamano: 19)
                                 .foregroundStyle(paleta.sobre(.rojo))
                                 .frame(width: 48, height: 48)
@@ -418,6 +435,7 @@ struct TiempoDetalleView: View {
                 }
             }
             .padding(.horizontal, 16)
+            .padding(.bottom, muestraAcciones ? 12 : 0)
         }
     }
 
@@ -473,10 +491,11 @@ struct TiempoDetalleView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .padding(16)
+                .marcasCorteDiario(color: temaApp.colorScheme == .dark ? Color(red: 0x3E/255, green: 0x35/255, blue: 0x2C/255) : Color(red: 0xCB/255, green: 0xBB/255, blue: 0xA2/255))
                 .recorteDiario(paleta, radio: 8)
             }
             ParcialesTiempoSplits(tiempo: tiempo, formato: .ficha)
-            if let edicion {
+            if muestraAcciones {
                 HStack(spacing: 10) {
                     HStack(spacing: 0) {
                         opcionDiario(.dnf, tinta: .bermellon, edicion: edicion)
@@ -490,7 +509,7 @@ struct TiempoDetalleView: View {
                     .recorteDiario(paleta, radio: 6, sombra: 0)
                     .disabled(tiempo.esDNFDeInspeccion)
 
-                    Button(role: .destructive) { confirmarEliminar = true } label: {
+                    Button(role: .destructive) { if edicion != nil { confirmarEliminar = true } } label: {
                         GlifoTerminal(sistema: "trash", tamano: 19)
                             .foregroundStyle(paleta.acento(.bermellon))
                             .frame(width: 48, height: 48)
@@ -505,12 +524,14 @@ struct TiempoDetalleView: View {
         }
         .padding(.horizontal, 16)
         .padding(.top, Self.margenCabeceraConContorno)
+        .padding(.bottom, muestraAcciones ? 12 : 0)
     }
 
-    private func opcionDiario(_ opcion: PenalizacionTiempo, tinta: PaletaDiario.Tinta, edicion: Edicion) -> some View {
+    private func opcionDiario(_ opcion: PenalizacionTiempo, tinta: PaletaDiario.Tinta, edicion: Edicion?) -> some View {
         let paleta = temaApp.paletaDiario
         let activa = opcion == tiempo.penalizacion
         return Button {
+            guard let edicion else { return }
             tiempo.penalizacion = opcion
             edicion.aplicarPenalizacion(opcion)
         } label: {
@@ -591,7 +612,7 @@ struct TiempoDetalleView: View {
             if parciales[tiempo.id]?.isEmpty == false {
                 ParcialesTiempoSplits(tiempo: tiempo, formato: .ficha).padding(14)
             }
-            if let edicion {
+            if muestraAcciones {
                 HStack(spacing: 10) {
                     HStack(spacing: 1) {
                         selector(.dnf, acento: paleta.rojo, edicion: edicion)
@@ -602,7 +623,7 @@ struct TiempoDetalleView: View {
                     .overlay { Rectangle().strokeBorder(paleta.borde, lineWidth: 1).allowsHitTesting(false) }
                     .disabled(tiempo.esDNFDeInspeccion)
 
-                    Button(role: .destructive) { confirmarEliminar = true } label: {
+                    Button(role: .destructive) { if edicion != nil { confirmarEliminar = true } } label: {
                         GlifoTerminal(sistema: "trash", tamano: 19)
                             .foregroundStyle(paleta.rojo)
                             .frame(width: 48, height: 48)
@@ -618,12 +639,13 @@ struct TiempoDetalleView: View {
                 .padding(.top, 12)
             }
         }
-        .padding(.bottom, 6)
+        .padding(.bottom, muestraAcciones ? 12 : 6)
     }
 
-    private func selector(_ opcion: PenalizacionTiempo, acento: Color, edicion: Edicion) -> some View {
+    private func selector(_ opcion: PenalizacionTiempo, acento: Color, edicion: Edicion?) -> some View {
         let activa = tiempo.penalizacion == opcion
         return CeldaSelectorTerminal(activa: activa, acento: acento, alto: 48) {
+            guard let edicion else { return }
             edicion.aplicarPenalizacion(opcion)
             tiempo.penalizacion = opcion
         } contenido: {
@@ -696,7 +718,7 @@ struct TiempoDetalleView: View {
         HStack(spacing: 10) {
             selectorPenalizacion(edicion?.aplicarPenalizacion)
 
-            Button(role: .destructive, action: { confirmarEliminar = true }) {
+            Button(role: .destructive, action: { if edicion != nil { confirmarEliminar = true } }) {
                 Label("Eliminar tiempo", systemImage: "trash")
                     .labelStyle(.iconOnly)
                     .font(.system(size: 17, weight: .semibold))
@@ -707,7 +729,6 @@ struct TiempoDetalleView: View {
             .buttonStyle(PulsacionPlana())
         }
         .frame(maxWidth: 480)
-        .padding(.horizontal, 20)
         .background(temaApp.fondo)
     }
 

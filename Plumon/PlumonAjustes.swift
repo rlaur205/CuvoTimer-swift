@@ -216,6 +216,7 @@ struct PlumonAjustes: View {
                     colorActivo: paleta.azul,
                     colorInactivo: paleta.trazoMedio.opacity(0.45)
                 )
+                .frame(height: 36)
                 .accessibilityLabel("Tamaño del scramble")
                 .accessibilityValue(LocalizedStringKey(tamanoScramble.nombre))
                 HStack {
@@ -436,10 +437,16 @@ struct PlumonAjustes: View {
                     .monospacedDigit()
                     .foregroundStyle(paleta.secundario)
             }
-            Slider(value: valor, in: rango, step: paso)
-                .tint(paleta.azul)
-                .accessibilityLabel(titulo)
-                .accessibilityValue(texto)
+            AjustesDeslizador(
+                value: valor,
+                range: rango,
+                step: paso,
+                colorActivo: paleta.azul,
+                colorInactivo: paleta.trazoMedio.opacity(0.45)
+            )
+            .frame(height: 36)
+            .accessibilityLabel(titulo)
+            .accessibilityValue(texto)
         }
     }
 

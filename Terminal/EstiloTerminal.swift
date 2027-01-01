@@ -550,6 +550,7 @@ private struct FondoHojaTerminal: ViewModifier {
     let permiteCerrar: Bool
     let fraccionInicial: CGFloat?
     let permiteArrastre: Bool
+    let alturaMaxima: CGFloat?
     @Environment(\.cerrarHojaTerminal) private var cerrar
     @Environment(\.movimientoHojaTerminal) private var movimiento
     private var ritmo = Movimiento()
@@ -558,7 +559,10 @@ private struct FondoHojaTerminal: ViewModifier {
 
     func body(content: Content) -> some View {
         GeometryReader { espacio in
-            let tope = espacio.size.height * (expandida ? 1 : fraccionInicial ?? 1)
+            let topeBase = espacio.size.height * (expandida ? 1 : fraccionInicial ?? 1)
+            let tope = alturaMaxima.map { maximo in
+                min(topeBase, max(0, (maximo - espacio.safeAreaInsets.bottom).rounded(.down)))
+            } ?? topeBase
             ZStack(alignment: .bottom) {
                 Color.black.opacity(0.32)
                     .ignoresSafeArea()
@@ -605,11 +609,12 @@ private struct FondoHojaTerminal: ViewModifier {
 extension View {
     @ViewBuilder
     func fondoHojaTerminal(_ tema: TemaApp, altura: CGFloat, permiteCerrar: Bool = true,
-                           fraccionInicial: CGFloat? = nil, permiteArrastre: Bool = true) -> some View {
+                           fraccionInicial: CGFloat? = nil, permiteArrastre: Bool = true,
+                           alturaMaxima: CGFloat? = nil) -> some View {
         if tema.esTerminal {
             modifier(FondoHojaTerminal(altura: altura, paleta: tema.paletaTerminal,
                                        permiteCerrar: permiteCerrar, fraccionInicial: fraccionInicial,
-                                       permiteArrastre: permiteArrastre))
+                                       permiteArrastre: permiteArrastre, alturaMaxima: alturaMaxima))
         } else {
             self
         }

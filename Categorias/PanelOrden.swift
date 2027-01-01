@@ -205,7 +205,7 @@ extension View {
                             .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
                             .allowsHitTesting(false)
                     }
-                    .shadow(color: .black.opacity(0.15), radius: 9, y: 3)
+                    .shadow(color: diseno == .horizonte ? .clear : .black.opacity(0.15), radius: 9, y: 3)
             }
     }
 }

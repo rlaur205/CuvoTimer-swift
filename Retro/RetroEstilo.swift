@@ -45,8 +45,8 @@ extension EnvironmentValues {
 }
 
 extension View {
-    func cajaRetro(_ relleno: Color? = nil, relieve: Bool = true, radio: CGFloat = 16, desplazamiento: CGFloat = 3, grosor: CGFloat = 1.6, opacidadRelieve: Double = 1) -> some View {
-        modifier(CajaRetro(relleno: relleno, relieve: relieve, radio: radio, desplazamiento: desplazamiento, grosor: grosor, opacidadRelieve: opacidadRelieve))
+    func cajaRetro(_ relleno: Color? = nil, relieve: Bool = true, radio: CGFloat = 16, desplazamiento: CGFloat = 3, grosor: CGFloat = 1.6, opacidadRelieve: Double = 1, borde: Color? = nil) -> some View {
+        modifier(CajaRetro(relleno: relleno, relieve: relieve, radio: radio, desplazamiento: desplazamiento, grosor: grosor, opacidadRelieve: opacidadRelieve, borde: borde))
     }
 }
 
@@ -58,6 +58,7 @@ private struct CajaRetro: ViewModifier {
     let desplazamiento: CGFloat
     let grosor: CGFloat
     let opacidadRelieve: Double
+    let borde: Color?
 
     func body(content: Content) -> some View {
         let forma = RoundedRectangle(cornerRadius: radio, style: .continuous)
@@ -70,7 +71,7 @@ private struct CajaRetro: ViewModifier {
                         .opacity(opacidadRelieve)
                 }
             }
-            .overlay { forma.strokeBorder(paleta.linea, lineWidth: grosor).allowsHitTesting(false) }
+            .overlay { forma.strokeBorder(borde ?? paleta.linea, lineWidth: grosor).allowsHitTesting(false) }
     }
 }
 

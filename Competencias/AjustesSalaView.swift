@@ -46,11 +46,11 @@ struct AjustesSalaView: View {
             CabeceraNativaDesplazable(titulo: Text("Ajustes")) { EmptyView() }
         } contenido: {
             VStack(alignment: .leading, spacing: 14) {
-                PanelSalaClasica("Apariencia", icono: modelo.esTorneo ? "slider.horizontal.3" : nil) {
+                PanelSalaClasica("Apariencia", icono: "slider.horizontal.3") {
                     selectorTemaClasico
                 }
                 if modelo.esTorneo {
-                    PanelSalaClasica("Reglas del torneo", icono: "checklist") {
+                    PanelSalaClasica("Reglas del torneo", icono: "list.bullet") {
                         let categoria = modelo.sala?.ronda?.categoria ?? "3x3"
                         LabeledContent("Categoría", value: categoria)
                         LabeledContent("Formato", value: FormatoCompetencia.para(categoria: categoria).rawValue)
@@ -60,14 +60,16 @@ struct AjustesSalaView: View {
                         CederAnfitrionSalaView(modelo: modelo, diseno: diseno, mostrarError: true)
                     }
                 } else {
-                    PanelSalaClasica("Cronómetro") {
+                    PanelSalaClasica("Cronómetro", icono: "stopwatch") {
                         Toggle("Mostrar scramble", isOn: $mostrarScramble)
                             .accessibilityIdentifier("salas-ajustes-scramble")
                     }
-                    PanelSalaClasica("Reglas de la sala") {
-                        let categoria = modelo.sala?.categoria ?? modelo.sala?.ronda?.categoria
-                        LabeledContent("Categoría", value: categoria ?? String(localized: "Pendiente de confirmar"))
-                        Divider().overlay(colores.borde)
+                    PanelSalaClasica("Reglas de la sala", icono: "cube.transparent") {
+                        if let categoria = modelo.sala?.categoria ?? modelo.sala?.ronda?.categoria {
+                            Text("Categoría · \(categoria)")
+                        } else {
+                            Text("Categoría · Pendiente de confirmar")
+                        }
                         Toggle("Inspección", isOn: Binding(
                             get: { modelo.inspeccionSiguiente ?? modelo.sala?.ronda?.inspeccion ?? false },
                             set: { modelo.inspeccionSiguiente = $0 }
@@ -84,20 +86,37 @@ struct AjustesSalaView: View {
                     GestionJugadoresSalaView(modelo: modelo, diseno: diseno)
                 }
                 PanelSalaClasica(modelo.esTorneo ? "Código del torneo" : "Invitar amigos",
-                                 icono: modelo.esTorneo ? "number" : nil) {
-                    LabeledContent {
-                        Text(codigo).monospaced().textSelection(.enabled)
-                    } label: { Text(modelo.esTorneo ? "Código de torneo" : "Código de sala") }
-                    GrupoAccionesSalaClasica {
-                        Button(codigoCopiado ? "Código copiado" : "Copiar código", systemImage: "doc.on.doc") {
+                                 icono: modelo.esTorneo ? "number" : "person.crop.circle") {
+                    if modelo.esTorneo {
+                        LabeledContent {
+                            Text(codigo).monospaced().textSelection(.enabled)
+                        } label: { Text("Código de torneo") }
+                    } else {
+                        Text("Código de sala").foregroundStyle(colores.secundario)
+                        Text(codigo).font(.title3.monospaced().bold()).textSelection(.enabled)
+                    }
+                    HStack(spacing: 8) {
+                        Button {
                             UIPasteboard.general.string = codigo
                             codigoCopiado = true
+                        } label: {
+                            Label(codigoCopiado ? "Código copiado" : "Copiar código", systemImage: "doc.on.doc")
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity, minHeight: 42)
+                                .background(colores.campo, in: Capsule())
                         }
-                        .buttonSalaNativo()
+                        .buttonStyle(.plain)
+                        .foregroundStyle(colores.tintaAcento)
                         .accessibilityIdentifier("salas-ajustes-copiar")
-                        ShareLink(item: invitacionSala(codigo: codigo)) { Label("Compartir", systemImage: "square.and.arrow.up") }
-                            .buttonSalaNativo()
-                            .accessibilityIdentifier("salas-ajustes-compartir")
+                        ShareLink(item: invitacionSala(codigo: codigo)) {
+                            Label("Compartir", systemImage: "square.and.arrow.up")
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity, minHeight: 42)
+                                .background(colores.campo, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(colores.tintaAcento)
+                        .accessibilityIdentifier("salas-ajustes-compartir")
                     }
                 }
                 if modelo.esTorneo, modelo.gestionAnfitrion, modelo.sala?.esAnfitrion == true {
@@ -106,7 +125,7 @@ struct AjustesSalaView: View {
                         botonSalirClasico(anchoCompleto: false)
                     }
                     if let error = modelo.errorCierreSala {
-                        Text(error).font(.footnote).foregroundStyle(Color.red)
+                        Text(error).font(.footnote).foregroundStyle(PaletaSalaClasica(tema: tema).peligro)
                     }
                 } else {
                     CerrarSalaControl(modelo: modelo, diseno: diseno)
@@ -123,11 +142,16 @@ struct AjustesSalaView: View {
     }
 
     private func botonSalirClasico(anchoCompleto: Bool) -> some View {
-        Button(role: .destructive, action: salir) {
+        let peligro = PaletaSalaClasica(tema: tema).peligro
+        return Button(role: .destructive, action: salir) {
             Label("Salir de la sala", systemImage: "rectangle.portrait.and.arrow.right")
-                .frame(maxWidth: anchoCompleto ? .infinity : nil)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(peligro)
+                .frame(maxWidth: anchoCompleto ? .infinity : nil, minHeight: 44)
+                .padding(.horizontal, 14)
+                .background(peligro.opacity(tema.colorScheme == .dark ? 0.22 : 0.12), in: Capsule())
         }
-        .buttonSalaNativo(peligro: true)
+        .buttonStyle(.plain)
         .accessibilityIdentifier("salas-ajustes-salir")
     }
 
@@ -197,7 +221,7 @@ struct AjustesSalaView: View {
                 }
 
                 seccionAjustes(modelo.esTorneo ? "Reglas del torneo" : "Reglas de la sala",
-                              icono: modelo.esTorneo ? "checklist" : "cube.transparent") {
+                              icono: modelo.esTorneo ? "list.bullet" : "cube.transparent") {
                     if modelo.esTorneo {
                         let categoria = modelo.sala?.ronda?.categoria ?? "3x3"
                         if diseno.arteTorneoOnline {
@@ -221,13 +245,18 @@ struct AjustesSalaView: View {
                         } else {
                             Text("Categoría · Pendiente de confirmar")
                         }
-                        Toggle("Inspección", isOn: Binding(
-                            get: { modelo.inspeccionSiguiente ?? modelo.sala?.ronda?.inspeccion ?? false },
-                            set: { modelo.inspeccionSiguiente = $0 }
-                        ))
-                        .disabled(modelo.sala?.esAnfitrion != true)
-                        .toggleStyle(EstiloInterruptorSala(terminal: diseno == .terminal ? tema.paletaTerminal : nil, diario: diseno == .diario ? diario : nil, arcade: diseno == .arcade ? tema.paletaArcade : nil, plano: diseno == .plano, ticket: diseno == .ticket, plumon: estiloPlumon, retro: estiloRetro))
-                        .accessibilityIdentifier("salas-ajustes-inspeccion")
+                        HStack(spacing: 10) {
+                            Text("Inspección").foregroundStyle(texto)
+                            Spacer(minLength: 8)
+                            Toggle(isOn: Binding(
+                                get: { modelo.inspeccionSiguiente ?? modelo.sala?.ronda?.inspeccion ?? false },
+                                set: { modelo.inspeccionSiguiente = $0 }
+                            )) { EmptyView() }
+                            .disabled(modelo.sala?.esAnfitrion != true)
+                            .toggleStyle(EstiloInterruptorSala(terminal: diseno == .terminal ? tema.paletaTerminal : nil, diario: diseno == .diario ? diario : nil, arcade: diseno == .arcade ? tema.paletaArcade : nil, plano: diseno == .plano, ticket: diseno == .ticket, plumon: estiloPlumon, retro: estiloRetro))
+                            .accessibilityLabel("Inspección")
+                            .accessibilityIdentifier("salas-ajustes-inspeccion")
+                        }
                         Text("Los cambios se aplican en la siguiente ronda.")
                             .font(diseno == .terminal ? TerminalFuente.media.font(12) : .caption)
                             .foregroundStyle(texto.opacity(0.72))
@@ -242,7 +271,7 @@ struct AjustesSalaView: View {
                 seccionAjustes(modelo.esTorneo ? "Código del torneo" : "Invitar amigos",
                               icono: modelo.esTorneo ? "number" : "person.crop.circle") {
                     if modelo.esTorneo && diseno.arteTorneoOnline {
-                        DatoTematicoTorneo(titulo: "Código de torneo", color: arte.amarillo) {
+                        DatoTematicoTorneo(titulo: "Código de torneo", color: arte.amarillo, monoespaciado: true) {
                             Text(codigo).textSelection(.enabled)
                         }
                     } else if modelo.esTorneo {
@@ -254,7 +283,7 @@ struct AjustesSalaView: View {
                     } else {
                         Text("Código de sala").foregroundStyle(texto.opacity(0.72))
                         Text(codigo)
-                            .font(diseno == .diario ? FuenteDiario.negrita.font(22) : diseno == .arcade ? FuenteArcade.pixel(18) : TerminalFuente.negrita.font(22))
+                            .font(diseno == .diario ? FuenteDiario.negrita.font(22) : diseno == .arcade ? .system(size: 21, weight: .bold, design: .monospaced) : TerminalFuente.negrita.font(22))
                             .textSelection(.enabled)
                     }
                     ViewThatFits(in: .horizontal) {
@@ -324,7 +353,7 @@ struct AjustesSalaView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
-                .background(estiloRetro ? paleta.fondo : estiloPlumon ? plumon.fondo : estiloHorizonte ? (modelo.esTorneo ? .clear : horizonte.fondo) : tema.fondo)
+                .background(estiloRetro ? paleta.fondo : estiloPlumon ? plumon.fondo : estiloHorizonte ? .clear : tema.fondo)
                 .accessibilityAddTraits(.isHeader)
         }
     }
@@ -343,28 +372,85 @@ struct AjustesSalaView: View {
             case "person.crop.circle", "person.2": .menta
             default: .lavanda
             }
+            let esRetroOscuro = estiloRetro && esquema == .dark && !modelo.esTorneo
             let relleno = modelo.esTorneo ? nil : acento.relleno(diseno, oscuro: esquema == .dark)
+            let pillRetro: Color = switch icono {
+            case "stopwatch": paleta.lima
+            case "cube.transparent": paleta.amarillo
+            case "person.crop.circle", "person.2": paleta.menta
+            default: paleta.lavanda
+            }
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    Image(systemName: icono).font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(estiloRetro ? paleta.texto : estiloPlumon ? plumon.azul : estiloHorizonte ? horizonte.acento : tema.acento)
-                        .accessibilityHidden(true)
-                    Text(titulo)
-                        .font(fuenteTituloAjuste)
-                        .accessibilityAddTraits(.isHeader)
+                if esRetroOscuro {
+                    HStack(spacing: 6) {
+                        Image(systemName: icono).font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(paleta.tinta)
+                            .accessibilityHidden(true)
+                        Text(titulo)
+                            .font(.system(size: 12.5, weight: .bold, design: .monospaced))
+                            .textCase(.uppercase)
+                            .foregroundStyle(paleta.tinta)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(pillRetro, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(paleta.tinta.opacity(0.28), lineWidth: 1)
+                            .allowsHitTesting(false)
+                    }
+                } else {
+                    HStack(spacing: 10) {
+                        Image(systemName: icono).font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(estiloRetro ? paleta.texto : estiloPlumon ? plumon.azul : estiloHorizonte ? horizonte.acento : tema.acento)
+                            .accessibilityHidden(true)
+                        Text(titulo)
+                            .font(fuenteTituloAjuste)
+                            .accessibilityAddTraits(.isHeader)
+                    }
                 }
                 contenido()
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
+                let oscuro = esquema == .dark
+                let bordeOsc = oscuro && !modelo.esTorneo ? acento.bordeOscuro(diseno) : nil
                 switch diseno {
-                case .terminal: Color.clear.panelTerminal(tema.paletaTerminal, fondo: relleno)
-                case .diario: Color.clear.recorteDiario(tema.paletaDiario, radio: 8, fondo: relleno)
-                case .arcade, .ticket, .plano: Color.clear.panelDiarioOArcade(tema, fondo: relleno)
-                default: Color.clear.tarjetaAjustesSala(diseno: diseno, relleno: relleno)
+                case .terminal:
+                    Color.clear.panelTerminal(tema.paletaTerminal, fondo: relleno)
+                        .overlay { if let b = bordeOsc { Rectangle().strokeBorder(b.opacity(0.60), lineWidth: 1).allowsHitTesting(false) } }
+                case .diario:
+                    if let b = bordeOsc {
+                        RoundedRectangle(cornerRadius: 8).fill(relleno ?? tema.paletaDiario.superficie)
+                            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(b.opacity(0.72), lineWidth: 1.4).allowsHitTesting(false) }
+                    } else {
+                        Color.clear.recorteDiario(tema.paletaDiario, radio: 8, fondo: relleno)
+                    }
+                case .arcade:
+                    Color.clear.marcoArcade(tema.paletaArcade, fondo: relleno, borde: bordeOsc,
+                                            paso: 5, doble: true, sombra: CGSize(width: 2, height: 4))
+                case .ticket:
+                    if let b = bordeOsc {
+                        Color.clear.marcoTicket(tema.paletaTicket, corte: .lateral(0.5),
+                                                fondo: relleno ?? tema.paletaTicket.superficie,
+                                                borde: b.opacity(0.72), radio: 14)
+                    } else {
+                        Color.clear.panelDiarioOArcade(tema, fondo: relleno)
+                    }
+                case .plano:
+                    if let b = bordeOsc {
+                        Color.clear.placaPlano(tema.paletaPlano, fondo: relleno ?? tema.paletaPlano.superficie,
+                                               borde: b.opacity(0.78), corte: 7)
+                    } else {
+                        Color.clear.panelDiarioOArcade(tema, fondo: relleno)
+                    }
+                default: Color.clear.tarjetaAjustesSala(diseno: diseno, relleno: relleno, acento: modelo.esTorneo ? nil : acento)
                 }
             }
+            .padding(.trailing, estiloRetro && esquema == .dark && !modelo.esTorneo ? 4 : 0)
+            .padding(.bottom, estiloRetro && esquema == .dark && !modelo.esTorneo ? 4 : 0)
         }
     }
 
@@ -390,14 +476,16 @@ struct AjustesSalaView: View {
 
     @ViewBuilder
     private var accionesInvitacion: some View {
+        let esRetroOscuro = estiloRetro && esquema == .dark && !modelo.esTorneo
         controlAjustes(Button {
             UIPasteboard.general.string = codigo
             codigoCopiado = true
         } label: {
             Text(codigoCopiado ? "Código copiado" : "Copiar código").frame(maxWidth: .infinity)
-        }, acento: .menta)
+        }, acento: .menta, rellenoRetro: esRetroOscuro ? paleta.menta : nil)
         .accessibilityIdentifier("salas-ajustes-copiar")
-        controlAjustes(ShareLink(item: invitacionSala(codigo: codigo)) { Text("Compartir").frame(maxWidth: .infinity) }, acento: .menta)
+        controlAjustes(ShareLink(item: invitacionSala(codigo: codigo)) { Text("Compartir").frame(maxWidth: .infinity) },
+                       acento: esRetroOscuro ? .lavanda : .menta)
             .accessibilityIdentifier("salas-ajustes-compartir")
     }
 
@@ -415,9 +503,9 @@ struct AjustesSalaView: View {
 
     @ViewBuilder
     private func controlAjustes<Control: View>(_ control: Control, seleccionado: Bool = false, peligro: Bool = false,
-                                               acento: AcentoSalaAmigos? = nil) -> some View {
+                                               acento: AcentoSalaAmigos? = nil, rellenoRetro: Color? = nil) -> some View {
         let rol: AcentoSalaAmigos? = peligro ? .coral : acento
-        let relleno = modelo.esTorneo ? nil : rol?.relleno(diseno, oscuro: tema.colorScheme == .dark, destacado: true)
+        let relleno = modelo.esTorneo ? nil : (rellenoRetro ?? rol?.relleno(diseno, oscuro: tema.colorScheme == .dark, destacado: true))
         switch diseno {
         case _ where diseno.usaAcentosAmigosPropios && relleno != nil:
             control.buttonStyle(BotonAccionTematicoTorneo(diseno: diseno, color: relleno ?? tema.superficie, amigos: true))
@@ -474,7 +562,7 @@ private struct GestionJugadoresSalaView: View {
                     lista
                 }
                 if let error = modelo.error {
-                    Text(error).font(.footnote).foregroundStyle(.red)
+                    Text(error).font(.footnote).foregroundStyle(diseno == .clasico ? PaletaSalaClasica(tema: tema).peligro : .red)
                 }
                 if modelo.moderando { ProgressView().frame(maxWidth: .infinity) }
             }
@@ -543,6 +631,7 @@ private struct GestionJugadoresSalaView: View {
                         plano: diseno == .plano, ticket: diseno == .ticket,
                         plumon: diseno == .plumon, retro: diseno == .retro
                     ))
+                    .tint(diseno == .clasico ? tema.acento : nil)
             case .borrar:
                 Text("Se borrarán sus tiempos, su media y sus puntos de esta sala. Sus tiempos personales se conservarán.")
             case .readmitir:
@@ -573,8 +662,8 @@ private struct GestionJugadoresSalaView: View {
 }
 
 private extension View {
-    func tarjetaAjustesSala(diseno: DisenoApp, semilla: Int = 1901, relleno: Color? = nil) -> some View {
-        modifier(TarjetaAjustesSala(diseno: diseno, semilla: semilla, relleno: relleno))
+    func tarjetaAjustesSala(diseno: DisenoApp, semilla: Int = 1901, relleno: Color? = nil, acento: AcentoSalaAmigos? = nil) -> some View {
+        modifier(TarjetaAjustesSala(diseno: diseno, semilla: semilla, relleno: relleno, acento: acento))
     }
 }
 
@@ -582,6 +671,7 @@ private struct TarjetaAjustesSala: ViewModifier {
     let diseno: DisenoApp
     let semilla: Int
     let relleno: Color?
+    let acento: AcentoSalaAmigos?
     @Environment(\.temaApp) private var tema
     @Environment(\.retro) private var paleta
     @Environment(\.horizonte) private var horizonte
@@ -591,22 +681,30 @@ private struct TarjetaAjustesSala: ViewModifier {
         let retro = diseno == .retro
         let esHorizonte = diseno == .horizonte
         let esPlumon = diseno == .plumon
+        let oscuro = tema.colorScheme == .dark || (retro && paleta.oscura) || (esHorizonte && horizonte.oscura) || (esPlumon && plumon.oscura)
+        let bordeOsc = oscuro && !retro ? acento?.bordeOscuro(diseno) : nil
+        let sombraRetro = paleta.sombra
+        let desplazamientoRetro: CGFloat = 3
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 RoundedRectangle(cornerRadius: retro ? 12 : (esPlumon ? 18 : 20), style: .continuous)
                     .fill(relleno ?? (retro ? paleta.papel : (esHorizonte ? horizonte.superficie : (esPlumon ? plumon.fondo : tema.superficie))))
-                    .shadow(color: retro ? paleta.sombra : ((esHorizonte || esPlumon) ? .clear : tema.linea.opacity(0.08)),
-                            radius: retro ? 0 : 8, x: retro ? 3 : 0, y: retro ? 3 : 4)
+                    .shadow(color: retro ? sombraRetro : ((esHorizonte || esPlumon) ? .clear : tema.linea.opacity(0.08)),
+                            radius: retro ? 0 : 8, x: retro ? desplazamientoRetro : 0, y: retro ? desplazamientoRetro : 4)
             }
             .overlay {
                 if esPlumon {
                     PlumonMarcoSeccionForma(semilla: semilla, grosor: 3.4, radio: 18)
-                        .fill(plumon.tinta)
+                        .fill(bordeOsc ?? plumon.tinta)
                         .allowsHitTesting(false)
                 } else {
                     RoundedRectangle(cornerRadius: retro ? 12 : 20)
-                        .strokeBorder(retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3)), lineWidth: retro ? 1.6 : 1)
+                        .strokeBorder(
+                            bordeOsc.map { esHorizonte ? $0.opacity(0.55) : $0 }
+                                ?? (retro ? paleta.linea : (esHorizonte ? horizonte.borde : tema.linea.opacity(0.3))),
+                            lineWidth: retro ? 1.6 : 1
+                        )
                 }
             }
     }
@@ -624,15 +722,20 @@ private struct EstiloInterruptorSala: ToggleStyle {
     @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
         if let terminal {
-            InterruptorTerminal(paleta: terminal).makeBody(configuration: configuration)
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(InterruptorTerminal(paleta: terminal))
         } else if plano {
-            InterruptorPlano().makeBody(configuration: configuration)
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(InterruptorPlano())
         } else if ticket {
-            InterruptorTicket().makeBody(configuration: configuration)
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(InterruptorTicket())
         } else if let arcade {
-            Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(InterruptorArcade(paleta: arcade))
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(InterruptorArcade(paleta: arcade))
         } else if retro {
-            InterruptorRetro(pomoCircular: true).makeBody(configuration: configuration)
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(InterruptorRetro(pomoCircular: true))
         } else if plumon {
             Toggle(isOn: configuration.$isOn) { configuration.label }
                 .toggleStyle(InterruptorPlumon())
@@ -666,8 +769,13 @@ struct CerrarSalaControl: View {
     let diseno: DisenoApp
     var mostrarError = true
     var anchoCompleto = false
+    var neutroAmigos = false
     @State private var confirmar = false
     private var arte = PaletaTorneoOnline()
+    @Environment(\.temaApp) private var tema
+    @Environment(\.retro) private var paleta
+    @Environment(\.horizonte) private var horizonte
+    @Environment(\.plumon) private var plumon
 
     var body: some View {
         if modelo.gestionAnfitrion, modelo.sala?.esAnfitrion == true {
@@ -684,15 +792,55 @@ struct CerrarSalaControl: View {
                         .frame(maxWidth: anchoCompleto ? .infinity : nil, minHeight: anchoCompleto ? 22 : nil)
                     }
                     .buttonSalaNativo(peligro: true)
-                } else if modelo.esTorneo && diseno.accionIlustradaTorneo {
-                    Button { confirmar = true } label: {
-                        Text("Cerrar sala").frame(maxWidth: .infinity)
+                } else if neutroAmigos {
+                    botonPeligroContorneadoSala(titulo: "Cerrar sala", diseno: diseno, tema: tema,
+                                                paleta: paleta, horizonte: horizonte, plumon: plumon,
+                                                solidoRetroOscuro: true) {
+                        confirmar = true
                     }
-                    .buttonStyle(BotonAccionTematicoTorneo(diseno: diseno, color: arte.coral))
+                } else if modelo.esTorneo && diseno.accionIlustradaTorneo {
+                    let esArcade = diseno == .arcade
+                    let oscura = tema.colorScheme == .dark
+                    Button { confirmar = true } label: {
+                        Label("Cerrar sala", systemImage: "xmark.circle")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(BotonAccionTematicoTorneo(
+                        diseno: diseno,
+                        color: esArcade ? (oscura ? Color(red: 0x8C/255, green: 0x1D/255, blue: 0x2E/255) : tema.paletaArcade.tinta(.rojo)) : arte.coral,
+                        textoExplicito: esArcade ? .white : (oscura ? arte.tintaSobre(arte.coral) : nil),
+                        bordeExplicito: esArcade && oscura ? Color(red: 0xFF/255, green: 0x4D/255, blue: 0x62/255) : nil,
+                        unaLinea: true
+                    ))
+                } else if modelo.esTorneo && diseno == .retro {
+                    let forma = RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    if paleta.oscura {
+                        Button { confirmar = true } label: {
+                            Label("Cerrar sala", systemImage: "xmark.circle")
+                                .font(.system(.subheadline, design: .monospaced, weight: .bold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.76)
+                                .foregroundStyle(arte.tintaSobre(arte.coral))
+                                .padding(.horizontal, 9)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(arte.coral, in: forma)
+                                .background { forma.fill(paleta.sombra).offset(x: 3, y: 4) }
+                                .overlay { forma.strokeBorder(paleta.tinta.opacity(0.28), lineWidth: 1.2) }
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        Button { confirmar = true } label: {
+                            Label("Cerrar sala", systemImage: "xmark.circle")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.76)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(BotonRetro(relleno: paleta.coral, margenHorizontal: 9))
+                    }
                 } else {
                     BotonDialogoSala(diseno: diseno, texto: Text("Cerrar sala"), destructiva: true) { confirmar = true }
                 }
-                if mostrarError, let error = modelo.errorCierreSala { Text(error).font(.footnote).foregroundStyle(Color.red) }
+                if mostrarError, let error = modelo.errorCierreSala { Text(error).font(.footnote).foregroundStyle(diseno == .clasico ? PaletaSalaClasica(tema: tema).peligro : Color.red) }
             }
             .disabled(modelo.cerrandoSala || !modelo.conexionConfirmada)
             .accessibilityIdentifier("salas-cerrar")
@@ -898,6 +1046,7 @@ struct CederAnfitrionSalaView: View {
     var diseno: DisenoApp = .clasico
     var mostrarError = false
     var anchoCompleto = false
+    var neutroAmigos = false
     @Environment(\.temaApp) private var tema
     @Environment(\.plumon) private var plumon
     @Environment(\.dynamicTypeSize) private var tipoDinamico
@@ -926,7 +1075,7 @@ struct CederAnfitrionSalaView: View {
                 }
         }
         if mostrarError, let error = modelo.error {
-            Text(error).font(.footnote).foregroundStyle(.red)
+            Text(error).font(.footnote).foregroundStyle(diseno == .clasico ? PaletaSalaClasica(tema: tema).peligro : .red)
         }
     }
 
@@ -948,22 +1097,73 @@ struct CederAnfitrionSalaView: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
             }
-            let rellenoAmigos = modelo.esTorneo ? nil : AcentoSalaAmigos.menta.relleno(diseno, oscuro: tema.colorScheme == .dark, destacado: true)
+            let rellenoAmigos = (modelo.esTorneo || neutroAmigos) ? nil : AcentoSalaAmigos.menta.relleno(diseno, oscuro: tema.colorScheme == .dark, destacado: true)
+            if modelo.esTorneo && anchoCompleto && diseno.accionIlustradaTorneo {
+                Button { eligiendo = true } label: {
+                    Text("Cambiar anfitrión")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(BotonAccionTematicoTorneo(
+                    diseno: diseno,
+                    color: tema.superficie,
+                    secundarioColorido: true,
+                    unaLinea: true
+                ))
+            } else if modelo.esTorneo && anchoCompleto && diseno == .retro {
+                let oscura = tema.colorScheme == .dark
+                let forma = RoundedRectangle(cornerRadius: 12, style: .continuous)
+                let paleta = PaletaRetro(oscura: oscura)
+                let fondoR = oscura ? paleta.papel : Color(red: 0xED/255, green: 0xE6/255, blue: 0xFF/255)
+                let tintaR = oscura ? paleta.lavanda : paleta.texto
+                Button { eligiendo = true } label: {
+                    Text("Cambiar anfitrión")
+                        .font(.system(.subheadline, design: .monospaced, weight: .bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                        .foregroundStyle(tintaR)
+                        .padding(.horizontal, 9)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(fondoR, in: forma)
+                        .background { forma.fill(paleta.sombra).offset(x: 3, y: 4) }
+                        .overlay { forma.strokeBorder(paleta.linea, lineWidth: 1.6) }
+                }
+                .buttonStyle(.plain)
+            } else {
             switch diseno {
             case _ where diseno.usaAcentosAmigosPropios && rellenoAmigos != nil:
                 boton.buttonStyle(BotonAccionTematicoTorneo(diseno: diseno, color: rellenoAmigos ?? tema.superficie, amigos: true))
             case .arcade: boton.buttonStyle(BotonArcade(tinta: .cian, relleno: false, anchoCompleto: true, tamanoTexto: 14))
             case .plano: boton.buttonStyle(AccionSalaPlano(destacado: false))
             case .ticket: boton.buttonStyle(BotonTicket(tinta: .indigo, relleno: false, estiloSalaEspera: !mostrarError))
-            case .diario: boton.buttonStyle(BotonDiario(anchoCompleto: true))
+            case .diario:
+                if neutroAmigos {
+                    let paletaDiario = tema.paletaDiario
+                    Button { eligiendo = true } label: {
+                        Text(anchoCompleto ? "Cambiar anfitrión" : "Ceder rol de anfitrión")
+                            .font(FuenteDiario.negrita.font(15))
+                            .frame(maxWidth: .infinity, minHeight: 46)
+                            .foregroundStyle(paletaDiario.texto)
+                            .background(paletaDiario.superficie, in: RoundedRectangle(cornerRadius: 6))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .strokeBorder(paletaDiario.borde, lineWidth: 1.5)
+                                    .allowsHitTesting(false)
+                            }
+                            .contentShape(RoundedRectangle(cornerRadius: 6))
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    boton.buttonStyle(BotonDiario(anchoCompleto: true))
+                }
             case .terminal: boton.font(TerminalFuente.seminegrita.font(14)).buttonStyle(.plain).panelTerminal(tema.paletaTerminal)
             case .plumon: boton.buttonStyle(BotonPlumon(color: plumon.tinta, semilla: 1924))
             case .horizonte:
-                let relleno = modelo.esTorneo ? nil : AcentoSalaAmigos.menta.relleno(diseno, oscuro: tema.colorScheme == .dark, destacado: true)
+                let relleno = (modelo.esTorneo || neutroAmigos) ? nil : AcentoSalaAmigos.menta.relleno(diseno, oscuro: tema.colorScheme == .dark, destacado: true)
                 boton.buttonStyle(BotonHorizonte(rellenoSala: relleno, tintaSala: relleno.map { _ in AcentoSalaAmigos.menta.tinta }))
             case .retro:
-                boton.buttonStyle(BotonRetro(relleno: modelo.esTorneo ? nil : AcentoSalaAmigos.menta.relleno(diseno, oscuro: tema.colorScheme == .dark, destacado: true)))
+                boton.buttonStyle(BotonRetro(relleno: (modelo.esTorneo || neutroAmigos) ? nil : AcentoSalaAmigos.menta.relleno(diseno, oscuro: tema.colorScheme == .dark, destacado: true)))
             case .clasico: boton
+            }
             }
         }
     }

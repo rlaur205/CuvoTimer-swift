@@ -233,6 +233,7 @@ struct HorizonteNuevaSesion: View {
         .presentationBackground(paleta.fondo)
         .animarCambioFormularioSesion(alCambiar: (puzzleActual?.eventos.count ?? 0) > 1)
         .ajustarAlturaHojaSesion(alturaFormulario, inicial: 580)
+        .presentationDragIndicator(.visible)
     }
 
     private func botonPuzzle(_ opcion: PuzzleOption) -> some View {

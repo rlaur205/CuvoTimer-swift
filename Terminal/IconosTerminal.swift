@@ -22,6 +22,9 @@ enum IconoTerminal: String, CaseIterable {
     case folder
     case share
     case user
+    case users
+    case globe
+    case flagCheckered
     case clockHistory
     case sun
     case moon
@@ -51,7 +54,10 @@ enum IconoTerminal: String, CaseIterable {
         case "square.grid.2x2": self = .grid
         case "folder": self = .folder
         case "square.and.arrow.up": self = .share
-        case "person.crop.circle", "person.2.fill": self = .user
+        case "person.crop.circle": self = .user
+        case "person.2", "person.2.fill": self = .users
+        case "globe": self = .globe
+        case "flag.checkered": self = .flagCheckered
         case "clock.arrow.circlepath": self = .clockHistory
         case "sun.horizon.fill": self = .sun
         case "moon.stars.fill": self = .moon
@@ -183,6 +189,36 @@ enum IconoTerminal: String, CaseIterable {
             p.addLine(to: CGPoint(x: 19.8, y: 6.5))
             p.addLine(to: CGPoint(x: 19.8, y: 9))
             p.addQuadCurve(to: CGPoint(x: 16.4, y: 11.2), control: CGPoint(x: 19.8, y: 11.2))
+        case .users:
+            p.addEllipse(in: CGRect(x: 5.5, y: 4.5, width: 7, height: 7))
+            p.move(to: CGPoint(x: 2.5, y: 19))
+            p.addLine(to: CGPoint(x: 2.5, y: 17.5))
+            p.addCurve(to: CGPoint(x: 9, y: 13), control1: CGPoint(x: 2.5, y: 14.2), control2: CGPoint(x: 5.2, y: 13))
+            p.addCurve(to: CGPoint(x: 15.5, y: 17.5), control1: CGPoint(x: 12.8, y: 13), control2: CGPoint(x: 15.5, y: 14.2))
+            p.addLine(to: CGPoint(x: 15.5, y: 19))
+            p.move(to: CGPoint(x: 15.5, y: 5.2))
+            p.addCurve(to: CGPoint(x: 16.2, y: 11.2), control1: CGPoint(x: 19.5, y: 5.2), control2: CGPoint(x: 19.5, y: 10.7))
+            p.move(to: CGPoint(x: 18, y: 13.8))
+            p.addCurve(to: CGPoint(x: 21.5, y: 18.5), control1: CGPoint(x: 20.5, y: 14.3), control2: CGPoint(x: 21.5, y: 16))
+        case .globe:
+            p.addEllipse(in: CGRect(x: 3.5, y: 3.5, width: 17, height: 17))
+            p.addEllipse(in: CGRect(x: 8.2, y: 3.5, width: 7.6, height: 17))
+            p.move(to: CGPoint(x: 4, y: 12))
+            p.addLine(to: CGPoint(x: 20, y: 12))
+            p.move(to: CGPoint(x: 5.4, y: 8))
+            p.addLine(to: CGPoint(x: 18.6, y: 8))
+            p.move(to: CGPoint(x: 5.4, y: 16))
+            p.addLine(to: CGPoint(x: 18.6, y: 16))
+        case .flagCheckered:
+            p.move(to: CGPoint(x: 5.5, y: 20))
+            p.addLine(to: CGPoint(x: 5.5, y: 4.5))
+            p.addRect(CGRect(x: 5.5, y: 4.5, width: 13.5, height: 9.5))
+            p.move(to: CGPoint(x: 10, y: 4.5))
+            p.addLine(to: CGPoint(x: 10, y: 14))
+            p.move(to: CGPoint(x: 14.5, y: 4.5))
+            p.addLine(to: CGPoint(x: 14.5, y: 14))
+            p.move(to: CGPoint(x: 5.5, y: 9.25))
+            p.addLine(to: CGPoint(x: 19, y: 9.25))
         case .trash:
             p.move(to: CGPoint(x: 4.5, y: 6.5))
             p.addLine(to: CGPoint(x: 19.5, y: 6.5))
